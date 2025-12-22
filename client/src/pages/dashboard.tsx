@@ -16,7 +16,7 @@ import { useWindowSize } from "@/hooks/use-window-size";
 import { Trophy, Gift, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766381754780.jpg";
-import escolhaText from "@assets/gemini-image-2_Create_a_transparent_PNG_text_graphic_that_says_1766390355625.png";
+import escolhaText from "@assets/gemini-image-2_Create_a_transparent_PNG_text_graphic_that_says_1766390444559.png";
 
 // Prize lists matching backend
 const SMALL_WHEEL_ITEMS = ["R$ 0,50", "R$ 3", "R$ 6", "R$ 10", "R$ 20", "R$ 50", "R$ 500", "R$ 1.000"];
