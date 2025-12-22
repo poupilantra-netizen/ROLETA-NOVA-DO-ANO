@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import wheelBg from "@assets/gemini-image-2_Create_a_clean_professional_prize_wheel_UI_asse_1766445066011.png";
-import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_asset_s_1766388008591.png";
+import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_selecto_1766445549555.png";
 
 interface WheelProps {
   items: string[];
@@ -30,18 +30,16 @@ export function Wheel({
       const spins = 5 + Math.random() * 2; // 5-7 voltas completas
       const baseRotation = 360 * spins;
       
-      // O prizeIndex indica qual segmento deve ficar sob o ponteiro (no topo)
-      // Como o primeiro label (index 0) é posicionado a -67.5° (não exatamente no topo),
-      // precisamos ajustar o cálculo para que o segmento correto pare sob o ponteiro
-      
       // Ângulo para o centro do segmento do prêmio
       const prizeAngle = prizeIndex * segmentAngle + segmentAngle / 2;
       
-      // Rotação necessária para trazer esse segmento ao topo (ponteiro está em -90° / 270°)
-      // Precisamos rotacionar a roleta para que prizeAngle fique alinhado com 90° (topo visual)
-      const targetRotation = currentRotation + baseRotation - prizeAngle + 90;
+      // O ponteiro está no topo (-90° / 270° em coordenadas CSS)
+      // Para alinhar o centro do segmento do prêmio com o ponteiro,
+      // precisamos rotacionar para que prizeAngle chegue a 270°
+      const offset = (270 - prizeAngle + 360) % 360;
+      const targetRotation = currentRotation + baseRotation + offset;
 
-      console.log("Spin:", { prizeIndex, prize: items[prizeIndex], prizeAngle, targetRotation });
+      console.log("Spin:", { prizeIndex, prize: items[prizeIndex], prizeAngle, offset, targetRotation });
 
       controls
         .start({
