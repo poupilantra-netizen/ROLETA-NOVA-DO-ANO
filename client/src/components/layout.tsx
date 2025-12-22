@@ -36,15 +36,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div 
-      className="min-h-screen flex flex-col"
-      style={{
-        backgroundImage: `url(${dashboardBg})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundAttachment: 'fixed',
-      }}
-    >
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between">
@@ -110,10 +102,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content */}
-      <main className={cn(
-        "flex-1 py-6 md:py-0 animate-in fade-in duration-500 transition-all duration-300 flex justify-center items-center",
-        sidebarCollapsed ? "md:ml-16" : "md:ml-64"
-      )}>
+      <main 
+        className={cn(
+          "flex-1 py-6 md:py-0 animate-in fade-in duration-500 transition-all duration-300 flex justify-center items-center",
+          sidebarCollapsed ? "md:ml-16" : "md:ml-64"
+        )}
+        style={{
+          backgroundImage: `url(${dashboardBg})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      >
         <div className="w-full max-w-7xl px-4">
           {children}
         </div>
