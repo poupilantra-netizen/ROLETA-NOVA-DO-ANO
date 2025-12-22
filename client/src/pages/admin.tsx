@@ -752,8 +752,8 @@ export default function AdminPage() {
               <Ticket className="h-6 w-6 text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-green-500 font-display">MEGA</h1>
-              <p className="text-xs text-green-400 font-display">RASPADINHA</p>
+              <h1 className="text-lg font-bold text-green-500 font-display">ROLETA</h1>
+              <p className="text-xs text-green-400 font-display">2026</p>
             </div>
           </div>
         </div>
