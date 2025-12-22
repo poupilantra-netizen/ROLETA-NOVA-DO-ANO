@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import React from "react";
 import { useLocation } from "wouter";
 import { useUser, useLogout } from "@/hooks/use-auth";
 import {
@@ -54,6 +55,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 type AdminSection =
   | "visao-geral"
@@ -565,6 +567,7 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
 function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }) {
   const { data, isLoading } = useUserDetails(userId);
   const updateUser = useUpdateUser();
+  const { toast } = useToast();
   
   const [formData, setFormData] = useState({
     username: "",
@@ -582,7 +585,8 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
     referralCode: "",
   });
 
-  useState(() => {
+  // Use useEffect instead of useState for side effects
+  React.useEffect(() => {
     if (data?.user) {
       setFormData({
         username: data.user.username || "",
@@ -600,7 +604,7 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
         referralCode: data.user.referralCode || "",
       });
     }
-  });
+  }, [data]);
 
   if (isLoading) {
     return (
@@ -617,13 +621,23 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
   const user = data.user;
 
   const handleSubmit = () => {
+    // Validar senhas
+    if (formData.password && formData.password !== formData.confirmPassword) {
+      toast({ 
+        title: "Erro", 
+        description: "As senhas não coincidem.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
     const updateData: Record<string, any> = {};
     
     if (formData.username !== user.username) updateData.username = formData.username;
-    if (formData.email !== (user.email || "")) updateData.email = formData.email;
-    if (formData.phone !== (user.phone || "")) updateData.phone = formData.phone;
+    if (formData.email !== (user.email || "")) updateData.email = formData.email || null;
+    if (formData.phone !== (user.phone || "")) updateData.phone = formData.phone || null;
     if (formData.role !== (user.isAdmin ? "admin" : user.role)) updateData.role = formData.role;
-    if (formData.password && formData.password === formData.confirmPassword) {
+    if (formData.password && formData.password.trim() !== "") {
       updateData.password = formData.password;
     }
     if (formData.balance !== user.balance) updateData.balance = formData.balance;
