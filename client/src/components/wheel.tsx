@@ -47,49 +47,51 @@ export function Wheel({
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="relative w-[440px] h-[440px] md:w-[700px] md:h-[700px] rounded-full overflow-hidden">
-        {/* Pointer */}
+      <div className="relative w-[440px] h-[440px] md:w-[700px] md:h-[700px]">
+        {/* Pointer - Outside overflow container */}
         <img
           src={pointerBg}
           alt="Pointer"
-          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-40 h-56 md:w-56 md:h-80 object-contain"
+          className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-8 z-20 w-16 h-24 md:w-24 md:h-36 object-contain"
         />
 
-        {/* Outer Glow */}
-        <div className="absolute inset-0 rounded-full blur-2xl bg-primary/20 z-0 animate-pulse" />
+        <div className="relative w-full h-full rounded-full overflow-hidden">
+          {/* Outer Glow */}
+          <div className="absolute inset-0 rounded-full blur-2xl bg-primary/20 z-0 animate-pulse" />
 
-        {/* The Wheel */}
-        <motion.div
-          className="w-full h-full rounded-full relative z-10 overflow-hidden"
-          animate={controls}
-          initial={{ rotate: 0 }}
-        >
-          {/* Wheel Background Image */}
-          <img
-            src={wheelBg}
-            alt="Wheel"
-            className="w-full h-full object-cover rounded-full"
-            draggable={false}
-          />
+          {/* The Wheel */}
+          <motion.div
+            className="w-full h-full rounded-full relative z-10 overflow-hidden"
+            animate={controls}
+            initial={{ rotate: 0 }}
+          >
+            {/* Wheel Background Image */}
+            <img
+              src={wheelBg}
+              alt="Wheel"
+              className="w-full h-full object-cover rounded-full"
+              draggable={false}
+            />
 
-          {/* Text Labels positioned on segments */}
-          {items.map((item, index) => {
-            const angle = index * segmentAngle + segmentAngle / 2 - 90;
-            return (
-              <div
-                key={index}
-                className="absolute w-[42%] h-[24px] top-[calc(50%-12px)] left-[50%] origin-left flex items-center justify-end pr-6"
-                style={{
-                  transform: `rotate(${angle}deg)`,
-                }}
-              >
-                <span className="text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap">
-                  {item}
-                </span>
-              </div>
-            );
-          })}
-        </motion.div>
+            {/* Text Labels positioned on segments */}
+            {items.map((item, index) => {
+              const angle = index * segmentAngle + segmentAngle / 2 - 90;
+              return (
+                <div
+                  key={index}
+                  className="absolute w-[42%] h-[24px] top-[calc(50%-12px)] left-[50%] origin-left flex items-center justify-end pr-6"
+                  style={{
+                    transform: `rotate(${angle}deg)`,
+                  }}
+                >
+                  <span className="text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap">
+                    {item}
+                  </span>
+                </div>
+              );
+            })}
+          </motion.div>
+        </div>
       </div>
 
       <Button
