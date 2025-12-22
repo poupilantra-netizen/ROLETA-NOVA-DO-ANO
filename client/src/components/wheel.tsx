@@ -47,12 +47,12 @@ export function Wheel({
 
   return (
     <div className="flex flex-col items-center gap-0">
-      <div className="relative w-[320px] h-[320px] md:w-[500px] md:h-[500px] flex items-center justify-center">
+      <div className="relative w-[360px] h-[360px] md:w-[500px] md:h-[500px] flex items-center justify-center">
         {/* Pointer Image - Centered above the wheel */}
         <img
           src={pointerImg}
           alt="Pointer"
-          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-12 h-12 md:w-16 md:h-16 object-contain mt-[62px] md:mt-[89px]"
+          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-14 h-14 md:w-16 md:h-16 object-contain mt-[70px] md:mt-[89px]"
           style={{
             filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
           }}
@@ -72,18 +72,18 @@ export function Wheel({
             <img
               src={wheelBg}
               alt="Wheel"
-              className="w-full h-full object-cover rounded-full mt-[30px] md:mt-[41px]"
+              className="w-full h-full object-cover rounded-full mt-[34px] md:mt-[41px]"
               draggable={false}
             />
 
             {/* Text Labels positioned on segments */}
             {items.map((item, index) => {
               const angle = index * segmentAngle + segmentAngle / 2 - 90;
-              const translateDistance = window.innerWidth >= 768 ? -175 : -105;
+              const translateDistance = window.innerWidth >= 768 ? -175 : -118;
               return (
                 <span
                   key={index}
-                  className="absolute text-white font-bold text-[9px] md:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap mt-[30px] md:mt-[44px]"
+                  className="absolute text-white font-bold text-[10px] md:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap mt-[34px] md:mt-[44px]"
                   style={{
                     top: "50%",
                     left: "50%",
