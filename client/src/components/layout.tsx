@@ -8,7 +8,9 @@ import {
   ShieldCheck, 
   LogOut, 
   Menu,
-  X
+  X,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -21,6 +23,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { mutate: logout } = useLogout();
   const [location] = useLocation();
   const [open, setOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const balance = balanceData?.balance ? (balanceData.balance / 100).toFixed(2) : "0.00";
 
@@ -98,41 +101,62 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 container py-6 md:py-8 animate-in fade-in duration-500">
-        {children}
+      <main className={cn(
+        "flex-1 py-6 md:py-8 animate-in fade-in duration-500 transition-all duration-300 flex justify-center",
+        sidebarCollapsed ? "md:ml-16" : "md:ml-64"
+      )}>
+        <div className="w-full max-w-4xl px-4">
+          {children}
+        </div>
       </main>
 
       {/* Desktop Sidebar / Navigation - Hidden on mobile, handled by Sheet */}
-      <div className="hidden md:block fixed left-0 top-16 bottom-0 w-64 border-r border-white/10 bg-card/30 backdrop-blur-sm p-4">
-        <nav className="flex flex-col gap-2 h-full">
+      <div className={cn(
+        "hidden md:block fixed left-0 top-16 bottom-0 border-r border-white/10 bg-card/30 backdrop-blur-sm transition-all duration-300",
+        sidebarCollapsed ? "w-16" : "w-64"
+      )}>
+        {/* Collapse Toggle Button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute -right-3 top-4 z-10 h-6 w-6 rounded-full border border-white/10 bg-card"
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          data-testid="button-toggle-sidebar"
+        >
+          {sidebarCollapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
+        </Button>
+
+        <nav className="flex flex-col gap-2 h-full p-4">
            {navItems.map((item) => (
               <Link key={item.href} href={item.href}>
                 <div className={cn(
-                  "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 cursor-pointer",
+                  "flex items-center gap-3 rounded-lg transition-all duration-200 cursor-pointer",
+                  sidebarCollapsed ? "px-2 py-3 justify-center" : "px-4 py-3",
                   location === item.href 
-                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20 translate-x-1" 
-                    : "hover:bg-white/5 text-muted-foreground hover:text-foreground hover:translate-x-1"
+                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" 
+                    : "hover:bg-white/5 text-muted-foreground hover:text-foreground"
                 )}>
-                  <item.icon className="w-5 h-5" />
-                  <span className="font-medium">{item.label}</span>
+                  <item.icon className="w-5 h-5 flex-shrink-0" />
+                  {!sidebarCollapsed && <span className="font-medium">{item.label}</span>}
                 </div>
               </Link>
             ))}
             <div className="mt-auto">
               <Button 
                 variant="ghost" 
-                className="w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10"
+                size={sidebarCollapsed ? "icon" : "default"}
+                className={cn(
+                  "text-destructive hover:text-destructive hover:bg-destructive/10",
+                  sidebarCollapsed ? "" : "w-full justify-start gap-3"
+                )}
                 onClick={() => logout()}
               >
                 <LogOut className="w-5 h-5" />
-                Sair
+                {!sidebarCollapsed && "Sair"}
               </Button>
             </div>
         </nav>
       </div>
-
-      {/* Spacer for desktop sidebar */}
-      <div className="hidden md:block w-64 fixed h-full z-[-1]" />
     </div>
   );
 }
