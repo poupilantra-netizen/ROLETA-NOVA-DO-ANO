@@ -77,17 +77,15 @@
   }
 }
 
-/* Custom Scrollbar */
+/* Hide Scrollbars */
+html, body {
+  overflow-x: hidden;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-track {
-  background: hsl(var(--background)); 
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted)); 
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground)); 
+  display: none; /* Chrome, Safari, Opera */
+  width: 0;
+  height: 0;
 }
