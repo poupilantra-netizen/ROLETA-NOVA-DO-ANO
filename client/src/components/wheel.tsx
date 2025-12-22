@@ -46,13 +46,13 @@ export function Wheel({
   }, [prizeIndex, spinning, controls, segmentAngle]);
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="relative w-[440px] h-[440px] md:w-[500px] md:h-[500px] flex items-center justify-center">
+    <div className="flex flex-col items-center gap-2">
+      <div className="relative w-[280px] h-[280px] md:w-[500px] md:h-[500px] flex items-center justify-center">
         {/* Pointer Image - Centered above the wheel */}
         <img
           src={pointerImg}
           alt="Pointer"
-          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-16 h-16 object-contain pt-[0px] pb-[0px] mt-[89px] mb-[89px]"
+          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-10 h-10 md:w-16 md:h-16 object-contain mt-[55px] md:mt-[89px]"
           style={{
             filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
           }}
@@ -72,18 +72,18 @@ export function Wheel({
             <img
               src={wheelBg}
               alt="Wheel"
-              className="w-full h-full object-cover rounded-full pt-[0px] pb-[0px] pl-[0px] pr-[0px] mt-[41px] mb-[41px] ml-[0px] mr-[0px]"
+              className="w-full h-full object-cover rounded-full mt-[26px] md:mt-[41px]"
               draggable={false}
             />
 
             {/* Text Labels positioned on segments */}
             {items.map((item, index) => {
               const angle = index * segmentAngle + segmentAngle / 2 - 90;
-              const translateDistance = window.innerWidth >= 768 ? -175 : -140;
+              const translateDistance = window.innerWidth >= 768 ? -175 : -90;
               return (
                 <span
                   key={index}
-                  className="absolute text-white font-bold text-xs md:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap mt-[44px] mb-[44px]"
+                  className="absolute text-white font-bold text-[8px] md:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap mt-[26px] md:mt-[44px]"
                   style={{
                     top: "50%",
                     left: "50%",
@@ -101,7 +101,7 @@ export function Wheel({
       <Button
         size="lg"
         variant="casino"
-        className="md:hidden inline-flex items-center justify-center whitespace-nowrap ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 font-display tracking-wider uppercase bg-gradient-to-r from-[#FFD700] via-[#FDB931] to-[#FFD700] text-black font-black shadow-[0_0_40px_rgba(255,215,0,1),0_0_60px_rgba(255,215,0,0.6),inset_0_-3px_6px_rgba(0,0,0,0.3)] hover:shadow-[0_0_50px_rgba(255,215,0,1)] hover:scale-[1.05] active:scale-[0.95] transition-all duration-300 border-4 border-yellow-300/80 h-16 px-12 py-6 text-2xl rounded-2xl mt-[15px] mb-[15px]"
+        className="md:hidden inline-flex items-center justify-center whitespace-nowrap ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 font-display tracking-wider uppercase bg-gradient-to-r from-[#FFD700] via-[#FDB931] to-[#FFD700] text-black font-black shadow-[0_0_40px_rgba(255,215,0,1),0_0_60px_rgba(255,215,0,0.6),inset_0_-3px_6px_rgba(0,0,0,0.3)] hover:shadow-[0_0_50px_rgba(255,215,0,1)] hover:scale-[1.05] active:scale-[0.95] transition-all duration-300 border-4 border-yellow-300/80 h-12 px-8 py-4 text-xl rounded-2xl"
         onClick={onSpin}
         disabled={spinning}
       >
