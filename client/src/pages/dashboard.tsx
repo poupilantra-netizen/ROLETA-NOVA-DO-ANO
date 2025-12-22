@@ -66,7 +66,7 @@ export default function Dashboard() {
       />
       
       <div className="flex flex-col items-center gap-0 relative z-10">
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs mb-2">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs">
           <TabsList className="grid w-full grid-cols-2 h-10 bg-card/50 border border-white/10 p-1">
             <TabsTrigger value="small" className="h-full data-[state=active]:bg-primary data-[state=active]:text-black text-sm font-bold">
               <Banknote className="w-4 h-4 mr-1" />
@@ -79,7 +79,7 @@ export default function Dashboard() {
           </TabsList>
         </Tabs>
 
-        <div className="relative">
+        <div className="relative -mt-2">
            {/* Background glow behind wheel */}
            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] md:w-[600px] md:h-[600px] bg-primary/10 rounded-full blur-[100px]" />
            

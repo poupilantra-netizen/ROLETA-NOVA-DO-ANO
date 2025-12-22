@@ -57,7 +57,7 @@ export function Wheel({ items, onSpin, spinning, prizeIndex, wheelType }: WheelP
         {/* Pointer */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-20 w-8 h-12 bg-white clip-path-polygon shadow-xl" 
              style={{ clipPath: "polygon(50% 100%, 0 0, 100% 0)" }}>
-           <div className="w-full h-full bg-red-600 pt-[0px] pb-[0px] mt-[127px] mb-[127px]" />
+           <div className="w-full h-full bg-red-600" />
         </div>
 
         {/* Outer Glow */}
@@ -98,6 +98,7 @@ export function Wheel({ items, onSpin, spinning, prizeIndex, wheelType }: WheelP
           })}
         </motion.div>
       </div>
+
       <Button 
         size="lg" 
         variant="casino" 
