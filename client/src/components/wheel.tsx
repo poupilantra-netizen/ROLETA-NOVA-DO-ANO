@@ -52,7 +52,7 @@ export function Wheel({
         <img
           src={pointerImg}
           alt="Pointer"
-          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-16 h-16 object-contain"
+          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-16 h-16 object-contain pt-[0px] pb-[0px] mt-[89px] mb-[89px]"
           style={{
             filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
           }}
