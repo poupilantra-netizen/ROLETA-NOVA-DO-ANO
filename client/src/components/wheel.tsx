@@ -79,14 +79,15 @@ export function Wheel({
             {/* Text Labels positioned on segments */}
             {items.map((item, index) => {
               const angle = index * segmentAngle + segmentAngle / 2 - 90;
+              const translateDistance = window.innerWidth >= 768 ? -175 : -140;
               return (
                 <span
                   key={index}
-                  className="absolute text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap mt-[44px] mb-[44px]"
+                  className="absolute text-white font-bold text-xs md:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap mt-[44px] mb-[44px]"
                   style={{
                     top: "50%",
                     left: "50%",
-                    transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-140px)`,
+                    transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(${translateDistance}px)`,
                   }}
                 >
                   {item}
