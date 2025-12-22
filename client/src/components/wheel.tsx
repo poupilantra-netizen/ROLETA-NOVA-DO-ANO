@@ -52,7 +52,7 @@ export function Wheel({
         <img
           src={pointerBg}
           alt="Pointer"
-          className="absolute top-0 left-1/2 -translate-x-1/2 translate-y-4 z-20 w-16 h-20 object-contain"
+          className="absolute top-0 left-1/2 -translate-x-1/2 translate-y-2 z-20 w-28 h-40 object-contain"
         />
 
         {/* Outer Glow */}
