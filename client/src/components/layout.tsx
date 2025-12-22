@@ -128,7 +128,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2 bg-gradient-to-r from-[#FFD700]/20 to-[#FDB931]/20 backdrop-blur-sm px-3 py-2 rounded-full border-2 border-[#FFD700]/50 shadow-[0_0_10px_rgba(255,215,0,0.3)]">
             <DollarSign className="w-4 h-4 text-[#FFD700]" />
-            <span className="font-bold text-sm text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">R$ {balance.toFixed(2)}</span>
+            <span className="font-bold text-sm text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">R$ {balance}</span>
           </div>
         </div>
       </header>
