@@ -1,5 +1,5 @@
 import { motion, useAnimation } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import wheelBg from "@assets/gemini-image-2_Create_a_clean_professional_prize_wheel_UI_asse_1766445066011.png";
@@ -21,48 +21,63 @@ export function Wheel({
   wheelType,
 }: WheelProps) {
   const controls = useAnimation();
-  const [currentRotation, setCurrentRotation] = useState(0);
-  const segmentAngle = 360 / 8; // 8 segmentos = 45° cada
+  const currentRotationRef = useRef(0);
+  const lastTargetAngleRef = useRef<number | null>(null);
+  const isAnimatingRef = useRef(false);
+  const segmentAngle = 360 / 8;
 
   useEffect(() => {
-    if (targetAngle !== null && spinning) {
-      console.log("Animating to targetAngle:", targetAngle);
-      
-      // 8-11 voltas aleatórias (SEMPRE sentido horário)
-      const minSpins = 8 + Math.random() * 3;
-      const fullRotations = 360 * minSpins;
-      
-      // Ângulo final = rotação atual + voltas + (360 - ângulo do servidor)
-      // SEMPRE crescente (sentido horário)
-      const finalRotation = currentRotation + fullRotations + (360 - targetAngle);
-      
-      // Overshoot (passa 35° além)
-      const overshootAmount = 35;
-      
-      // Fase 1: Gira rápido com overshoot
-      controls
-        .start({
-          rotate: finalRotation + overshootAmount,
+    // Evita animações duplicadas
+    if (targetAngle === null || !spinning) return;
+    if (isAnimatingRef.current) return;
+    if (lastTargetAngleRef.current === targetAngle) return;
+    
+    isAnimatingRef.current = true;
+    lastTargetAngleRef.current = targetAngle;
+    
+    console.log("Animating to targetAngle:", targetAngle);
+    
+    // 8-11 voltas aleatórias (SEMPRE sentido horário)
+    const minSpins = 8 + Math.random() * 3;
+    const fullRotations = 360 * minSpins;
+    
+    // Ângulo final = rotação atual + voltas + (360 - ângulo do servidor)
+    const finalRotation = currentRotationRef.current + fullRotations + (360 - targetAngle);
+    
+    // Overshoot (passa 35° além)
+    const overshootAmount = 35;
+    
+    // Fase 1: Gira rápido com overshoot
+    controls
+      .start({
+        rotate: finalRotation + overshootAmount,
+        transition: {
+          duration: 5,
+          ease: [0.22, 1, 0.36, 1],
+        },
+      })
+      .then(() => {
+        // Fase 2: Volta rápido para o ângulo exato
+        return controls.start({
+          rotate: finalRotation,
           transition: {
-            duration: 5,
-            ease: [0.22, 1, 0.36, 1],
+            duration: 0.4,
+            ease: [0.34, 1.56, 0.64, 1],
           },
-        })
-        .then(() => {
-          // Fase 2: Volta rápido para o ângulo exato
-          return controls.start({
-            rotate: finalRotation,
-            transition: {
-              duration: 0.4,
-              ease: [0.34, 1.56, 0.64, 1],
-            },
-          });
-        })
-        .then(() => {
-          setCurrentRotation(finalRotation);
         });
+      })
+      .then(() => {
+        currentRotationRef.current = finalRotation;
+        isAnimatingRef.current = false;
+      });
+  }, [targetAngle, spinning, controls]);
+
+  // Reset quando não está girando
+  useEffect(() => {
+    if (!spinning && targetAngle === null) {
+      lastTargetAngleRef.current = null;
     }
-  }, [targetAngle, spinning, controls, currentRotation]);
+  }, [spinning, targetAngle]);
 
   return (
     <div className="flex flex-col items-center gap-0">
