@@ -15,6 +15,7 @@ import Confetti from "react-confetti";
 import { useWindowSize } from "@/hooks/use-window-size";
 import { Trophy, Gift, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766381754780.jpg";
 
 // Prize lists matching backend
 const SMALL_WHEEL_ITEMS = ["R$ 0,50", "R$ 3", "R$ 6", "R$ 10", "R$ 20", "R$ 50", "R$ 500", "R$ 1.000"];
@@ -53,7 +54,18 @@ export default function Dashboard() {
     <Layout>
       {showWinModal && <Confetti width={width} height={height} recycle={false} numberOfPieces={500} />}
       
-      <div className="flex flex-col items-center gap-8">
+      {/* Desktop background image */}
+      <div 
+        className="hidden md:block fixed inset-0 z-0 pointer-events-none"
+        style={{
+          backgroundImage: `url(${dashboardBg})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          opacity: 0.15,
+        }}
+      />
+      
+      <div className="flex flex-col items-center gap-8 relative z-10">
         <div className="text-center space-y-2">
           <h1 className="text-3xl md:text-4xl gold-gradient-text drop-shadow-lg">
             Gire e Ganhe
