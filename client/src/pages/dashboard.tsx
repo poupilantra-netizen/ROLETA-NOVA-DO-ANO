@@ -69,17 +69,17 @@ export default function Dashboard() {
         {/* Control Panel - Left Side */}
         <div className="flex flex-col gap-6 items-center">
           <div className="text-center space-y-4">
-            <h2 className="text-3xl font-display font-bold gold-gradient-text">
+            <h2 className="text-4xl font-display font-bold gold-gradient-text drop-shadow-[0_0_20px_rgba(255,215,0,1)] animate-pulse">
               ESCOLHA SEU PRÊMIO
             </h2>
             
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-sm">
-              <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border border-white/10 p-1">
-                <TabsTrigger value="small" className="h-full data-[state=active]:bg-primary data-[state=active]:text-black text-base font-bold">
+              <TabsList className="grid w-full grid-cols-2 h-16 bg-black/80 backdrop-blur-xl border-2 border-primary/30 p-1.5 rounded-xl shadow-[0_0_20px_rgba(255,215,0,0.3)]">
+                <TabsTrigger value="small" className="h-full rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#FFD700] data-[state=active]:via-[#FDB931] data-[state=active]:to-[#FFD700] data-[state=active]:text-black data-[state=active]:shadow-[0_0_20px_rgba(255,215,0,0.8)] text-white/70 text-base font-bold transition-all duration-200">
                   <Banknote className="w-5 h-5 mr-2" />
                   Dinheiro
                 </TabsTrigger>
-                <TabsTrigger value="big" className="h-full data-[state=active]:bg-secondary data-[state=active]:text-white text-base font-bold">
+                <TabsTrigger value="big" className="h-full rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#0EA5E9] data-[state=active]:via-[#38BDF8] data-[state=active]:to-[#0EA5E9] data-[state=active]:text-white data-[state=active]:shadow-[0_0_20px_rgba(14,165,233,0.8)] text-white/70 text-base font-bold transition-all duration-200">
                   <Gift className="w-5 h-5 mr-2" />
                   Prêmios
                 </TabsTrigger>
@@ -87,23 +87,23 @@ export default function Dashboard() {
             </Tabs>
           </div>
 
-          <Card className="casino-card p-6 w-full max-w-sm space-y-4">
+          <Card className="bg-black/80 backdrop-blur-xl border-2 border-primary/30 shadow-[0_0_30px_rgba(255,215,0,0.3)] p-6 w-full max-w-sm space-y-4">
             <div className="text-center space-y-2">
-              <h3 className="text-lg font-bold text-muted-foreground">Custo por Giro</h3>
-              <div className="text-4xl font-bold">
+              <h3 className="text-lg font-bold text-primary uppercase tracking-wider drop-shadow-[0_0_10px_rgba(255,215,0,0.8)]">Custo por Giro</h3>
+              <div className="text-5xl font-bold font-display drop-shadow-[0_0_15px_rgba(255,215,0,1)]">
                 {activeTab === "small" ? (
-                  <span className="text-primary">R$ 5,00</span>
+                  <span className="gold-gradient-text">R$ 5,00</span>
                 ) : (
-                  <span className="text-secondary">R$ 20,00</span>
+                  <span className="text-[#0EA5E9] drop-shadow-[0_0_15px_rgba(14,165,233,1)]">R$ 20,00</span>
                 )}
               </div>
             </div>
             
-            <div className="pt-4 border-t border-white/10">
-              <h4 className="text-sm font-bold text-muted-foreground mb-3">Prêmios Disponíveis:</h4>
+            <div className="pt-4 border-t-2 border-primary/40">
+              <h4 className="text-sm font-bold text-primary mb-3 uppercase tracking-wide drop-shadow-[0_0_8px_rgba(255,215,0,0.8)]">Prêmios Disponíveis:</h4>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 {items.map((item, index) => (
-                  <div key={index} className="bg-card/50 p-2 rounded text-center border border-white/5">
+                  <div key={index} className="bg-gradient-to-br from-black/90 to-black/70 backdrop-blur-sm p-3 rounded-lg text-center border-2 border-primary/20 text-white font-bold shadow-[0_0_10px_rgba(255,215,0,0.2)]">
                     {item}
                   </div>
                 ))}
@@ -114,7 +114,7 @@ export default function Dashboard() {
           <Button
             size="lg"
             variant="casino"
-            className="w-full max-w-sm h-16 text-2xl"
+            className="w-full max-w-sm h-20 text-3xl font-display font-black tracking-wider bg-gradient-to-r from-[#FFD700] via-[#FDB931] to-[#FFD700] text-black shadow-[0_0_40px_rgba(255,215,0,1),0_0_80px_rgba(255,215,0,0.6),inset_0_-4px_8px_rgba(0,0,0,0.3)] hover:shadow-[0_0_60px_rgba(255,215,0,1),0_0_100px_rgba(255,215,0,0.8)] hover:scale-105 active:scale-95 transition-all duration-300 border-4 border-yellow-300/80 rounded-2xl animate-pulse"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
@@ -162,9 +162,9 @@ export default function Dashboard() {
            />
         </div>
 
-        <div className="flex gap-6 text-sm mt-[27px] mb-[27px] bg-black/60 backdrop-blur-sm px-6 py-3 rounded-full border border-white/20">
-          <span className="text-white/90">Dinheiro: <span className="text-[#FFD700] font-bold drop-shadow-[0_0_8px_rgba(255,215,0,0.8)]">R$ 5</span></span>
-          <span className="text-white/90">Prêmios: <span className="text-[#0EA5E9] font-bold drop-shadow-[0_0_8px_rgba(14,165,233,0.8)]">R$ 20</span></span>
+        <div className="flex gap-6 text-base mt-[27px] mb-[27px] bg-black/90 backdrop-blur-xl px-8 py-4 rounded-full border-2 border-primary/40 shadow-[0_0_25px_rgba(255,215,0,0.4)]">
+          <span className="text-white font-semibold">Dinheiro: <span className="text-[#FFD700] font-black drop-shadow-[0_0_12px_rgba(255,215,0,1)]">R$ 5</span></span>
+          <span className="text-white font-semibold">Prêmios: <span className="text-[#0EA5E9] font-black drop-shadow-[0_0_12px_rgba(14,165,233,1)]">R$ 20</span></span>
         </div>
       </div>
       <Dialog open={showWinModal} onOpenChange={handleCloseModal}>

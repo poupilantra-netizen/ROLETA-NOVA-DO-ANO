@@ -113,7 +113,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Mobile Header */}
-      <header className="md:hidden fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-lg border-b-2 border-primary/30">
+      <header className="md:hidden fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-xl border-b-2 border-primary/50 shadow-[0_4px_20px_rgba(255,215,0,0.3)]">
         <div className="flex items-center justify-between px-4 h-16">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -122,13 +122,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Menu className="w-6 h-6 text-white" />
           </button>
 
-          <h1 className="text-xl font-display font-bold gold-gradient-text drop-shadow-[0_0_10px_rgba(255,215,0,0.5)]">
+          <h1 className="text-xl font-display font-bold gold-gradient-text drop-shadow-[0_0_15px_rgba(255,215,0,1)]">
             ROLETA 2026
           </h1>
 
-          <div className="flex items-center gap-2 bg-gradient-to-r from-[#FFD700]/20 to-[#FDB931]/20 backdrop-blur-sm px-3 py-2 rounded-full border-2 border-[#FFD700]/50 shadow-[0_0_10px_rgba(255,215,0,0.3)]">
-            <DollarSign className="w-4 h-4 text-[#FFD700]" />
-            <span className="font-bold text-sm text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">R$ {balance}</span>
+          <div className="flex items-center gap-2 bg-black/80 backdrop-blur-sm px-3 py-2 rounded-full border-2 border-[#FFD700]/70 shadow-[0_0_15px_rgba(255,215,0,0.5)]">
+            <DollarSign className="w-4 h-4 text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,1)]" />
+            <span className="font-bold text-sm text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">R$ {balance}</span>
           </div>
         </div>
       </header>
