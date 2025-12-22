@@ -141,23 +141,23 @@ export default function Dashboard() {
       </div>
 
       {/* Mobile Layout: Original vertical */}
-      <div className="md:hidden flex flex-col items-center gap-0 relative z-10">
-        <div className="relative inline-block px-6 py-3 bg-black/60 backdrop-blur-xl rounded-2xl border-2 border-primary/30 shadow-[0_0_30px_rgba(255,215,0,0.4)] mb-4 mt-2">
+      <div className="md:hidden flex flex-col items-center gap-0 relative z-10 pt-16 pb-4">
+        <div className="relative inline-block px-6 py-3 bg-black/60 backdrop-blur-xl rounded-2xl border-2 border-primary/30 shadow-[0_0_30px_rgba(255,215,0,0.4)] mb-3 mt-1">
           <img 
             src={escolhaText} 
             alt="ESCOLHA SEU PRÊMIO" 
-            className="h-16 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] relative z-10"
+            className="h-12 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] relative z-10"
           />
         </div>
         
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs">
-          <TabsList className="grid w-full grid-cols-2 h-12 bg-black/60 backdrop-blur-md border-2 border-white/20 p-1 rounded-full">
-            <TabsTrigger value="small" className="h-full rounded-full data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#FFD700] data-[state=active]:via-[#FDB931] data-[state=active]:to-[#FFD700] data-[state=active]:text-black data-[state=active]:shadow-[0_0_15px_rgba(255,215,0,0.6)] text-white/80 text-sm font-bold transition-all">
-              <Banknote className="w-4 h-4 mr-1" />
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs px-4">
+          <TabsList className="grid w-full grid-cols-2 h-11 bg-black/60 backdrop-blur-md border-2 border-white/20 p-1 rounded-full">
+            <TabsTrigger value="small" className="h-full rounded-full data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#FFD700] data-[state=active]:via-[#FDB931] data-[state=active]:to-[#FFD700] data-[state=active]:text-black data-[state=active]:shadow-[0_0_15px_rgba(255,215,0,0.6)] text-white/80 text-xs font-bold transition-all">
+              <Banknote className="w-3.5 h-3.5 mr-1" />
               Dinheiro
             </TabsTrigger>
-            <TabsTrigger value="big" className="h-full rounded-full data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#0EA5E9] data-[state=active]:via-[#38BDF8] data-[state=active]:to-[#0EA5E9] data-[state=active]:text-white data-[state=active]:shadow-[0_0_15px_rgba(14,165,233,0.6)] text-white/80 text-sm font-bold transition-all">
-              <Gift className="w-4 h-4 mr-1" />
+            <TabsTrigger value="big" className="h-full rounded-full data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#0EA5E9] data-[state=active]:via-[#38BDF8] data-[state=active]:to-[#0EA5E9] data-[state=active]:text-white data-[state=active]:shadow-[0_0_15px_rgba(14,165,233,0.6)] text-white/80 text-xs font-bold transition-all">
+              <Gift className="w-3.5 h-3.5 mr-1" />
               Prêmios
             </TabsTrigger>
           </TabsList>
@@ -175,7 +175,7 @@ export default function Dashboard() {
            />
         </div>
 
-        <div className="flex gap-6 text-base mt-[27px] mb-[27px] bg-black/90 backdrop-blur-xl px-8 py-4 rounded-full border-2 border-primary/40 shadow-[0_0_25px_rgba(255,215,0,0.4)]">
+        <div className="flex gap-4 text-sm mt-4 mb-4 bg-black/90 backdrop-blur-xl px-6 py-3 rounded-full border-2 border-primary/40 shadow-[0_0_25px_rgba(255,215,0,0.4)]">
           <span className="text-white font-semibold">Dinheiro: <span className="text-[#FFD700] font-black drop-shadow-[0_0_12px_rgba(255,215,0,1)]">R$ 5</span></span>
           <span className="text-white font-semibold">Prêmios: <span className="text-[#0EA5E9] font-black drop-shadow-[0_0_12px_rgba(14,165,233,1)]">R$ 20</span></span>
         </div>

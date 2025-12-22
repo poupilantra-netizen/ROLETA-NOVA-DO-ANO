@@ -37,7 +37,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  const balance = balanceData?.balance ? (balanceData.balance / 100).toFixed(2) : "0.00";
+  const balance = balanceData?.balance ? (balanceData.balance / 100) : 0;
 
   const navItems = [
     { href: "/dashboard", label: "Jogar", icon: Gamepad2 },
@@ -102,11 +102,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-4">
             <div className="hidden md:flex items-center gap-1 bg-card/50 px-4 py-1.5 rounded-full border border-white/10">
               <span className="text-sm text-muted-foreground">Saldo:</span>
-              <span className="text-lg font-bold text-primary font-mono">R$ {balance}</span>
+              <span className="text-lg font-bold text-primary font-mono">R$ {balance.toFixed(2)}</span>
             </div>
             {/* Mobile balance simplified */}
-            <div className="md:hidden flex items-center gap-1 bg-card/50 px-3 py-1 rounded-full border border-primary/20">
-              <span className="text-sm font-bold text-primary font-mono">R$ {balance}</span>
+            <div className="md:hidden flex items-center gap-2 bg-card/50 px-3 py-1.5 rounded-full border border-primary/20">
+              <Wallet className="w-4 h-4 text-primary" />
+              <span className="text-sm font-bold text-primary font-mono">R$ {typeof balance === 'number' ? balance.toFixed(2) : balance}</span>
             </div>
           </div>
         </div>
@@ -128,7 +129,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2 bg-black/80 backdrop-blur-sm px-3 py-2 rounded-full border-2 border-[#FFD700]/70 shadow-[0_0_15px_rgba(255,215,0,0.5)]">
             <DollarSign className="w-4 h-4 text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,1)]" />
-            <span className="font-bold text-sm text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">R$ {balance}</span>
+            <span className="font-bold text-sm text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">R$ {balance.toFixed(2)}</span>
           </div>
         </div>
       </header>
