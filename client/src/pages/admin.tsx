@@ -332,15 +332,32 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                     {new Date(user.createdAt).toLocaleDateString("pt-BR")}
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onSelectUser(user.id)}
-                      data-testid={`button-view-user-${user.id}`}
-                    >
-                      <Eye className="w-4 h-4 mr-1" />
-                      Ver
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onSelectUser(user.id)}
+                        data-testid={`button-view-user-${user.id}`}
+                      >
+                        <Eye className="w-4 h-4 mr-1" />
+                        Ver
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          onSelectUser(user.id);
+                          setTimeout(() => {
+                            const editBtn = document.querySelector('[data-testid="button-edit-user"]') as HTMLButtonElement;
+                            editBtn?.click();
+                          }, 100);
+                        }}
+                        data-testid={`button-edit-user-${user.id}`}
+                      >
+                        <Edit className="w-4 h-4 mr-1" />
+                        Editar
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
