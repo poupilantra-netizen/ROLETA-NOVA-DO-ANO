@@ -1,0 +1,218 @@
+# 🎰 Prompt para Replit Agent - Corrigir Ângulos da Roleta
+
+## Problema:
+O pointer aponta para um prêmio mas o sistema paga outro. Os ângulos em `PRIZE_ANGLES_BIG` no backend estão incorretos para a imagem física da roleta.
+
+---
+
+## Solução em 2 Etapas:
+
+### ETAPA 1: Criar ferramenta de descoberta de ângulos
+
+Modifique **`client/src/components/wheel.tsx`** temporariamente para adicionar botões de teste:
+
+**Adicione ANTES do return:**
+
+```typescript
+const [testMode, setTestMode] = useState(true); // Modo de teste ativado
+const [currentTestAngle, setCurrentTestAngle] = useState(0);
+
+const testAngles = [0, 45, 90, 135, 180, 225, 270, 315];
+
+const rotateToAngle = (angle: number) => {
+  setCurrentTestAngle(angle);
+  controls.start({
+    rotate: 360 - angle, // Inverte porque a roleta gira, não o pointer
+    transition: { duration: 0.5, ease: "easeOut" }
+  });
+};
+```
+
+**Adicione no JSX, LOGO APÓS o div principal:**
+
+```typescript
+{testMode && (
+  <div className="fixed top-4 right-4 bg-yellow-400 text-black p-4 rounded-lg shadow-xl z-50 max-w-sm">
+    <h3 className="font-bold text-lg mb-2">🔧 Modo Teste - Descobrir Ângulos</h3>
+    <p className="text-xs mb-3">Clique em cada ângulo e veja qual prêmio fica no pointer. Anote os resultados.</p>
+    
+    <div className="grid grid-cols-4 gap-2 mb-3">
+      {testAngles.map(angle => (
+        <button
+          key={angle}
+          onClick={() => rotateToAngle(angle)}
+          className={cn(
+            "px-3 py-2 rounded font-bold text-sm transition-all",
+            currentTestAngle === angle 
+              ? "bg-green-600 text-white scale-110" 
+              : "bg-black text-white hover:bg-gray-800"
+          )}
+        >
+          {angle}°
+        </button>
+      ))}
+    </div>
+
+    <div className="bg-red-600 text-white p-2 rounded mb-2">
+      <p className="font-bold">Ângulo Atual: {currentTestAngle}°</p>
+      <p className="text-xs">Qual prêmio está no pointer agora?</p>
+    </div>
+
+    <div className="bg-white p-2 rounded text-xs">
+      <p className="font-bold mb-1">Instruções:</p>
+      <ol className="list-decimal list-inside space-y-1">
+        <li>Clique em 0° - veja qual prêmio aponta</li>
+        <li>Clique em 45° - veja qual prêmio aponta</li>
+        <li>Continue para todos os ângulos</li>
+        <li>Anote: "0°=iPhone", "45°=Tablet", etc</li>
+      </ol>
+    </div>
+
+    <button
+      onClick={() => setTestMode(false)}
+      className="w-full mt-2 bg-green-600 text-white py-2 rounded font-bold"
+    >
+      ✅ Terminei - Desativar Teste
+    </button>
+  </div>
+)}
+```
+
+**Adicione também uma linha guia vermelha vertical** para facilitar visualização:
+
+```typescript
+{/* Linha guia no pointer - adicione dentro do div da roleta */}
+<div 
+  className="absolute w-1 bg-red-500 opacity-70 z-30 pointer-events-none" 
+  style={{ 
+    height: '50%', 
+    top: 0, 
+    left: '50%', 
+    transform: 'translateX(-50%)' 
+  }} 
+/>
+```
+
+---
+
+### ETAPA 2: Após descobrir os ângulos corretos
+
+Depois de testar e anotar, atualize **`server/routes.ts`** na linha 20-29:
+
+**Substitua `PRIZE_ANGLES_BIG` pelos valores CORRETOS que você descobriu:**
+
+```typescript
+const PRIZE_ANGLES_BIG: Record<string, number> = {
+  "iPhone": 0,              // ← Ajuste conforme teste
+  "Tablet": 45,             // ← Ajuste conforme teste
+  "Geladeira": 90,          // ← Ajuste conforme teste
+  "TV Smart": 135,          // ← Ajuste conforme teste
+  "Notebook": 180,          // ← Ajuste conforme teste
+  "Playstation": 225,       // ← Ajuste conforme teste
+  "Bicicleta elétrica": 270, // ← Ajuste conforme teste
+  "Smartwatch": 315,        // ← Ajuste conforme teste
+};
+```
+
+**IMPORTANTE:** Os valores devem ser EXATAMENTE o que você anotou no teste.
+
+Por exemplo, se ao clicar em 90° o pointer apontou para "Playstation", então:
+```typescript
+"Playstation": 90,  // ← Use este valor
+```
+
+---
+
+### ETAPA 3: Correção do cálculo da rotação (se necessário)
+
+Se mesmo após ajustar os ângulos ainda houver pequenos desalinhamentos, pode ser necessário inverter o cálculo no frontend.
+
+Em **`client/src/components/wheel.tsx`**, na linha onde calcula `finalRotation`, teste estas 2 opções:
+
+**Opção A (atual):**
+```typescript
+const finalRotation = currentRotationRef.current + fullRotations + (360 - targetAngle);
+```
+
+**Opção B (inverso):**
+```typescript
+const finalRotation = currentRotationRef.current + fullRotations + targetAngle;
+```
+
+**Como saber qual usar:**
+- Se o backend disser "45°" e a roleta girar para 315° (direção oposta), use Opção B
+- Se já estiver correto, mantenha Opção A
+
+---
+
+### ETAPA 4: Ajuste fino do pointer (opcional)
+
+Se o pointer não estiver exatamente centralizado no prêmio, ajuste em **`wheel.tsx`** linha ~117:
+
+```typescript
+style={{
+  top: "-5px",  // ← Ajuste este valor (-10px, 0px, 5px, etc)
+  left: "50%",
+  transform: "translateX(-50%)",
+  filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
+}}
+```
+
+Teste valores: `-10px`, `-5px`, `0px`, `5px`, `10px` até ficar perfeito.
+
+---
+
+## Checklist de Teste Final:
+
+Após fazer todas as correções, teste 10 giros e confirme:
+
+- [ ] Backend retorna `targetAngle` correto no console
+- [ ] Pointer aponta EXATAMENTE para o centro do prêmio
+- [ ] Prêmio visual = Prêmio do modal (100% das vezes)
+- [ ] Roleta sempre gira no sentido horário
+- [ ] Efeito overshoot funciona (passa do prêmio e volta)
+- [ ] Animação é suave (5s + 0.4s)
+
+---
+
+## Exemplo de Resultado Correto:
+
+**Console do servidor:**
+```
+Spin result: { wheelType: 'big', prizeLabel: 'Tablet', targetAngle: 45, payout: 0 }
+```
+
+**Console do navegador:**
+```
+Animating to targetAngle: 45
+```
+
+**Visual:**
+- Roleta gira
+- Para com pointer apontando EXATAMENTE para "Tablet"
+- Modal mostra "Você ganhou: Tablet"
+- ✅ PERFEITO!
+
+---
+
+## Notas Importantes:
+
+1. **Não pule a Etapa 1** - Descubra os ângulos corretos primeiro
+2. **Use EXATAMENTE os ângulos** que você anotou no teste
+3. **Teste todos os 8 prêmios** para garantir 100% de precisão
+4. **Depois de corrigir**, remova o código de teste (setTestMode(false) permanente)
+
+---
+
+## Se ainda houver problemas:
+
+Verifique estes pontos:
+
+1. **Imagem da roleta** está centralizada? (não deve ter offset)
+2. **Pointer** está exatamente no topo? (não inclinado)
+3. **Ângulos no backend** são EXATAMENTE os testados?
+4. **Cálculo de rotação** está correto (Opção A ou B)?
+
+---
+
+**Execute as etapas na ordem e o problema será resolvido!**
