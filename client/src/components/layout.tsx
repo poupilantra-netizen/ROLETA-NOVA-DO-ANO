@@ -86,7 +86,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
         style={{
           backgroundImage: `url(${isMobile ? mobileBg : dashboardBg})`,
-          backgroundSize: isMobile ? 'cover' : '150%',
+          backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
       >
