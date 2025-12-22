@@ -27,7 +27,7 @@ export default function Dashboard() {
   const { mutate: spin, isPending: isSpinning } = useSpin();
   const { width, height } = useWindowSize();
   
-  const [prizeResult, setPrizeResult] = useState<{ label: string, index: number } | null>(null);
+  const [prizeResult, setPrizeResult] = useState<{ label: string, angle: number } | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
 
   // Wheel Items based on tab
@@ -36,12 +36,12 @@ export default function Dashboard() {
   const handleSpin = () => {
     spin({ wheelType: activeTab }, {
       onSuccess: (data) => {
-        setPrizeResult({ label: data.prizeLabel, index: data.prizeIndex });
+        setPrizeResult({ label: data.prizeLabel, angle: data.targetAngle });
         
-        // Wait for animation (4s) + a little buffer before showing modal
+        // Wait for animation (5s spin + 0.4s overshoot) + buffer before showing modal
         setTimeout(() => {
           setShowWinModal(true);
-        }, 4500);
+        }, 5800);
       }
     });
   };
@@ -134,7 +134,7 @@ export default function Dashboard() {
              items={items} 
              onSpin={handleSpin} 
              spinning={isSpinning || (!!prizeResult && !showWinModal)} 
-             prizeIndex={prizeResult?.index ?? null}
+             targetAngle={prizeResult?.angle ?? null}
              wheelType={activeTab}
            />
         </div>
@@ -170,7 +170,7 @@ export default function Dashboard() {
              items={items} 
              onSpin={handleSpin} 
              spinning={isSpinning || (!!prizeResult && !showWinModal)} 
-             prizeIndex={prizeResult?.index ?? null}
+             targetAngle={prizeResult?.angle ?? null}
              wheelType={activeTab}
            />
         </div>

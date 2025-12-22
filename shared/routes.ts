@@ -66,7 +66,7 @@ export const api = {
           prizeLabel: z.string(),
           payout: z.number(),
           newBalance: z.number(),
-          prizeIndex: z.number(),
+          targetAngle: z.number(),
         }),
         400: errorSchemas.validation,
         403: errorSchemas.unauthorized, // Insufficient funds

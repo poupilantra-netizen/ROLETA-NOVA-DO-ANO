@@ -1,0 +1,321 @@
+# 🎰 Prompt para Replit Agent - Implementar Roleta Baseada em Ângulo
+
+## Objetivo:
+Refatorar a roleta para que o **backend retorne o ÂNGULO exato** onde a roleta deve parar, eliminando todo o mapeamento complexo do frontend e garantindo 100% de precisão.
+
+---
+
+## Arquitetura Atual vs. Nova:
+
+### ❌ ATUAL (Problemática):
+```
+Backend → prizeIndex (0-7)
+Frontend → mapeia index para ângulo
+Frontend → calcula rotação
+Frontend → anima
+❌ Desalinhamento frequente
+❌ Lógica complexa no frontend
+```
+
+### ✅ NOVA (Correta):
+```
+Backend → sorteia prêmio
+Backend → calcula ÂNGULO exato
+Backend → retorna { angle, prizeLabel, payout }
+Frontend → APENAS anima até o ângulo
+✅ 100% preciso
+✅ Frontend simples
+✅ Toda lógica no backend
+```
+
+---
+
+## 📋 MUDANÇAS NECESSÁRIAS:
+
+### 1. BACKEND - `server/routes.ts`
+
+#### Modificar endpoint `/api/wheel/spin`:
+
+**ANTES:**
+```typescript
+res.json({
+  prizeLabel,
+  payout,
+  newBalance: updatedUser?.balance || 0,
+  prizeIndex  // ❌ Remover isso
+});
+```
+
+**DEPOIS:**
+```typescript
+// Mapa de prêmio → ângulo exato na imagem física
+const PRIZE_ANGLES_BIG: Record<string, number> = {
+  "iPhone": 0,           // Topo (0°)
+  "Tablet": 45,          // 45° horário
+  "Geladeira": 90,       // 90° horário
+  "TV Smart": 135,       // 135° horário
+  "Notebook": 180,       // 180° (baixo)
+  "Playstation": 225,    // 225° horário
+  "Bicicleta elétrica": 270, // 270° horário
+  "Smartwatch": 315      // 315° horário
+};
+
+const PRIZE_ANGLES_SMALL: Record<string, number> = {
+  "R$ 0,50": 0,
+  "R$ 3": 45,
+  "R$ 6": 90,
+  "R$ 10": 135,
+  "R$ 20": 180,
+  "R$ 50": 225,
+  "R$ 500": 270,
+  "R$ 1.000": 315
+};
+
+// Depois do sorteio:
+const prizeAngles = wheelType === 'big' ? PRIZE_ANGLES_BIG : PRIZE_ANGLES_SMALL;
+const targetAngle = prizeAngles[prizeLabel];
+
+res.json({
+  prizeLabel,
+  payout,
+  newBalance: updatedUser?.balance || 0,
+  targetAngle  // ✅ Retorna ângulo exato
+});
+```
+
+---
+
+### 2. SHARED - `shared/routes.ts`
+
+#### Atualizar tipo de resposta:
+
+**Modificar linha ~79:**
+```typescript
+responses: {
+  200: z.object({
+    prizeLabel: z.string(),
+    payout: z.number(),
+    newBalance: z.number(),
+    targetAngle: z.number(),  // ✅ Adicionar
+  }),
+  400: errorSchemas.validation,
+  403: errorSchemas.unauthorized,
+},
+```
+
+---
+
+### 3. FRONTEND - `client/src/components/wheel.tsx`
+
+#### Refatorar COMPLETAMENTE para usar ângulo:
+
+**SUBSTITUIR TODO O useEffect por:**
+
+```typescript
+const controls = useAnimation();
+const [currentRotation, setCurrentRotation] = useState(0);
+
+useEffect(() => {
+  if (targetAngle !== null && spinning) {
+    // Voltas completas aleatórias (8-11)
+    const minSpins = 8 + Math.random() * 3;
+    const fullRotations = 360 * minSpins;
+    
+    // Ângulo final = rotação atual + voltas + ângulo do servidor
+    // SEMPRE crescente (sentido horário)
+    const finalRotation = currentRotation + fullRotations + (360 - targetAngle);
+    
+    // Overshoot (passa 35° além)
+    const overshootAmount = 35;
+    
+    // Fase 1: Gira rápido com overshoot
+    controls
+      .start({
+        rotate: finalRotation + overshootAmount,
+        transition: {
+          duration: 5,
+          ease: [0.22, 1, 0.36, 1],
+        },
+      })
+      .then(() => {
+        // Fase 2: Volta rápido para o ângulo exato
+        return controls.start({
+          rotate: finalRotation,
+          transition: {
+            duration: 0.4,
+            ease: [0.34, 1.56, 0.64, 1],
+          },
+        });
+      })
+      .then(() => {
+        setCurrentRotation(finalRotation);
+      });
+  }
+}, [targetAngle, spinning, controls, currentRotation]);
+```
+
+#### Props do componente:
+
+**ANTES:**
+```typescript
+interface WheelProps {
+  items: string[];
+  onSpin: () => void;
+  spinning: boolean;
+  prizeIndex: number | null;  // ❌ Remover
+  wheelType: "big" | "small";
+}
+```
+
+**DEPOIS:**
+```typescript
+interface WheelProps {
+  items: string[];
+  onSpin: () => void;
+  spinning: boolean;
+  targetAngle: number | null;  // ✅ Adicionar
+  wheelType: "big" | "small";
+}
+```
+
+#### Remover completamente:
+- ❌ `BACKEND_TO_VISUAL_BIG`
+- ❌ `BACKEND_TO_VISUAL_SMALL`
+- ❌ `backendToVisual`
+- ❌ Todo código de mapeamento
+- ❌ Cálculo de `segmentAngle`
+
+#### Manter apenas:
+- ✅ `VISUAL_LABELS_BIG` (para renderizar textos)
+- ✅ `VISUAL_LABELS_SMALL`
+- ✅ Animação simples baseada em ângulo
+
+---
+
+### 4. FRONTEND - `client/src/pages/dashboard.tsx`
+
+#### Atualizar uso do componente Wheel:
+
+**ANTES:**
+```typescript
+const [prizeResult, setPrizeResult] = useState<{ label: string, index: number } | null>(null);
+
+// ...
+
+setPrizeResult({ label: data.prizeLabel, index: data.prizeIndex });
+
+// ...
+
+<Wheel 
+  items={items} 
+  onSpin={handleSpin} 
+  spinning={isSpinning || (!!prizeResult && !showWinModal)} 
+  prizeIndex={prizeResult?.index ?? null}
+  wheelType={activeTab}
+/>
+```
+
+**DEPOIS:**
+```typescript
+const [prizeResult, setPrizeResult] = useState<{ label: string, angle: number } | null>(null);
+
+// ...
+
+setPrizeResult({ label: data.prizeLabel, angle: data.targetAngle });
+
+// ...
+
+<Wheel 
+  items={items} 
+  onSpin={handleSpin} 
+  spinning={isSpinning || (!!prizeResult && !showWinModal)} 
+  targetAngle={prizeResult?.angle ?? null}
+  wheelType={activeTab}
+/>
+```
+
+---
+
+## 🎯 CONFIGURAÇÃO DOS ÂNGULOS (CRÍTICO):
+
+Para configurar os ângulos corretamente, você precisa:
+
+1. **Abrir a imagem da roleta** (`wheelBg`)
+2. **Identificar onde cada prêmio está** (começando do topo, sentido horário)
+3. **Ajustar o mapa `PRIZE_ANGLES_BIG`** no backend
+
+### Como descobrir os ângulos:
+
+**Posição visual → Ângulo:**
+- Topo (12h): 0°
+- Direita-superior (1h30): 45°
+- Direita (3h): 90°
+- Direita-inferior (4h30): 135°
+- Baixo (6h): 180°
+- Esquerda-inferior (7h30): 225°
+- Esquerda (9h): 270°
+- Esquerda-superior (10h30): 315°
+
+### Exemplo de ajuste:
+
+Se na sua imagem:
+- **Topo (0°)**: Bicicleta
+- **45°**: Smartwatch
+- **90°**: iPhone
+- etc...
+
+Então o mapa seria:
+```typescript
+const PRIZE_ANGLES_BIG = {
+  "Bicicleta elétrica": 0,
+  "Smartwatch": 45,
+  "iPhone": 90,
+  // ...
+};
+```
+
+---
+
+## ✅ VANTAGENS desta abordagem:
+
+1. ✅ **100% preciso** - Backend define o ângulo exato
+2. ✅ **Frontend simples** - Só anima, sem lógica
+3. ✅ **Fácil debug** - Ângulo vem direto do servidor
+4. ✅ **Sem mapeamento** - Elimina todo código complexo
+5. ✅ **Escalável** - Fácil adicionar novos prêmios
+6. ✅ **Seguro** - Toda lógica sensível no backend
+
+---
+
+## 🧪 TESTE após implementar:
+
+1. Abrir console do navegador
+2. Girar a roleta
+3. Ver log: `POST /api/wheel/spin → { targetAngle: 90, prizeLabel: "Geladeira" }`
+4. Verificar se pointer para EXATAMENTE onde deve
+5. Confirmar prêmio visual = prêmio do modal
+
+---
+
+## 📝 RESUMO das mudanças:
+
+### Backend (`server/routes.ts`):
+- ✅ Adicionar mapa `PRIZE_ANGLES_BIG` e `PRIZE_ANGLES_SMALL`
+- ✅ Calcular `targetAngle` após sortear
+- ✅ Retornar `targetAngle` em vez de `prizeIndex`
+
+### Shared (`shared/routes.ts`):
+- ✅ Atualizar tipo de resposta (adicionar `targetAngle`)
+
+### Frontend (`wheel.tsx`):
+- ✅ Remover TODO código de mapeamento
+- ✅ Usar `targetAngle` diretamente
+- ✅ Simplificar animação
+
+### Frontend (`dashboard.tsx`):
+- ✅ Atualizar estado para armazenar `angle` em vez de `index`
+- ✅ Passar `targetAngle` para componente Wheel
+
+---
+
+**IMPORTANTE:** Após implementar, ajuste os valores em `PRIZE_ANGLES_BIG` olhando a imagem física da roleta para garantir que cada prêmio está no ângulo correto!

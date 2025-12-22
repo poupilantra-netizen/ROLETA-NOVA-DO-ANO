@@ -9,7 +9,7 @@ interface WheelProps {
   items: string[];
   onSpin: () => void;
   spinning: boolean;
-  prizeIndex: number | null;
+  targetAngle: number | null;
   wheelType: "big" | "small";
 }
 
@@ -17,102 +17,52 @@ export function Wheel({
   items,
   onSpin,
   spinning,
-  prizeIndex,
+  targetAngle,
   wheelType,
 }: WheelProps) {
   const controls = useAnimation();
   const [currentRotation, setCurrentRotation] = useState(0);
   const segmentAngle = 360 / 8; // 8 segmentos = 45° cada
 
-  // MAPEAMENTO CRÍTICO: Backend index → Posição visual na roleta
-  // Offset de +4 posições baseado em testes reais
-  const BACKEND_TO_VISUAL_BIG: Record<number, number> = {
-    0: 4, // iPhone backend → Notebook visual
-    1: 5, // Tablet backend → Playstation visual
-    2: 6, // Geladeira backend → Bicicleta visual
-    3: 7, // TV Smart backend → Smartwatch visual
-    4: 0, // Notebook backend → iPhone visual
-    5: 1, // Playstation backend → Tablet visual
-    6: 2, // Bicicleta backend → Geladeira visual
-    7: 3, // Smartwatch backend → TV Smart visual
-  };
-
-  const BACKEND_TO_VISUAL_SMALL: Record<number, number> = {
-    0: 4,
-    1: 5,
-    2: 6,
-    3: 7,
-    4: 0,
-    5: 1,
-    6: 2,
-    7: 3,
-  };
-
-  const backendToVisual = wheelType === "big" ? BACKEND_TO_VISUAL_BIG : BACKEND_TO_VISUAL_SMALL;
-
-  // Labels visuais na ordem que aparecem na roleta (do topo, sentido horário)
-  const VISUAL_LABELS_BIG = [
-    "iPhone",      // 0 - TOPO
-    "Tablet",      // 1
-    "Geladeira",   // 2
-    "TV Smart",    // 3
-    "Notebook",    // 4
-    "Playstation", // 5
-    "Bicicleta elétrica", // 6
-    "Smartwatch"   // 7
-  ];
-
-  const VISUAL_LABELS_SMALL = [
-    "R$ 0,50",
-    "R$ 3,00",
-    "R$ 6,00",
-    "R$ 10,00",
-    "R$ 20,00",
-    "R$ 50,00",
-    "R$ 500,00",
-    "R$ 1.000,00"
-  ];
-
-  const visualLabels = wheelType === "big" ? VISUAL_LABELS_BIG : VISUAL_LABELS_SMALL;
-
   useEffect(() => {
-    if (prizeIndex !== null && spinning) {
-      // Converte backend index para posição visual
-      const visualPosition = backendToVisual[prizeIndex];
-      
-      console.log("Backend:", prizeIndex, items[prizeIndex], "→ Visual:", visualPosition, visualLabels[visualPosition]);
+    if (targetAngle !== null && spinning) {
+      console.log("Animating to targetAngle:", targetAngle);
       
       // 8-11 voltas aleatórias (SEMPRE sentido horário)
       const minSpins = 8 + Math.random() * 3;
       const fullRotations = 360 * minSpins;
       
-      // Ângulo do prêmio (centralizado no segmento)
-      const prizeTargetAngle = (visualPosition * segmentAngle) + (segmentAngle / 2);
+      // Ângulo final = rotação atual + voltas + (360 - ângulo do servidor)
+      // SEMPRE crescente (sentido horário)
+      const finalRotation = currentRotation + fullRotations + (360 - targetAngle);
       
-      // Rotação total (SEMPRE crescente = sentido horário)
-      const targetRotation = currentRotation + fullRotations + (360 - (prizeTargetAngle % 360));
-      
-      // Overshoot dramático
+      // Overshoot (passa 35° além)
       const overshootAmount = 35;
       
-      // Fase 1: Gira rápido e passa ~35° além do prêmio
+      // Fase 1: Gira rápido com overshoot
       controls
         .start({
-          rotate: targetRotation + overshootAmount,
-          transition: { duration: 5, ease: [0.22, 1, 0.36, 1] }
+          rotate: finalRotation + overshootAmount,
+          transition: {
+            duration: 5,
+            ease: [0.22, 1, 0.36, 1],
+          },
         })
         .then(() => {
-          // Fase 2: Volta rápido para o centro do prêmio
+          // Fase 2: Volta rápido para o ângulo exato
           return controls.start({
-            rotate: targetRotation,
-            transition: { duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }
+            rotate: finalRotation,
+            transition: {
+              duration: 0.4,
+              ease: [0.34, 1.56, 0.64, 1],
+            },
           });
         })
         .then(() => {
-          setCurrentRotation(targetRotation);
+          setCurrentRotation(finalRotation);
         });
     }
-  }, [prizeIndex, spinning, controls, currentRotation, items, wheelType, backendToVisual, segmentAngle, visualLabels]);
+  }, [targetAngle, spinning, controls, currentRotation]);
 
   return (
     <div className="flex flex-col items-center gap-0">
@@ -151,7 +101,7 @@ export function Wheel({
               style={{ backfaceVisibility: "hidden" }}
             />
 
-            {visualLabels.map((label, index) => {
+            {items.map((label, index) => {
               const angle = index * segmentAngle + segmentAngle / 2 - 90;
               const translateDistance = window.innerWidth >= 768 ? -175 : -118;
 

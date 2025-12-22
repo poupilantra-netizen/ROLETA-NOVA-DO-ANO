@@ -19,6 +19,30 @@ const PRIZES = {
   small: [50, 300, 600, 1000, 2000, 5000, 50000, 100000],
 };
 
+// Mapa de prêmio → ângulo exato na imagem física da roleta
+// Posições: Topo=0°, sentido horário a cada 45°
+const PRIZE_ANGLES_BIG: Record<string, number> = {
+  "iPhone": 0,
+  "Tablet": 45,
+  "Geladeira": 90,
+  "TV Smart": 135,
+  "Notebook": 180,
+  "Playstation": 225,
+  "Bicicleta elétrica": 270,
+  "Smartwatch": 315,
+};
+
+const PRIZE_ANGLES_SMALL: Record<string, number> = {
+  "R$ 0,50": 0,
+  "R$ 3,00": 45,
+  "R$ 6,00": 90,
+  "R$ 10,00": 135,
+  "R$ 20,00": 180,
+  "R$ 50,00": 225,
+  "R$ 500,00": 270,
+  "R$ 1.000,00": 315,
+};
+
 function getWeightedRandomIndex(length: number): number {
   const weights = Array.from({ length }, (_, i) => length - i);
   const totalWeight = weights.reduce((a, b) => a + b, 0);
@@ -62,7 +86,7 @@ export async function registerRoutes(
     } else {
       prizeIndex = getWeightedRandomIndex(PRIZES.small.length);
       payout = PRIZES.small[prizeIndex];
-      prizeLabel = `R$ ${(payout / 100).toFixed(2)}`;
+      prizeLabel = `R$ ${(payout / 100).toFixed(2).replace('.', ',')}`;
     }
 
     if (payout > 0) {
@@ -78,11 +102,17 @@ export async function registerRoutes(
 
     const updatedUser = await storage.getUser(user.id);
 
+    // Calcula o ângulo exato para o prêmio
+    const prizeAngles = wheelType === "big" ? PRIZE_ANGLES_BIG : PRIZE_ANGLES_SMALL;
+    const targetAngle = prizeAngles[prizeLabel] ?? 0;
+
+    console.log("Spin result:", { wheelType, prizeLabel, targetAngle, payout });
+
     res.json({
       prizeLabel,
       payout,
       newBalance: updatedUser?.balance || 0,
-      prizeIndex,
+      targetAngle,
     });
   });
 
