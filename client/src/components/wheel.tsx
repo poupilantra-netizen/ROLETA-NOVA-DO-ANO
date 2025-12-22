@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import wheelBg from "@assets/gemini-image-2_Create_a_full_mobile_wheel_UI_asset_for_a_prize_1766382201558.png";
+import pointerBg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_asset_s_1766386997625.png";
 
 interface WheelProps {
   items: string[];
@@ -47,17 +48,11 @@ export function Wheel({
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="relative w-[440px] h-[440px] md:w-[700px] md:h-[700px] rounded-full overflow-hidden">
-        {/* Pointer Triangle */}
-        <div
-          className="absolute top-0 left-1/2 -translate-x-1/2 z-20"
-          style={{
-            width: 0,
-            height: 0,
-            borderLeft: "10px solid transparent",
-            borderRight: "10px solid transparent",
-            borderTop: "16px solid #FFD700",
-            filter: "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5))",
-          }}
+        {/* Pointer */}
+        <img
+          src={pointerBg}
+          alt="Pointer"
+          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-40 h-56 md:w-56 md:h-80 object-contain"
         />
 
         {/* Outer Glow */}
