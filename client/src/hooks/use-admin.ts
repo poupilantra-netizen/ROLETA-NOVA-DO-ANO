@@ -96,3 +96,43 @@ export function useRejectWithdrawal() {
     },
   });
 }
+
+export function useUserDetails(userId: number | null) {
+  return useQuery({
+    queryKey: [api.admin.userDetails.path, userId],
+    queryFn: async () => {
+      if (!userId) return null;
+      const url = buildUrl(api.admin.userDetails.path, { id: userId });
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Failed to fetch user details");
+      return res.json();
+    },
+    enabled: !!userId,
+  });
+}
+
+export function useUpdateUser() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Record<string, any> }) => {
+      const url = buildUrl(api.admin.updateUser.path, { id });
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Failed to update user");
+      return res.json();
+    },
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: [api.admin.users.path] });
+      queryClient.invalidateQueries({ queryKey: [api.admin.userDetails.path, id] });
+      toast({ title: "Sucesso", description: "Usuario atualizado com sucesso." });
+    },
+    onError: () => {
+      toast({ title: "Erro", description: "Falha ao atualizar usuario.", variant: "destructive" });
+    },
+  });
+}

@@ -211,5 +211,36 @@ export async function registerRoutes(
     res.json(tx);
   });
 
+  app.get(api.admin.userDetails.path, async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    const id = parseInt(req.params.id);
+    const details = await storage.getUserDetails(id);
+    if (!details) return res.status(404).json({ message: 'User not found' });
+    res.json(details);
+  });
+
+  app.put(api.admin.updateUser.path, async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    const id = parseInt(req.params.id);
+    
+    let updateData = { ...req.body };
+    
+    // Hash password if provided
+    if (updateData.password && updateData.password.trim() !== '') {
+      const { scrypt, randomBytes } = await import('crypto');
+      const { promisify } = await import('util');
+      const scryptAsync = promisify(scrypt);
+      const salt = randomBytes(16).toString('hex');
+      const buf = (await scryptAsync(updateData.password, salt, 64)) as Buffer;
+      updateData.password = `${buf.toString('hex')}.${salt}`;
+    } else {
+      delete updateData.password;
+    }
+    
+    const user = await storage.updateUser(id, updateData);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json(user);
+  });
+
   return httpServer;
 }

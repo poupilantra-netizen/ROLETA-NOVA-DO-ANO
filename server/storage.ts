@@ -44,6 +44,20 @@ export interface IStorage {
   getAffiliates(): Promise<{ id: number; username: string; referralCode: string | null; referralCount: number; earnings: number; createdAt: Date }[]>;
   getAllTransactions(): Promise<(Transaction & { username: string })[]>;
   getPendingWithdrawals(): Promise<(Transaction & { username: string })[]>;
+  getUserDetails(userId: number): Promise<{
+    user: User;
+    stats: {
+      totalDeposits: number;
+      totalWithdrawals: number;
+      totalDepositValue: number;
+      totalWithdrawalValue: number;
+      scratchCardsPurchased: number;
+      prizesWon: number;
+    };
+    recentDeposits: Transaction[];
+    recentWithdrawals: Transaction[];
+  } | null>;
+  updateUser(userId: number, data: Partial<User> & { password?: string }): Promise<User | null>;
   
   // Session store helpers
   sessionStore: any;
@@ -303,6 +317,104 @@ export class DatabaseStorage implements IStorage {
     .innerJoin(users, eq(transactions.userId, users.id))
     .where(sql`${transactions.status} = 'pending' AND ${transactions.type} = 'withdraw'`)
     .orderBy(desc(transactions.createdAt));
+  }
+
+  async getUserDetails(userId: number): Promise<{
+    user: User;
+    stats: {
+      totalDeposits: number;
+      totalWithdrawals: number;
+      totalDepositValue: number;
+      totalWithdrawalValue: number;
+      scratchCardsPurchased: number;
+      prizesWon: number;
+    };
+    recentDeposits: Transaction[];
+    recentWithdrawals: Transaction[];
+  } | null> {
+    const user = await this.getUser(userId);
+    if (!user) return null;
+
+    const [depositStats] = await db.select({
+      count: sql<number>`count(*)`,
+      sum: sql<number>`coalesce(sum(amount), 0)`
+    })
+    .from(transactions)
+    .where(sql`${transactions.userId} = ${userId} AND ${transactions.type} = 'deposit'`);
+
+    const [withdrawalStats] = await db.select({
+      count: sql<number>`count(*)`,
+      sum: sql<number>`coalesce(sum(amount), 0)`
+    })
+    .from(transactions)
+    .where(sql`${transactions.userId} = ${userId} AND ${transactions.type} = 'withdraw'`);
+
+    const [spinStats] = await db.select({
+      count: sql<number>`count(*)`,
+      totalPayout: sql<number>`coalesce(sum(payout), 0)`
+    })
+    .from(spins)
+    .where(eq(spins.userId, userId));
+
+    const recentDeposits = await db.select()
+      .from(transactions)
+      .where(sql`${transactions.userId} = ${userId} AND ${transactions.type} = 'deposit'`)
+      .orderBy(desc(transactions.createdAt))
+      .limit(10);
+
+    const recentWithdrawals = await db.select()
+      .from(transactions)
+      .where(sql`${transactions.userId} = ${userId} AND ${transactions.type} = 'withdraw'`)
+      .orderBy(desc(transactions.createdAt))
+      .limit(10);
+
+    return {
+      user,
+      stats: {
+        totalDeposits: Number(depositStats.count),
+        totalWithdrawals: Number(withdrawalStats.count),
+        totalDepositValue: Number(depositStats.sum),
+        totalWithdrawalValue: Number(withdrawalStats.sum),
+        scratchCardsPurchased: Number(spinStats.count),
+        prizesWon: Number(spinStats.totalPayout),
+      },
+      recentDeposits,
+      recentWithdrawals,
+    };
+  }
+
+  async updateUser(userId: number, data: Partial<User>): Promise<User | null> {
+    const user = await this.getUser(userId);
+    if (!user) return null;
+
+    const updateData: any = {};
+    
+    if (data.username !== undefined) updateData.username = data.username;
+    if (data.email !== undefined) updateData.email = data.email;
+    if (data.phone !== undefined) updateData.phone = data.phone;
+    if (data.role !== undefined) {
+      updateData.role = data.role;
+      updateData.isAdmin = data.role === 'admin';
+    }
+    if (data.balance !== undefined) updateData.balance = data.balance;
+    if (data.balanceRollover !== undefined) updateData.balanceRollover = data.balanceRollover;
+    if (data.balanceBonus !== undefined) updateData.balanceBonus = data.balanceBonus;
+    if (data.balanceBlocked !== undefined) updateData.balanceBlocked = data.balanceBlocked;
+    if (data.balanceAffiliate !== undefined) updateData.balanceAffiliate = data.balanceAffiliate;
+    if (data.balanceDemo !== undefined) updateData.balanceDemo = data.balanceDemo;
+    if (data.referralCode !== undefined) updateData.referralCode = data.referralCode;
+    if (data.password !== undefined) updateData.password = data.password;
+
+    if (Object.keys(updateData).length === 0) {
+      return user;
+    }
+
+    const [updated] = await db.update(users)
+      .set(updateData)
+      .where(eq(users.id, userId))
+      .returning();
+
+    return updated;
   }
 }
 

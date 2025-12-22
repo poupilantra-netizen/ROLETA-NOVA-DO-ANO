@@ -9,6 +9,8 @@ import {
   usePendingWithdrawals,
   useApproveWithdrawal,
   useRejectWithdrawal,
+  useUserDetails,
+  useUpdateUser,
 } from "@/hooks/use-admin";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -45,7 +47,12 @@ import {
   XCircle,
   ChevronDown,
   LogOut,
+  ArrowLeft,
+  Edit,
+  Save,
 } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 type AdminSection =
@@ -260,8 +267,15 @@ function DashboardView() {
   );
 }
 
-function UsersView() {
+function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void }) {
   const { data: users, isLoading } = useAdminUsers();
+  const [search, setSearch] = useState("");
+
+  const filteredUsers = users?.filter(u => 
+    u.username.toLowerCase().includes(search.toLowerCase()) ||
+    u.email?.toLowerCase().includes(search.toLowerCase()) ||
+    u.id.toString().includes(search)
+  );
 
   if (isLoading) {
     return (
@@ -278,6 +292,8 @@ function UsersView() {
         <Input
           placeholder="Buscar usuario..."
           className="max-w-xs"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
           data-testid="input-search-users"
         />
       </div>
@@ -289,32 +305,40 @@ function UsersView() {
               <TableRow className="border-border/50">
                 <TableHead>ID</TableHead>
                 <TableHead>Usuario</TableHead>
+                <TableHead>Email</TableHead>
                 <TableHead>Saldo</TableHead>
-                <TableHead>Codigo Referral</TableHead>
-                <TableHead>Admin</TableHead>
+                <TableHead>Funcao</TableHead>
                 <TableHead>Data Cadastro</TableHead>
+                <TableHead>Acoes</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users?.map((user) => (
+              {filteredUsers?.map((user) => (
                 <TableRow key={user.id} className="border-border/50" data-testid={`row-user-${user.id}`}>
                   <TableCell className="font-mono text-xs">{user.id}</TableCell>
                   <TableCell className="font-medium">{user.username}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{user.email || "-"}</TableCell>
                   <TableCell className="font-mono">
                     {formatCurrency(user.balance)}
                   </TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {user.referralCode || "-"}
-                  </TableCell>
                   <TableCell>
-                    {user.isAdmin ? (
-                      <Badge variant="default">Admin</Badge>
-                    ) : (
-                      <Badge variant="secondary">Usuario</Badge>
-                    )}
+                    <Badge variant={user.isAdmin ? "default" : user.role === 'affiliate' ? "outline" : "secondary"}>
+                      {user.isAdmin ? "Admin" : user.role === 'affiliate' ? "Afiliado" : user.role === 'manager' ? "Gerente" : "Usuario"}
+                    </Badge>
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">
                     {new Date(user.createdAt).toLocaleDateString("pt-BR")}
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onSelectUser(user.id)}
+                      data-testid={`button-view-user-${user.id}`}
+                    >
+                      <Eye className="w-4 h-4 mr-1" />
+                      Ver
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -322,6 +346,455 @@ function UsersView() {
           </Table>
         </ScrollArea>
       </Card>
+    </div>
+  );
+}
+
+function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: () => void; onEdit: () => void }) {
+  const { data, isLoading } = useUserDetails(userId);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="text-center py-8 text-muted-foreground">Usuario nao encontrado.</div>
+    );
+  }
+
+  const { user, stats, recentDeposits, recentWithdrawals } = data;
+
+  const getRoleLabel = (role: string, isAdmin: boolean) => {
+    if (isAdmin) return "Administrador";
+    if (role === 'affiliate') return "Afiliado";
+    if (role === 'manager') return "Gerente";
+    return "Usuario";
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back">
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <h2 className="text-xl font-semibold">Detalhes do Usuario</h2>
+        </div>
+        <Button onClick={onEdit} data-testid="button-edit-user">
+          <Edit className="w-4 h-4 mr-2" />
+          Editar Usuario
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="border-border/50">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold mb-4 text-green-500">Informacoes Pessoais</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">ID:</span>
+                <span className="font-mono">{user.id}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Nome:</span>
+                <span className="font-medium">{user.username}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Email:</span>
+                <span>{user.email || "-"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Telefone:</span>
+                <span>{user.phone || "-"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Funcao:</span>
+                <span>{getRoleLabel(user.role, user.isAdmin)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Data de Cadastro:</span>
+                <span>{new Date(user.createdAt).toLocaleString("pt-BR")}</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/50">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold mb-4 text-green-500">Informacoes Financeiras</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Saldo Disponivel:</span>
+                <span className="font-mono text-green-500">{formatCurrency(user.balance)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Saldo Rollover:</span>
+                <span className="font-mono">{formatCurrency(user.balanceRollover || 0)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Saldo Bonus:</span>
+                <span className="font-mono">{formatCurrency(user.balanceBonus || 0)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Saldo Bloqueado:</span>
+                <span className="font-mono">{formatCurrency(user.balanceBlocked || 0)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Saldo Afiliado:</span>
+                <span className="font-mono">{formatCurrency(user.balanceAffiliate || 0)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Saldo Demo:</span>
+                <span className="font-mono">{formatCurrency(user.balanceDemo || 0)}</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/50">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold mb-4 text-green-500">Estatisticas da Conta</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Total de Depositos:</span>
+                <span>{stats.totalDeposits}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Total de Saques:</span>
+                <span>{stats.totalWithdrawals}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Valor Total Depositos:</span>
+                <span className="font-mono text-green-500">{formatCurrency(stats.totalDepositValue)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Valor Total Saques:</span>
+                <span className="font-mono text-red-500">{formatCurrency(stats.totalWithdrawalValue)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Cartelas Compradas:</span>
+                <span>{stats.scratchCardsPurchased}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Premiacoes Ganhas:</span>
+                <span className="font-mono">{formatCurrency(stats.prizesWon)}</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="border-border/50">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold mb-4">Ultimos Depositos</h3>
+            {recentDeposits.length === 0 ? (
+              <p className="text-muted-foreground text-center py-4">Nenhum deposito encontrado</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-border/50">
+                    <TableHead>ID</TableHead>
+                    <TableHead>Valor</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Data</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {recentDeposits.map((tx: any) => (
+                    <TableRow key={tx.id} className="border-border/50">
+                      <TableCell className="font-mono text-xs">{tx.id}</TableCell>
+                      <TableCell className="font-mono text-green-500">{formatCurrency(tx.amount)}</TableCell>
+                      <TableCell>
+                        <Badge variant={tx.status === 'completed' ? 'default' : tx.status === 'pending' ? 'secondary' : 'destructive'}>
+                          {tx.status === 'completed' ? 'Aprovado' : tx.status === 'pending' ? 'Pendente' : 'Cancelado'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm">{new Date(tx.createdAt).toLocaleDateString("pt-BR")}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/50">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold mb-4">Ultimos Saques</h3>
+            {recentWithdrawals.length === 0 ? (
+              <p className="text-muted-foreground text-center py-4">Nenhum saque encontrado</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-border/50">
+                    <TableHead>ID</TableHead>
+                    <TableHead>Valor</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Data</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {recentWithdrawals.map((tx: any) => (
+                    <TableRow key={tx.id} className="border-border/50">
+                      <TableCell className="font-mono text-xs">{tx.id}</TableCell>
+                      <TableCell className="font-mono text-red-500">{formatCurrency(tx.amount)}</TableCell>
+                      <TableCell>
+                        <Badge variant={tx.status === 'completed' ? 'default' : tx.status === 'pending' ? 'secondary' : 'destructive'}>
+                          {tx.status === 'completed' ? 'Aprovado' : tx.status === 'pending' ? 'Pendente' : 'Rejeitado'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm">{new Date(tx.createdAt).toLocaleDateString("pt-BR")}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }) {
+  const { data, isLoading } = useUserDetails(userId);
+  const updateUser = useUpdateUser();
+  
+  const [formData, setFormData] = useState({
+    username: "",
+    email: "",
+    phone: "",
+    role: "user",
+    password: "",
+    confirmPassword: "",
+    balance: 0,
+    balanceRollover: 0,
+    balanceBonus: 0,
+    balanceBlocked: 0,
+    balanceAffiliate: 0,
+    balanceDemo: 0,
+    referralCode: "",
+  });
+
+  useState(() => {
+    if (data?.user) {
+      setFormData({
+        username: data.user.username || "",
+        email: data.user.email || "",
+        phone: data.user.phone || "",
+        role: data.user.isAdmin ? "admin" : data.user.role || "user",
+        password: "",
+        confirmPassword: "",
+        balance: data.user.balance || 0,
+        balanceRollover: data.user.balanceRollover || 0,
+        balanceBonus: data.user.balanceBonus || 0,
+        balanceBlocked: data.user.balanceBlocked || 0,
+        balanceAffiliate: data.user.balanceAffiliate || 0,
+        balanceDemo: data.user.balanceDemo || 0,
+        referralCode: data.user.referralCode || "",
+      });
+    }
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return <div className="text-center py-8 text-muted-foreground">Usuario nao encontrado.</div>;
+  }
+
+  const user = data.user;
+
+  const handleSubmit = () => {
+    const updateData: Record<string, any> = {};
+    
+    if (formData.username !== user.username) updateData.username = formData.username;
+    if (formData.email !== (user.email || "")) updateData.email = formData.email;
+    if (formData.phone !== (user.phone || "")) updateData.phone = formData.phone;
+    if (formData.role !== (user.isAdmin ? "admin" : user.role)) updateData.role = formData.role;
+    if (formData.password && formData.password === formData.confirmPassword) {
+      updateData.password = formData.password;
+    }
+    if (formData.balance !== user.balance) updateData.balance = formData.balance;
+    if (formData.balanceRollover !== (user.balanceRollover || 0)) updateData.balanceRollover = formData.balanceRollover;
+    if (formData.balanceBonus !== (user.balanceBonus || 0)) updateData.balanceBonus = formData.balanceBonus;
+    if (formData.balanceBlocked !== (user.balanceBlocked || 0)) updateData.balanceBlocked = formData.balanceBlocked;
+    if (formData.balanceAffiliate !== (user.balanceAffiliate || 0)) updateData.balanceAffiliate = formData.balanceAffiliate;
+    if (formData.balanceDemo !== (user.balanceDemo || 0)) updateData.balanceDemo = formData.balanceDemo;
+    if (formData.referralCode !== (user.referralCode || "")) updateData.referralCode = formData.referralCode || null;
+
+    updateUser.mutate({ id: userId, data: updateData }, {
+      onSuccess: () => onBack(),
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back-edit">
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <h2 className="text-xl font-semibold">Editar Usuario: {user.username}</h2>
+        </div>
+        <Button onClick={handleSubmit} disabled={updateUser.isPending} data-testid="button-save-user">
+          {updateUser.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+          Salvar Alteracoes
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="border-border/50">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold mb-4 text-green-500">Informacoes Pessoais</h3>
+            <div className="space-y-4">
+              <div>
+                <Label>Nome</Label>
+                <Input
+                  value={formData.username}
+                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                  data-testid="input-username"
+                />
+              </div>
+              <div>
+                <Label>Email</Label>
+                <Input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  data-testid="input-email"
+                />
+              </div>
+              <div>
+                <Label>Telefone</Label>
+                <Input
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  data-testid="input-phone"
+                />
+              </div>
+              <div>
+                <Label>Codigo de Afiliacao</Label>
+                <Input
+                  value={formData.referralCode}
+                  onChange={(e) => setFormData({ ...formData, referralCode: e.target.value })}
+                  placeholder="Usado para links de afiliacao"
+                  data-testid="input-referral-code"
+                />
+              </div>
+              <div>
+                <Label>Funcao</Label>
+                <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
+                  <SelectTrigger data-testid="select-role">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="user">Usuario</SelectItem>
+                    <SelectItem value="admin">Administrador</SelectItem>
+                    <SelectItem value="affiliate">Afiliado</SelectItem>
+                    <SelectItem value="manager">Gerente</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/50">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold mb-4 text-green-500">Seguranca e Saldo</h3>
+            <div className="space-y-4">
+              <div>
+                <Label>Nova Senha (deixe em branco para manter a atual)</Label>
+                <Input
+                  type="password"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  data-testid="input-password"
+                />
+              </div>
+              <div>
+                <Label>Confirmar Nova Senha</Label>
+                <Input
+                  type="password"
+                  value={formData.confirmPassword}
+                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                  data-testid="input-confirm-password"
+                />
+              </div>
+              <Separator />
+              <h4 className="font-medium">Saldos</h4>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Saldo Disponivel</Label>
+                  <Input
+                    type="number"
+                    value={(formData.balance / 100).toFixed(2)}
+                    onChange={(e) => setFormData({ ...formData, balance: Math.round(parseFloat(e.target.value || "0") * 100) })}
+                    data-testid="input-balance"
+                  />
+                </div>
+                <div>
+                  <Label>Saldo Rollover</Label>
+                  <Input
+                    type="number"
+                    value={(formData.balanceRollover / 100).toFixed(2)}
+                    onChange={(e) => setFormData({ ...formData, balanceRollover: Math.round(parseFloat(e.target.value || "0") * 100) })}
+                    data-testid="input-balance-rollover"
+                  />
+                </div>
+                <div>
+                  <Label>Saldo Bonus</Label>
+                  <Input
+                    type="number"
+                    value={(formData.balanceBonus / 100).toFixed(2)}
+                    onChange={(e) => setFormData({ ...formData, balanceBonus: Math.round(parseFloat(e.target.value || "0") * 100) })}
+                    data-testid="input-balance-bonus"
+                  />
+                </div>
+                <div>
+                  <Label>Saldo Bloqueado</Label>
+                  <Input
+                    type="number"
+                    value={(formData.balanceBlocked / 100).toFixed(2)}
+                    onChange={(e) => setFormData({ ...formData, balanceBlocked: Math.round(parseFloat(e.target.value || "0") * 100) })}
+                    data-testid="input-balance-blocked"
+                  />
+                </div>
+                <div>
+                  <Label>Saldo Afiliado</Label>
+                  <Input
+                    type="number"
+                    value={(formData.balanceAffiliate / 100).toFixed(2)}
+                    onChange={(e) => setFormData({ ...formData, balanceAffiliate: Math.round(parseFloat(e.target.value || "0") * 100) })}
+                    data-testid="input-balance-affiliate"
+                  />
+                </div>
+                <div>
+                  <Label>Saldo Demo</Label>
+                  <Input
+                    type="number"
+                    value={(formData.balanceDemo / 100).toFixed(2)}
+                    onChange={(e) => setFormData({ ...formData, balanceDemo: Math.round(parseFloat(e.target.value || "0") * 100) })}
+                    data-testid="input-balance-demo"
+                  />
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -684,6 +1157,8 @@ function PlaceholderView({ title }: { title: string }) {
 export default function AdminPage() {
   const [currentSection, setCurrentSection] = useState<AdminSection>("visao-geral");
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+  const [isEditingUser, setIsEditingUser] = useState(false);
   const { data: user } = useUser();
   const { mutate: logout } = useLogout();
   const [, setLocation] = useLocation();
@@ -691,12 +1166,33 @@ export default function AdminPage() {
 
   const pendingCount = pendingWithdrawals?.length || 0;
 
+  const handleSelectUser = (userId: number) => {
+    setSelectedUserId(userId);
+    setIsEditingUser(false);
+  };
+
+  const handleBackToUsers = () => {
+    setSelectedUserId(null);
+    setIsEditingUser(false);
+  };
+
+  const handleEditUser = () => {
+    setIsEditingUser(true);
+  };
+
   const renderContent = () => {
+    if (currentSection === "usuarios" && selectedUserId) {
+      if (isEditingUser) {
+        return <UserEditView userId={selectedUserId} onBack={handleBackToUsers} />;
+      }
+      return <UserDetailsView userId={selectedUserId} onBack={handleBackToUsers} onEdit={handleEditUser} />;
+    }
+
     switch (currentSection) {
       case "visao-geral":
         return <DashboardView />;
       case "usuarios":
-        return <UsersView />;
+        return <UsersView onSelectUser={handleSelectUser} />;
       case "afiliados":
         return <AffiliatesView />;
       case "depositos":

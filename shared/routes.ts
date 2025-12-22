@@ -195,6 +195,48 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    userDetails: {
+      method: 'GET' as const,
+      path: '/api/admin/users/:id',
+      responses: {
+        200: z.object({
+          user: z.custom<typeof users.$inferSelect>(),
+          stats: z.object({
+            totalDeposits: z.number(),
+            totalWithdrawals: z.number(),
+            totalDepositValue: z.number(),
+            totalWithdrawalValue: z.number(),
+            scratchCardsPurchased: z.number(),
+            prizesWon: z.number(),
+          }),
+          recentDeposits: z.array(z.custom<typeof transactions.$inferSelect>()),
+          recentWithdrawals: z.array(z.custom<typeof transactions.$inferSelect>()),
+        }),
+        404: errorSchemas.notFound,
+      },
+    },
+    updateUser: {
+      method: 'PUT' as const,
+      path: '/api/admin/users/:id',
+      input: z.object({
+        username: z.string().optional(),
+        email: z.string().optional(),
+        phone: z.string().optional(),
+        role: z.enum(['user', 'admin', 'affiliate', 'manager']).optional(),
+        password: z.string().optional(),
+        balance: z.number().optional(),
+        balanceRollover: z.number().optional(),
+        balanceBonus: z.number().optional(),
+        balanceBlocked: z.number().optional(),
+        balanceAffiliate: z.number().optional(),
+        balanceDemo: z.number().optional(),
+        referralCode: z.string().optional(),
+      }),
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
   },
 };
 

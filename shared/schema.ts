@@ -8,7 +8,15 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
-  balance: integer("balance").default(0).notNull(), // stored in cents
+  email: text("email"),
+  phone: text("phone"),
+  role: text("role").default("user").notNull(), // 'user' | 'admin' | 'affiliate' | 'manager'
+  balance: integer("balance").default(0).notNull(), // stored in cents - saldo disponivel
+  balanceRollover: integer("balance_rollover").default(0).notNull(), // saldo rollover
+  balanceBonus: integer("balance_bonus").default(0).notNull(), // saldo bonus
+  balanceBlocked: integer("balance_blocked").default(0).notNull(), // saldo bloqueado
+  balanceAffiliate: integer("balance_affiliate").default(0).notNull(), // saldo afiliado
+  balanceDemo: integer("balance_demo").default(0).notNull(), // saldo demo
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
   isAdmin: boolean("is_admin").default(false).notNull(),
