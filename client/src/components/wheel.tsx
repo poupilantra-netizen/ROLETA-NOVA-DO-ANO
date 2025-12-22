@@ -47,7 +47,7 @@ export function Wheel({
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="relative w-[440px] h-[440px] md:w-[700px] md:h-[700px] flex items-center justify-center">
+      <div className="relative w-[440px] h-[440px] md:w-[500px] md:h-[500px] flex items-center justify-center">
         {/* Pointer Image - Centered above the wheel */}
         <img
           src={pointerImg}
@@ -96,10 +96,11 @@ export function Wheel({
           </motion.div>
         </div>
       </div>
+      {/* Botão apenas para mobile */}
       <Button
         size="lg"
         variant="casino"
-        className="inline-flex items-center justify-center whitespace-nowrap ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 font-display tracking-wide uppercase bg-gradient-to-r from-[#FFD700] via-[#FDB931] to-[#FFD700] text-black font-bold shadow-[0_0_15px_rgba(255,215,0,0.5)] hover:shadow-[0_0_25px_rgba(255,215,0,0.7)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 border border-yellow-300/50 h-12 px-12 py-6 text-xl rounded-full mt-[15px] mb-[15px] pl-[72px] pr-[72px] ml-[0px] mr-[0px] pt-[32px] pb-[32px]"
+        className="md:hidden inline-flex items-center justify-center whitespace-nowrap ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 font-display tracking-wide uppercase bg-gradient-to-r from-[#FFD700] via-[#FDB931] to-[#FFD700] text-black font-bold shadow-[0_0_15px_rgba(255,215,0,0.5)] hover:shadow-[0_0_25px_rgba(255,215,0,0.7)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 border border-yellow-300/50 h-12 px-12 py-6 text-xl rounded-full mt-[15px] mb-[15px] pl-[72px] pr-[72px] ml-[0px] mr-[0px] pt-[32px] pb-[32px]"
         onClick={onSpin}
         disabled={spinning}
       >

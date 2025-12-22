@@ -102,10 +102,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <main className={cn(
-        "flex-1 py-6 md:py-8 animate-in fade-in duration-500 transition-all duration-300 flex justify-center",
+        "flex-1 py-6 md:py-0 animate-in fade-in duration-500 transition-all duration-300 flex justify-center items-center",
         sidebarCollapsed ? "md:ml-16" : "md:ml-64"
       )}>
-        <div className="w-full max-w-4xl px-4">
+        <div className="w-full max-w-7xl px-4">
           {children}
         </div>
       </main>

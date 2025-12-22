@@ -63,7 +63,80 @@ export default function Dashboard() {
           opacity: 0.15,
         }}
       />
-      <div className="flex flex-col items-center gap-0 relative z-10">
+      
+      {/* Desktop Layout: Side by side */}
+      <div className="hidden md:flex items-center justify-center gap-12 h-[calc(100vh-8rem)] relative z-10">
+        {/* Control Panel - Left Side */}
+        <div className="flex flex-col gap-6 items-center">
+          <div className="text-center space-y-4">
+            <h2 className="text-3xl font-display font-bold gold-gradient-text">
+              ESCOLHA SEU PRÊMIO
+            </h2>
+            
+            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-sm">
+              <TabsList className="grid w-full grid-cols-2 h-14 bg-card/50 border border-white/10 p-1">
+                <TabsTrigger value="small" className="h-full data-[state=active]:bg-primary data-[state=active]:text-black text-base font-bold">
+                  <Banknote className="w-5 h-5 mr-2" />
+                  Dinheiro
+                </TabsTrigger>
+                <TabsTrigger value="big" className="h-full data-[state=active]:bg-secondary data-[state=active]:text-white text-base font-bold">
+                  <Gift className="w-5 h-5 mr-2" />
+                  Prêmios
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+
+          <Card className="casino-card p-6 w-full max-w-sm space-y-4">
+            <div className="text-center space-y-2">
+              <h3 className="text-lg font-bold text-muted-foreground">Custo por Giro</h3>
+              <div className="text-4xl font-bold">
+                {activeTab === "small" ? (
+                  <span className="text-primary">R$ 5,00</span>
+                ) : (
+                  <span className="text-secondary">R$ 20,00</span>
+                )}
+              </div>
+            </div>
+            
+            <div className="pt-4 border-t border-white/10">
+              <h4 className="text-sm font-bold text-muted-foreground mb-3">Prêmios Disponíveis:</h4>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                {items.map((item, index) => (
+                  <div key={index} className="bg-card/50 p-2 rounded text-center border border-white/5">
+                    {item}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+
+          <Button
+            size="lg"
+            variant="casino"
+            className="w-full max-w-sm h-16 text-2xl"
+            onClick={handleSpin}
+            disabled={isSpinning || (!!prizeResult && !showWinModal)}
+          >
+            {(isSpinning || (!!prizeResult && !showWinModal)) ? "GIRANDO..." : "GIRAR AGORA"}
+          </Button>
+        </div>
+
+        {/* Wheel - Right Side */}
+        <div className="relative">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[100px]" />
+           <Wheel 
+             items={items} 
+             onSpin={handleSpin} 
+             spinning={isSpinning || (!!prizeResult && !showWinModal)} 
+             prizeIndex={prizeResult?.index ?? null}
+             wheelType={activeTab}
+           />
+        </div>
+      </div>
+
+      {/* Mobile Layout: Original vertical */}
+      <div className="md:hidden flex flex-col items-center gap-0 relative z-10">
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs">
           <TabsList className="grid w-full grid-cols-2 h-10 bg-card/50 border border-white/10 p-1">
             <TabsTrigger value="small" className="h-full data-[state=active]:bg-primary data-[state=active]:text-black text-sm font-bold">
@@ -78,8 +151,7 @@ export default function Dashboard() {
         </Tabs>
 
         <div className="relative -mt-2">
-           {/* Background glow behind wheel */}
-           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] md:w-[600px] md:h-[600px] bg-primary/10 rounded-full blur-[100px]" />
+           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-primary/10 rounded-full blur-[100px]" />
            
            <Wheel 
              items={items} 
@@ -90,7 +162,6 @@ export default function Dashboard() {
            />
         </div>
 
-        {/* Costs Info - Compact */}
         <div className="flex gap-4 text-xs text-muted-foreground mt-[27px] mb-[27px]">
           <span>Dinheiro: <span className="text-primary font-bold">R$ 5</span></span>
           <span>Prêmios: <span className="text-secondary font-bold">R$ 20</span></span>
