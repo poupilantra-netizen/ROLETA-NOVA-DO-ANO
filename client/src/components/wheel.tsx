@@ -130,7 +130,7 @@ export function Wheel({
           alt="Pointer"
           className="absolute z-20 w-14 h-14 md:w-16 md:h-16 object-contain pointer-events-none"
           style={{
-            top: "70px",
+            top: "-5px",
             left: "50%",
             transform: "translateX(-50%)",
             filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
