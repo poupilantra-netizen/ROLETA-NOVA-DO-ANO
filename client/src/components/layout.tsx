@@ -109,7 +109,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
         style={{
           backgroundImage: `url(${dashboardBg})`,
-          backgroundSize: 'cover',
+          backgroundSize: '150%',
           backgroundPosition: 'center',
         }}
       >
