@@ -151,7 +151,7 @@ export default function Dashboard() {
         </div>
         
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs px-4">
-          <TabsList className="grid w-full grid-cols-2 h-10 bg-black/60 backdrop-blur-md border-2 border-white/20 p-1 rounded-full pt-[4px] pb-[4px] pl-[10px] pr-[10px] ml-[0px] mr-[0px] mt-[3px] mb-[3px]">
+          <TabsList className="grid w-full grid-cols-2 h-10 bg-black/60 backdrop-blur-md border-2 border-white/20 p-1 rounded-full ml-[0px] mr-[0px] mt-[4px] mb-[4px] pt-[0px] pb-[0px] pl-[0px] pr-[0px]">
             <TabsTrigger value="small" className="h-full rounded-full data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#FFD700] data-[state=active]:via-[#FDB931] data-[state=active]:to-[#FFD700] data-[state=active]:text-black data-[state=active]:shadow-[0_0_15px_rgba(255,215,0,0.6)] text-white/80 text-xs font-bold transition-all">
               <Banknote className="w-3 h-3 mr-1" />
               Dinheiro
