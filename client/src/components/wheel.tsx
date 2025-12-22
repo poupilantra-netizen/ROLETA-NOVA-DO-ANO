@@ -74,19 +74,22 @@ export function Wheel({
 
           {/* Text Labels positioned on segments */}
           {items.map((item, index) => {
-            const angle = (index * segmentAngle + segmentAngle / 2) * (Math.PI / 180);
-            const radius = 140; // Distance from center (adjust for mobile/desktop)
-            const x = Math.cos(angle - Math.PI / 2) * radius;
-            const y = Math.sin(angle - Math.PI / 2) * radius;
-            
+            const angle = index * segmentAngle + segmentAngle / 2 - 90;
             return (
               <div
                 key={index}
-                className="absolute flex items-center justify-center text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap"
+                className="absolute text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap"
                 style={{
+                  width: "50%",
+                  height: "20px",
                   top: "50%",
                   left: "50%",
-                  transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-end",
+                  paddingRight: "8px",
+                  transformOrigin: "0 50%",
+                  transform: `rotate(${angle}deg)`,
                 }}
               >
                 <span>{item}</span>
