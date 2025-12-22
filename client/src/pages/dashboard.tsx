@@ -114,7 +114,7 @@ export default function Dashboard() {
           <Button
             size="lg"
             variant="casino"
-            className="w-full max-w-sm h-20 text-3xl font-display font-black tracking-wider bg-gradient-to-r from-[#FFD700] via-[#FDB931] to-[#FFD700] text-black shadow-[0_0_40px_rgba(255,215,0,1),0_0_80px_rgba(255,215,0,0.6),inset_0_-4px_8px_rgba(0,0,0,0.3)] hover:shadow-[0_0_60px_rgba(255,215,0,1),0_0_100px_rgba(255,215,0,0.8)] hover:scale-105 active:scale-95 transition-all duration-300 border-4 border-yellow-300/80 rounded-2xl animate-pulse"
+            className="w-full max-w-sm h-20 text-3xl font-display font-black tracking-wider bg-gradient-to-r from-[#FFD700] via-[#FDB931] to-[#FFD700] text-black shadow-[0_0_40px_rgba(255,215,0,1),0_0_80px_rgba(255,215,0,0.6),inset_0_-4px_8px_rgba(0,0,0,0.3)] hover:shadow-[0_0_60px_rgba(255,215,0,1),0_0_100px_rgba(255,215,0,0.8)] hover:scale-105 active:scale-95 transition-all duration-300 border-4 border-yellow-300/80 rounded-2xl"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
