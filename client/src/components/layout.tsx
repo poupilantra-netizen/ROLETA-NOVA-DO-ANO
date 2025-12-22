@@ -14,9 +14,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_desktop_dashboard_UI_b_1766389257758.jpg";
+import mobileBg from "@assets/gemini-image-2_Create_a_highly_detailed_desktop_dashboard_UI_b_1766389472929.jpg";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();
@@ -25,6 +26,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [open, setOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   const balance = balanceData?.balance ? (balanceData.balance / 100).toFixed(2) : "0.00";
 
@@ -108,8 +117,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           sidebarCollapsed ? "md:ml-16" : "md:ml-64"
         )}
         style={{
-          backgroundImage: `url(${dashboardBg})`,
-          backgroundSize: '150%',
+          backgroundImage: `url(${isMobile ? mobileBg : dashboardBg})`,
+          backgroundSize: isMobile ? 'cover' : '150%',
           backgroundPosition: 'center',
         }}
       >
