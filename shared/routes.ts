@@ -1,0 +1,163 @@
+import { z } from 'zod';
+import { insertUserSchema, insertSpinSchema, insertTransactionSchema, users, spins, transactions } from './schema';
+
+export const errorSchemas = {
+  validation: z.object({
+    message: z.string(),
+    field: z.string().optional(),
+  }),
+  unauthorized: z.object({
+    message: z.string(),
+  }),
+  notFound: z.object({
+    message: z.string(),
+  }),
+  internal: z.object({
+    message: z.string(),
+  }),
+};
+
+export const api = {
+  auth: {
+    register: {
+      method: 'POST' as const,
+      path: '/api/auth/register',
+      input: insertUserSchema,
+      responses: {
+        201: z.custom<typeof users.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    login: {
+      method: 'POST' as const,
+      path: '/api/auth/login',
+      input: z.object({
+        username: z.string(),
+        password: z.string(),
+      }),
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    logout: {
+      method: 'POST' as const,
+      path: '/api/auth/logout',
+      responses: {
+        200: z.object({ message: z.string() }),
+      },
+    },
+    me: {
+      method: 'GET' as const,
+      path: '/api/auth/me',
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  wheel: {
+    spin: {
+      method: 'POST' as const,
+      path: '/api/wheel/spin',
+      input: insertSpinSchema,
+      responses: {
+        200: z.object({
+          prizeLabel: z.string(),
+          payout: z.number(),
+          newBalance: z.number(),
+          prizeIndex: z.number(),
+        }),
+        400: errorSchemas.validation,
+        403: errorSchemas.unauthorized, // Insufficient funds
+      },
+    },
+  },
+  wallet: {
+    balance: {
+      method: 'GET' as const,
+      path: '/api/wallet/balance',
+      responses: {
+        200: z.object({ balance: z.number() }),
+      },
+    },
+    deposit: {
+      method: 'POST' as const,
+      path: '/api/wallet/deposit',
+      input: z.object({ amount: z.number() }), // amount in cents
+      responses: {
+        201: z.custom<typeof transactions.$inferSelect>(),
+      },
+    },
+    withdraw: {
+      method: 'POST' as const,
+      path: '/api/wallet/withdraw',
+      input: z.object({ amount: z.number() }), // amount in cents
+      responses: {
+        201: z.custom<typeof transactions.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    history: {
+      method: 'GET' as const,
+      path: '/api/wallet/history',
+      responses: {
+        200: z.array(z.custom<typeof transactions.$inferSelect>()),
+      },
+    },
+  },
+  referral: {
+    stats: {
+      method: 'GET' as const,
+      path: '/api/referral/stats',
+      responses: {
+        200: z.object({
+          referralCode: z.string(),
+          referralCount: z.number(),
+          totalEarnings: z.number(),
+        }),
+      },
+    },
+  },
+  admin: {
+    stats: {
+      method: 'GET' as const,
+      path: '/api/admin/stats',
+      responses: {
+        200: z.object({
+          totalUsers: z.number(),
+          totalSpins: z.number(),
+          totalDeposited: z.number(),
+          totalWithdrawn: z.number(),
+        }),
+      },
+    },
+    pendingWithdrawals: {
+      method: 'GET' as const,
+      path: '/api/admin/withdrawals/pending',
+      responses: {
+        200: z.array(z.custom<typeof transactions.$inferSelect & { username: string }>()),
+      },
+    },
+    approveWithdrawal: {
+      method: 'POST' as const,
+      path: '/api/admin/withdrawals/:id/approve',
+      responses: {
+        200: z.custom<typeof transactions.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+};
+
+export function buildUrl(path: string, params?: Record<string, string | number>): string {
+  let url = path;
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (url.includes(`:${key}`)) {
+        url = url.replace(`:${key}`, String(value));
+      }
+    });
+  }
+  return url;
+}

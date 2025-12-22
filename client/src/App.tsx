@@ -1,16 +1,79 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useUser } from "@/hooks/use-auth";
+import { Loader2 } from "lucide-react";
+
+import AuthPage from "@/pages/auth";
+import Dashboard from "@/pages/dashboard";
+import WalletPage from "@/pages/wallet";
+import ReferralsPage from "@/pages/referrals";
+import AdminPage from "@/pages/admin";
 import NotFound from "@/pages/not-found";
 
+function ProtectedRoute({ component: Component, adminOnly = false }: { component: React.ComponentType, adminOnly?: boolean }) {
+  const { data: user, isLoading } = useUser();
+  const [, setLocation] = useLocation();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    setLocation("/auth");
+    return null;
+  }
+
+  if (adminOnly && !user.isAdmin) {
+    setLocation("/dashboard");
+    return null;
+  }
+
+  return <Component />;
+}
+
 function Router() {
+  const { data: user, isLoading } = useUser();
+  
+  // Handle redirects inside routes if needed or protect specific paths
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/auth">
+        {user ? <Dashboard /> : <AuthPage />}
+      </Route>
+      
+      <Route path="/dashboard">
+        <ProtectedRoute component={Dashboard} />
+      </Route>
+      
+      <Route path="/wallet">
+        <ProtectedRoute component={WalletPage} />
+      </Route>
+      
+      <Route path="/referrals">
+        <ProtectedRoute component={ReferralsPage} />
+      </Route>
+      
+      <Route path="/admin">
+        <ProtectedRoute component={AdminPage} adminOnly />
+      </Route>
+
+      <Route path="/">
+        {isLoading ? (
+          <div className="min-h-screen flex items-center justify-center bg-background">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          </div>
+        ) : (
+           user ? <Dashboard /> : <AuthPage />
+        )}
+      </Route>
+
       <Route component={NotFound} />
     </Switch>
   );

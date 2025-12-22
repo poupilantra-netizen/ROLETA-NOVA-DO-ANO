@@ -1,0 +1,202 @@
+import { Layout } from "@/components/layout";
+import { useBalance, useDeposit, useWithdraw, useTransactions } from "@/hooks/use-game";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { ArrowDownLeft, ArrowUpRight, History, Loader2 } from "lucide-react";
+
+const amountSchema = z.object({
+  amount: z.coerce.number().min(1, "O valor mínimo é R$ 1,00"),
+});
+
+export default function WalletPage() {
+  const { data: balanceData } = useBalance();
+  const { data: transactions, isLoading: isLoadingHistory } = useTransactions();
+  
+  const { mutate: deposit, isPending: isDepositing } = useDeposit();
+  const { mutate: withdraw, isPending: isWithdrawing } = useWithdraw();
+
+  const depositForm = useForm<z.infer<typeof amountSchema>>({
+    resolver: zodResolver(amountSchema),
+    defaultValues: { amount: 0 },
+  });
+
+  const withdrawForm = useForm<z.infer<typeof amountSchema>>({
+    resolver: zodResolver(amountSchema),
+    defaultValues: { amount: 0 },
+  });
+
+  const onDeposit = (data: z.infer<typeof amountSchema>) => {
+    // Convert to cents
+    deposit(Math.round(data.amount * 100));
+    depositForm.reset();
+  };
+
+  const onWithdraw = (data: z.infer<typeof amountSchema>) => {
+    // Convert to cents
+    withdraw(Math.round(data.amount * 100));
+    withdrawForm.reset();
+  };
+
+  const balance = balanceData ? (balanceData.balance / 100).toFixed(2) : "0.00";
+
+  return (
+    <Layout>
+      <div className="max-w-4xl mx-auto space-y-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="md:col-span-3 bg-gradient-to-r from-slate-900 to-slate-800 border-white/10 shadow-xl overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+            <CardHeader>
+              <CardTitle className="text-muted-foreground text-sm font-medium uppercase tracking-wider">Saldo Disponível</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-5xl md:text-6xl font-display font-bold text-white drop-shadow-md">
+                R$ {balance}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <Card className="border-white/10 bg-card/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ArrowDownLeft className="text-green-500" />
+                Depositar
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...depositForm}>
+                <form onSubmit={depositForm.handleSubmit(onDeposit)} className="space-y-4">
+                  <FormField
+                    control={depositForm.control}
+                    name="amount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Valor (R$)</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" placeholder="50.00" {...field} className="bg-background/50" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="bg-muted/50 p-3 rounded-md text-xs text-muted-foreground">
+                    Simulação: Depósitos via PIX são processados instantaneamente.
+                  </div>
+                  <Button type="submit" className="w-full" variant="default" disabled={isDepositing}>
+                    {isDepositing ? <Loader2 className="animate-spin mr-2" /> : "Gerar QR Code PIX"}
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+
+          <Card className="border-white/10 bg-card/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ArrowUpRight className="text-red-500" />
+                Sacar
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...withdrawForm}>
+                <form onSubmit={withdrawForm.handleSubmit(onWithdraw)} className="space-y-4">
+                  <FormField
+                    control={withdrawForm.control}
+                    name="amount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Valor (R$)</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" placeholder="100.00" {...field} className="bg-background/50" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormItem>
+                    <FormLabel>Chave PIX</FormLabel>
+                    <FormControl>
+                      <Input placeholder="CPF, Email ou Telefone" className="bg-background/50" />
+                    </FormControl>
+                  </FormItem>
+                  <Button type="submit" className="w-full" variant="outline" disabled={isWithdrawing}>
+                     {isWithdrawing ? <Loader2 className="animate-spin mr-2" /> : "Solicitar Saque"}
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="border-white/10 bg-card/50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <History className="text-blue-500" />
+              Histórico de Transações
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoadingHistory ? (
+              <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent border-white/10">
+                    <TableHead>Tipo</TableHead>
+                    <TableHead>Valor</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Data</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {transactions?.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                        Nenhuma transação encontrada.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    transactions?.map((tx) => (
+                      <TableRow key={tx.id} className="border-white/10 hover:bg-white/5">
+                        <TableCell className="capitalize font-medium">
+                          {tx.type === 'referral_bonus' ? 'Bônus' : 
+                           tx.type === 'deposit' ? 'Depósito' : 'Saque'}
+                        </TableCell>
+                        <TableCell className={tx.type === 'deposit' || tx.type === 'referral_bonus' ? 'text-green-400' : 'text-red-400'}>
+                          R$ {(tx.amount / 100).toFixed(2)}
+                        </TableCell>
+                        <TableCell>
+                          <span className={cn(
+                            "px-2 py-1 rounded-full text-xs font-bold uppercase",
+                            tx.status === 'completed' && "bg-green-500/20 text-green-400",
+                            tx.status === 'pending' && "bg-yellow-500/20 text-yellow-400",
+                            tx.status === 'rejected' && "bg-red-500/20 text-red-400",
+                          )}>
+                            {tx.status === 'completed' ? 'Concluído' : 
+                             tx.status === 'pending' ? 'Pendente' : 'Rejeitado'}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right text-muted-foreground">
+                          {new Date(tx.createdAt).toLocaleDateString()}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </Layout>
+  );
+}

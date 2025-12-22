@@ -1,0 +1,121 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, type InsertSpin } from "@shared/routes";
+import { useToast } from "@/hooks/use-toast";
+
+export function useBalance() {
+  return useQuery({
+    queryKey: [api.wallet.balance.path],
+    queryFn: async () => {
+      const res = await fetch(api.wallet.balance.path);
+      if (!res.ok) throw new Error("Failed to fetch balance");
+      return api.wallet.balance.responses[200].parse(await res.json());
+    },
+  });
+}
+
+export function useSpin() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (data: InsertSpin) => {
+      const res = await fetch(api.wheel.spin.path, {
+        method: api.wheel.spin.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      if (!res.ok) {
+        if (res.status === 403) throw new Error("Insufficient funds");
+        if (res.status === 400) throw new Error("Invalid request");
+        throw new Error("Spin failed");
+      }
+      return api.wheel.spin.responses[200].parse(await res.json());
+    },
+    onSuccess: (data) => {
+      // Invalidate balance immediately to show new balance (minus spin cost)
+      queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
+      queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
+      // We don't show toast here, we let the UI handle the animation first
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Cannot spin",
+        description: error.message,
+      });
+    },
+  });
+}
+
+export function useTransactions() {
+  return useQuery({
+    queryKey: [api.wallet.history.path],
+    queryFn: async () => {
+      const res = await fetch(api.wallet.history.path);
+      if (!res.ok) throw new Error("Failed to fetch history");
+      return api.wallet.history.responses[200].parse(await res.json());
+    },
+  });
+}
+
+export function useDeposit() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (amount: number) => {
+      const res = await fetch(api.wallet.deposit.path, {
+        method: api.wallet.deposit.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+      });
+      if (!res.ok) throw new Error("Deposit failed");
+      return api.wallet.deposit.responses[201].parse(await res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
+      queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
+      toast({ title: "Deposit Successful", description: "Funds added to your account." });
+    },
+  });
+}
+
+export function useWithdraw() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (amount: number) => {
+      const res = await fetch(api.wallet.withdraw.path, {
+        method: api.wallet.withdraw.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+      });
+      if (!res.ok) {
+        if (res.status === 400) throw new Error("Insufficient funds or invalid amount");
+        throw new Error("Withdrawal failed");
+      }
+      return api.wallet.withdraw.responses[201].parse(await res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
+      queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
+      toast({ title: "Withdrawal Requested", description: "Your request is pending approval." });
+    },
+    onError: (error) => {
+      toast({ variant: "destructive", title: "Error", description: error.message });
+    },
+  });
+}
+
+export function useReferralStats() {
+  return useQuery({
+    queryKey: [api.referral.stats.path],
+    queryFn: async () => {
+      const res = await fetch(api.referral.stats.path);
+      if (!res.ok) throw new Error("Failed to fetch referral stats");
+      return api.referral.stats.responses[200].parse(await res.json());
+    },
+  });
+}
