@@ -53,7 +53,6 @@ export default function Dashboard() {
   return (
     <Layout>
       {showWinModal && <Confetti width={width} height={height} recycle={false} numberOfPieces={500} />}
-      
       {/* Desktop background image */}
       <div 
         className="hidden md:block fixed inset-0 z-0 pointer-events-none"
@@ -64,7 +63,6 @@ export default function Dashboard() {
           opacity: 0.15,
         }}
       />
-      
       <div className="flex flex-col items-center gap-0 relative z-10">
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs">
           <TabsList className="grid w-full grid-cols-2 h-10 bg-card/50 border border-white/10 p-1">
@@ -93,12 +91,11 @@ export default function Dashboard() {
         </div>
 
         {/* Costs Info - Compact */}
-        <div className="flex gap-4 text-xs text-muted-foreground">
+        <div className="flex gap-4 text-xs text-muted-foreground mt-[27px] mb-[27px]">
           <span>Dinheiro: <span className="text-primary font-bold">R$ 5</span></span>
           <span>Prêmios: <span className="text-secondary font-bold">R$ 20</span></span>
         </div>
       </div>
-
       <Dialog open={showWinModal} onOpenChange={handleCloseModal}>
         <DialogContent className="border-2 border-primary/50 bg-card/95 backdrop-blur-xl sm:max-w-md text-center">
           <DialogHeader>
