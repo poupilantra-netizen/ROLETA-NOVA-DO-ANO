@@ -72,7 +72,7 @@ export function Wheel({
             <img
               src={wheelBg}
               alt="Wheel"
-              className="w-full h-full object-cover rounded-full mt-[44px] mb-[44px] pt-[0px] pb-[0px] pl-[0px] pr-[0px] ml-[0px] mr-[0px]"
+              className="w-full h-full object-cover rounded-full pt-[0px] pb-[0px] pl-[0px] pr-[0px] mt-[41px] mb-[41px] ml-[180px] mr-[180px]"
               draggable={false}
             />
 
