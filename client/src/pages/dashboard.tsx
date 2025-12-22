@@ -70,11 +70,13 @@ export default function Dashboard() {
         {/* Control Panel - Left Side */}
         <div className="flex flex-col gap-6 items-center">
           <div className="text-center space-y-4">
-            <img 
-              src={escolhaText} 
-              alt="ESCOLHA SEU PRÊMIO" 
-              className="h-20 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)]"
-            />
+            <div className="relative inline-block px-8 py-4 bg-black/60 backdrop-blur-xl rounded-2xl border-2 border-primary/30 shadow-[0_0_40px_rgba(255,215,0,0.4)]">
+              <img 
+                src={escolhaText} 
+                alt="ESCOLHA SEU PRÊMIO" 
+                className="h-20 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] relative z-10"
+              />
+            </div>
             
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-sm">
               <TabsList className="grid w-full grid-cols-2 h-16 bg-black/80 backdrop-blur-xl border-2 border-primary/30 p-1.5 rounded-xl shadow-[0_0_20px_rgba(255,215,0,0.3)]">
@@ -140,11 +142,13 @@ export default function Dashboard() {
 
       {/* Mobile Layout: Original vertical */}
       <div className="md:hidden flex flex-col items-center gap-0 relative z-10">
-        <img 
-          src={escolhaText} 
-          alt="ESCOLHA SEU PRÊMIO" 
-          className="h-16 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] mb-4 mt-2"
-        />
+        <div className="relative inline-block px-6 py-3 bg-black/60 backdrop-blur-xl rounded-2xl border-2 border-primary/30 shadow-[0_0_30px_rgba(255,215,0,0.4)] mb-4 mt-2">
+          <img 
+            src={escolhaText} 
+            alt="ESCOLHA SEU PRÊMIO" 
+            className="h-16 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] relative z-10"
+          />
+        </div>
         
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs">
           <TabsList className="grid w-full grid-cols-2 h-12 bg-black/60 backdrop-blur-md border-2 border-white/20 p-1 rounded-full">
