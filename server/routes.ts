@@ -22,7 +22,7 @@ function getWeightedRandomIndex(length: number): number {
   const weights = Array.from({ length }, (_, i) => length - i); // [8, 7, 6, ..., 1]
   const totalWeight = weights.reduce((a, b) => a + b, 0);
   let random = Math.random() * totalWeight;
-  
+
   for (let i = 0; i < length; i++) {
     if (random < weights[i]) return i;
     random -= weights[i];
@@ -42,7 +42,7 @@ export async function registerRoutes(
 
     const user = req.user as any;
     const { wheelType } = api.wheel.spin.input.parse(req.body);
-    
+
     // Cost per spin (e.g., R$ 1.00 = 100 cents)
     const SPIN_COST = 100;
 
@@ -101,7 +101,7 @@ export async function registerRoutes(
   app.post(api.wallet.deposit.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const { amount } = req.body; // Validation normally via Zod in a middleware or explicit parse
-    
+
     // Mock deposit logic: immediately successful
     const tx = await storage.createTransaction({
       userId: (req.user as any).id,
@@ -111,7 +111,7 @@ export async function registerRoutes(
     });
 
     await storage.updateBalance((req.user as any).id, amount);
-    
+
     // Check for referral bonus (simplified)
     const user = await storage.getUser((req.user as any).id);
     if (user?.referredBy) {
@@ -222,9 +222,9 @@ export async function registerRoutes(
   app.put(api.admin.updateUser.path, async (req, res) => {
     if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
     const id = parseInt(req.params.id);
-    
+
     let updateData = { ...req.body };
-    
+
     // Hash password if provided
     if (updateData.password && updateData.password.trim() !== '') {
       const { scrypt, randomBytes } = await import('crypto');
@@ -236,9 +236,22 @@ export async function registerRoutes(
     } else {
       delete updateData.password;
     }
-    
+
     const user = await storage.updateUser(id, updateData);
     if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json(user);
+  });
+
+  app.get(api.auth.me.path, (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    res.json(req.user);
+  });
+
+  // TEMPORARY: Make current user admin (REMOVE IN PRODUCTION)
+  app.post('/api/dev/make-admin', async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const userId = (req.user as any).id;
+    const user = await storage.updateUser(userId, { role: 'admin', isAdmin: true });
     res.json(user);
   });
 
