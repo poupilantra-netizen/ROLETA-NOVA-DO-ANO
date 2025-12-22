@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import wheelBg from "@assets/gemini-image-2_Create_a_full_mobile_wheel_UI_asset_for_a_prize_1766382201558.png";
-import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_asset_s_1766387865914.png";
+import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_asset_s_1766388008591.png";
 
 interface WheelProps {
   items: string[];
