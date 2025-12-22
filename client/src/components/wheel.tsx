@@ -27,20 +27,21 @@ export function Wheel({
   useEffect(() => {
     if (prizeIndex !== null && spinning) {
       // Calcula a rotação para parar no prêmio correto
-      // O prizeIndex indica qual segmento deve ficar sob o ponteiro (no topo)
       const spins = 5 + Math.random() * 2; // 5-7 voltas completas
       const baseRotation = 360 * spins;
       
-      // O ponteiro está no topo (0°)
-      // Para trazer o segmento prizeIndex ao topo, precisamos rotacionar no sentido horário
-      // Cada segmento tem segmentAngle graus, e queremos o centro do segmento
-      const prizeAngle = prizeIndex * segmentAngle;
-      const centerOffset = segmentAngle / 2;
+      // O prizeIndex indica qual segmento deve ficar sob o ponteiro (no topo)
+      // Como o primeiro label (index 0) é posicionado a -67.5° (não exatamente no topo),
+      // precisamos ajustar o cálculo para que o segmento correto pare sob o ponteiro
       
-      // Rotação total = voltas base + ângulo para posicionar o prêmio no topo
-      const targetRotation = currentRotation + baseRotation + (360 - prizeAngle - centerOffset);
+      // Ângulo para o centro do segmento do prêmio
+      const prizeAngle = prizeIndex * segmentAngle + segmentAngle / 2;
+      
+      // Rotação necessária para trazer esse segmento ao topo (ponteiro está em -90° / 270°)
+      // Precisamos rotacionar a roleta para que prizeAngle fique alinhado com 90° (topo visual)
+      const targetRotation = currentRotation + baseRotation - prizeAngle + 90;
 
-      console.log("Spin:", { prizeIndex, prize: items[prizeIndex], targetRotation });
+      console.log("Spin:", { prizeIndex, prize: items[prizeIndex], prizeAngle, targetRotation });
 
       controls
         .start({
