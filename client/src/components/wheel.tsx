@@ -82,17 +82,17 @@ export function Wheel({
             {items.map((item, index) => {
               const angle = index * segmentAngle + segmentAngle / 2 - 90;
               return (
-                <div
+                <span
                   key={index}
-                  className="absolute w-[42%] h-[24px] top-[calc(50%-12px)] left-[50%] origin-left flex items-center justify-end pr-6"
+                  className="absolute text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap"
                   style={{
-                    transform: `rotate(${angle}deg)`,
+                    top: "50%",
+                    left: "50%",
+                    transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-140px)`,
                   }}
                 >
-                  <span className="text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap">
-                    {item}
-                  </span>
-                </div>
+                  {item}
+                </span>
               );
             })}
           </motion.div>
