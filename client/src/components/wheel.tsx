@@ -29,7 +29,16 @@ export function Wheel({
     if (prizeIndex !== null && !spinning) {
       const spins = 5;
       const baseRotation = 360 * spins;
-      const targetAngle = baseRotation + (360 - prizeIndex * segmentAngle);
+      
+      // Calculate the exact angle to position the prize under the pointer
+      // The pointer is at the top (0 degrees)
+      // We need to rotate the wheel so the prize segment center aligns with the pointer
+      const prizeAngle = prizeIndex * segmentAngle;
+      const offsetToCenter = segmentAngle / 2; // Center of the segment
+      
+      // Rotate clockwise to bring the prize to the top
+      // We subtract because we're rotating the wheel, not the pointer
+      const targetAngle = baseRotation - prizeAngle - offsetToCenter;
 
       controls
         .start({

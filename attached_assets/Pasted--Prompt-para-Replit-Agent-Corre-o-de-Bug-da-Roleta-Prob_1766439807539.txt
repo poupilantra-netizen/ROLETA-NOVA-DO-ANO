@@ -1,0 +1,80 @@
+# 🎰 Prompt para Replit Agent - Correção de Bug da Roleta
+
+## Problema Identificado:
+
+Existe um bug crítico na roleta do arquivo `client/src/components/wheel.tsx`. Quando o usuário clica em "GIRAR AGORA", a roleta apresenta os seguintes problemas:
+
+1. **Desalinhamento**: O indicador (seta vermelha no topo) aponta para um prêmio, mas o sistema paga outro prêmio diferente
+2. **Animação incorreta**: A roleta não está parando no prêmio correto retornado pelo backend
+
+## Causa do Bug:
+
+O cálculo de rotação no `useEffect` está incorreto. A fórmula atual não alinha corretamente o `prizeIndex` retornado pela API com a posição visual dos segmentos na roleta.
+
+## Solução Necessária:
+
+No arquivo `client/src/components/wheel.tsx`, localize o `useEffect` que contém esta linha:
+
+```typescript
+const targetAngle = baseRotation + (360 - prizeIndex * segmentAngle);
+```
+
+E substitua TODO o bloco do `useEffect` por:
+
+```typescript
+useEffect(() => {
+  if (prizeIndex !== null && !spinning) {
+    const spins = 5;
+    const baseRotation = 360 * spins;
+    
+    // Calculate the exact angle to position the prize under the pointer
+    // The pointer is at the top (0 degrees)
+    // We need to rotate the wheel so the prize segment center aligns with the pointer
+    const prizeAngle = prizeIndex * segmentAngle;
+    const offsetToCenter = segmentAngle / 2; // Center of the segment
+    
+    // Rotate clockwise to bring the prize to the top
+    // We subtract because we're rotating the wheel, not the pointer
+    const targetAngle = baseRotation - prizeAngle - offsetToCenter;
+
+    controls
+      .start({
+        rotate: targetAngle,
+        transition: {
+          duration: 4,
+          ease: [0.15, 0.85, 0.35, 1],
+        },
+      })
+      .then(() => {
+        setRotation(targetAngle % 360);
+      });
+  }
+}, [prizeIndex, spinning, controls, segmentAngle]);
+```
+
+## O que a correção faz:
+
+1. **`prizeAngle`** - Calcula o ângulo exato do prêmio baseado no index (0-7)
+2. **`offsetToCenter`** - Adiciona 22.5° (metade de 45°) para centralizar no meio do segmento
+3. **`targetAngle`** - Usa SUBTRAÇÃO em vez de adição para rotacionar corretamente
+
+## Teste após a correção:
+
+1. Gire a roleta clicando em "GIRAR AGORA"
+2. Verifique se o indicador vermelho aponta para o prêmio correto
+3. Confirme se o modal de vitória mostra o mesmo prêmio que foi apontado
+4. Verifique se o saldo é atualizado corretamente
+
+## Arquivos a modificar:
+
+- ✅ `client/src/components/wheel.tsx` (única modificação necessária)
+
+## Não modificar:
+
+- ❌ `server/routes.ts` (backend está correto)
+- ❌ `client/src/pages/dashboard.tsx` (lógica está correta)
+- ❌ Qualquer outro arquivo
+
+---
+
+**Instrução final**: Aplique APENAS esta correção no arquivo especificado e teste imediatamente após.
