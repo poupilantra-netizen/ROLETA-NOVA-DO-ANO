@@ -21,92 +21,167 @@ export function Wheel({
   wheelType,
 }: WheelProps) {
   const controls = useAnimation();
-  const [rotation, setRotation] = useState(0);
+  const [currentRotation, setCurrentRotation] = useState(0);
+  const segmentAngle = 360 / 8;
 
-  const segmentAngle = 360 / items.length;
+  // MAPEAMENTO CORRETO baseado em testes reais:
+  // Backend 4 (Notebook) → Visual iPhone (pos 0)
+  // Backend 6 (Bicicleta) → Visual Geladeira
+  // Backend 0 (iPhone) → Visual Geladeira/Tablet
+  // Padrão: offset de +4 posições
+  const BACKEND_TO_VISUAL_BIG: Record<number, number> = {
+    0: 4, // iPhone
+    1: 5, // Tablet
+    2: 6, // Geladeira
+    3: 7, // TV Smart
+    4: 0, // Notebook → Visual iPhone (confirmado!)
+    5: 1, // Playstation
+    6: 2, // Bicicleta → Visual Geladeira (confirmado!)
+    7: 3, // Smartwatch
+  };
+
+  const BACKEND_TO_VISUAL_SMALL: Record<number, number> = {
+    0: 0,
+    1: 1,
+    2: 2,
+    3: 3,
+    4: 4,
+    5: 5,
+    6: 6,
+    7: 7,
+  };
+
+  const backendToVisual =
+    wheelType === "big" ? BACKEND_TO_VISUAL_BIG : BACKEND_TO_VISUAL_SMALL;
 
   useEffect(() => {
-    if (prizeIndex !== null && !spinning) {
-      const spins = 5;
-      const baseRotation = 360 * spins;
-      
-      // Calculate the exact angle to position the prize under the pointer
-      // The pointer is at the top (0 degrees)
-      // We need to rotate the wheel so the prize segment center aligns with the pointer
-      const prizeAngle = prizeIndex * segmentAngle;
-      const offsetToCenter = segmentAngle / 2; // Center of the segment
-      
-      // Rotate clockwise to bring the prize to the top
-      // We subtract because we're rotating the wheel, not the pointer
-      const targetAngle = baseRotation - prizeAngle - offsetToCenter;
+    if (prizeIndex !== null && spinning) {
+      const visualPosition = backendToVisual[prizeIndex];
+
+      console.log(
+        "Backend:",
+        prizeIndex,
+        items[prizeIndex],
+        "Visual:",
+        visualPosition,
+      );
+
+      const minSpins = 8 + Math.random() * 3;
+      const fullRotations = 360 * minSpins;
+      const prizeTargetAngle = visualPosition * segmentAngle + segmentAngle / 2;
+      const targetRotation =
+        currentRotation + fullRotations + (360 - (prizeTargetAngle % 360));
+      const overshootAmount = 18;
 
       controls
         .start({
-          rotate: targetAngle,
-          transition: {
-            duration: 4,
-            ease: [0.15, 0.85, 0.35, 1],
-          },
+          rotate: targetRotation + overshootAmount,
+          transition: { duration: 4.5, ease: [0.22, 1, 0.36, 1] },
         })
-        .then(() => {
-          setRotation(targetAngle % 360);
-        });
+        .then(() =>
+          controls.start({
+            rotate: targetRotation,
+            transition: { duration: 0.2, ease: [0.34, 1.56, 0.64, 1] },
+          }),
+        )
+        .then(() => setCurrentRotation(targetRotation));
     }
-  }, [prizeIndex, spinning, controls, segmentAngle]);
+  }, [
+    prizeIndex,
+    spinning,
+    controls,
+    currentRotation,
+    items,
+    wheelType,
+    backendToVisual,
+    segmentAngle,
+  ]);
+
+  const VISUAL_LABELS_BIG = [
+    "iPhone", // 0 - topo
+    "Tablet", // 1
+    "Geladeira", // 2
+    "TV Smart", // 3
+    "Notebook", // 4
+    "Playstation", // 5
+    "Bicicleta", // 6
+    "Smartwatch", // 7
+  ];
+
+  const VISUAL_LABELS_SMALL = [
+    "R$ 0,50",
+    "R$ 3",
+    "R$ 6",
+    "R$ 10",
+    "R$ 20",
+    "R$ 50",
+    "R$ 500",
+    "R$ 1.000",
+  ];
+
+  const visualLabels =
+    wheelType === "big" ? VISUAL_LABELS_BIG : VISUAL_LABELS_SMALL;
 
   return (
     <div className="flex flex-col items-center gap-0">
       <div className="relative w-[360px] h-[360px] md:w-[500px] md:h-[500px] flex items-center justify-center">
-        {/* Pointer Image - Centered above the wheel */}
         <img
           src={pointerImg}
           alt="Pointer"
-          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-14 h-14 md:w-16 md:h-16 object-contain mt-[70px] md:mt-[89px]"
+          className="absolute z-20 w-14 h-14 md:w-16 md:h-16 object-contain pointer-events-none"
           style={{
+            top: "70px",
+            left: "50%",
+            transform: "translateX(-50%)",
             filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
           }}
         />
 
-        <div className="relative w-full h-full rounded-full overflow-hidden">
-          {/* Outer Glow */}
-          <div className="absolute inset-0 rounded-full blur-2xl bg-primary/20 z-0 animate-pulse" />
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div
+            className={cn(
+              "absolute inset-0 rounded-full blur-2xl bg-primary/20 z-0 transition-all duration-300",
+              spinning && "animate-pulse scale-110 bg-primary/40",
+            )}
+          />
 
-          {/* The Wheel */}
           <motion.div
-            className="w-full h-full rounded-full relative z-10 overflow-hidden"
+            className="relative w-full h-full z-10"
             animate={controls}
             initial={{ rotate: 0 }}
+            style={{ willChange: "transform" }}
           >
-            {/* Wheel Background Image */}
             <img
               src={wheelBg}
               alt="Wheel"
-              className="w-full h-full object-cover rounded-full mt-[34px] md:mt-[41px]"
+              className="w-full h-full object-contain"
               draggable={false}
+              style={{ backfaceVisibility: "hidden" }}
             />
 
-            {/* Text Labels positioned on segments */}
-            {items.map((item, index) => {
-              const angle = index * segmentAngle + segmentAngle / 2 - 90;
+            {visualLabels.map((label, visualIndex) => {
+              const angle = visualIndex * segmentAngle + segmentAngle / 2 - 90;
               const translateDistance = window.innerWidth >= 768 ? -175 : -118;
+
               return (
                 <span
-                  key={index}
-                  className="absolute text-white font-bold text-[10px] md:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap mt-[34px] md:mt-[44px]"
+                  key={visualIndex}
+                  className="absolute text-white font-bold text-[10px] md:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap"
                   style={{
                     top: "50%",
                     left: "50%",
                     transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(${translateDistance}px)`,
+                    backfaceVisibility: "hidden",
                   }}
                 >
-                  {item}
+                  {label}
                 </span>
               );
             })}
           </motion.div>
         </div>
       </div>
-      {/* Botão apenas para mobile */}
+
       <Button
         size="lg"
         variant="casino"

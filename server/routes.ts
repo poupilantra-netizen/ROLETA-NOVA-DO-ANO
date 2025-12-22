@@ -7,19 +7,20 @@ import { z } from "zod";
 
 const PRIZES = {
   big: [
-    "iPhone", "Tablet", "Geladeira", "TV Smart", 
-    "Notebook", "Playstation", "Bicicleta elétrica", "Smartwatch"
+    "iPhone",
+    "Tablet",
+    "Geladeira",
+    "TV Smart",
+    "Notebook",
+    "Playstation",
+    "Bicicleta elétrica",
+    "Smartwatch",
   ],
-  small: [
-    50, 300, 600, 1000, 2000, 5000, 50000, 100000 // in cents: R$0.50 to R$1000
-  ]
+  small: [50, 300, 600, 1000, 2000, 5000, 50000, 100000],
 };
 
-// Simple probability distribution (can be tuned)
 function getWeightedRandomIndex(length: number): number {
-  // Higher indices (better prizes) have lower probability
-  // This is a simple linear weight. Real gambling apps use complex RNG.
-  const weights = Array.from({ length }, (_, i) => length - i); // [8, 7, 6, ..., 1]
+  const weights = Array.from({ length }, (_, i) => length - i);
   const totalWeight = weights.reduce((a, b) => a + b, 0);
   let random = Math.random() * totalWeight;
 
@@ -32,53 +33,47 @@ function getWeightedRandomIndex(length: number): number {
 
 export async function registerRoutes(
   httpServer: Server,
-  app: Express
+  app: Express,
 ): Promise<Server> {
   setupAuth(app);
 
-  // === WHEEL ROUTES ===
   app.post(api.wheel.spin.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
     const { wheelType } = api.wheel.spin.input.parse(req.body);
 
-    // Cost per spin (e.g., R$ 1.00 = 100 cents)
-    const SPIN_COST = 100;
+    const SPIN_COST = wheelType === "small" ? 500 : 2000;
 
     if (user.balance < SPIN_COST) {
       return res.status(403).json({ message: "Insufficient funds" });
     }
 
-    // Deduct balance
     await storage.updateBalance(user.id, -SPIN_COST);
 
     let prizeLabel = "";
     let payout = 0;
     let prizeIndex = 0;
 
-    if (wheelType === 'big') {
+    if (wheelType === "big") {
       prizeIndex = getWeightedRandomIndex(PRIZES.big.length);
       prizeLabel = PRIZES.big[prizeIndex];
-      // Physical prizes have 0 direct cash payout
-      payout = 0; 
+      payout = 0;
     } else {
       prizeIndex = getWeightedRandomIndex(PRIZES.small.length);
       payout = PRIZES.small[prizeIndex];
       prizeLabel = `R$ ${(payout / 100).toFixed(2)}`;
     }
 
-    // Award payout (if any)
     if (payout > 0) {
       await storage.updateBalance(user.id, payout);
     }
 
-    // Record spin
     await storage.createSpin({
       userId: user.id,
       wheelType,
       prizeLabel,
-      payout
+      payout,
     });
 
     const updatedUser = await storage.getUser(user.id);
@@ -87,11 +82,10 @@ export async function registerRoutes(
       prizeLabel,
       payout,
       newBalance: updatedUser?.balance || 0,
-      prizeIndex
+      prizeIndex,
     });
   });
 
-  // === WALLET ROUTES ===
   app.get(api.wallet.balance.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = await storage.getUser((req.user as any).id);
@@ -100,26 +94,20 @@ export async function registerRoutes(
 
   app.post(api.wallet.deposit.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    const { amount } = req.body; // Validation normally via Zod in a middleware or explicit parse
+    const { amount } = req.body;
 
-    // Mock deposit logic: immediately successful
     const tx = await storage.createTransaction({
       userId: (req.user as any).id,
-      type: 'deposit',
+      type: "deposit",
       amount,
-      status: 'completed'
+      status: "completed",
     });
 
     await storage.updateBalance((req.user as any).id, amount);
 
-    // Check for referral bonus (simplified)
     const user = await storage.getUser((req.user as any).id);
     if (user?.referredBy) {
-      const referrer = await storage.getUserByUsername(user.referredBy); // Actually referredBy stores code, need lookup logic. 
-      // For simplicity in this demo, we skip complex referral lookup unless we added index on referralCode
-      // Assuming referredBy stores the CODE.
-      // NOTE: In schema, referredBy is just text. Ideally we look up user by referralCode.
-      // We will skip actual bonus credit for this MVP step to keep it safe.
+      const referrer = await storage.getUserByUsername(user.referredBy);
     }
 
     res.status(201).json(tx);
@@ -134,15 +122,13 @@ export async function registerRoutes(
       return res.status(400).json({ message: "Insufficient funds" });
     }
 
-    // Create pending withdrawal
     const tx = await storage.createTransaction({
       userId: user.id,
-      type: 'withdraw',
+      type: "withdraw",
       amount,
-      status: 'pending'
+      status: "pending",
     });
 
-    // Deduct balance immediately (lock funds)
     await storage.updateBalance(user.id, -amount);
 
     res.status(201).json(tx);
@@ -154,91 +140,97 @@ export async function registerRoutes(
     res.json(txs);
   });
 
-  // === REFERRAL ROUTES ===
   app.get(api.referral.stats.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const stats = await storage.getReferralStats((req.user as any).id);
     const user = req.user as any;
     res.json({
-      referralCode: user.referralCode || `REF-${user.id}`, // Fallback
+      referralCode: user.referralCode || `REF-${user.id}`,
       referralCount: stats.count,
-      totalEarnings: stats.earnings
+      totalEarnings: stats.earnings,
     });
   });
 
-  // === ADMIN ROUTES ===
   app.get(api.admin.stats.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(403);
     const stats = await storage.getStats();
     res.json(stats);
   });
 
   app.get(api.admin.users.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(403);
     const users = await storage.getAllUsers();
     res.json(users);
   });
 
   app.get(api.admin.affiliates.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(403);
     const affiliates = await storage.getAffiliates();
     res.json(affiliates);
   });
 
   app.get(api.admin.transactions.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(403);
     const txs = await storage.getAllTransactions();
     res.json(txs);
   });
 
   app.get(api.admin.pendingWithdrawals.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(403);
     const withdrawals = await storage.getPendingWithdrawals();
     res.json(withdrawals);
   });
 
   app.post(api.admin.approveWithdrawal.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(403);
     const id = parseInt(req.params.id);
-    const tx = await storage.updateTransactionStatus(id, 'completed');
+    const tx = await storage.updateTransactionStatus(id, "completed");
     res.json(tx);
   });
 
   app.post(api.admin.rejectWithdrawal.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(403);
     const id = parseInt(req.params.id);
-    const tx = await storage.updateTransactionStatus(id, 'rejected');
+    const tx = await storage.updateTransactionStatus(id, "rejected");
     res.json(tx);
   });
 
   app.get(api.admin.userDetails.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(403);
     const id = parseInt(req.params.id);
     const details = await storage.getUserDetails(id);
-    if (!details) return res.status(404).json({ message: 'User not found' });
+    if (!details) return res.status(404).json({ message: "User not found" });
     res.json(details);
   });
 
   app.put(api.admin.updateUser.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(403);
     const id = parseInt(req.params.id);
 
     let updateData = { ...req.body };
 
-    // Hash password if provided
-    if (updateData.password && updateData.password.trim() !== '') {
-      const { scrypt, randomBytes } = await import('crypto');
-      const { promisify } = await import('util');
+    if (updateData.password && updateData.password.trim() !== "") {
+      const { scrypt, randomBytes } = await import("crypto");
+      const { promisify } = await import("util");
       const scryptAsync = promisify(scrypt);
-      const salt = randomBytes(16).toString('hex');
+      const salt = randomBytes(16).toString("hex");
       const buf = (await scryptAsync(updateData.password, salt, 64)) as Buffer;
-      updateData.password = `${buf.toString('hex')}.${salt}`;
+      updateData.password = `${buf.toString("hex")}.${salt}`;
     } else {
       delete updateData.password;
     }
 
     const user = await storage.updateUser(id, updateData);
-    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (!user) return res.status(404).json({ message: "User not found" });
     res.json(user);
   });
 
@@ -247,11 +239,13 @@ export async function registerRoutes(
     res.json(req.user);
   });
 
-  // TEMPORARY: Make current user admin (REMOVE IN PRODUCTION)
-  app.post('/api/dev/make-admin', async (req, res) => {
+  app.post("/api/dev/make-admin", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const userId = (req.user as any).id;
-    const user = await storage.updateUser(userId, { role: 'admin', isAdmin: true });
+    const user = await storage.updateUser(userId, {
+      role: "admin",
+      isAdmin: true,
+    });
     res.json(user);
   });
 
