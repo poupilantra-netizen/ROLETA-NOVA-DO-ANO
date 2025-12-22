@@ -22,105 +22,34 @@ export function Wheel({
 }: WheelProps) {
   const controls = useAnimation();
   const [currentRotation, setCurrentRotation] = useState(0);
-  const segmentAngle = 360 / 8;
-
-  // MAPEAMENTO CORRETO baseado em testes reais:
-  // Backend 4 (Notebook) → Visual iPhone (pos 0)
-  // Backend 6 (Bicicleta) → Visual Geladeira
-  // Backend 0 (iPhone) → Visual Geladeira/Tablet
-  // Padrão: offset de +4 posições
-  const BACKEND_TO_VISUAL_BIG: Record<number, number> = {
-    0: 4, // iPhone
-    1: 5, // Tablet
-    2: 6, // Geladeira
-    3: 7, // TV Smart
-    4: 0, // Notebook → Visual iPhone (confirmado!)
-    5: 1, // Playstation
-    6: 2, // Bicicleta → Visual Geladeira (confirmado!)
-    7: 3, // Smartwatch
-  };
-
-  const BACKEND_TO_VISUAL_SMALL: Record<number, number> = {
-    0: 0,
-    1: 1,
-    2: 2,
-    3: 3,
-    4: 4,
-    5: 5,
-    6: 6,
-    7: 7,
-  };
-
-  const backendToVisual =
-    wheelType === "big" ? BACKEND_TO_VISUAL_BIG : BACKEND_TO_VISUAL_SMALL;
+  const segmentAngle = 360 / items.length;
 
   useEffect(() => {
     if (prizeIndex !== null && spinning) {
-      const visualPosition = backendToVisual[prizeIndex];
+      // Calcula a rotação para parar no prêmio correto
+      // O prizeIndex indica qual segmento deve ficar sob o ponteiro (no topo)
+      const spins = 5 + Math.random() * 2; // 5-7 voltas completas
+      const baseRotation = 360 * spins;
+      
+      // O ponteiro está no topo (0°)
+      // Para trazer o segmento prizeIndex ao topo, precisamos rotacionar no sentido horário
+      // Cada segmento tem segmentAngle graus, e queremos o centro do segmento
+      const prizeAngle = prizeIndex * segmentAngle;
+      const centerOffset = segmentAngle / 2;
+      
+      // Rotação total = voltas base + ângulo para posicionar o prêmio no topo
+      const targetRotation = currentRotation + baseRotation + (360 - prizeAngle - centerOffset);
 
-      console.log(
-        "Backend:",
-        prizeIndex,
-        items[prizeIndex],
-        "Visual:",
-        visualPosition,
-      );
-
-      const minSpins = 8 + Math.random() * 3;
-      const fullRotations = 360 * minSpins;
-      const prizeTargetAngle = visualPosition * segmentAngle + segmentAngle / 2;
-      const targetRotation =
-        currentRotation + fullRotations + (360 - (prizeTargetAngle % 360));
-      const overshootAmount = 18;
+      console.log("Spin:", { prizeIndex, prize: items[prizeIndex], targetRotation });
 
       controls
         .start({
-          rotate: targetRotation + overshootAmount,
-          transition: { duration: 4.5, ease: [0.22, 1, 0.36, 1] },
+          rotate: targetRotation,
+          transition: { duration: 4, ease: [0.15, 0.85, 0.35, 1] },
         })
-        .then(() =>
-          controls.start({
-            rotate: targetRotation,
-            transition: { duration: 0.2, ease: [0.34, 1.56, 0.64, 1] },
-          }),
-        )
-        .then(() => setCurrentRotation(targetRotation));
+        .then(() => setCurrentRotation(targetRotation % 360));
     }
-  }, [
-    prizeIndex,
-    spinning,
-    controls,
-    currentRotation,
-    items,
-    wheelType,
-    backendToVisual,
-    segmentAngle,
-  ]);
-
-  const VISUAL_LABELS_BIG = [
-    "iPhone", // 0 - topo
-    "Tablet", // 1
-    "Geladeira", // 2
-    "TV Smart", // 3
-    "Notebook", // 4
-    "Playstation", // 5
-    "Bicicleta", // 6
-    "Smartwatch", // 7
-  ];
-
-  const VISUAL_LABELS_SMALL = [
-    "R$ 0,50",
-    "R$ 3",
-    "R$ 6",
-    "R$ 10",
-    "R$ 20",
-    "R$ 50",
-    "R$ 500",
-    "R$ 1.000",
-  ];
-
-  const visualLabels =
-    wheelType === "big" ? VISUAL_LABELS_BIG : VISUAL_LABELS_SMALL;
+  }, [prizeIndex, spinning, controls, currentRotation, items, segmentAngle]);
 
   return (
     <div className="flex flex-col items-center gap-0">
@@ -159,13 +88,13 @@ export function Wheel({
               style={{ backfaceVisibility: "hidden" }}
             />
 
-            {visualLabels.map((label, visualIndex) => {
-              const angle = visualIndex * segmentAngle + segmentAngle / 2 - 90;
+            {items.map((label, index) => {
+              const angle = index * segmentAngle + segmentAngle / 2 - 90;
               const translateDistance = window.innerWidth >= 768 ? -175 : -118;
 
               return (
                 <span
-                  key={visualIndex}
+                  key={index}
                   className="absolute text-white font-bold text-[10px] md:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap"
                   style={{
                     top: "50%",
