@@ -16,6 +16,7 @@ import { useWindowSize } from "@/hooks/use-window-size";
 import { Trophy, Gift, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766381754780.jpg";
+import escolhaText from "@assets/gemini-image-2_Create_a_transparent_PNG_text_graphic_that_says_1766390355625.png";
 
 // Prize lists matching backend
 const SMALL_WHEEL_ITEMS = ["R$ 0,50", "R$ 3", "R$ 6", "R$ 10", "R$ 20", "R$ 50", "R$ 500", "R$ 1.000"];
@@ -69,9 +70,11 @@ export default function Dashboard() {
         {/* Control Panel - Left Side */}
         <div className="flex flex-col gap-6 items-center">
           <div className="text-center space-y-4">
-            <h2 className="text-4xl font-display font-bold gold-gradient-text drop-shadow-[0_0_20px_rgba(255,215,0,1)] animate-pulse">
-              ESCOLHA SEU PRÊMIO
-            </h2>
+            <img 
+              src={escolhaText} 
+              alt="ESCOLHA SEU PRÊMIO" 
+              className="h-20 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)]"
+            />
             
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-sm">
               <TabsList className="grid w-full grid-cols-2 h-16 bg-black/80 backdrop-blur-xl border-2 border-primary/30 p-1.5 rounded-xl shadow-[0_0_20px_rgba(255,215,0,0.3)]">
