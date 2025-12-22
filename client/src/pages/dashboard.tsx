@@ -140,6 +140,12 @@ export default function Dashboard() {
 
       {/* Mobile Layout: Original vertical */}
       <div className="md:hidden flex flex-col items-center gap-0 relative z-10">
+        <img 
+          src={escolhaText} 
+          alt="ESCOLHA SEU PRÊMIO" 
+          className="h-16 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] mb-4 mt-2"
+        />
+        
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs">
           <TabsList className="grid w-full grid-cols-2 h-12 bg-black/60 backdrop-blur-md border-2 border-white/20 p-1 rounded-full">
             <TabsTrigger value="small" className="h-full rounded-full data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#FFD700] data-[state=active]:via-[#FDB931] data-[state=active]:to-[#FFD700] data-[state=active]:text-black data-[state=active]:shadow-[0_0_15px_rgba(255,215,0,0.6)] text-white/80 text-sm font-bold transition-all">
