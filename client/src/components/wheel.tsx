@@ -52,8 +52,8 @@ export function Wheel({ items, onSpin, spinning, prizeIndex, wheelType }: WheelP
 
 
   return (
-    <div className="flex flex-col items-center gap-8">
-      <div className="relative w-[360px] h-[360px] md:w-[550px] md:h-[550px]">
+    <div className="flex flex-col items-center gap-4">
+      <div className="relative w-[380px] h-[380px] md:w-[620px] md:h-[620px]">
         {/* Pointer */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-20 w-8 h-12 bg-white clip-path-polygon shadow-xl" 
              style={{ clipPath: "polygon(50% 100%, 0 0, 100% 0)" }}>
