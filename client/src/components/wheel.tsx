@@ -2,6 +2,7 @@ import { motion, useAnimation } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
+import wheelBg from "@assets/gemini-image-2_Create_a_full_mobile_wheel_UI_asset_for_a_prize_1766382201558.png";
 
 interface WheelProps {
   items: string[];
@@ -49,17 +50,6 @@ export function Wheel({ items, onSpin, spinning, prizeIndex, wheelType }: WheelP
     }
   }, [prizeIndex, spinning, controls, segmentAngle]);
 
-  // Colors for segments
-  const colors = [
-    "#FFD700", // Gold
-    "#0EA5E9", // Blue
-    "#DC2626", // Red
-    "#10B981", // Emerald
-    "#8B5CF6", // Violet
-    "#F97316", // Orange
-    "#EC4899", // Pink
-    "#6366F1", // Indigo
-  ];
 
   return (
     <div className="flex flex-col items-center gap-8">
@@ -75,75 +65,37 @@ export function Wheel({ items, onSpin, spinning, prizeIndex, wheelType }: WheelP
 
         {/* The Wheel */}
         <motion.div
-          className="w-full h-full rounded-full border-4 border-slate-800 relative overflow-hidden shadow-2xl z-10 bg-slate-900"
+          className="w-full h-full rounded-full relative z-10"
           animate={controls}
           initial={{ rotate: 0 }}
         >
-          {items.map((item, index) => {
-            const rotate = index * segmentAngle;
-            return (
-              <div
-                key={index}
-                className="absolute w-[50%] h-[2px] top-[50%] left-[50%] origin-left flex items-center justify-end"
-                style={{
-                  transform: `rotate(${rotate}deg)`,
-                }}
-              >
-                {/* Segment slice visual usually requires SVG or Clip-path magic. 
-                    Simplified here: Using a centered div rotated. */}
-              </div>
-            );
-          })}
-          
-          {/* SVG Implementation for proper slices */}
-          <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-            {items.map((_, index) => {
-              // Creating pie slices mathematically
-              const startAngle = index * segmentAngle;
-              const endAngle = (index + 1) * segmentAngle;
-              
-              const x1 = 50 + 50 * Math.cos((Math.PI * startAngle) / 180);
-              const y1 = 50 + 50 * Math.sin((Math.PI * startAngle) / 180);
-              const x2 = 50 + 50 * Math.cos((Math.PI * endAngle) / 180);
-              const y2 = 50 + 50 * Math.sin((Math.PI * endAngle) / 180);
-              
-              const pathData = `M 50 50 L ${x1} ${y1} A 50 50 0 0 1 ${x2} ${y2} Z`;
-              
-              return (
-                <path
-                  key={index}
-                  d={pathData}
-                  fill={index % 2 === 0 ? colors[index % colors.length] : '#1e293b'}
-                  stroke="#0f172a"
-                  strokeWidth="0.5"
-                />
-              );
-            })}
-          </svg>
+          {/* Wheel Background Image */}
+          <img 
+            src={wheelBg} 
+            alt="Wheel" 
+            className="w-full h-full object-contain"
+            draggable={false}
+          />
 
-          {/* Text Labels */}
+          {/* Text Labels positioned on segments */}
           {items.map((item, index) => {
-             // Position text in the middle of the slice
-             const angle = index * segmentAngle + segmentAngle / 2;
+             // The wheel image has 8 segments starting from top-right going clockwise
+             // Adjust starting angle to align with the image segments
+             const angle = index * segmentAngle + segmentAngle / 2 - 90;
              return (
                <div
                 key={index}
-                className="absolute w-[45%] h-[20px] top-[calc(50%-10px)] left-[50%] origin-left flex items-center justify-end pr-4"
+                className="absolute w-[42%] h-[24px] top-[calc(50%-12px)] left-[50%] origin-left flex items-center justify-end pr-6"
                 style={{
                   transform: `rotate(${angle}deg)`,
                 }}
                >
-                 <span className="text-white font-bold text-xs md:text-sm drop-shadow-md whitespace-nowrap overflow-hidden text-ellipsis max-w-full">
+                 <span className="text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap">
                    {item}
                  </span>
                </div>
              )
           })}
-          
-          {/* Center Hub */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 bg-slate-800 rounded-full border-4 border-slate-600 flex items-center justify-center z-20">
-            <div className="w-8 h-8 bg-gradient-to-br from-primary to-orange-500 rounded-full animate-pulse" />
-          </div>
         </motion.div>
       </div>
 
