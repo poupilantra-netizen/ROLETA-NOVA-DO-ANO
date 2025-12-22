@@ -138,12 +138,12 @@ export default function Dashboard() {
       {/* Mobile Layout: Original vertical */}
       <div className="md:hidden flex flex-col items-center gap-0 relative z-10">
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs">
-          <TabsList className="grid w-full grid-cols-2 h-10 bg-card/50 border border-white/10 p-1">
-            <TabsTrigger value="small" className="h-full data-[state=active]:bg-primary data-[state=active]:text-black text-sm font-bold">
+          <TabsList className="grid w-full grid-cols-2 h-12 bg-black/60 backdrop-blur-md border-2 border-white/20 p-1 rounded-full">
+            <TabsTrigger value="small" className="h-full rounded-full data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#FFD700] data-[state=active]:via-[#FDB931] data-[state=active]:to-[#FFD700] data-[state=active]:text-black data-[state=active]:shadow-[0_0_15px_rgba(255,215,0,0.6)] text-white/80 text-sm font-bold transition-all">
               <Banknote className="w-4 h-4 mr-1" />
               Dinheiro
             </TabsTrigger>
-            <TabsTrigger value="big" className="h-full data-[state=active]:bg-secondary data-[state=active]:text-white text-sm font-bold">
+            <TabsTrigger value="big" className="h-full rounded-full data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#0EA5E9] data-[state=active]:via-[#38BDF8] data-[state=active]:to-[#0EA5E9] data-[state=active]:text-white data-[state=active]:shadow-[0_0_15px_rgba(14,165,233,0.6)] text-white/80 text-sm font-bold transition-all">
               <Gift className="w-4 h-4 mr-1" />
               Prêmios
             </TabsTrigger>
@@ -162,9 +162,9 @@ export default function Dashboard() {
            />
         </div>
 
-        <div className="flex gap-4 text-xs text-muted-foreground mt-[27px] mb-[27px]">
-          <span>Dinheiro: <span className="text-primary font-bold">R$ 5</span></span>
-          <span>Prêmios: <span className="text-secondary font-bold">R$ 20</span></span>
+        <div className="flex gap-6 text-sm mt-[27px] mb-[27px] bg-black/60 backdrop-blur-sm px-6 py-3 rounded-full border border-white/20">
+          <span className="text-white/90">Dinheiro: <span className="text-[#FFD700] font-bold drop-shadow-[0_0_8px_rgba(255,215,0,0.8)]">R$ 5</span></span>
+          <span className="text-white/90">Prêmios: <span className="text-[#0EA5E9] font-bold drop-shadow-[0_0_8px_rgba(14,165,233,0.8)]">R$ 20</span></span>
         </div>
       </div>
       <Dialog open={showWinModal} onOpenChange={handleCloseModal}>

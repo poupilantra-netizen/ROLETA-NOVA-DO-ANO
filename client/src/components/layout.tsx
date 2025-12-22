@@ -10,7 +10,8 @@ import {
   Menu,
   X,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  DollarSign // Import DollarSign
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -27,6 +28,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false); // State for mobile menu
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -110,6 +112,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
+      {/* Mobile Header */}
+      <header className="md:hidden fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-lg border-b-2 border-primary/30">
+        <div className="flex items-center justify-between px-4 h-16">
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+          >
+            <Menu className="w-6 h-6 text-white" />
+          </button>
+
+          <h1 className="text-xl font-display font-bold gold-gradient-text drop-shadow-[0_0_10px_rgba(255,215,0,0.5)]">
+            ROLETA 2026
+          </h1>
+
+          <div className="flex items-center gap-2 bg-gradient-to-r from-[#FFD700]/20 to-[#FDB931]/20 backdrop-blur-sm px-3 py-2 rounded-full border-2 border-[#FFD700]/50 shadow-[0_0_10px_rgba(255,215,0,0.3)]">
+            <DollarSign className="w-4 h-4 text-[#FFD700]" />
+            <span className="font-bold text-sm text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">R$ {balance.toFixed(2)}</span>
+          </div>
+        </div>
+      </header>
+
       {/* Main Content */}
       <main 
         className={cn(
@@ -172,6 +195,57 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {!sidebarCollapsed && "Sair"}
               </Button>
             </div>
+        </nav>
+      </div>
+
+      {/* Mobile Sidebar */}
+      <div
+        className={cn(
+          "md:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-md transition-opacity",
+          mobileMenuOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        )}
+        onClick={() => setMobileMenuOpen(false)}
+      >
+        <nav
+          className={cn(
+            "fixed left-0 top-0 bottom-0 w-72 bg-gradient-to-b from-black/95 via-black/90 to-black/95 backdrop-blur-xl border-r-2 border-primary/30 transform transition-transform shadow-[0_0_30px_rgba(255,215,0,0.2)]",
+            mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+          )}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="p-6">
+            <h2 className="text-2xl font-display font-bold gold-gradient-text mb-8 drop-shadow-[0_0_10px_rgba(255,215,0,0.5)]">
+              MENU
+            </h2>
+            <nav className="flex flex-col gap-2">
+              {navItems.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  <div 
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      "flex items-center gap-3 px-4 py-3 rounded-lg transition-colors",
+                      location === item.href 
+                        ? "bg-primary/20 text-primary border border-primary/20" 
+                        : "hover:bg-white/10 text-white/90 hover:text-white"
+                    )}
+                  >
+                    <item.icon className="w-5 h-5" />
+                    <span className="font-medium">{item.label}</span>
+                  </div>
+                </Link>
+              ))}
+              <div 
+                onClick={() => {
+                  logout();
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center gap-3 px-4 py-3 rounded-lg text-destructive hover:bg-destructive/10 transition-colors cursor-pointer mt-4"
+              >
+                <LogOut className="w-5 h-5" />
+                <span className="font-medium">Sair</span>
+              </div>
+            </nav>
+          </div>
         </nav>
       </div>
     </div>

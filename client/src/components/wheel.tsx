@@ -101,7 +101,7 @@ export function Wheel({
       <Button
         size="lg"
         variant="casino"
-        className="md:hidden inline-flex items-center justify-center whitespace-nowrap ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 font-display tracking-wide uppercase bg-gradient-to-r from-[#FFD700] via-[#FDB931] to-[#FFD700] text-black font-bold shadow-[0_0_15px_rgba(255,215,0,0.5)] hover:shadow-[0_0_25px_rgba(255,215,0,0.7)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 border border-yellow-300/50 h-12 px-12 py-6 text-xl rounded-full mt-[15px] mb-[15px] pl-[72px] pr-[72px] ml-[0px] mr-[0px] pt-[32px] pb-[32px]"
+        className="md:hidden inline-flex items-center justify-center whitespace-nowrap ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 font-display tracking-wide uppercase bg-gradient-to-r from-[#FFD700] via-[#FDB931] to-[#FFD700] text-black font-bold shadow-[0_0_20px_rgba(255,215,0,0.8),0_0_40px_rgba(255,215,0,0.4)] hover:shadow-[0_0_30px_rgba(255,215,0,1)] hover:scale-[1.05] active:scale-[0.95] transition-all duration-200 border-2 border-yellow-400 h-14 px-12 py-6 text-xl rounded-full mt-[15px] mb-[15px]"
         onClick={onSpin}
         disabled={spinning}
       >
