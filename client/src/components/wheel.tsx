@@ -82,7 +82,7 @@ export function Wheel({
               return (
                 <span
                   key={index}
-                  className="absolute text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap"
+                  className="absolute text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap mt-[44px] mb-[44px]"
                   style={{
                     top: "50%",
                     left: "50%",
