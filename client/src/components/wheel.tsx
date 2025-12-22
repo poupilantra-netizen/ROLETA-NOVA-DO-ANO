@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import wheelBg from "@assets/gemini-image-2_Create_a_full_mobile_wheel_UI_asset_for_a_prize_1766382201558.png";
+import pointerBg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_asset_s_1766386323659.png";
 
 interface WheelProps {
   items: string[];
@@ -46,21 +47,20 @@ export function Wheel({
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="relative w-[440px] h-[440px] md:w-[700px] md:h-[700px]">
+      <div className="relative w-[440px] h-[440px] md:w-[700px] md:h-[700px] rounded-full overflow-hidden">
         {/* Pointer */}
-        <div
-          className="absolute top-0 left-1/2 -translate-x-1/2 translate-y-8 z-20 w-8 h-12 bg-white clip-path-polygon shadow-xl"
-          style={{ clipPath: "polygon(50% 100%, 0 0, 100% 0)" }}
-        >
-          <div className="w-full h-full bg-red-600" />
-        </div>
+        <img
+          src={pointerBg}
+          alt="Pointer"
+          className="absolute top-0 left-1/2 -translate-x-1/2 translate-y-4 z-20 w-16 h-20 object-contain"
+        />
 
         {/* Outer Glow */}
         <div className="absolute inset-0 rounded-full blur-2xl bg-primary/20 z-0 animate-pulse" />
 
         {/* The Wheel */}
         <motion.div
-          className="w-full h-full rounded-full relative z-10"
+          className="w-full h-full rounded-full relative z-10 overflow-hidden"
           animate={controls}
           initial={{ rotate: 0 }}
         >
@@ -68,7 +68,7 @@ export function Wheel({
           <img
             src={wheelBg}
             alt="Wheel"
-            className="w-full h-full object-contain"
+            className="w-full h-full object-cover rounded-full"
             draggable={false}
           />
 
@@ -78,21 +78,14 @@ export function Wheel({
             return (
               <div
                 key={index}
-                className="absolute text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap"
+                className="absolute w-[42%] h-[24px] top-[calc(50%-12px)] left-[50%] origin-left flex items-center justify-end pr-6"
                 style={{
-                  width: "50%",
-                  height: "auto",
-                  top: "50%",
-                  left: "50%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  paddingRight: "8px",
-                  transformOrigin: "0 50%",
                   transform: `rotate(${angle}deg)`,
                 }}
               >
-                <span>{item}</span>
+                <span className="text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap">
+                  {item}
+                </span>
               </div>
             );
           })}
