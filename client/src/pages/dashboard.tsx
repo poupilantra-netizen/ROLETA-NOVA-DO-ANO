@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import Confetti from "react-confetti";
 import { useWindowSize } from "@/hooks/use-window-size";
 import { Trophy, Gift, Banknote } from "lucide-react";
@@ -186,6 +187,9 @@ export default function Dashboard() {
             <DialogTitle className="text-3xl font-display gold-gradient-text text-center py-4">
               PARABÉNS!
             </DialogTitle>
+            <VisuallyHidden>
+              <DialogDescription>Você ganhou um prêmio na roleta</DialogDescription>
+            </VisuallyHidden>
           </DialogHeader>
           <div className="py-6 flex flex-col items-center gap-4">
             <Trophy className="w-24 h-24 text-primary animate-bounce" />
