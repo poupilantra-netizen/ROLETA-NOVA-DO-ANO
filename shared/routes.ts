@@ -126,10 +126,50 @@ export const api = {
       responses: {
         200: z.object({
           totalUsers: z.number(),
+          newUsersInPeriod: z.number(),
           totalSpins: z.number(),
           totalDeposited: z.number(),
+          depositsGenerated: z.number(),
+          depositsPaid: z.number(),
+          ticketMedio: z.number(),
           totalWithdrawn: z.number(),
+          withdrawalsGenerated: z.number(),
+          withdrawalsApproved: z.number(),
+          firstDeposit: z.number(),
+          profit: z.number(),
+          totalAffiliates: z.number(),
+          commissionsPaid: z.number(),
+          scratchCardsSold: z.number(),
+          prizesPaid: z.number(),
         }),
+      },
+    },
+    users: {
+      method: 'GET' as const,
+      path: '/api/admin/users',
+      responses: {
+        200: z.array(z.custom<typeof users.$inferSelect>()),
+      },
+    },
+    affiliates: {
+      method: 'GET' as const,
+      path: '/api/admin/affiliates',
+      responses: {
+        200: z.array(z.object({
+          id: z.number(),
+          username: z.string(),
+          referralCode: z.string().nullable(),
+          referralCount: z.number(),
+          earnings: z.number(),
+          createdAt: z.string(),
+        })),
+      },
+    },
+    transactions: {
+      method: 'GET' as const,
+      path: '/api/admin/transactions',
+      responses: {
+        200: z.array(z.custom<typeof transactions.$inferSelect & { username: string }>()),
       },
     },
     pendingWithdrawals: {
@@ -142,6 +182,14 @@ export const api = {
     approveWithdrawal: {
       method: 'POST' as const,
       path: '/api/admin/withdrawals/:id/approve',
+      responses: {
+        200: z.custom<typeof transactions.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    rejectWithdrawal: {
+      method: 'POST' as const,
+      path: '/api/admin/withdrawals/:id/reject',
       responses: {
         200: z.custom<typeof transactions.$inferSelect>(),
         404: errorSchemas.notFound,

@@ -173,6 +173,24 @@ export async function registerRoutes(
     res.json(stats);
   });
 
+  app.get(api.admin.users.path, async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    const users = await storage.getAllUsers();
+    res.json(users);
+  });
+
+  app.get(api.admin.affiliates.path, async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    const affiliates = await storage.getAffiliates();
+    res.json(affiliates);
+  });
+
+  app.get(api.admin.transactions.path, async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    const txs = await storage.getAllTransactions();
+    res.json(txs);
+  });
+
   app.get(api.admin.pendingWithdrawals.path, async (req, res) => {
     if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
     const withdrawals = await storage.getPendingWithdrawals();
@@ -183,6 +201,13 @@ export async function registerRoutes(
     if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
     const id = parseInt(req.params.id);
     const tx = await storage.updateTransactionStatus(id, 'completed');
+    res.json(tx);
+  });
+
+  app.post(api.admin.rejectWithdrawal.path, async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(403);
+    const id = parseInt(req.params.id);
+    const tx = await storage.updateTransactionStatus(id, 'rejected');
     res.json(tx);
   });
 
