@@ -1,0 +1,181 @@
+# 🎰 Prompt para Replit Agent - Correção Final da Roleta
+
+## Problema Atual:
+A roleta tem bugs de alinhamento e animação. O prêmio que o pointer aponta não é o mesmo que o sistema paga.
+
+## Arquivos para Modificar:
+
+### 1. `client/src/components/wheel.tsx`
+
+**Problemas a corrigir:**
+- A roleta às vezes gira para trás (sentido anti-horário)
+- O mapeamento backend → visual está incorreto
+- A animação não é suave (não tem efeito de "quase ganhar outro prêmio")
+- O pointer não para exatamente no centro do prêmio
+
+**Soluções necessárias:**
+
+#### A) Animação sempre no sentido horário:
+```typescript
+// SEMPRE adicionar rotação, NUNCA subtrair
+const targetRotation = currentRotation + fullRotations + angleToTarget;
+```
+
+#### B) Efeito "overshoot" dramático:
+```typescript
+// Fase 1: Gira rápido e passa ~30° além do prêmio (1.5 segundos extras)
+controls.start({
+  rotate: targetRotation + 35, // Passa do prêmio
+  transition: { duration: 5, ease: [0.22, 1, 0.36, 1] }
+})
+.then(() => {
+  // Fase 2: Volta rápido para o centro do prêmio (0.4s)
+  return controls.start({
+    rotate: targetRotation,
+    transition: { duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }
+  });
+});
+```
+
+#### C) Mapeamento correto backend → visual:
+
+Os testes mostraram:
+- Backend index 4 (Notebook) → Visual para no iPhone (posição 0)
+- Backend index 6 (Bicicleta) → Visual para na Geladeira (posição 2)
+- Backend index 0 (iPhone) → Visual para no Notebook (posição 4)
+
+**Padrão identificado:** Offset de +4 posições
+
+```typescript
+const BACKEND_TO_VISUAL_BIG: Record<number, number> = {
+  0: 4, // iPhone backend → Notebook visual
+  1: 5, // Tablet backend → Playstation visual
+  2: 6, // Geladeira backend → Bicicleta visual
+  3: 7, // TV Smart backend → Smartwatch visual
+  4: 0, // Notebook backend → iPhone visual
+  5: 1, // Playstation backend → Tablet visual
+  6: 2, // Bicicleta backend → Geladeira visual
+  7: 3, // Smartwatch backend → TV Smart visual
+};
+```
+
+#### D) Ordem visual correta dos labels:
+
+Olhando a imagem da roleta (do topo, sentido horário):
+```typescript
+const VISUAL_LABELS_BIG = [
+  "iPhone",      // 0 - TOPO (onde pointer aponta)
+  "Tablet",      // 1
+  "Geladeira",   // 2
+  "TV Smart",    // 3
+  "Notebook",    // 4
+  "Playstation", // 5
+  "Bicicleta",   // 6
+  "Smartwatch"   // 7
+];
+```
+
+#### E) Centralização perfeita:
+
+```typescript
+// Centralizar no MEIO do segmento
+const prizeTargetAngle = (visualPosition * segmentAngle) + (segmentAngle / 2);
+```
+
+---
+
+### 2. `server/routes.ts`
+
+**Problema:** Custo fixo de R$ 1,00 para ambas roletas.
+
+**Correção na linha ~43:**
+```typescript
+// ANTES (errado):
+const SPIN_COST = 100;
+
+// DEPOIS (correto):
+const SPIN_COST = wheelType === 'small' ? 500 : 2000; // R$ 5 ou R$ 20
+```
+
+---
+
+## Requisitos da Animação:
+
+1. ✅ **8-11 voltas completas** aleatórias (sempre no sentido horário)
+2. ✅ **Começa RÁPIDO** e desacelera progressivamente
+3. ✅ **Passa ~35° além** do prêmio (parece que vai ganhar outro)
+4. ✅ **Volta em 0.4s** para o prêmio correto (efeito dramático)
+5. ✅ **Para NO CENTRO** do segmento do prêmio
+6. ✅ **Prêmio apontado = Prêmio pago** (100% preciso)
+
+---
+
+## Código de Referência Completo:
+
+### `wheel.tsx` - useEffect para animação:
+
+```typescript
+useEffect(() => {
+  if (prizeIndex !== null && spinning) {
+    // Converte backend index para posição visual
+    const visualPosition = backendToVisual[prizeIndex];
+    
+    // 8-11 voltas aleatórias
+    const minSpins = 8 + Math.random() * 3;
+    const fullRotations = 360 * minSpins;
+    
+    // Ângulo do prêmio (centralizado no segmento)
+    const prizeTargetAngle = (visualPosition * segmentAngle) + (segmentAngle / 2);
+    
+    // Rotação total (SEMPRE crescente, sentido horário)
+    const targetRotation = currentRotation + fullRotations + (360 - (prizeTargetAngle % 360));
+    
+    // Overshoot
+    const overshootAmount = 35;
+    
+    // Fase 1: Gira rápido com overshoot
+    controls
+      .start({
+        rotate: targetRotation + overshootAmount,
+        transition: { duration: 5, ease: [0.22, 1, 0.36, 1] }
+      })
+      .then(() => {
+        // Fase 2: Volta rápido para o prêmio
+        return controls.start({
+          rotate: targetRotation,
+          transition: { duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }
+        });
+      })
+      .then(() => {
+        setCurrentRotation(targetRotation);
+      });
+  }
+}, [prizeIndex, spinning, controls, currentRotation, backendToVisual, segmentAngle]);
+```
+
+---
+
+## Testes de Validação:
+
+Após implementar, testar:
+
+1. Girar 5 vezes seguidas
+2. Confirmar que SEMPRE gira no sentido horário
+3. Confirmar que o pointer para NO CENTRO de cada prêmio
+4. Confirmar que prêmio visual = prêmio do modal
+5. Abrir console e verificar logs: `Backend: X → Visual: Y`
+
+---
+
+## Resultado Esperado:
+
+- ✅ Animação fluida e dramática
+- ✅ Sempre gira no sentido horário
+- ✅ Efeito de "quase ganhar outro prêmio"
+- ✅ Para exatamente no centro do prêmio sorteado
+- ✅ Prêmio mostrado = Prêmio pago (100% preciso)
+- ✅ Custos corretos: R$ 5 (small) e R$ 20 (big)
+
+---
+
+**IMPORTANTE:** Aplique TODAS as correções listadas acima. O mapeamento +4 offset é CRÍTICO para o funcionamento correto!
