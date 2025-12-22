@@ -1,0 +1,269 @@
+Quero construir um aplicativo chamado “ROLETA 2026”. Ele deve ser totalmente responsivo e otimizado para mobile, igual um aplicativo nativo. O projeto deve rodar no Replit e ser criado usando:
+
+Frontend: React + Vite + TailwindCSS + Framer Motion
+
+Backend: Node.js + Express
+
+Banco de dados: PostgreSQL + Prisma ORM
+
+Autenticação: JWT + bcrypt
+
+Pagamentos: integração futura com PIX/MercadoPago (placeholder por enquanto)
+
+📌 OBJETIVO DO APP
+
+Criar um sistema de roletas com duas rodas independentes:
+
+🎡 Roleta Maior (8 prêmios físicos)
+
+Ela deve ter 8 resultados e girar visualmente, porém o resultado final é gerado no backend.
+Prêmios iniciais:
+
+iPhone
+
+Tablet
+
+Geladeira
+
+TV Smart
+
+Notebook
+
+Playstation
+
+Bicicleta elétrica
+
+Smartwatch
+
+🎡 Roleta Menor (8 prêmios em dinheiro)
+
+Prêmios iniciais em reais:
+
+R$ 0,50
+
+R$ 3
+
+R$ 6
+
+R$ 10
+
+R$ 20
+
+R$ 50
+
+R$ 500
+
+R$ 1.000
+
+⚙️ Lógica de probabilidade controlada pelo backend
+
+Exemplo aproximado:
+
+valores baixos: probabilidade alta
+
+valores altos: probabilidade baixa
+
+backend sempre decide o resultado
+
+📌 FUNCIONALIDADES DO USUÁRIO
+
+Os usuários devem conseguir:
+✔️ fazer cadastro e login
+✔️ acessar seu saldo
+✔️ fazer giros pagando do saldo
+✔️ ganhar prêmios aleatórios
+✔️ sacar saldo via PIX (simulação por enquanto)
+✔️ fazer depósitos (placeholder agora)
+
+📌 SISTEMA DE INDICAÇÃO CPA
+
+Cada usuário terá:
+
+link exclusivo de indicação
+
+quando alguém indicado depositar dinheiro, o usuário recebe comissão
+
+deve existir histórico disso
+
+deve existir saldo separado para comissões
+
+📌 PAINEL ADMIN
+
+O painel admin precisa permitir:
+✔️ ver todos os usuários
+✔️ aprovar e reprovar saques
+✔️ ajustar saldos
+✔️ ver estatísticas
+✔️ alterar probabilidade das roletas
+✔️ alterar prêmios
+
+📌 BANCO DE DADOS NECESSÁRIO
+
+Criar tabelas usando Prisma:
+
+users
+
+id
+
+name
+
+email
+
+password
+
+balance
+
+refCode
+
+referredBy
+
+createdAt
+
+spins
+
+id
+
+userId
+
+wheelType (big / small)
+
+prize
+
+probabilityTier
+
+createdAt
+
+deposits
+
+id
+
+userId
+
+amount
+
+status
+
+createdAt
+
+withdrawals
+
+id
+
+userId
+
+amount
+
+status
+
+createdAt
+
+referrals
+
+id
+
+referrerId
+
+referredId
+
+earned
+
+createdAt
+
+📌 AUTENTICAÇÃO
+
+Usar JWT
+
+Tokens com expiração
+
+Proteger rotas privadas
+
+📌 FRONTEND (MOBILE-FIRST)
+
+O design precisa ficar semelhante ao exemplo da imagem enviada (estilo cassino), porém com tema ANO NOVO / 2026.
+
+Elementos importantes:
+✔️ tema dourado e azul neon
+✔️ botões grandes
+✔️ fontes fortes
+✔️ roletas animadas com Framer Motion
+✔️ experiência visual muito rica
+✔️ comportamento como app mobile
+
+📌 ESTRUTURA FINAL DO PROJETO
+
+Criar pastas:
+
+frontend/
+backend/
+
+
+Backend deve rodar APIs REST:
+
+/auth/register
+
+/auth/login
+
+/auth/me
+
+/wallet/deposit
+
+/wallet/withdraw
+
+/wheel/spin
+
+/referral/stats
+
+/admin/...
+
+Frontend deve incluir:
+
+páginas de login e cadastro
+
+dashboard financeira
+
+tela da roleta
+
+extrato
+
+perfil
+
+saque
+
+depósito
+
+página de indicação
+
+painel admin separado
+
+📌 SEGURANÇA
+
+nunca confiar na roleta do frontend
+
+toda lógica deve ser controlada pelo backend
+
+registrar logs
+
+usar validação
+
+nunca permitir manipulação de saldo pelo client
+
+📌 O QUE ESPERO AGORA
+
+Crie o projeto inicial imediatamente com:
+
+1️⃣ Estrutura backend completa
+2️⃣ Estrutura frontend completa
+3️⃣ Banco Prisma configurado
+4️⃣ APIs iniciais funcionando
+5️⃣ Página de login e cadastro funcionando
+6️⃣ Página de roleta com visual placeholder
+7️⃣ Autenticação ativa
+8️⃣ Rotas protegidas
+9️⃣ UI responsiva parecida com app nativo
+🔟 Teste de giro da roleta simulada
+
+Depois seguiremos expandindo cada parte até chegar ao aplicativo final.
+
+🎯 META FINAL
+
+Criar o app ROLETA 2026 rodando no Replit, acessível via link web, 100% otimizado para mobile, com sistema de roletas duplas, CPA, saldo, saque e depósito, pronto para funcionar.
