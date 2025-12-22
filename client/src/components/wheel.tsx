@@ -72,7 +72,7 @@ export function Wheel({
             <img
               src={wheelBg}
               alt="Wheel"
-              className="w-full h-full object-cover rounded-full"
+              className="w-full h-full object-cover rounded-full mt-[44px] mb-[44px] pt-[0px] pb-[0px] pl-[0px] pr-[0px] ml-[0px] mr-[0px]"
               draggable={false}
             />
 
@@ -96,7 +96,6 @@ export function Wheel({
           </motion.div>
         </div>
       </div>
-
       <Button
         size="lg"
         variant="casino"
