@@ -1,0 +1,72 @@
+# ROLETA 2026 - Scratch Card Gaming Platform
+
+## Overview
+
+ROLETA 2026 is a mobile-first gaming platform featuring spinning wheel games with cash and physical prizes. The application includes user authentication, wallet management, referral programs, and a comprehensive admin dashboard for managing users, transactions, and game operations.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript, built using Vite
+- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: TanStack React Query for server state and caching
+- **UI Components**: shadcn/ui component library built on Radix UI primitives
+- **Styling**: Tailwind CSS with custom casino-themed design tokens (dark theme with gold/neon blue accents)
+- **Animations**: Framer Motion for wheel spinning animations and transitions
+- **Forms**: React Hook Form with Zod validation
+
+### Backend Architecture
+- **Runtime**: Node.js with Express
+- **API Design**: RESTful endpoints with typed routes defined in `shared/routes.ts`
+- **Authentication**: Passport.js with local strategy, session-based auth using express-session
+- **Password Security**: scrypt hashing with salt
+
+### Data Storage
+- **Database**: PostgreSQL
+- **ORM**: Drizzle ORM with schema defined in `shared/schema.ts`
+- **Session Store**: connect-pg-simple for persistent sessions
+- **Schema Validation**: drizzle-zod for automatic Zod schema generation from database tables
+
+### Key Data Models
+- **Users**: Account info, balance (stored in cents), referral codes, admin flag
+- **Spins**: Game history with wheel type, prize label, and payout
+- **Transactions**: Deposits, withdrawals, and referral bonuses with status tracking
+
+### Game Logic
+- Two wheel types: "big" (physical prizes) and "small" (cash prizes in cents)
+- Weighted random prize selection with backend-controlled outcomes
+- Spin cost deducted from user balance before result calculation
+
+### Build System
+- Development: Vite dev server with HMR
+- Production: esbuild for server bundling, Vite for client build
+- Path aliases: `@/` for client source, `@shared/` for shared code
+
+## External Dependencies
+
+### Database
+- PostgreSQL database (connection via `DATABASE_URL` environment variable)
+- Drizzle Kit for schema migrations (`npm run db:push`)
+
+### Authentication
+- express-session for session management
+- Passport.js with passport-local strategy
+- connect-pg-simple for PostgreSQL session storage
+
+### UI Libraries
+- Full shadcn/ui component suite (buttons, forms, dialogs, tables, etc.)
+- Radix UI primitives for accessibility
+- Lucide React for icons
+- react-confetti for win celebrations
+
+### Payment Integration
+- Placeholder infrastructure ready for PIX/MercadoPago integration
+- Transaction system supports deposits, withdrawals, and referral bonuses with status tracking
+
+### Environment Variables Required
+- `DATABASE_URL`: PostgreSQL connection string
+- `SESSION_SECRET`: Secret key for session encryption (defaults to fallback in development)
