@@ -78,7 +78,7 @@ export function Wheel({
             return (
               <div
                 key={index}
-                className="absolute w-[42%] h-[24px] top-[calc(50%-12px)] left-[50%] origin-left flex items-center justify-end pr-6"
+                className="absolute w-[42%] h-[24px] top-[calc(50%-12px)] left-[50%] origin-left flex items-center justify-end pr-2"
                 style={{
                   transform: `rotate(${angle}deg)`,
                 }}
