@@ -66,7 +66,7 @@ export default function Dashboard() {
       />
       
       {/* Desktop Layout: Side by side */}
-      <div className="hidden md:flex items-center justify-center gap-12 h-[calc(100vh-8rem)] relative z-10">
+      <div className="hidden lg:flex items-center justify-center gap-12 h-[calc(100vh-8rem)] relative z-10">
         {/* Control Panel - Left Side */}
         <div className="flex flex-col gap-6 items-center">
           <div className="text-center space-y-4">
@@ -141,7 +141,7 @@ export default function Dashboard() {
       </div>
 
       {/* Mobile Layout: Original vertical */}
-      <div className="md:hidden flex flex-col items-center gap-0 relative z-10 pt-16 pb-4">
+      <div className="lg:hidden flex flex-col items-center gap-0 relative z-10 pt-16 pb-4">
         <div className="relative inline-block px-6 py-3 bg-black/60 backdrop-blur-xl rounded-2xl border-2 border-primary/30 shadow-[0_0_30px_rgba(255,215,0,0.4)] mb-3 mt-1">
           <img 
             src={escolhaText} 

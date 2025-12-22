@@ -114,7 +114,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Mobile Header */}
-      <header className="md:hidden fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-xl border-b-2 border-primary/50 shadow-[0_4px_20px_rgba(255,215,0,0.3)]">
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-xl border-b-2 border-primary/50 shadow-[0_4px_20px_rgba(255,215,0,0.3)]">
         <div className="flex items-center justify-between px-4 h-16">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -129,7 +129,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2 bg-black/80 backdrop-blur-sm px-3 py-2 rounded-full border-2 border-[#FFD700]/70 shadow-[0_0_15px_rgba(255,215,0,0.5)]">
             <DollarSign className="w-4 h-4 text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,1)]" />
-            <span className="font-bold text-sm text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">R$ {balance.toFixed(2)}</span>
+            <span className="font-bold text-sm text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]">R$ {typeof balance === 'number' ? balance.toFixed(2) : balance}</span>
           </div>
         </div>
       </header>
@@ -137,8 +137,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <main 
         className={cn(
-          "flex-1 py-6 md:py-0 animate-in fade-in duration-500 transition-all duration-300 flex justify-center items-center",
-          sidebarCollapsed ? "md:ml-16" : "md:ml-64"
+          "flex-1 py-6 lg:py-0 animate-in fade-in duration-500 transition-all duration-300 flex justify-center items-center",
+          sidebarCollapsed ? "lg:ml-16" : "lg:ml-64"
         )}
         style={{
           backgroundImage: `url(${isMobile ? mobileBg : dashboardBg})`,
@@ -151,9 +151,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      {/* Desktop Sidebar / Navigation - Hidden on mobile, handled by Sheet */}
+      {/* Desktop Sidebar / Navigation - Only visible on desktop */}
       <div className={cn(
-        "hidden md:block fixed left-0 top-16 bottom-0 border-r border-white/10 bg-card/30 backdrop-blur-sm transition-all duration-300",
+        "hidden lg:block fixed left-0 top-16 bottom-0 border-r border-white/10 bg-card/30 backdrop-blur-sm transition-all duration-300",
         sidebarCollapsed ? "w-16" : "w-64"
       )}>
         {/* Collapse Toggle Button */}
@@ -202,7 +202,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Mobile Sidebar */}
       <div
         className={cn(
-          "md:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-md transition-opacity",
+          "lg:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-md transition-opacity",
           mobileMenuOpen ? "opacity-100" : "opacity-0 pointer-events-none"
         )}
         onClick={() => setMobileMenuOpen(false)}
