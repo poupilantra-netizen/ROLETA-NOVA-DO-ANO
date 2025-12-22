@@ -81,7 +81,7 @@ export function Wheel({
                 className="absolute text-white font-bold text-[10px] md:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap"
                 style={{
                   width: "50%",
-                  height: "20px",
+                  height: "auto",
                   top: "50%",
                   left: "50%",
                   display: "flex",
