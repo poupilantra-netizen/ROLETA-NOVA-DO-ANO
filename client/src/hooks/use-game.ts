@@ -147,3 +147,14 @@ export function useClaimPrize() {
     },
   });
 }
+
+export function useUser() {
+  return useQuery({
+    queryKey: [api.auth.me.path],
+    queryFn: async () => {
+      const res = await fetch(api.auth.me.path);
+      if (!res.ok) throw new Error("Failed to fetch user");
+      return api.auth.me.responses[200].parse(await res.json());
+    },
+  });
+}
