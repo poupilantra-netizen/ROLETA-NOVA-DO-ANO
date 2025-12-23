@@ -31,8 +31,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766381754780.jpg";
-import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766469496342.jpg";
 
 // Prize lists matching backend EXACTLY - Nova ordem conforme SETORES_ROLETA_EXTERNA
 const SMALL_WHEEL_ITEMS = [
@@ -155,15 +153,6 @@ export default function Dashboard() {
           numberOfPieces={500}
         />
       )}
-      {/* Desktop background image */}
-      <div
-        className="hidden md:block fixed inset-0 z-0 pointer-events-none"
-        style={{
-          backgroundImage: `url(${dashboardBg})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      />
 
       {/* Desktop Layout: Side by side */}
       <div className="hidden lg:flex items-center justify-center gap-16 h-[calc(100vh-8rem)] relative z-16">
@@ -292,16 +281,6 @@ export default function Dashboard() {
           />
         </div>
       </div>
-
-      {/* Mobile background image */}
-      <div
-        className="lg:hidden fixed inset-0 z-0 pointer-events-none"
-        style={{
-          backgroundImage: `url(${mobileBg})`,
-          backgroundSize: "100% 100%",
-          backgroundPosition: "center",
-        }}
-      />
 
       {/* Register Button - Mobile only, shows if not logged in */}
       {!user && (
