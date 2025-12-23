@@ -1,8 +1,9 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_selecto_1766445549555.png";
-import wheelImageBig from "@assets/imagem_cortada_circular_(2)_1766519499929.png";
-import { SETORES_ROLETA } from "@shared/wheel-config";
+import wheelImageSmall from "@assets/imagem_cortada_circular_(2)_1766519499929.png";
+import wheelImageBig from "@assets/imagem_cortada_circular_(3)_1766531744721.png";
+import { getSetoresByType } from "@shared/wheel-config";
 
 interface CanvasWheelProps {
   items: string[];
@@ -30,6 +31,9 @@ export function CanvasWheel({
   const [pointerTicking, setPointerTicking] = useState(false);
   const [currentRotationDeg, setCurrentRotationDeg] = useState(0);
   const [pointerRotation, setPointerRotation] = useState(0);
+
+  // ✅ Selecionar imagem correta baseado em wheelType
+  const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
 
   useEffect(() => {
     const updateSize = () => {
@@ -176,7 +180,9 @@ export function CanvasWheel({
   // ✅ POSICIONAMENTO CORRETO DOS NÚMEROS
   // Baseado na análise da imagem real
   // ============================================
-  const numberPositions = SETORES_ROLETA.map((setor) => {
+  const numberPositions = wheelImage === wheelImageBig
+    ? [] // BIG não tem números ao redor
+    : getSetoresByType(wheelType).map((setor) => {
     // Ângulo central do setor (ex: NADA = 22.5°)
     const sectorCenterDeg = (setor.anguloInicio + setor.anguloFim) / 2;
 
@@ -232,7 +238,7 @@ export function CanvasWheel({
 
         {/* Imagem da roleta (gira) */}
         <img
-          src={wheelImageBig}
+          src={wheelImage}
           alt="Prize Wheel"
           className={cn(
             "relative z-10 transition-shadow duration-300 rounded-full object-cover select-none",

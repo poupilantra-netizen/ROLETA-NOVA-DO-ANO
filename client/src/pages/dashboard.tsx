@@ -35,7 +35,7 @@ import desktopBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_backgr
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 // ✅ Importar lista de prêmios da configuração centralizada
-import { WHEEL_ITEMS } from "@shared/wheel-config";
+import { WHEEL_ITEMS_SMALL, WHEEL_ITEMS_BIG } from "@shared/wheel-config";
 
 export default function Dashboard() {
   const { data: user } = useUser();
@@ -44,6 +44,7 @@ export default function Dashboard() {
   const { mutate: claimPrize } = useClaimPrize();
   const { mutate: register, isPending: isRegisterPending } = useRegister();
   const { mutate: login, isPending: isLoginPending } = useLogin();
+  const [activeWheel, setActiveWheel] = useState<"small" | "big">("small");
   const [betAmount, setBetAmount] = useState(500); // Default: R$ 5,00
   const [isSpinning, setIsSpinning] = useState(false);
   const [prizeResult, setPrizeResult] = useState<{
@@ -89,8 +90,6 @@ export default function Dashboard() {
     login(data);
   }
 
-  // ✅ Wheel Items sincronizados com wheel-config (inclui NADA)
-  const items = WHEEL_ITEMS;
 
   const handleSpin = async () => {
     if (isSpinning) return;
@@ -101,7 +100,7 @@ export default function Dashboard() {
       setShowWinModal(false);
 
       spin(
-        { wheelType: "small", betAmount },
+        { wheelType: activeWheel, betAmount },
         {
           onSuccess: (result) => {
             console.log("🎰 Resultado do spin:", result);
@@ -146,6 +145,9 @@ export default function Dashboard() {
   // ✅ Verificar se é NADA
   const isNada = prizeResult?.label === "NADA";
 
+  // ✅ Selecionar itens corretos baseado na roleta ativa
+  const items = activeWheel === "big" ? WHEEL_ITEMS_BIG : WHEEL_ITEMS_SMALL;
+
   return (
     <Layout>
       {/* ✅ Confetti apenas se NÃO for NADA */}
@@ -165,11 +167,39 @@ export default function Dashboard() {
           {/* Title */}
           <div className="text-center mb-4">
             <h2 className="text-2xl font-bold text-[#C9A962] mb-1">
-              Roleta de Prêmios
+              {activeWheel === "big" ? "Roleta Dinheiro" : "Roleta Física"}
             </h2>
             <p className="text-sm text-white/60">
-              Aposte e ganhe prêmios incríveis!
+              {activeWheel === "big"
+                ? "Ganhe prêmios em dinheiro!"
+                : "Ganhe prêmios incríveis!"}
             </p>
+          </div>
+
+          {/* Wheel Selector */}
+          <div className="flex gap-2 w-full mb-2">
+            <Button
+              data-testid="button-wheel-small"
+              onClick={() => setActiveWheel("small")}
+              className={`flex-1 h-10 text-sm font-bold rounded-lg transition-all ${
+                activeWheel === "small"
+                  ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]"
+                  : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
+              }`}
+            >
+              Prêmios
+            </Button>
+            <Button
+              data-testid="button-wheel-big"
+              onClick={() => setActiveWheel("big")}
+              className={`flex-1 h-10 text-sm font-bold rounded-lg transition-all ${
+                activeWheel === "big"
+                  ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]"
+                  : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
+              }`}
+            >
+              Dinheiro
+            </Button>
           </div>
 
           {/* Bet Selection */}
@@ -243,7 +273,7 @@ export default function Dashboard() {
               onSpin={handleSpin}
               spinning={isSpinning || (!!prizeResult && !showWinModal)}
               targetAngle={prizeResult?.angle ?? null}
-              wheelType="small"
+              wheelType={activeWheel}
               isActive={true}
             />
           </div>
@@ -327,7 +357,7 @@ export default function Dashboard() {
               onSpin={handleSpin}
               spinning={isSpinning || (!!prizeResult && !showWinModal)}
               targetAngle={prizeResult?.angle ?? null}
-              wheelType="small"
+              wheelType={activeWheel}
               isActive={true}
             />
           </div>

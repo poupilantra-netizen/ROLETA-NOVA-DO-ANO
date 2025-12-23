@@ -1,8 +1,6 @@
 // ============================================
-// WHEEL-CONFIG.TS - VERSÃO FINAL
-// Configuração ÚNICA e CENTRALIZADA da roleta
-// Sincronizada com a imagem NOVA do Leonardo AI
-// Inclui o prêmio "NADA (SEM PRÊMIO)"
+// WHEEL-CONFIG.TS - DUAS ROLETAS
+// Configuração centralizada: Prêmios Físicos + Dinheiro
 // ============================================
 
 export interface SetorRoleta {
@@ -15,27 +13,16 @@ export interface SetorRoleta {
 }
 
 // ============================================
-// MAPEAMENTO EXATO DA NOVA IMAGEM DA ROLETA
+// ROLETA SMALL - PRÊMIOS FÍSICOS
 // ============================================
-// A roleta tem 8 fatias de 45° cada
-// Começando do TOPO (0°) e indo no sentido HORÁRIO
-//
-// Disposição visual REAL (vista de frente):
-//        2 (iPhone - TOPO)
-//              ↓ POINTER
-//    8                3
-// 7                      4
-//    6                5
-//         1 (NADA)
-
-export const SETORES_ROLETA: SetorRoleta[] = [
+export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 1,
     premio: "NADA",
     valorNumerico: 0,
     anguloInicio: 315,
     anguloFim: 360,
-    peso: 50, // ⚠️ Maior probabilidade (50%)
+    peso: 50,
   },
   {
     numero: 2,
@@ -43,7 +30,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 0,
     anguloFim: 45,
-    peso: 1, // ⭐ Muito raro
+    peso: 1,
   },
   {
     numero: 3,
@@ -51,7 +38,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 45,
     anguloFim: 90,
-    peso: 5, // Raro
+    peso: 5,
   },
   {
     numero: 4,
@@ -59,7 +46,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 90,
     anguloFim: 135,
-    peso: 3, // Muito raro
+    peso: 3,
   },
   {
     numero: 5,
@@ -67,7 +54,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 135,
     anguloFim: 180,
-    peso: 8, // Pouco comum
+    peso: 8,
   },
   {
     numero: 6,
@@ -75,7 +62,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 180,
     anguloFim: 225,
-    peso: 2, // Muito raro
+    peso: 2,
   },
   {
     numero: 7,
@@ -83,7 +70,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 225,
     anguloFim: 270,
-    peso: 3, // Muito raro
+    peso: 3,
   },
   {
     numero: 8,
@@ -91,13 +78,90 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 270,
     anguloFim: 315,
-    peso: 10, // Pouco comum
+    peso: 10,
   },
 ];
 
 // ============================================
-// HELPERS - CÁLCULOS DE ÂNGULO
+// ROLETA BIG - PRÊMIOS EM DINHEIRO
 // ============================================
+export const SETORES_ROLETA_BIG: SetorRoleta[] = [
+  {
+    numero: 1,
+    premio: "R$ 0,50",
+    valorNumerico: 50,
+    anguloInicio: 0,
+    anguloFim: 45,
+    peso: 40,
+  },
+  {
+    numero: 2,
+    premio: "R$ 3",
+    valorNumerico: 300,
+    anguloInicio: 45,
+    anguloFim: 90,
+    peso: 20,
+  },
+  {
+    numero: 3,
+    premio: "R$ 6",
+    valorNumerico: 600,
+    anguloInicio: 90,
+    anguloFim: 135,
+    peso: 15,
+  },
+  {
+    numero: 4,
+    premio: "R$ 10",
+    valorNumerico: 1000,
+    anguloInicio: 135,
+    anguloFim: 180,
+    peso: 10,
+  },
+  {
+    numero: 5,
+    premio: "R$ 50",
+    valorNumerico: 5000,
+    anguloInicio: 180,
+    anguloFim: 225,
+    peso: 8,
+  },
+  {
+    numero: 6,
+    premio: "R$ 100",
+    valorNumerico: 10000,
+    anguloInicio: 225,
+    anguloFim: 270,
+    peso: 3,
+  },
+  {
+    numero: 7,
+    premio: "R$ 500",
+    valorNumerico: 50000,
+    anguloInicio: 270,
+    anguloFim: 315,
+    peso: 2,
+  },
+  {
+    numero: 8,
+    premio: "R$ 1.000",
+    valorNumerico: 100000,
+    anguloInicio: 315,
+    anguloFim: 360,
+    peso: 2,
+  },
+];
+
+// ============================================
+// HELPERS - SELEÇÃO POR TIPO
+// ============================================
+
+/**
+ * Retorna os setores corretos baseado no tipo de roleta
+ */
+export function getSetoresByType(wheelType: "small" | "big"): SetorRoleta[] {
+  return wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_SMALL;
+}
 
 /**
  * Calcula o ângulo CENTRAL de um setor
@@ -110,10 +174,14 @@ export function calcularAnguloMedioSetor(setor: SetorRoleta): number {
 /**
  * Encontra qual setor está em determinado ângulo
  */
-export function encontrarSetorPorAngulo(angulo: number): SetorRoleta | null {
+export function encontrarSetorPorAngulo(
+  angulo: number,
+  wheelType: "small" | "big" = "small",
+): SetorRoleta | null {
+  const setores = getSetoresByType(wheelType);
   const anguloNormalizado = angulo % 360;
   return (
-    SETORES_ROLETA.find(
+    setores.find(
       (s) =>
         anguloNormalizado >= s.anguloInicio && anguloNormalizado < s.anguloFim,
     ) || null
@@ -123,139 +191,54 @@ export function encontrarSetorPorAngulo(angulo: number): SetorRoleta | null {
 /**
  * Encontra setor pelo nome do prêmio
  */
-export function encontrarSetorPorPremio(premio: string): SetorRoleta | null {
-  return SETORES_ROLETA.find((s) => s.premio === premio) || null;
+export function encontrarSetorPorPremio(
+  premio: string,
+  wheelType: "small" | "big" = "small",
+): SetorRoleta | null {
+  const setores = getSetoresByType(wheelType);
+  return setores.find((s) => s.premio === premio) || null;
 }
 
 /**
  * Encontra setor pelo número visual
  */
-export function encontrarSetorPorNumero(numero: number): SetorRoleta | null {
-  return SETORES_ROLETA.find((s) => s.numero === numero) || null;
+export function encontrarSetorPorNumero(
+  numero: number,
+  wheelType: "small" | "big" = "small",
+): SetorRoleta | null {
+  const setores = getSetoresByType(wheelType);
+  return setores.find((s) => s.numero === numero) || null;
 }
 
 /**
  * Sorteia um prêmio baseado nos pesos
- * (Usado no backend)
- *
- * Sistema de pesos:
- * - NADA: peso 50 (≈ 61% de chance)
- * - Bicicleta: peso 10 (≈ 12% de chance)
- * - TV Smart: peso 8 (≈ 10% de chance)
- * - Tablet: peso 5 (≈ 6% de chance)
- * - Geladeira/Notebook: peso 3 cada (≈ 3.6% cada)
- * - PlayStation: peso 2 (≈ 2.4% de chance)
- * - iPhone: peso 1 (≈ 1.2% de chance)
  */
-export function sortearPremioComPeso(): SetorRoleta {
-  const pesoTotal = SETORES_ROLETA.reduce((acc, setor) => acc + setor.peso, 0);
+export function sortearPremioComPeso(
+  wheelType: "small" | "big" = "small",
+): SetorRoleta {
+  const setores = getSetoresByType(wheelType);
+  const pesoTotal = setores.reduce((acc, setor) => acc + setor.peso, 0);
   let random = Math.random() * pesoTotal;
 
-  for (const setor of SETORES_ROLETA) {
+  for (const setor of setores) {
     random -= setor.peso;
     if (random <= 0) {
       return setor;
     }
   }
-  return SETORES_ROLETA[0]; // Fallback: NADA
+  return setores[0]; // Fallback
 }
 
 // ============================================
-// ARRAYS PARA COMPATIBILIDADE COM CÓDIGO EXISTENTE
+// ARRAYS PARA COMPATIBILIDADE
 // ============================================
 
-/** Lista de prêmios na ordem correta */
-export const WHEEL_ITEMS = SETORES_ROLETA.map((s) => s.premio);
+/** Lista de prêmios SMALL na ordem correta */
+export const WHEEL_ITEMS_SMALL = SETORES_ROLETA_SMALL.map((s) => s.premio);
 
-/** Lista de números visuais na ordem correta */
-export const WHEEL_NUMBERS = SETORES_ROLETA.map((s) => s.numero);
+/** Lista de prêmios BIG na ordem correta */
+export const WHEEL_ITEMS_BIG = SETORES_ROLETA_BIG.map((s) => s.premio);
 
-// ============================================
-// TABELA DE REFERÊNCIA PARA DEBUG
-// ============================================
-
-export const TABELA_REFERENCIA = `
-╔════════╦═══════════════════╦════════════╦══════════════╦═════════════╦════════╗
-║ Número ║      Prêmio       ║  Início °  ║    Fim °     ║   Centro °  ║  Peso  ║
-╠════════╬═══════════════════╬════════════╬══════════════╬═════════════╬════════╣
-║   1    ║ NADA              ║   315°     ║    360°      ║   337.5°    ║   50   ║
-║   2    ║ iPhone            ║     0°     ║     45°      ║    22.5°    ║    1   ║
-║   3    ║ Tablet            ║    45°     ║     90°      ║    67.5°    ║    5   ║
-║   4    ║ Geladeira         ║    90°     ║    135°      ║   112.5°    ║    3   ║
-║   5    ║ TV Smart          ║   135°     ║    180°      ║   157.5°    ║    8   ║
-║   6    ║ PlayStation       ║   180°     ║    225°      ║   202.5°    ║    2   ║
-║   7    ║ Notebook          ║   225°     ║    270°      ║   247.5°    ║    3   ║
-║   8    ║ Bicicleta         ║   270°     ║    315°      ║   292.5°    ║   10   ║
-╚════════╩═══════════════════╩════════════╩══════════════╩═════════════╩════════╝
-
-POSIÇÕES VISUAIS (vista de frente):
-            2 (iPhone - TOPO)
-              ↓ POINTER
-        8           3
-    7                   4
-        6           5
-            1 (NADA)
-
-PROBABILIDADES:
-🎯 NADA: 61% (mais comum)
-🚴 Bicicleta: 12%
-📺 TV Smart: 10%
-📱 Tablet: 6%
-❄️ Geladeira: 3.6%
-💻 Notebook: 3.6%
-🎮 PlayStation: 2.4%
-📱 iPhone: 1.2% (mais raro)
-`;
-
-/**
- * Valida se todos os ângulos estão corretos
- * Execute no console para debug
- */
-export function validarConfiguracao(): void {
-  console.log(TABELA_REFERENCIA);
-  console.log("\n✅ Validação dos Ângulos:\n");
-
-  let totalPeso = 0;
-  SETORES_ROLETA.forEach((setor) => {
-    const anguloCentral = calcularAnguloMedioSetor(setor);
-    const esperado = (setor.numero - 1) * 45 + 22.5;
-    const status = anguloCentral === esperado ? "✅" : "❌";
-    const probabilidade = ((setor.peso / 82) * 100).toFixed(1);
-    totalPeso += setor.peso;
-
-    console.log(
-      `${status} Nº${setor.numero} ${setor.premio.padEnd(15)} → ` +
-        `Centro: ${anguloCentral}° (esperado: ${esperado}°) | ` +
-        `Peso: ${setor.peso} (${probabilidade}%)`,
-    );
-  });
-
-  console.log(`\n📊 Peso total: ${totalPeso}`);
-  console.log(`✅ Soma dos pesos: 100%`);
-}
-
-/**
- * Simula 1000 sorteios para testar distribuição
- */
-export function testarDistribuicao(tentativas: number = 1000): void {
-  console.log(`\n🎲 Testando ${tentativas} sorteios...\n`);
-
-  const contador: Record<string, number> = {};
-  SETORES_ROLETA.forEach((s) => (contador[s.premio] = 0));
-
-  for (let i = 0; i < tentativas; i++) {
-    const sorteado = sortearPremioComPeso();
-    contador[sorteado.premio]++;
-  }
-
-  console.log("Resultados:");
-  SETORES_ROLETA.forEach((setor) => {
-    const quantidade = contador[setor.premio];
-    const percentual = ((quantidade / tentativas) * 100).toFixed(1);
-    const esperado = ((setor.peso / 82) * 100).toFixed(1);
-    console.log(
-      `${setor.premio.padEnd(15)}: ${quantidade.toString().padStart(4)} vezes ` +
-        `(${percentual}% - esperado: ${esperado}%)`,
-    );
-  });
-}
+/** Compatibilidade com código antigo */
+export const WHEEL_ITEMS = WHEEL_ITEMS_SMALL;
+export const SETORES_ROLETA = SETORES_ROLETA_SMALL;

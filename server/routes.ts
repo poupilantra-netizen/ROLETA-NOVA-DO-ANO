@@ -6,7 +6,7 @@ import { users, transactions, spins } from "@shared/schema";
 import { eq, desc, sql, and, count, sum } from "drizzle-orm";
 import { api } from "@shared/routes";
 import {
-  SETORES_ROLETA,
+  getSetoresByType,
   calcularAnguloMedioSetor,
   sortearPremioComPeso,
   validarConfiguracao,
@@ -53,9 +53,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
         return res.status(403).json({ message: "Saldo insuficiente" });
       }
 
-      // ✅ TESTE: Sempre retorna NADA
-      // const setorSorteado: SetorRoleta = sortearPremioComPeso();
-      const setorSorteado: SetorRoleta = SETORES_ROLETA[0]; // SEMPRE NADA!
+      // ✅ Sortear prêmio usando o tipo de roleta correto
+      const setorSorteado: SetorRoleta = sortearPremioComPeso(wheelType);
 
       // ✅ Calcular ângulo CENTRAL do setor
       const targetAngle = calcularAnguloMedioSetor(setorSorteado);
@@ -63,8 +62,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const prizeLabel = setorSorteado.premio;
       const payout = setorSorteado.valorNumerico; // 0 para todos os prêmios (físicos e NADA)
 
-      // Atualizar saldo (debitar aposta)
-      const newBalance = userData.balance - betAmount;
+      // Atualizar saldo (debitar aposta + creditar prêmio se for BIG)
+      const newBalance = userData.balance - betAmount + payout;
       await db
         .update(users)
         .set({ balance: newBalance })
@@ -80,10 +79,12 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
       // Log para debug
       const isNada = prizeLabel === "NADA";
+      const isBig = wheelType === "big";
       console.log(
-        isNada ? "❌ Spin Result - NADA:" : "🎰 Spin Result - PRÊMIO:",
+        isNada ? "❌ Spin Result - NADA:" : isBig ? "💰 Spin Result - DINHEIRO:" : "🎁 Spin Result - PRÊMIO:",
         {
           usuario: userData.username,
+          roleta: wheelType === "big" ? "BIG (Dinheiro)" : "SMALL (Física)",
           aposta: `R$ ${(betAmount / 100).toFixed(2)}`,
           numero: setorSorteado.numero,
           premio: prizeLabel,

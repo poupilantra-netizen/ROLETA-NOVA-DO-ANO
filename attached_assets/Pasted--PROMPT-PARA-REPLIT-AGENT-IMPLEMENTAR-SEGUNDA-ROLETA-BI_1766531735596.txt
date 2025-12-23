@@ -1,0 +1,417 @@
+# 🎯 PROMPT PARA REPLIT AGENT - IMPLEMENTAR SEGUNDA ROLETA (BIG)
+
+## 📋 CONTEXTO
+
+Já existe uma roleta funcionando (SMALL) com prêmios físicos. Agora precisamos adicionar uma SEGUNDA roleta (BIG) com prêmios em dinheiro, seguindo exatamente a mesma lógica de sincronização.
+
+---
+
+## 🎰 ESPECIFICAÇÕES DA ROLETA BIG
+
+### Imagem da Roleta:
+- Arquivo: `imagem_cortada_circular__3_.png`
+- 8 setores de 45° cada
+- Sentido horário começando do topo
+
+### Mapeamento Exato dos Setores (sentido horário do topo):
+
+```
+Número | Prêmio    | Ângulo Início | Ângulo Fim | Ângulo Central | Valor (centavos) | Peso
+-------|-----------|---------------|------------|----------------|------------------|------
+1      | R$ 0,50   | 0°            | 45°        | 22.5°          | 50               | 40
+2      | R$ 3      | 45°           | 90°        | 67.5°          | 300              | 20
+3      | R$ 6      | 90°           | 135°       | 112.5°         | 600              | 15
+4      | R$ 10     | 135°          | 180°       | 157.5°         | 1000             | 10
+5      | R$ 50     | 180°          | 225°       | 202.5°         | 5000             | 8
+6      | R$ 100    | 225°          | 270°       | 247.5°         | 10000            | 3
+7      | R$ 500    | 270°          | 315°       | 292.5°         | 50000            | 2
+8      | R$ 1.000  | 315°          | 360°       | 337.5°         | 100000           | 2
+```
+
+**Sistema de Pesos (Total = 100):**
+- R$ 0,50: 40% (mais comum)
+- R$ 3: 20%
+- R$ 6: 15%
+- R$ 10: 10%
+- R$ 50: 8%
+- R$ 100: 3%
+- R$ 500: 2%
+- R$ 1.000: 2%
+
+---
+
+## ✅ TAREFAS A EXECUTAR
+
+### 1. Atualizar `shared/wheel-config.ts`
+
+Adicione a configuração da roleta BIG ao arquivo existente:
+
+```typescript
+// Adicionar ao arquivo shared/wheel-config.ts
+
+export const SETORES_ROLETA_BIG: SetorRoleta[] = [
+  {
+    numero: 1,
+    premio: "R$ 0,50",
+    valorNumerico: 50,
+    anguloInicio: 0,
+    anguloFim: 45,
+    peso: 40,
+  },
+  {
+    numero: 2,
+    premio: "R$ 3",
+    valorNumerico: 300,
+    anguloInicio: 45,
+    anguloFim: 90,
+    peso: 20,
+  },
+  {
+    numero: 3,
+    premio: "R$ 6",
+    valorNumerico: 600,
+    anguloInicio: 90,
+    anguloFim: 135,
+    peso: 15,
+  },
+  {
+    numero: 4,
+    premio: "R$ 10",
+    valorNumerico: 1000,
+    anguloInicio: 135,
+    anguloFim: 180,
+    peso: 10,
+  },
+  {
+    numero: 5,
+    premio: "R$ 50",
+    valorNumerico: 5000,
+    anguloInicio: 180,
+    anguloFim: 225,
+    peso: 8,
+  },
+  {
+    numero: 6,
+    premio: "R$ 100",
+    valorNumerico: 10000,
+    anguloInicio: 225,
+    anguloFim: 270,
+    peso: 3,
+  },
+  {
+    numero: 7,
+    premio: "R$ 500",
+    valorNumerico: 50000,
+    anguloInicio: 270,
+    anguloFim: 315,
+    peso: 2,
+  },
+  {
+    numero: 8,
+    premio: "R$ 1.000",
+    valorNumerico: 100000,
+    anguloInicio: 315,
+    anguloFim: 360,
+    peso: 2,
+  },
+];
+
+// Adicionar helper para pegar setores pelo tipo
+export function getSetoresByType(wheelType: "small" | "big"): SetorRoleta[] {
+  return wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_SMALL;
+}
+
+// Atualizar sortearPremioComPeso para aceitar wheelType
+export function sortearPremioComPeso(wheelType: "small" | "big" = "small"): SetorRoleta {
+  const setores = getSetoresByType(wheelType);
+  const pesoTotal = setores.reduce((acc, setor) => acc + setor.peso, 0);
+  let random = Math.random() * pesoTotal;
+  
+  for (const setor of setores) {
+    random -= setor.peso;
+    if (random <= 0) {
+      return setor;
+    }
+  }
+  return setores[0];
+}
+```
+
+---
+
+### 2. Atualizar `server/routes.ts`
+
+Modificar a rota `/api/wheel/spin` para suportar ambas as roletas:
+
+```typescript
+app.post(api.wheel.spin.path, async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const user = req.user as any;
+
+  try {
+    const { wheelType, betAmount } = api.wheel.spin.input.parse(req.body);
+
+    // Validar saldo
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id));
+
+    if (!userData) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    if (userData.balance < betAmount) {
+      return res.status(403).json({ message: "Saldo insuficiente" });
+    }
+
+    // ✅ Sortear prêmio usando o tipo de roleta correto
+    const setorSorteado: SetorRoleta = sortearPremioComPeso(wheelType);
+
+    // ✅ Calcular ângulo CENTRAL do setor
+    const targetAngle = calcularAnguloMedioSetor(setorSorteado);
+
+    const prizeLabel = setorSorteado.premio;
+    const payout = setorSorteado.valorNumerico; // Para BIG, será o valor monetário
+
+    // Atualizar saldo (debitar aposta + creditar prêmio se for BIG)
+    const newBalance = userData.balance - betAmount + payout;
+    await db
+      .update(users)
+      .set({ balance: newBalance })
+      .where(eq(users.id, user.id));
+
+    // Registrar spin
+    await db.insert(spins).values({
+      userId: user.id,
+      wheelType,
+      prizeLabel,
+      payout,
+    });
+
+    // Log para debug
+    const isNada = prizeLabel === "NADA";
+    const isBig = wheelType === "big";
+    console.log(isNada ? "❌ Spin Result - NADA:" : isBig ? "💰 Spin Result - DINHEIRO:" : "🎁 Spin Result - PRÊMIO:", {
+      usuario: userData.username,
+      aposta: `R$ ${(betAmount / 100).toFixed(2)}`,
+      numero: setorSorteado.numero,
+      premio: prizeLabel,
+      targetAngle: `${targetAngle}°`,
+      setor: `${setorSorteado.anguloInicio}° - ${setorSorteado.anguloFim}°`,
+      payout: `R$ ${(payout / 100).toFixed(2)}`,
+      saldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+    });
+
+    // ✅ Resposta sincronizada
+    res.json({
+      prizeLabel,
+      payout,
+      targetAngle,
+      newBalance,
+      numero: setorSorteado.numero,
+    });
+  } catch (error: any) {
+    console.error("❌ Erro no spin:", error);
+    res.status(400).json({
+      message: error.message || "Erro ao girar roleta",
+    });
+  }
+});
+```
+
+---
+
+### 3. Atualizar `client/src/components/canvas-wheel.tsx`
+
+Modificar para usar a imagem correta baseada no `wheelType`:
+
+```typescript
+// No início do componente, adicionar prop para a imagem
+import wheelImageSmall from "@assets/imagem_cortada_circular_1766517446565.png";
+import wheelImageBig from "@assets/imagem_cortada_circular__3_.png";
+
+// Dentro do componente, selecionar imagem baseada no wheelType
+const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
+
+// Usar setores corretos
+const setores = wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_SMALL;
+
+// Na renderização da imagem
+<img
+  src={wheelImage}
+  alt="Prize Wheel"
+  // ... resto dos props
+/>
+```
+
+---
+
+### 4. Atualizar `client/src/pages/Dashboard.tsx`
+
+Adicionar seletor de roleta (tabs ou botões):
+
+```typescript
+// Adicionar state para tipo de roleta
+const [activeWheel, setActiveWheel] = useState<"small" | "big">("small");
+
+// Atualizar chamada do spin
+spin(
+  { wheelType: activeWheel, betAmount },
+  {
+    onSuccess: (result) => {
+      // ... código existente
+    }
+  }
+);
+
+// Adicionar UI para selecionar roleta
+<div className="flex gap-2 mb-4">
+  <Button
+    onClick={() => setActiveWheel("small")}
+    variant={activeWheel === "small" ? "casino" : "outline"}
+  >
+    Roleta Física
+  </Button>
+  <Button
+    onClick={() => setActiveWheel("big")}
+    variant={activeWheel === "big" ? "casino" : "outline"}
+  >
+    Roleta Dinheiro
+  </Button>
+</div>
+```
+
+---
+
+### 5. Atualizar Modal de Resultado
+
+O modal já deve funcionar, mas certifique-se de que prêmios monetários mostram o valor:
+
+```typescript
+// No Dashboard.tsx, na modal
+{!isNada && (
+  <div className="text-xl">
+    Você ganhou:
+    <div className="text-4xl font-bold mt-2 text-white">
+      {prizeResult?.label}
+    </div>
+    {prizeResult?.payout > 0 && (
+      <div className="text-2xl text-green-400 mt-2">
+        + R$ {(prizeResult.payout / 100).toFixed(2)}
+      </div>
+    )}
+  </div>
+)}
+```
+
+---
+
+## 🎯 FÓRMULA DE ANIMAÇÃO (CRÍTICA!)
+
+**IMPORTANTE**: A fórmula de rotação deve ser EXATAMENTE:
+
+```typescript
+const finalRotation = current + fullRotations - targetAngleRad;
+```
+
+**NÃO use:**
+- `current + fullRotations + targetAngleRad` ❌
+- Qualquer inversão ou transformação adicional ❌
+
+**Por quê funciona:**
+- Backend retorna: `targetAngle = 22.5°` (centro do setor)
+- Pointer está em: `0°` (topo)
+- Para alinhar: giramos voltas completas e SUBTRAÍMOS o ângulo
+- Isso faz o setor SUBIR até o pointer ✅
+
+---
+
+## ✅ CHECKLIST DE IMPLEMENTAÇÃO
+
+- [ ] Adicionar `SETORES_ROLETA_BIG` ao `wheel-config.ts`
+- [ ] Adicionar função `getSetoresByType()`
+- [ ] Atualizar `sortearPremioComPeso()` para aceitar `wheelType`
+- [ ] Modificar rota `/api/wheel/spin` no backend
+- [ ] Atualizar `canvas-wheel.tsx` para usar imagem correta
+- [ ] Adicionar seletor de roleta no `Dashboard.tsx`
+- [ ] Testar roleta SMALL (deve continuar funcionando)
+- [ ] Testar roleta BIG (prêmios monetários)
+- [ ] Verificar que saldo é creditado corretamente para BIG
+- [ ] Verificar sincronização do pointer para ambas
+
+---
+
+## 🧪 TESTES FINAIS
+
+### Teste 1: Verificar Configuração
+```bash
+curl http://localhost:5000/api/wheel/test-sync
+```
+
+### Teste 2: Testar Cada Setor da BIG
+```bash
+# Testar R$ 0,50
+curl http://localhost:5000/api/wheel/debug-spin/1
+
+# Testar R$ 1.000
+curl http://localhost:5000/api/wheel/debug-spin/8
+```
+
+### Teste 3: Girar Ambas as Roletas
+1. Selecionar roleta SMALL → Girar → Verificar prêmio físico
+2. Selecionar roleta BIG → Girar → Verificar prêmio monetário creditado
+
+---
+
+## 📊 RTP ESPERADO (Roleta BIG)
+
+Com aposta de R$ 5,00 (500 centavos):
+
+```
+Payout médio esperado:
+R$ 0,50 × 40% = R$ 0,20
+R$ 3 × 20% = R$ 0,60
+R$ 6 × 15% = R$ 0,90
+R$ 10 × 10% = R$ 1,00
+R$ 50 × 8% = R$ 4,00
+R$ 100 × 3% = R$ 3,00
+R$ 500 × 2% = R$ 10,00
+R$ 1.000 × 2% = R$ 20,00
+────────────────────────
+TOTAL: R$ 39,70
+
+RTP = (39,70 / 5,00) × 100 = 794%
+```
+
+⚠️ **ATENÇÃO**: RTP de 794% significa PREJUÍZO ENORME para a casa!
+
+**Recomendação**: Ajustar pesos ou valores para RTP entre 85-95%.
+
+---
+
+## 💡 DICAS IMPORTANTES
+
+1. **Manter sincronização**: Use EXATAMENTE os ângulos especificados
+2. **Não inverter fórmula**: Use `- targetAngleRad` e não `+ targetAngleRad`
+3. **Testar ambas**: Certifique-se de que SMALL e BIG funcionam
+4. **Verificar RTP**: Ajuste pesos se necessário para lucro da casa
+5. **Logs claros**: Diferencie logs de SMALL vs BIG
+
+---
+
+## 🎉 RESULTADO ESPERADO
+
+Após implementação:
+- ✅ 2 roletas funcionando (SMALL e BIG)
+- ✅ Seletor para escolher qual roleta usar
+- ✅ Sincronização perfeita em ambas
+- ✅ Prêmios monetários creditados automaticamente (BIG)
+- ✅ Prêmios físicos registrados (SMALL)
+- ✅ Modal diferenciada para cada tipo
+- ✅ Sistema completo e funcional!
+
+---
+
+**BOA SORTE COM A IMPLEMENTAÇÃO! 🚀**
