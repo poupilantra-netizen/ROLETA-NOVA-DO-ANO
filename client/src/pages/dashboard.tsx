@@ -15,7 +15,7 @@ import {
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import Confetti from "react-confetti";
 import { useWindowSize } from "@/hooks/use-window-size";
-import { Trophy, Gift, Banknote, Loader2, UserPlus } from "lucide-react";
+import { Trophy, Gift, Banknote, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { useForm } from "react-hook-form";
@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
+import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 
 // Prize lists matching backend EXACTLY - Nova ordem conforme SETORES_ROLETA_EXTERNA
 const SMALL_WHEEL_ITEMS = [
@@ -295,14 +296,17 @@ export default function Dashboard() {
 
       {/* Register Button - Mobile only, shows if not logged in */}
       {!user && (
-        <div className="lg:hidden fixed top-16 left-1/2 -translate-x-1/2 z-20 px-4">
+        <div className="lg:hidden fixed top-16 left-1/2 -translate-x-1/2 z-20">
           <button
             onClick={() => setShowRegisterModal(true)}
             data-testid="button-register-mobile"
-            className="flex items-center gap-3 px-6 py-3 bg-gradient-to-b from-sky-300 via-sky-400 to-sky-500 hover:from-sky-400 hover:via-sky-500 hover:to-sky-600 text-white font-black text-lg rounded-3xl shadow-[0_8px_0_rgba(0,0,0,0.3),inset_0_2px_0_rgba(255,255,255,0.5),0_0_20px_rgba(59,130,246,0.3)] hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-sky-600 drop-shadow-xl"
+            className="hover:scale-105 active:scale-95 transition-all duration-200 drop-shadow-xl"
           >
-            <UserPlus className="w-5 h-5" />
-            CADASTRE-SE
+            <img
+              src={registerButtonImg}
+              alt="Cadastre-se"
+              className="h-12 w-auto"
+            />
           </button>
         </div>
       )}
