@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, type InsertSpin } from "@shared/routes";
+import { api } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 
 export function useBalance() {
@@ -32,7 +32,7 @@ export function useSpin() {
         throw new Error(errorData.message || "Falha ao girar");
       }
       const data = await res.json();
-      return api.wheel.spin.responses[200].parse(data);
+      return api.wheel.spin.output.parse(data);
     },
     onSuccess: (data) => {
       // Invalidate balance immediately to show new balance (minus spin cost)
@@ -136,7 +136,7 @@ export function useClaimPrize() {
         if (res.status === 400) throw new Error("Invalid request");
         throw new Error("Claim failed");
       }
-      return api.wheel.claimPrize.responses[200].parse(await res.json());
+      return api.wheel.claimPrize.output.parse(await res.json());
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
