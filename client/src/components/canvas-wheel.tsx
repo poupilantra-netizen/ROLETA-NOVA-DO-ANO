@@ -238,40 +238,41 @@ export function CanvasWheel({
   useEffect(() => {
     if (targetAngle === null || !spinning) return;
 
-    console.log("🎯 Canvas wheel - targetAngle recebido:", targetAngle);
-
-    // Cálculo simples de alinhamento:
-    // - Segmento N tem centro em (N * 45° - 67.5°) no sistema do canvas
-    // - Para alinhar com ponteiro no topo (-90°), rotação = -90° - centro
-    
-    const spins = 8 + Math.random() * 3;
-    const fullRotations = 2 * Math.PI * spins;
-
     const prizeIndex = targetAngle / 45;
-    const segmentCenterDeg = prizeIndex * 45 - 67.5;
-    const rotationNeededDeg = -90 - segmentCenterDeg;
-    const rotationNeededRad = (rotationNeededDeg * Math.PI) / 180;
-
-    // Destino final: posição atual + rotações + alinhamento
-    const finalRotation = currentRotationRef.current - fullRotations + rotationNeededRad;
+    
+    // Fase alvo: rotação onde o centro do segmento N fica no topo (270°)
+    // Centro do segmento N = N*45° - 67.5°
+    // Queremos: centro + rotação = 270° → rotação = 270° - centro
+    const targetPhaseDeg = 270 - (prizeIndex * 45 - 67.5);
+    const targetPhaseRad = (targetPhaseDeg * Math.PI) / 180;
+    
+    const current = currentRotationRef.current;
+    const numSpins = 8 + Math.random() * 3;
+    const fullRotations = 2 * Math.PI * numSpins;
+    
+    // Diferença de fase: quanto precisamos girar para chegar na fase correta
+    // Normalizado para [0, 2π)
+    let phaseDiff = (current - targetPhaseRad) % (2 * Math.PI);
+    if (phaseDiff < 0) phaseDiff += 2 * Math.PI;
+    
+    // Rotação total: voltas completas + diferença de fase
+    const finalRotation = current - fullRotations - phaseDiff;
 
     console.log("🎯 Alinhamento:", {
       prizeIndex,
-      segmentCenterDeg: segmentCenterDeg.toFixed(1),
-      rotationNeededDeg: rotationNeededDeg.toFixed(1),
+      targetPhaseDeg: targetPhaseDeg.toFixed(1),
+      phaseDiffDeg: (phaseDiff * 180 / Math.PI).toFixed(1),
     });
 
     // Configura animação
-    animationStartRotationRef.current = currentRotationRef.current;
+    animationStartRotationRef.current = current;
     targetRotationRef.current = finalRotation;
     isAnimatingRef.current = true;
 
-    // Cancela animação anterior
     if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
     }
 
-    // Inicia animação
     animationRef.current = requestAnimationFrame((timestamp) => {
       animationStartRef.current = timestamp;
       animate(timestamp);
