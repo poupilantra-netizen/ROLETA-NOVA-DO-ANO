@@ -221,11 +221,11 @@ export default function Dashboard() {
         }}
       />
 
-      {/* Mobile Layout: Fit everything on screen */}
-      <div className="lg:hidden flex flex-col items-center h-[calc(100vh-7rem)] relative z-10 py-2 px-4 gap-1">
-        {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full max-w-xs">
-          <TabsList className="grid w-full grid-cols-2 h-10 bg-[#1a365d]/90 backdrop-blur-sm border border-[#C9A962]/20 p-1 rounded-lg">
+      {/* Mobile Layout: Compact and centered */}
+      <div className="lg:hidden flex flex-col items-center justify-center h-[calc(100vh-7rem)] relative z-10 px-4">
+        {/* Tabs - Close to wheel */}
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full max-w-[280px] mb-2">
+          <TabsList className="grid w-full grid-cols-2 h-9 bg-[#1a365d]/90 backdrop-blur-sm border border-[#C9A962]/20 p-0.5 rounded-lg">
             <TabsTrigger value="small" className="h-full rounded-md data-[state=active]:bg-[#C9A962] data-[state=active]:text-[#1a365d] text-white/70 text-xs font-bold gap-1">
               <Banknote className="w-3 h-3" />
               Dinheiro
@@ -237,8 +237,8 @@ export default function Dashboard() {
           </TabsList>
         </Tabs>
 
-        {/* Wheel */}
-        <div className="relative flex-1 flex items-center justify-center min-h-0 -my-2">
+        {/* Wheel - Centered */}
+        <div className="relative flex items-center justify-center">
            <CanvasWheel
              items={items}
              onSpin={handleSpin}
@@ -248,23 +248,22 @@ export default function Dashboard() {
            />
         </div>
 
-        {/* Bottom Controls */}
-        {/* Bet Selection - Compact */}
-        <div className="w-full max-w-xs space-y-1">
-          <div className="text-center">
-            <p className="text-white/60 text-[10px] font-semibold mb-1">SELECIONE SUA APOSTA</p>
+        {/* Bottom Controls - Compact, close to wheel */}
+        <div className="w-full max-w-[280px] mt-2 space-y-2">
+          {/* Bet Selection - Inline */}
+          <div className="flex gap-2">
             {activeTab === "small" ? (
               <>
                 <Button
                   data-testid="button-bet-300-mobile"
-                  className={`w-full h-9 text-sm font-bold rounded-lg mb-1 ${betAmount === 300 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
+                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(300)}
                 >
                   R$ 3
                 </Button>
                 <Button
                   data-testid="button-bet-500-mobile"
-                  className={`w-full h-9 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
+                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
@@ -274,14 +273,14 @@ export default function Dashboard() {
               <>
                 <Button
                   data-testid="button-bet-500-mobile"
-                  className={`w-full h-9 text-sm font-bold rounded-lg mb-1 ${betAmount === 500 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
+                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#2d7d8a] text-white border-2 border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
                 </Button>
                 <Button
                   data-testid="button-bet-1000-mobile"
-                  className={`w-full h-9 text-sm font-bold rounded-lg ${betAmount === 1000 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
+                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 1000 ? "bg-[#2d7d8a] text-white border-2 border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(1000)}
                 >
                   R$ 10
@@ -292,7 +291,7 @@ export default function Dashboard() {
 
           {/* Spin Button */}
           <Button
-            className="w-full h-11 text-lg font-black bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl border-2 border-[#A67C00]"
+            className="w-full h-12 text-lg font-black bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl border-2 border-[#A67C00]"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
