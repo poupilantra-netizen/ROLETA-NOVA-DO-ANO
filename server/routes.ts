@@ -19,17 +19,17 @@ const PRIZES = {
   small: [50, 300, 600, 1000, 2000, 5000, 50000, 100000],
 };
 
-// Mapa de prêmio → ângulo exato na imagem física da roleta
-// Posições: Topo=0°, sentido horário a cada 45°
+// Canvas desenha segmentos com offset de -90°
+// Usamos índice direto × 45° para cada prêmio
 const PRIZE_ANGLES_BIG: Record<string, number> = {
-  "iPhone": 0,
-  "Tablet": 45,
-  "Geladeira": 90,
+  iPhone: 0,
+  Tablet: 45,
+  Geladeira: 90,
   "TV Smart": 135,
-  "Notebook": 180,
-  "Playstation": 225,
+  Notebook: 180,
+  Playstation: 225,
   "Bicicleta elétrica": 270,
-  "Smartwatch": 315,
+  Smartwatch: 315,
 };
 
 const PRIZE_ANGLES_SMALL: Record<string, number> = {
@@ -86,7 +86,7 @@ export async function registerRoutes(
     } else {
       prizeIndex = getWeightedRandomIndex(PRIZES.small.length);
       payout = PRIZES.small[prizeIndex];
-      prizeLabel = `R$ ${(payout / 100).toFixed(2).replace('.', ',')}`;
+      prizeLabel = `R$ ${(payout / 100).toFixed(2).replace(".", ",")}`;
     }
 
     if (payout > 0) {
@@ -102,11 +102,17 @@ export async function registerRoutes(
 
     const updatedUser = await storage.getUser(user.id);
 
-    // Calcula o ângulo exato para o prêmio
-    const prizeAngles = wheelType === "big" ? PRIZE_ANGLES_BIG : PRIZE_ANGLES_SMALL;
+    const prizeAngles =
+      wheelType === "big" ? PRIZE_ANGLES_BIG : PRIZE_ANGLES_SMALL;
     const targetAngle = prizeAngles[prizeLabel] ?? 0;
 
-    console.log("Spin result:", { wheelType, prizeLabel, targetAngle, payout });
+    console.log("🎰 Spin result:", {
+      wheelType,
+      prizeIndex,
+      prizeLabel,
+      targetAngle,
+      payout,
+    });
 
     res.json({
       prizeLabel,
@@ -134,11 +140,6 @@ export async function registerRoutes(
     });
 
     await storage.updateBalance((req.user as any).id, amount);
-
-    const user = await storage.getUser((req.user as any).id);
-    if (user?.referredBy) {
-      const referrer = await storage.getUserByUsername(user.referredBy);
-    }
 
     res.status(201).json(tx);
   });

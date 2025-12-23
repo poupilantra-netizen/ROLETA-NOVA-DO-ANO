@@ -46,12 +46,13 @@ export function CanvasWheel({
   const targetRotationRef = useRef(0);
   const isAnimatingRef = useRef(false);
   const lastTargetAngleRef = useRef<number | null>(null);
-  
+
   const [canvasSize, setCanvasSize] = useState(360);
-  
+
   const segmentCount = items.length;
   const segmentAngle = (2 * Math.PI) / segmentCount;
-  const colors = wheelType === "big" ? SEGMENT_COLORS_BIG : SEGMENT_COLORS_SMALL;
+  const colors =
+    wheelType === "big" ? SEGMENT_COLORS_BIG : SEGMENT_COLORS_SMALL;
 
   // Ajusta tamanho do canvas baseado na tela
   useEffect(() => {
@@ -64,204 +65,229 @@ export function CanvasWheel({
   }, []);
 
   // Desenha a roleta
-  const drawWheel = useCallback((rotation: number) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    
-    const centerX = canvas.width / 2;
-    const centerY = canvas.height / 2;
-    const radius = Math.min(centerX, centerY) - 10;
-    
-    // Limpa o canvas
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    
-    // Salva o estado e aplica rotação
-    ctx.save();
-    ctx.translate(centerX, centerY);
-    ctx.rotate(rotation);
-    ctx.translate(-centerX, -centerY);
-    
-    // Desenha sombra externa
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, radius + 5, 0, 2 * Math.PI);
-    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-    ctx.filter = "blur(10px)";
-    ctx.fill();
-    ctx.filter = "none";
-    
-    // Desenha os segmentos
-    for (let i = 0; i < segmentCount; i++) {
-      const startAngle = i * segmentAngle - Math.PI / 2;
-      const endAngle = startAngle + segmentAngle;
-      
-      // Gradiente radial para cada segmento
-      const gradient = ctx.createRadialGradient(
-        centerX, centerY, 0,
-        centerX, centerY, radius
-      );
-      gradient.addColorStop(0, colors[i % colors.length]);
-      gradient.addColorStop(0.7, colors[i % colors.length]);
-      gradient.addColorStop(1, shadeColor(colors[i % colors.length], -30));
-      
+  const drawWheel = useCallback(
+    (rotation: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      const radius = Math.min(centerX, centerY) - 10;
+
+      // Limpa o canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Salva o estado e aplica rotação
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(rotation);
+      ctx.translate(-centerX, -centerY);
+
+      // Desenha sombra externa
       ctx.beginPath();
-      ctx.moveTo(centerX, centerY);
-      ctx.arc(centerX, centerY, radius, startAngle, endAngle);
-      ctx.closePath();
-      ctx.fillStyle = gradient;
+      ctx.arc(centerX, centerY, radius + 5, 0, 2 * Math.PI);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+      ctx.filter = "blur(10px)";
       ctx.fill();
-      
-      // Borda do segmento
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+      ctx.filter = "none";
+
+      // Desenha os segmentos
+      for (let i = 0; i < segmentCount; i++) {
+        const startAngle = i * segmentAngle - Math.PI / 2;
+        const endAngle = startAngle + segmentAngle;
+
+        // Gradiente radial para cada segmento
+        const gradient = ctx.createRadialGradient(
+          centerX,
+          centerY,
+          0,
+          centerX,
+          centerY,
+          radius,
+        );
+        gradient.addColorStop(0, colors[i % colors.length]);
+        gradient.addColorStop(0.7, colors[i % colors.length]);
+        gradient.addColorStop(1, shadeColor(colors[i % colors.length], -30));
+
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        // Borda do segmento
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Desenha os textos
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i < segmentCount; i++) {
+        const angle = i * segmentAngle + segmentAngle / 2 - Math.PI / 2;
+        const textRadius = radius * 0.7;
+        const x = centerX + Math.cos(angle) * textRadius;
+        const y = centerY + Math.sin(angle) * textRadius;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle + Math.PI / 2);
+
+        // Texto com sombra
+        const fontSize = canvasSize >= 500 ? 14 : 10;
+        ctx.font = `bold ${fontSize}px Arial`;
+        ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
+        ctx.fillText(items[i], 1, 1);
+
+        // Cor do texto baseada na cor do segmento
+        const textColor = isLightColor(colors[i % colors.length])
+          ? "#000000"
+          : "#FFFFFF";
+        ctx.fillStyle = textColor;
+        ctx.fillText(items[i], 0, 0);
+
+        ctx.restore();
+      }
+
+      // Círculo central
+      const centerRadius = radius * 0.15;
+      const centerGradient = ctx.createRadialGradient(
+        centerX,
+        centerY,
+        0,
+        centerX,
+        centerY,
+        centerRadius,
+      );
+      centerGradient.addColorStop(0, "#FFD700");
+      centerGradient.addColorStop(0.5, "#FDB931");
+      centerGradient.addColorStop(1, "#B8860B");
+
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, centerRadius, 0, 2 * Math.PI);
+      ctx.fillStyle = centerGradient;
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Borda externa dourada
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+      ctx.strokeStyle = "#FFD700";
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius - 4, 0, 2 * Math.PI);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
       ctx.lineWidth = 2;
       ctx.stroke();
-    }
-    
-    // Desenha os textos
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    
-    for (let i = 0; i < segmentCount; i++) {
-      const angle = i * segmentAngle + segmentAngle / 2 - Math.PI / 2;
-      const textRadius = radius * 0.7;
-      const x = centerX + Math.cos(angle) * textRadius;
-      const y = centerY + Math.sin(angle) * textRadius;
-      
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle + Math.PI / 2);
-      
-      // Texto com sombra
-      const fontSize = canvasSize >= 500 ? 14 : 10;
-      ctx.font = `bold ${fontSize}px Arial`;
-      ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
-      ctx.fillText(items[i], 1, 1);
-      
-      // Cor do texto baseada na cor do segmento
-      const textColor = isLightColor(colors[i % colors.length]) ? "#000000" : "#FFFFFF";
-      ctx.fillStyle = textColor;
-      ctx.fillText(items[i], 0, 0);
-      
+
       ctx.restore();
-    }
-    
-    // Círculo central
-    const centerRadius = radius * 0.15;
-    const centerGradient = ctx.createRadialGradient(
-      centerX, centerY, 0,
-      centerX, centerY, centerRadius
-    );
-    centerGradient.addColorStop(0, "#FFD700");
-    centerGradient.addColorStop(0.5, "#FDB931");
-    centerGradient.addColorStop(1, "#B8860B");
-    
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, centerRadius, 0, 2 * Math.PI);
-    ctx.fillStyle = centerGradient;
-    ctx.fill();
-    ctx.strokeStyle = "#FFFFFF";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    
-    // Borda externa dourada
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-    ctx.strokeStyle = "#FFD700";
-    ctx.lineWidth = 6;
-    ctx.stroke();
-    
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, radius - 4, 0, 2 * Math.PI);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    
-    ctx.restore();
-  }, [items, segmentCount, segmentAngle, colors, canvasSize]);
+    },
+    [items, segmentCount, segmentAngle, colors, canvasSize],
+  );
 
   // Estado da animação
   const animationStartRef = useRef(0);
   const animationStartRotationRef = useRef(0);
   const overshootPhaseRef = useRef(false);
-  
+
   // Easing function - ease out cubic
   const easeOutCubic = (t: number): number => {
     return 1 - Math.pow(1 - t, 3);
   };
-  
+
   // Animação de rotação com duração fixa
-  const animate = useCallback((timestamp: number) => {
-    if (!isAnimatingRef.current) return;
-    
-    const elapsed = timestamp - animationStartRef.current;
-    const duration = overshootPhaseRef.current ? 400 : 5000; // 5s principal, 0.4s retorno
-    const progress = Math.min(elapsed / duration, 1);
-    const easedProgress = easeOutCubic(progress);
-    
-    const startRot = animationStartRotationRef.current;
-    const targetRot = targetRotationRef.current;
-    const current = startRot + (targetRot - startRot) * easedProgress;
-    
-    currentRotationRef.current = current;
-    drawWheel(current);
-    
-    if (progress < 1) {
-      animationRef.current = requestAnimationFrame(animate);
-    } else if (!overshootPhaseRef.current) {
-      // Fase de overshoot concluída, agora volta para posição final
-      overshootPhaseRef.current = true;
-      animationStartRef.current = timestamp;
-      animationStartRotationRef.current = current;
-      // Remove o overshoot (volta 35° = ~0.61 rad)
-      targetRotationRef.current = targetRotationRef.current + 0.61;
-      animationRef.current = requestAnimationFrame(animate);
-    } else {
-      // Animação completa
-      isAnimatingRef.current = false;
-      overshootPhaseRef.current = false;
-    }
-  }, [drawWheel]);
+  const animate = useCallback(
+    (timestamp: number) => {
+      if (!isAnimatingRef.current) return;
+
+      const elapsed = timestamp - animationStartRef.current;
+      const duration = overshootPhaseRef.current ? 400 : 5000; // 5s principal, 0.4s retorno
+      const progress = Math.min(elapsed / duration, 1);
+      const easedProgress = easeOutCubic(progress);
+
+      const startRot = animationStartRotationRef.current;
+      const targetRot = targetRotationRef.current;
+      const current = startRot + (targetRot - startRot) * easedProgress;
+
+      currentRotationRef.current = current;
+      drawWheel(current);
+
+      if (progress < 1) {
+        animationRef.current = requestAnimationFrame(animate);
+      } else if (!overshootPhaseRef.current) {
+        // Fase de overshoot concluída, agora volta para posição final
+        overshootPhaseRef.current = true;
+        animationStartRef.current = timestamp;
+        animationStartRotationRef.current = current;
+        // Remove o overshoot (volta 35° = ~0.61 rad)
+        targetRotationRef.current = targetRotationRef.current + 0.61;
+        animationRef.current = requestAnimationFrame(animate);
+      } else {
+        // Animação completa
+        isAnimatingRef.current = false;
+        overshootPhaseRef.current = false;
+      }
+    },
+    [drawWheel],
+  );
 
   // Inicia animação quando recebe targetAngle
   useEffect(() => {
     if (targetAngle === null || !spinning) return;
     if (lastTargetAngleRef.current === targetAngle) return;
-    
+
     lastTargetAngleRef.current = targetAngle;
-    
-    console.log("Canvas wheel - targetAngle:", targetAngle);
-    
+
+    console.log("🎯 Canvas wheel - targetAngle:", targetAngle);
+
     // Calcula rotação
     const spins = 8 + Math.random() * 3; // 8-11 voltas
     const fullRotations = 2 * Math.PI * spins;
-    
+
     // Converte ângulo para radianos
     const targetRad = (targetAngle * Math.PI) / 180;
-    
+
+    // Ajusta pelo offset do Canvas (-90° = -PI/2)
+    const canvasOffset = Math.PI / 2;
+
     // Rotação negativa = sentido horário visualmente
     // Adiciona overshoot de ~35° (0.61 rad) que será removido depois
     const overshootRad = 0.61;
-    const finalRotation = currentRotationRef.current - fullRotations - targetRad - overshootRad;
-    
+    const finalRotation =
+      currentRotationRef.current -
+      fullRotations -
+      (targetRad + canvasOffset) -
+      overshootRad;
+
+    console.log("🎯 Final rotation (rad):", finalRotation);
+
     // Configura animação
     animationStartRotationRef.current = currentRotationRef.current;
     targetRotationRef.current = finalRotation;
     isAnimatingRef.current = true;
     overshootPhaseRef.current = false;
-    
+
     // Cancela animação anterior
     if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
     }
-    
+
     // Inicia com timestamp
     animationRef.current = requestAnimationFrame((timestamp) => {
       animationStartRef.current = timestamp;
       animate(timestamp);
     });
-    
+
     return () => {
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
@@ -283,7 +309,7 @@ export function CanvasWheel({
 
   return (
     <div className="flex flex-col items-center gap-0">
-      <div 
+      <div
         className="relative flex items-center justify-center"
         style={{ width: canvasSize, height: canvasSize }}
       >
@@ -315,8 +341,8 @@ export function CanvasWheel({
           width={canvasSize}
           height={canvasSize}
           className="relative z-10"
-          style={{ 
-            width: canvasSize, 
+          style={{
+            width: canvasSize,
             height: canvasSize,
           }}
         />
