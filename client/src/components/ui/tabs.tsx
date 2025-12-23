@@ -11,7 +11,7 @@ const TabsList = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
-    className="items-center justify-center text-muted-foreground grid w-full grid-cols-2 h-9 bg-[#1a365d]/90 backdrop-blur-sm border border-[#C9A962]/20 p-0.5 rounded-lg mt-[21px] mb-[21px] pt-[2px] pb-[2px] ml-[4px] mr-[4px]"
+    className="items-center justify-center text-muted-foreground grid w-full grid-cols-2 h-9 bg-[#1a365d]/90 backdrop-blur-sm border border-[#C9A962]/20 p-0.5 rounded-lg text-[20px] ml-[7px] mr-[7px] mt-[18px] mb-[18px] pl-[-20px] pr-[-20px] pt-[-9px] pb-[-9px]"
     {...props}
   />
 ))
