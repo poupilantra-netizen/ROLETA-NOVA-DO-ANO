@@ -47,10 +47,11 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
-    background-image: 
-      radial-gradient(circle at 50% 0%, rgba(30, 166, 233, 0.15), transparent 40%),
-      radial-gradient(circle at 80% 80%, rgba(255, 187, 0, 0.1), transparent 30%);
+    background-image: url('/background.jpg');
+    background-size: cover;
+    background-position: center;
     background-attachment: fixed;
+    background-repeat: no-repeat;
   }
   
   h1, h2, h3, h4, h5, h6 {
