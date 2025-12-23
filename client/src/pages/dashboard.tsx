@@ -295,14 +295,14 @@ export default function Dashboard() {
 
       {/* Register Button - Mobile only, shows if not logged in */}
       {!user && (
-        <div className="lg:hidden fixed top-16 left-1/2 -translate-x-1/2 z-20">
-          <img
-            src="/register-button.png"
-            alt="Cadastre-se"
-            className="h-10 w-auto cursor-pointer hover:scale-105 transition-transform drop-shadow-lg"
+        <div className="lg:hidden fixed top-16 left-1/2 -translate-x-1/2 z-20 px-4">
+          <button
             onClick={() => setShowRegisterModal(true)}
             data-testid="button-register-mobile"
-          />
+            className="px-8 py-3 bg-gradient-to-b from-red-400 via-red-500 to-red-600 hover:from-red-500 hover:via-red-600 hover:to-red-700 text-white font-black text-lg rounded-3xl shadow-[0_8px_0_rgba(0,0,0,0.3),inset_0_2px_0_rgba(255,255,255,0.5),0_0_20px_rgba(255,0,0,0.3)] hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-red-700 drop-shadow-xl"
+          >
+            CADASTRE-SE
+          </button>
         </div>
       )}
 
