@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Layout } from "@/components/layout";
 import { CanvasWheel } from "@/components/canvas-wheel";
-import { useSpin, useBalance } from "@/hooks/use-game";
+import { useSpin, useBalance, useClaimPrize, useUser } from "@/hooks/use-game";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -24,32 +24,66 @@ const SMALL_WHEEL_ITEMS = ["R$ 0,50", "R$ 3,00", "R$ 6,00", "R$ 10,00", "R$ 20,0
 const BIG_WHEEL_ITEMS = ["iPhone", "Tablet", "Geladeira", "TV Smart", "Notebook", "Playstation", "Bicicleta elétrica", "Smartwatch"];
 
 export default function Dashboard() {
+  const { user } = useUser();
+  const { data: balance } = useBalance();
+  const { mutate: spin } = useSpin();
+  const { mutate: claimPrize } = useClaimPrize();
   const [activeTab, setActiveTab] = useState<"small" | "big">("small");
-  const { mutate: spin, isPending: isSpinning } = useSpin();
-  const { width, height } = useWindowSize();
-  
-  const [prizeResult, setPrizeResult] = useState<{ label: string, angle: number } | null>(null);
+  const [betAmount, setBetAmount] = useState(300); // Default: R$ 3,00
+  const [isSpinning, setIsSpinning] = useState(false);
+  const [prizeResult, setPrizeResult] = useState<{ label: string; payout: number; angle: number } | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
+  const { width, height } = useWindowSize();
 
   // Wheel Items based on tab
   const items = activeTab === "small" ? SMALL_WHEEL_ITEMS : BIG_WHEEL_ITEMS;
 
-  const handleSpin = () => {
-    spin({ wheelType: activeTab }, {
-      onSuccess: (data) => {
-        setPrizeResult({ label: data.prizeLabel, angle: data.targetAngle });
-        
-        // Wait for animation (5s spin + 0.4s overshoot) + buffer before showing modal
-        setTimeout(() => {
-          setShowWinModal(true);
-        }, 5800);
-      }
-    });
+  const handleSpin = async () => {
+    if (isSpinning) return;
+
+    try {
+      setIsSpinning(true);
+      setPrizeResult(null);
+      setShowWinModal(false);
+
+      const result = await spin({ wheelType: activeTab, betAmount });
+
+      setPrizeResult({
+        label: result.prizeLabel,
+        payout: result.payout,
+        angle: result.targetAngle,
+      });
+
+      setTimeout(() => {
+        setIsSpinning(false);
+        setShowWinModal(true);
+      }, 6000);
+    } catch (error: any) {
+      setIsSpinning(false);
+      alert(error.message || "Failed to spin");
+    }
   };
 
-  const handleCloseModal = () => {
-    setShowWinModal(false);
-    setPrizeResult(null);
+  const handleClaimPrize = async () => {
+    if (!prizeResult) return;
+
+    try {
+      await claimPrize(prizeResult.payout);
+      setShowWinModal(false);
+      setPrizeResult(null);
+    } catch (error) {
+      alert("Failed to claim prize");
+    }
+  };
+
+  // Atualiza valor da aposta quando muda o tipo de roleta
+  const handleTabChange = (value: string) => {
+    setActiveTab(value as "small" | "big");
+    if (value === "small") {
+      setBetAmount(300); // R$ 3,00
+    } else {
+      setBetAmount(500); // R$ 5,00
+    }
   };
 
   return (
@@ -65,7 +99,7 @@ export default function Dashboard() {
           opacity: 0.15,
         }}
       />
-      
+
       {/* Desktop Layout: Side by side */}
       <div className="hidden lg:flex items-center justify-center gap-12 h-[calc(100vh-8rem)] relative z-10">
         {/* Control Panel - Left Side */}
@@ -78,8 +112,8 @@ export default function Dashboard() {
                 className="h-20 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] relative z-10"
               />
             </div>
-            
-            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-sm">
+
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full max-w-sm">
               <TabsList className="grid w-full grid-cols-2 h-16 bg-black/80 backdrop-blur-xl border-2 border-primary/30 p-1.5 rounded-xl shadow-[0_0_20px_rgba(255,215,0,0.3)]">
                 <TabsTrigger value="small" className="h-full rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#FFD700] data-[state=active]:via-[#FDB931] data-[state=active]:to-[#FFD700] data-[state=active]:text-black data-[state=active]:shadow-[0_0_20px_rgba(255,215,0,0.8)] text-white/70 text-base font-bold transition-all duration-200">
                   <Banknote className="w-5 h-5 mr-2" />
@@ -98,13 +132,13 @@ export default function Dashboard() {
               <h3 className="text-lg font-bold text-primary uppercase tracking-wider drop-shadow-[0_0_10px_rgba(255,215,0,0.8)]">Custo por Giro</h3>
               <div className="text-5xl font-bold font-display drop-shadow-[0_0_15px_rgba(255,215,0,1)]">
                 {activeTab === "small" ? (
-                  <span className="gold-gradient-text">R$ 5,00</span>
+                  <span className="gold-gradient-text">R$ {betAmount / 100}</span>
                 ) : (
-                  <span className="text-[#0EA5E9] drop-shadow-[0_0_15px_rgba(14,165,233,1)]">R$ 20,00</span>
+                  <span className="text-[#0EA5E9] drop-shadow-[0_0_15px_rgba(14,165,233,1)]">R$ {betAmount / 100}</span>
                 )}
               </div>
             </div>
-            
+
             <div className="pt-4 border-t-2 border-primary/40">
               <h4 className="text-sm font-bold text-primary mb-3 uppercase tracking-wide drop-shadow-[0_0_8px_rgba(255,215,0,0.8)]">Prêmios Disponíveis:</h4>
               <div className="grid grid-cols-2 gap-2 text-sm">
@@ -150,8 +184,8 @@ export default function Dashboard() {
             className="h-10 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] relative z-10"
           />
         </div>
-        
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full max-w-xs px-4">
+
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full max-w-xs px-4">
           <TabsList className="grid w-full grid-cols-2 h-10 bg-black/60 backdrop-blur-md border-2 border-white/20 p-1 rounded-full ml-[0px] mr-[0px] mt-[4px] mb-[4px] pt-[0px] pb-[0px] pl-[0px] pr-[0px]">
             <TabsTrigger value="small" className="h-full rounded-full data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#FFD700] data-[state=active]:via-[#FDB931] data-[state=active]:to-[#FFD700] data-[state=active]:text-black data-[state=active]:shadow-[0_0_15px_rgba(255,215,0,0.6)] text-white/80 text-xs font-bold transition-all">
               <Banknote className="w-3 h-3 mr-1" />
@@ -166,7 +200,7 @@ export default function Dashboard() {
 
         <div className="relative flex-1 flex items-center justify-center">
            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] bg-primary/10 rounded-full blur-[80px]" />
-           
+
            <CanvasWheel 
              items={items} 
              onSpin={handleSpin} 
@@ -181,7 +215,7 @@ export default function Dashboard() {
           <span className="text-white font-semibold">Prêmios: <span className="text-[#0EA5E9] font-black drop-shadow-[0_0_12px_rgba(14,165,233,1)]">R$ 20</span></span>
         </div>
       </div>
-      <Dialog open={showWinModal} onOpenChange={handleCloseModal}>
+      <Dialog open={showWinModal} onOpenChange={(open) => { if (!open) handleClaimPrize(); }}>
         <DialogContent className="border-2 border-primary/50 bg-card/95 backdrop-blur-xl sm:max-w-md text-center">
           <DialogHeader>
             <DialogTitle className="text-3xl font-display gold-gradient-text text-center py-4">
@@ -199,8 +233,8 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="flex justify-center pb-4">
-            <Button onClick={handleCloseModal} size="lg" className="w-full max-w-xs bg-primary text-black font-bold">
-              RESGATAR
+            <Button onClick={handleClaimPrize} className="w-full" size="lg" variant="casino">
+              Resgatar Prêmio
             </Button>
           </div>
         </DialogContent>

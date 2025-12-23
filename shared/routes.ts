@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { insertUserSchema, insertSpinSchema, insertTransactionSchema, users, spins, transactions } from './schema';
 
+// Define API route schemas
+// This is a simplified example, in a real app you'd use a library like tRPC or React-Query
+const route = <T extends { method: string, path: string, input?: any, output?: any }>(config: T) => config;
+
 export const errorSchemas = {
   validation: z.object({
     message: z.string(),
@@ -57,21 +61,30 @@ export const api = {
     },
   },
   wheel: {
-    spin: {
-      method: 'POST' as const,
-      path: '/api/wheel/spin',
-      input: insertSpinSchema,
-      responses: {
-        200: z.object({
-          prizeLabel: z.string(),
-          payout: z.number(),
-          newBalance: z.number(),
-          targetAngle: z.number(),
-        }),
-        400: errorSchemas.validation,
-        403: errorSchemas.unauthorized, // Insufficient funds
-      },
-    },
+    spin: route({
+      method: "POST",
+      path: "/api/wheel/spin",
+      input: z.object({
+        wheelType: z.enum(["big", "small"]),
+        betAmount: z.number(),
+      }),
+      output: z.object({
+        prizeLabel: z.string(),
+        payout: z.number(),
+        newBalance: z.number(),
+        targetAngle: z.number(),
+      }),
+    }),
+    claimPrize: route({
+      method: "POST",
+      path: "/api/wheel/claim-prize",
+      input: z.object({
+        payout: z.number(),
+      }),
+      output: z.object({
+        newBalance: z.number(),
+      }),
+    }),
   },
   wallet: {
     balance: {

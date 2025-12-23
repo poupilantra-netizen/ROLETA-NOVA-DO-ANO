@@ -82,17 +82,20 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
-    const { wheelType } = api.wheel.spin.input.parse(req.body);
+    const { wheelType, betAmount } = api.wheel.spin.input.parse(req.body);
 
-    // Custos por tipo de roleta
-    const SPIN_COST = wheelType === "small" ? 500 : 2000;
+    // Valida valor da aposta
+    const validBets = wheelType === "small" ? [300, 500] : [500, 1000];
+    if (!validBets.includes(betAmount)) {
+      return res.status(400).json({ message: "Invalid bet amount" });
+    }
 
-    if (user.balance < SPIN_COST) {
+    if (user.balance < betAmount) {
       return res.status(403).json({ message: "Insufficient funds" });
     }
 
-    // Debita o custo da girada
-    await storage.updateBalance(user.id, -SPIN_COST);
+    // Debita o custo da aposta
+    await storage.updateBalance(user.id, -betAmount);
 
     let prizeLabel = "";
     let payout = 0;
@@ -102,19 +105,14 @@ export async function registerRoutes(
     if (wheelType === "big") {
       prizeIndex = getWeightedRandomIndex(PRIZES.big.length);
       prizeLabel = PRIZES.big[prizeIndex];
-      payout = 0; // Prêmios físicos não creditam saldo
+      payout = 0; // Prêmios físicos não creditam automaticamente
     } else {
       prizeIndex = getWeightedRandomIndex(PRIZES.small.length);
       payout = PRIZES.small[prizeIndex];
       prizeLabel = `R$ ${(payout / 100).toFixed(2).replace(".", ",")}`;
     }
 
-    // Credita o prêmio se for em dinheiro
-    if (payout > 0) {
-      await storage.updateBalance(user.id, payout);
-    }
-
-    // Registra a girada no histórico
+    // Registra a girada no histórico (sem creditar ainda)
     await storage.createSpin({
       userId: user.id,
       wheelType,
@@ -132,6 +130,7 @@ export async function registerRoutes(
 
     console.log("🎰 Spin result:", {
       wheelType,
+      betAmount,
       prizeIndex,
       prizeLabel,
       targetAngle,
@@ -143,8 +142,24 @@ export async function registerRoutes(
       prizeLabel,
       payout,
       newBalance: updatedUser?.balance || 0,
-      targetAngle, // Ângulo já está no formato correto para Canvas
+      targetAngle, // Ângulo para alinhar no topo
     });
+  });
+
+  // Nova rota para resgatar prêmio
+  app.post("/api/wheel/claim-prize", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const { payout } = req.body;
+    const user = req.user as any;
+    
+    if (payout > 0) {
+      await storage.updateBalance(user.id, payout);
+      const updatedUser = await storage.getUser(user.id);
+      res.json({ newBalance: updatedUser?.balance || 0 });
+    } else {
+      res.json({ newBalance: user.balance });
+    }
   });
 
   app.get(api.wallet.balance.path, async (req, res) => {

@@ -18,11 +18,11 @@ export function useSpin() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (data: InsertSpin) => {
+    mutationFn: async ({ wheelType, betAmount }: { wheelType: "big" | "small"; betAmount: number }) => {
       const res = await fetch(api.wheel.spin.path, {
         method: api.wheel.spin.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ wheelType, betAmount }),
       });
 
       if (!res.ok) {
@@ -116,6 +116,34 @@ export function useReferralStats() {
       const res = await fetch(api.referral.stats.path);
       if (!res.ok) throw new Error("Failed to fetch referral stats");
       return api.referral.stats.responses[200].parse(await res.json());
+    },
+  });
+}
+
+export function useClaimPrize() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (payout: number) => {
+      const res = await fetch(api.wheel.claimPrize.path, {
+        method: api.wheel.claimPrize.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payout }),
+      });
+      if (!res.ok) {
+        if (res.status === 400) throw new Error("Invalid request");
+        throw new Error("Claim failed");
+      }
+      return api.wheel.claimPrize.responses[200].parse(await res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
+      queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
+      toast({ title: "Prize Claimed", description: "Prize added to your balance." });
+    },
+    onError: (error) => {
+      toast({ variant: "destructive", title: "Error claiming prize", description: error.message });
     },
   });
 }
