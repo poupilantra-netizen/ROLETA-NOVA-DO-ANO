@@ -43,9 +43,7 @@ export function CanvasWheel({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number | null>(null);
   const currentRotationRef = useRef(0);
-  const targetRotationRef = useRef(0);
   const isAnimatingRef = useRef(false);
-  const lastTargetAngleRef = useRef<number | null>(null);
 
   const [canvasSize, setCanvasSize] = useState(360);
 
@@ -199,6 +197,10 @@ export function CanvasWheel({
   const animationStartRef = useRef(0);
   const animationStartRotationRef = useRef(0);
   const overshootPhaseRef = useRef(false);
+  // Armazena rotação final SEM overshoot (posição correta do prêmio)
+  const finalTargetRotationRef = useRef(0);
+  // Armazena rotação COM overshoot (passa do alvo)
+  const overshootTargetRotationRef = useRef(0);
 
   // Easing function - ease out cubic
   const easeOutCubic = (t: number): number => {
@@ -211,12 +213,15 @@ export function CanvasWheel({
       if (!isAnimatingRef.current) return;
 
       const elapsed = timestamp - animationStartRef.current;
-      const duration = overshootPhaseRef.current ? 400 : 5000; // 5s principal, 0.4s retorno
+      const duration = overshootPhaseRef.current ? 400 : 5000;
       const progress = Math.min(elapsed / duration, 1);
       const easedProgress = easeOutCubic(progress);
 
       const startRot = animationStartRotationRef.current;
-      const targetRot = targetRotationRef.current;
+      // Usa o target correto dependendo da fase
+      const targetRot = overshootPhaseRef.current 
+        ? finalTargetRotationRef.current 
+        : overshootTargetRotationRef.current;
       const current = startRot + (targetRot - startRot) * easedProgress;
 
       currentRotationRef.current = current;
@@ -225,19 +230,22 @@ export function CanvasWheel({
       if (progress < 1) {
         animationRef.current = requestAnimationFrame(animate);
       } else if (!overshootPhaseRef.current) {
-        // Fase de overshoot concluída, agora volta para posição final
+        // Primeira fase completa (com overshoot), agora volta para posição correta
         overshootPhaseRef.current = true;
         animationStartRef.current = timestamp;
         animationStartRotationRef.current = current;
-        // Remove o overshoot (volta 35° = ~0.61 rad)
-        targetRotationRef.current = targetRotationRef.current + 0.61;
+        // Não modifica nenhum ref - finalTargetRotationRef já tem o valor correto
         animationRef.current = requestAnimationFrame(animate);
       } else {
         // Animação completa
         isAnimatingRef.current = false;
         overshootPhaseRef.current = false;
         
-        // Debug: posição final da roleta
+        // Garante que a posição final é exatamente a correta
+        currentRotationRef.current = finalTargetRotationRef.current;
+        drawWheel(finalTargetRotationRef.current);
+        
+        // Debug
         const finalPos = currentRotationRef.current;
         const normalizedDeg = ((finalPos * 180 / Math.PI) % 360 + 360) % 360;
         console.log("🎯 Animação completa:", {
@@ -252,9 +260,9 @@ export function CanvasWheel({
   // Inicia animação quando recebe targetAngle
   useEffect(() => {
     if (targetAngle === null || !spinning) return;
-    if (lastTargetAngleRef.current === targetAngle) return;
-
-    lastTargetAngleRef.current = targetAngle;
+    
+    // Remove a verificação de ângulo duplicado para permitir animação mesmo com mesmo prêmio
+    // A animação sempre deve rodar quando spinning=true
 
     console.log(
       "🎯 Canvas wheel - targetAngle recebido do backend:",
@@ -262,62 +270,56 @@ export function CanvasWheel({
     );
 
     // ============================================
-    // LÓGICA CORRIGIDA DE ALINHAMENTO
+    // LÓGICA SIMPLIFICADA DE ALINHAMENTO
     // ============================================
-    // Backend envia: targetAngle em graus (0, 45, 90, 135, 180, 225, 270, 315)
-    // Canvas desenha segmentos começando do topo com offset -90°
+    // O Canvas desenha segmentos começando do topo (-90°)
+    // Segmento 0: de -90° a -45°, centro em -67.5°
+    // Segmento 1: de -45° a 0°, centro em -22.5°
+    // ...
     //
-    // Exemplo: Se backend envia targetAngle = 0° (índice 0)
-    // - Segmento 0 está desenhado de -90° a -45° no canvas
-    // - Centro do segmento 0 está em -67.5°
-    // - Para alinhar com ponteiro (topo = 0°), precisamos girar +67.5°
+    // Para alinhar segmento N com ponteiro (no topo = -90°):
+    // Precisamos girar de modo que o centro do segmento fique em -90°
     //
-    // Fórmula: Para cada segmento, o centro está em:
-    // canvas_center = (index * 45°) - 90° + 22.5° = (index * 45°) - 67.5°
-    //
-    // Para alinhar o ponteiro (topo = 0°) com o centro do segmento:
-    // rotation_needed = -(canvas_center) = -((targetAngle) - 67.5°)
-    // rotation_needed = 67.5° - targetAngle
+    // Centro do segmento N no canvas = N*45° - 67.5° (em graus)
+    // rotação_necessária = -90° - centro = -90° - (N*45° - 67.5°) = -22.5° - N*45°
 
-    const spins = 8 + Math.random() * 3; // 8-11 voltas completas
+    const spins = 8 + Math.random() * 3;
     const fullRotations = 2 * Math.PI * spins;
 
-    // Converte o targetAngle (graus) para radianos
-    const targetRad = (targetAngle * Math.PI) / 180;
-
-    // Offset do canvas: segmentos começam em -90° (-PI/2)
-    // Cada segmento tem seu centro deslocado +22.5° do início
-    const segmentCenterOffset = (Math.PI / 180) * 22.5; // 22.5° em radianos
-    const canvasOffset = -Math.PI / 2; // -90° em radianos
-
-    // Posição do centro do segmento no canvas:
-    // - O canvas desenha segmentos começando em -90° (topo)
-    // - Cada segmento tem 45° (para 8 segmentos)
-    // - O centro do segmento i está em: i*45° - 90° + 22.5°
-    const segmentCenterInCanvas = targetRad + canvasOffset + segmentCenterOffset;
+    // Backend envia targetAngle = prizeIndex * 45
+    const prizeIndex = targetAngle / 45;
     
-    // O ponteiro está no TOPO (-90° = -PI/2)
-    // Para alinhar o centro do segmento com o ponteiro:
-    // rotação_necessária = posição_ponteiro - posição_segmento
-    const pointerAngle = -Math.PI / 2; // Ponteiro no topo
-    const rotationToAlignWithPointer = pointerAngle - segmentCenterInCanvas;
+    // Centro do segmento no sistema de coordenadas do canvas
+    // Segmento 0 tem centro em -67.5°, segmento 1 em -22.5°, etc.
+    const segmentCenterDeg = prizeIndex * 45 - 67.5;
     
+    // Para alinhar com ponteiro no topo (-90°):
+    // rotação = -90° - segmentCenter
+    const rotationNeededDeg = -90 - segmentCenterDeg;
+    const rotationNeededRad = (rotationNeededDeg * Math.PI) / 180;
+
     const overshootRad = 0.61; // ~35° de overshoot
-    const finalRotation =
-      currentRotationRef.current -
-      fullRotations +
-      rotationToAlignWithPointer -
-      overshootRad;
+
+    // Posição final CORRETA (onde o ponteiro aponta para o prêmio)
+    const finalRotation = currentRotationRef.current - fullRotations + rotationNeededRad;
+    
+    // Posição com overshoot (passa um pouco do alvo)
+    const overshootRotation = finalRotation - overshootRad;
 
     console.log("🎯 Alinhamento:", {
-      prizeAngle: targetAngle,
-      segmentCenter: Math.round((segmentCenterInCanvas * 180) / Math.PI),
-      rotationNeeded: Math.round((rotationToAlignWithPointer * 180) / Math.PI),
+      prizeIndex,
+      targetAngle,
+      segmentCenterDeg: segmentCenterDeg.toFixed(1),
+      rotationNeededDeg: rotationNeededDeg.toFixed(1),
+      finalRotationRad: finalRotation.toFixed(2),
     });
 
+    // Configura as duas posições de destino
+    finalTargetRotationRef.current = finalRotation;
+    overshootTargetRotationRef.current = overshootRotation;
+    
     // Configura animação
     animationStartRotationRef.current = currentRotationRef.current;
-    targetRotationRef.current = finalRotation;
     isAnimatingRef.current = true;
     overshootPhaseRef.current = false;
 
@@ -338,13 +340,6 @@ export function CanvasWheel({
       }
     };
   }, [targetAngle, spinning, animate]);
-
-  // Reset quando termina
-  useEffect(() => {
-    if (!spinning && targetAngle === null) {
-      lastTargetAngleRef.current = null;
-    }
-  }, [spinning, targetAngle]);
 
   // Desenho inicial
   useEffect(() => {
