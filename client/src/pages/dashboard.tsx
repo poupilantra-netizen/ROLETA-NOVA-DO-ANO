@@ -323,8 +323,9 @@ export default function Dashboard() {
         }}
       />
 
-      {/* Login Button - Left corner, shows if not logged in */}
-      {!user && (
+      {/* Auth Buttons - Login and Register (Mobile only) */}
+      <div className="lg:hidden fixed top-4 left-4 z-20 flex gap-3" style={{ visibility: user ? "hidden" : "visible" }}>
+        {/* Login Button */}
         <Button
           onClick={() => {
             setShowAuthModal(true);
@@ -332,31 +333,27 @@ export default function Dashboard() {
           }}
           data-testid="button-login-corner"
           variant="casino"
-          className="fixed top-4 left-4 z-20 h-12 px-6 font-black text-base rounded-xl hover:scale-105 active:scale-95 transition-all duration-200 drop-shadow-xl"
+          className="h-12 px-6 font-black text-base rounded-xl hover:scale-105 active:scale-95 transition-all duration-200 drop-shadow-xl"
         >
           LOGIN
         </Button>
-      )}
 
-      {/* Register Button - Mobile only, shows if not logged in */}
-      {!user && (
-        <div className="lg:hidden fixed top-16 left-1/2 -translate-x-1/2 z-20">
-          <button
-            onClick={() => {
-              setShowAuthModal(true);
-              setAuthMode("signup");
-            }}
-            data-testid="button-register-mobile"
-            className="hover:scale-105 active:scale-95 transition-all duration-200 drop-shadow-xl"
-          >
-            <img
-              src={registerButtonImg}
-              alt="Cadastre-se"
-              className="h-12 w-auto"
-            />
-          </button>
-        </div>
-      )}
+        {/* Register Button */}
+        <button
+          onClick={() => {
+            setShowAuthModal(true);
+            setAuthMode("signup");
+          }}
+          data-testid="button-register-mobile"
+          className="hover:scale-105 active:scale-95 transition-all duration-200 drop-shadow-xl"
+        >
+          <img
+            src={registerButtonImg}
+            alt="Cadastre-se"
+            className="h-12 w-auto"
+          />
+        </button>
+      </div>
 
       {/* Deposit Button - Mobile only, positioned above footer, only if logged in */}
       {user && (
