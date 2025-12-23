@@ -14,8 +14,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import dashboardBg from "@assets/Lucid_Realism_Create_a_full_illustrated_mobile_background_for__1766444975081.jpg";
-import mobileBg from "@assets/gemini-image-2_Create_a_highly_detailed_desktop_dashboard_UI_b_1766389472929.jpg";
+import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_desktop_dashboard_UI_b_1766389472929.jpg";
+import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766469496342.jpg";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();

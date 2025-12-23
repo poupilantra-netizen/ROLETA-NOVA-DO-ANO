@@ -318,7 +318,7 @@ export default function Dashboard() {
 
       {/* Deposit Button - Mobile only, positioned above footer, only if logged in */}
       {user && (
-        <Link href="/wallet" className="lg:hidden fixed bottom-20 right-4 z-20">
+        <Link href="/wallet" className="lg:hidden fixed bottom-49 right-2 z-20">
           <img
             src="/deposit-button.png"
             alt="Depositar"
