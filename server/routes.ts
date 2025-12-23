@@ -1,16 +1,23 @@
-
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "./db";
 import { users, transactions, spins } from "@shared/schema";
-import { eq, desc, sql } from "drizzle-orm";
+import { eq, desc, sql, and, count, sum } from "drizzle-orm";
 import { api } from "@shared/routes";
 import {
   SETORES_ROLETA,
   calcularAnguloMedioSetor,
   sortearPremioComPeso,
+  validarConfiguracao,
+  type SetorRoleta,
 } from "@shared/wheel-config";
+
+// ============================================
+// VALIDAR CONFIGURAÇÃO AO INICIAR (OPCIONAL)
+// ============================================
+// Descomentar para ver tabela de validação no console
+// validarConfiguracao();
 
 // ============================================
 // ROTAS DA API
@@ -19,57 +26,199 @@ import {
 export function registerRoutes(httpServer: Server, app: Express) {
   setupAuth(app);
 
-  // Rota de spin da roleta
+  // ============================================
+  // ROTA: Girar Roleta
+  // ✅ 100% Sincronizada com wheel-config.ts
+  // ============================================
   app.post(api.wheel.spin.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
-    const { wheelType, betAmount } = api.wheel.spin.input.parse(req.body);
 
-    // Validar saldo
-    const [userData] = await db.select().from(users).where(eq(users.id, user.id));
-    if (userData.balance < betAmount) {
-      return res.status(400).json({ message: "Saldo insuficiente" });
+    try {
+      const { wheelType, betAmount } = api.wheel.spin.input.parse(req.body);
+
+      // Validar saldo
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+
+      if (!userData) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      if (userData.balance < betAmount) {
+        return res.status(403).json({ message: "Saldo insuficiente" });
+      }
+
+      // ✅ Sortear prêmio usando configuração centralizada
+      const setorSorteado: SetorRoleta = sortearPremioComPeso();
+
+      // ✅ Calcular ângulo CENTRAL do setor
+      const targetAngle = calcularAnguloMedioSetor(setorSorteado);
+
+      const prizeLabel = setorSorteado.premio;
+      const payout = setorSorteado.valorNumerico; // 0 para prêmios físicos
+
+      // Atualizar saldo (debitar aposta)
+      const newBalance = userData.balance - betAmount;
+      await db
+        .update(users)
+        .set({ balance: newBalance })
+        .where(eq(users.id, user.id));
+
+      // Registrar spin no histórico
+      await db.insert(spins).values({
+        userId: user.id,
+        wheelType,
+        prizeLabel,
+        payout,
+      });
+
+      // Log para debug
+      console.log("🎰 Spin Result:", {
+        usuario: userData.username,
+        aposta: `R$ ${(betAmount / 100).toFixed(2)}`,
+        numero: setorSorteado.numero,
+        premio: prizeLabel,
+        targetAngle: `${targetAngle}°`,
+        setor: `${setorSorteado.anguloInicio}° - ${setorSorteado.anguloFim}°`,
+        payout: `R$ ${(payout / 100).toFixed(2)}`,
+        saldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+      });
+
+      // ✅ Resposta sincronizada
+      res.json({
+        prizeLabel,
+        payout,
+        targetAngle,
+        newBalance,
+        numero: setorSorteado.numero,
+      });
+    } catch (error: any) {
+      console.error("❌ Erro no spin:", error);
+      res.status(400).json({
+        message: error.message || "Erro ao girar roleta",
+      });
     }
-
-    // Sortear prêmio
-    const setorSorteado = sortearPremioComPeso(SETORES_ROLETA);
-    const targetAngle = calcularAnguloMedioSetor(setorSorteado);
-
-    const prizeLabel = setorSorteado.premio;
-    const payout = setorSorteado.valorNumerico;
-
-    // Atualizar saldo
-    const newBalance = userData.balance - betAmount + payout;
-    await db.update(users).set({ balance: newBalance }).where(eq(users.id, user.id));
-
-    // Registrar spin
-    await db.insert(spins).values({
-      userId: user.id,
-      wheelType,
-      prizeLabel,
-      payout,
-    });
-
-    res.json({ prizeLabel, payout, targetAngle, newBalance });
   });
 
-  // Rota de claim de prêmio
+  // ============================================
+  // ROTA: Resgatar Prêmio
+  // ============================================
   app.post(api.wheel.claimPrize.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
-    const { payout } = api.wheel.claimPrize.input.parse(req.body);
 
-    const [userData] = await db.select().from(users).where(eq(users.id, user.id));
-    const newBalance = userData.balance + payout;
+    try {
+      const { payout } = api.wheel.claimPrize.input.parse(req.body);
 
-    await db.update(users).set({ balance: newBalance }).where(eq(users.id, user.id));
+      if (payout <= 0) {
+        return res.json({ newBalance: user.balance });
+      }
 
-    res.json({ newBalance });
+      // Buscar dados atuais do usuário
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+
+      if (!userData) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      // Creditar o prêmio
+      const newBalance = userData.balance + payout;
+      await db
+        .update(users)
+        .set({ balance: newBalance })
+        .where(eq(users.id, user.id));
+
+      console.log("💰 Prêmio resgatado:", {
+        usuario: userData.username,
+        payout: `R$ ${(payout / 100).toFixed(2)}`,
+        novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+      });
+
+      res.json({ newBalance });
+    } catch (error: any) {
+      console.error("❌ Erro ao resgatar prêmio:", error);
+      res.status(400).json({
+        message: error.message || "Erro ao resgatar prêmio",
+      });
+    }
   });
 
-  // Rota de histórico de transações
+  // ============================================
+  // ROTA DE DEBUG: Testar Sincronização
+  // ============================================
+  app.get("/api/wheel/test-sync", async (req, res) => {
+    const resultado = SETORES_ROLETA.map((setor) => ({
+      numero: setor.numero,
+      premio: setor.premio,
+      anguloInicio: setor.anguloInicio,
+      anguloFim: setor.anguloFim,
+      anguloCentral: calcularAnguloMedioSetor(setor),
+    }));
+
+    res.json({
+      success: true,
+      message: "✅ Configuração da roleta sincronizada",
+      setores: resultado,
+    });
+  });
+
+  // ============================================
+  // ROTA DE DEBUG: Simular Spin Específico
+  // ============================================
+  app.get("/api/wheel/debug-spin/:numero", async (req, res) => {
+    const numero = parseInt(req.params.numero);
+    const setor = SETORES_ROLETA.find((s) => s.numero === numero);
+
+    if (!setor) {
+      return res.status(404).json({
+        error: "Número inválido. Use 1-8.",
+      });
+    }
+
+    const targetAngle = calcularAnguloMedioSetor(setor);
+
+    res.json({
+      debug: true,
+      numero: setor.numero,
+      premio: setor.premio,
+      targetAngle,
+      setor: {
+        inicio: setor.anguloInicio,
+        fim: setor.anguloFim,
+        centro: targetAngle,
+      },
+      instrucao: `A roleta deve girar e parar com "${setor.premio}" no pointer (topo)`,
+    });
+  });
+
+  // ============================================
+  // ROTAS: Carteira (Wallet)
+  // ============================================
+
+  app.get(api.wallet.balance.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id));
+
+    if (!userData) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    res.json({ balance: userData.balance });
+  });
+
   app.get(api.wallet.history.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -84,73 +233,160 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.json(txs);
   });
 
-  // Rota de depósito
   app.post(api.wallet.deposit.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
-    const { amount } = api.wallet.deposit.input.parse(req.body);
 
-    const [userData] = await db.select().from(users).where(eq(users.id, user.id));
-    const newBalance = userData.balance + amount;
+    try {
+      const { amount } = api.wallet.deposit.input.parse(req.body);
 
-    await db.update(users).set({ balance: newBalance }).where(eq(users.id, user.id));
+      if (amount <= 0) {
+        return res.status(400).json({ message: "Valor inválido" });
+      }
 
-    await db.insert(transactions).values({
-      userId: user.id,
-      type: "deposit",
-      amount,
-      status: "completed",
-    });
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
 
-    res.json({ newBalance });
+      if (!userData) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      const newBalance = userData.balance + amount;
+
+      await db
+        .update(users)
+        .set({ balance: newBalance })
+        .where(eq(users.id, user.id));
+
+      const [transaction] = await db
+        .insert(transactions)
+        .values({
+          userId: user.id,
+          type: "deposit",
+          amount,
+          status: "completed",
+        })
+        .returning();
+
+      console.log("💵 Depósito realizado:", {
+        usuario: userData.username,
+        valor: `R$ ${(amount / 100).toFixed(2)}`,
+        novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+      });
+
+      res.status(201).json(transaction);
+    } catch (error: any) {
+      console.error("❌ Erro no depósito:", error);
+      res.status(400).json({
+        message: error.message || "Erro ao processar depósito",
+      });
+    }
   });
 
-  // Rota de saque
   app.post(api.wallet.withdraw.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
-    const { amount, pixKey } = api.wallet.withdraw.input.parse(req.body);
 
-    const [userData] = await db.select().from(users).where(eq(users.id, user.id));
+    try {
+      const { amount, pixKey } = api.wallet.withdraw.input.parse(req.body);
 
-    if (userData.balance < amount) {
-      return res.status(400).json({ message: "Saldo insuficiente" });
+      if (amount <= 0) {
+        return res.status(400).json({ message: "Valor inválido" });
+      }
+
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+
+      if (!userData) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      if (userData.balance < amount) {
+        return res.status(400).json({ message: "Saldo insuficiente" });
+      }
+
+      const newBalance = userData.balance - amount;
+
+      await db
+        .update(users)
+        .set({ balance: newBalance })
+        .where(eq(users.id, user.id));
+
+      const [transaction] = await db
+        .insert(transactions)
+        .values({
+          userId: user.id,
+          type: "withdrawal",
+          amount,
+          status: "pending",
+          pixKey: pixKey || null,
+        })
+        .returning();
+
+      console.log("💸 Saque solicitado:", {
+        usuario: userData.username,
+        valor: `R$ ${(amount / 100).toFixed(2)}`,
+        novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+        pixKey: pixKey || "não informado",
+      });
+
+      res.status(201).json(transaction);
+    } catch (error: any) {
+      console.error("❌ Erro no saque:", error);
+      res.status(400).json({
+        message: error.message || "Erro ao processar saque",
+      });
     }
-
-    const newBalance = userData.balance - amount;
-    await db.update(users).set({ balance: newBalance }).where(eq(users.id, user.id));
-
-    await db.insert(transactions).values({
-      userId: user.id,
-      type: "withdrawal",
-      amount,
-      status: "pending",
-      pixKey,
-    });
-
-    res.json({ newBalance });
   });
 
-  // Rota de saldo
-  app.get(api.wallet.balance.path, async (req, res) => {
+  // ============================================
+  // ROTAS: Programa de Afiliados
+  // ============================================
+
+  app.get(api.referral.stats.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
-    const [userData] = await db.select().from(users).where(eq(users.id, user.id));
 
-    res.json({ balance: userData.balance });
+    // Contar usuários referidos
+    const referredUsers = await db
+      .select({ count: count() })
+      .from(users)
+      .where(eq(users.referredBy, user.referralCode || `REF-${user.id}`));
+
+    const referralCount = referredUsers[0]?.count || 0;
+
+    // TODO: Calcular ganhos de afiliado (depende da sua lógica de comissão)
+    const totalEarnings = 0;
+
+    res.json({
+      referralCode: user.referralCode || `REF-${user.id}`,
+      referralCount,
+      totalEarnings,
+    });
   });
 
-  // Rotas admin
+  // ============================================
+  // ROTAS: Admin
+  // ============================================
+
   app.get(api.admin.users.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    const allUsers = await db.select().from(users);
+    const allUsers = await db
+      .select()
+      .from(users)
+      .orderBy(desc(users.createdAt));
+
     res.json(allUsers);
   });
 
@@ -161,12 +397,52 @@ export function registerRoutes(httpServer: Server, app: Express) {
     if (!user.isAdmin) return res.sendStatus(403);
 
     const allTransactions = await db
-      .select()
+      .select({
+        id: transactions.id,
+        userId: transactions.userId,
+        type: transactions.type,
+        amount: transactions.amount,
+        status: transactions.status,
+        pixKey: transactions.pixKey,
+        createdAt: transactions.createdAt,
+        username: users.username,
+      })
       .from(transactions)
+      .leftJoin(users, eq(transactions.userId, users.id))
       .orderBy(desc(transactions.createdAt))
       .limit(100);
 
     res.json(allTransactions);
+  });
+
+  app.get(api.admin.pendingWithdrawals.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    const pendingWithdrawals = await db
+      .select({
+        id: transactions.id,
+        userId: transactions.userId,
+        type: transactions.type,
+        amount: transactions.amount,
+        status: transactions.status,
+        pixKey: transactions.pixKey,
+        createdAt: transactions.createdAt,
+        username: users.username,
+      })
+      .from(transactions)
+      .leftJoin(users, eq(transactions.userId, users.id))
+      .where(
+        and(
+          eq(transactions.type, "withdrawal"),
+          eq(transactions.status, "pending"),
+        ),
+      )
+      .orderBy(desc(transactions.createdAt));
+
+    res.json(pendingWithdrawals);
   });
 
   app.post(api.admin.approveWithdrawal.path, async (req, res) => {
@@ -182,14 +458,22 @@ export function registerRoutes(httpServer: Server, app: Express) {
       .from(transactions)
       .where(eq(transactions.id, transactionId));
 
-    if (!transaction) return res.sendStatus(404);
+    if (!transaction) {
+      return res.status(404).json({ message: "Transação não encontrada" });
+    }
 
     await db
       .update(transactions)
       .set({ status: "completed" })
       .where(eq(transactions.id, transactionId));
 
-    res.json(transaction);
+    console.log("✅ Saque aprovado:", {
+      transactionId,
+      userId: transaction.userId,
+      valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
+    });
+
+    res.json({ ...transaction, status: "completed" });
   });
 
   app.post(api.admin.rejectWithdrawal.path, async (req, res) => {
@@ -205,13 +489,179 @@ export function registerRoutes(httpServer: Server, app: Express) {
       .from(transactions)
       .where(eq(transactions.id, transactionId));
 
-    if (!transaction) return res.sendStatus(404);
+    if (!transaction) {
+      return res.status(404).json({ message: "Transação não encontrada" });
+    }
+
+    // Devolver o valor ao saldo do usuário
+    await db
+      .update(users)
+      .set({
+        balance: sql`${users.balance} + ${transaction.amount}`,
+      })
+      .where(eq(users.id, transaction.userId));
 
     await db
       .update(transactions)
       .set({ status: "rejected" })
       .where(eq(transactions.id, transactionId));
 
-    res.json(transaction);
+    console.log("❌ Saque rejeitado:", {
+      transactionId,
+      userId: transaction.userId,
+      valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
+    });
+
+    res.json({ ...transaction, status: "rejected" });
   });
+
+  app.get(api.admin.userDetails.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    const userId = parseInt(req.params.id);
+
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId));
+
+    if (!userData) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // Estatísticas do usuário
+    const deposits = await db
+      .select()
+      .from(transactions)
+      .where(
+        and(eq(transactions.userId, userId), eq(transactions.type, "deposit")),
+      );
+
+    const withdrawals = await db
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          eq(transactions.type, "withdrawal"),
+        ),
+      );
+
+    const userSpins = await db
+      .select()
+      .from(spins)
+      .where(eq(spins.userId, userId));
+
+    const stats = {
+      totalDeposits: deposits.length,
+      totalWithdrawals: withdrawals.length,
+      totalDepositValue: deposits.reduce((acc, t) => acc + t.amount, 0),
+      totalWithdrawalValue: withdrawals.reduce((acc, t) => acc + t.amount, 0),
+      scratchCardsPurchased: userSpins.length,
+      prizesWon: userSpins.reduce((acc, s) => acc + s.payout, 0),
+    };
+
+    res.json({
+      user: userData,
+      stats,
+      recentDeposits: deposits.slice(-10).reverse(),
+      recentWithdrawals: withdrawals.slice(-10).reverse(),
+    });
+  });
+
+  app.put(api.admin.updateUser.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    const userId = parseInt(req.params.id);
+
+    try {
+      const updateData = api.admin.updateUser.input.parse(req.body);
+
+      // Se atualizar senha, fazer hash
+      if (updateData.password && updateData.password.trim() !== "") {
+        const { scrypt, randomBytes } = await import("crypto");
+        const { promisify } = await import("util");
+        const scryptAsync = promisify(scrypt);
+        const salt = randomBytes(16).toString("hex");
+        const buf = (await scryptAsync(
+          updateData.password,
+          salt,
+          64,
+        )) as Buffer;
+        (updateData as any).password = `${buf.toString("hex")}.${salt}`;
+      } else {
+        delete updateData.password;
+      }
+
+      const [updatedUser] = await db
+        .update(users)
+        .set(updateData)
+        .where(eq(users.id, userId))
+        .returning();
+
+      if (!updatedUser) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      console.log("✏️ Usuário atualizado:", {
+        userId,
+        username: updatedUser.username,
+        campos: Object.keys(updateData),
+      });
+
+      res.json(updatedUser);
+    } catch (error: any) {
+      console.error("❌ Erro ao atualizar usuário:", error);
+      res.status(400).json({
+        message: error.message || "Erro ao atualizar usuário",
+      });
+    }
+  });
+
+  app.get(api.admin.stats.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    // TODO: Implementar lógica de estatísticas conforme necessário
+    const stats = {
+      totalUsers: 0,
+      newUsersInPeriod: 0,
+      totalSpins: 0,
+      totalDeposited: 0,
+      depositsGenerated: 0,
+      depositsPaid: 0,
+      ticketMedio: 0,
+      totalWithdrawn: 0,
+      withdrawalsGenerated: 0,
+      withdrawalsApproved: 0,
+      firstDeposit: 0,
+      profit: 0,
+      totalAffiliates: 0,
+      commissionsPaid: 0,
+      scratchCardsSold: 0,
+      prizesPaid: 0,
+    };
+
+    res.json(stats);
+  });
+
+  app.get(api.admin.affiliates.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    // TODO: Implementar lógica de afiliados
+    res.json([]);
+  });
+
+  return httpServer;
 }

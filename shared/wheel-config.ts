@@ -1,143 +1,207 @@
 // ============================================
-// CONFIGURAÇÃO CENTRALIZADA DA ROLETA
-// Sincroniza backend e frontend para usar
-// exatamente os mesmos ângulos e prêmios
-// Apenas PRÊMIOS FÍSICOS
+// WHEEL-CONFIG.TS
+// Configuração ÚNICA e CENTRALIZADA da roleta
+// Sincronizada com a imagem visual do Leonardo AI
 // ============================================
 
 export interface SetorRoleta {
-  premio: string;
-  valorNumerico: number;
-  anguloInicio: number;
-  anguloFim: number;
-  peso: number;
-  index: number;
+  numero: number; // Número visual (1-8)
+  premio: string; // Nome do prêmio
+  valorNumerico: number; // Valor em centavos (0 para prêmios físicos)
+  anguloInicio: number; // Início do setor em graus
+  anguloFim: number; // Fim do setor em graus
+  peso: number; // Peso para sorteio (1 = probabilidade igual)
 }
 
-// ROLETA ÚNICA - Prêmios Físicos
-// Cada setor cobre 45 graus (360 / 8)
-// Numeração sincronizada com a imagem da roleta:
-// Número 1=iPhone (0°), 2=Tablet (45°), 3=Geladeira (90°), 4=TV Smart (135°)
-// 5=PlayStation (180°), 6=Apple Watch (225°), 7=Notebook (270°), 8=Bicicleta (315°)
+// ============================================
+// MAPEAMENTO EXATO DA IMAGEM DA ROLETA
+// ============================================
+// A roleta tem 8 fatias de 45° cada
+// Começando do TOPO (0°) e indo no sentido HORÁRIO
+//
+// Disposição visual (vista de frente):
+//        1 (iPhone - TOPO)
+//    8       2 (Tablet)
+// 7             3 (Geladeira)
+//    6       4 (TV Smart)
+//        5 (PlayStation - INFERIOR)
+
 export const SETORES_ROLETA: SetorRoleta[] = [
   {
+    numero: 1,
     premio: "iPhone",
     valorNumerico: 0,
     anguloInicio: 0,
     anguloFim: 45,
     peso: 1,
-    index: 0,
   },
   {
+    numero: 2,
     premio: "Tablet",
     valorNumerico: 0,
     anguloInicio: 45,
     anguloFim: 90,
     peso: 1,
-    index: 1,
   },
   {
+    numero: 3,
     premio: "Geladeira",
     valorNumerico: 0,
     anguloInicio: 90,
     anguloFim: 135,
     peso: 1,
-    index: 2,
   },
   {
+    numero: 4,
     premio: "TV Smart",
     valorNumerico: 0,
     anguloInicio: 135,
     anguloFim: 180,
     peso: 1,
-    index: 3,
   },
   {
+    numero: 5,
     premio: "PlayStation",
     valorNumerico: 0,
     anguloInicio: 180,
     anguloFim: 225,
     peso: 1,
-    index: 4,
   },
   {
+    numero: 6,
     premio: "Apple Watch",
     valorNumerico: 0,
     anguloInicio: 225,
     anguloFim: 270,
     peso: 1,
-    index: 5,
   },
   {
+    numero: 7,
     premio: "Notebook",
     valorNumerico: 0,
     anguloInicio: 270,
     anguloFim: 315,
     peso: 1,
-    index: 6,
   },
   {
+    numero: 8,
     premio: "Bicicleta",
     valorNumerico: 0,
     anguloInicio: 315,
     anguloFim: 360,
     peso: 1,
-    index: 7,
   },
 ];
 
-// Helper: Calcular o ângulo médio de um setor
-// Esse é o ângulo que o backend retorna para a roleta parar
+// ============================================
+// HELPERS - CÁLCULOS DE ÂNGULO
+// ============================================
+
+/**
+ * Calcula o ângulo CENTRAL de um setor
+ * Este é o ângulo que o backend deve retornar
+ */
 export function calcularAnguloMedioSetor(setor: SetorRoleta): number {
   return (setor.anguloInicio + setor.anguloFim) / 2;
 }
 
-// Helper: Encontrar o setor pelo ângulo
-// Útil no frontend para saber qual prêmio está em qual posição
-export function encontrarSetorPorAngulo(
-  angulo: number,
-  setores: SetorRoleta[] = SETORES_ROLETA
-): SetorRoleta | null {
+/**
+ * Encontra qual setor está em determinado ângulo
+ */
+export function encontrarSetorPorAngulo(angulo: number): SetorRoleta | null {
   const anguloNormalizado = angulo % 360;
-
-  for (const setor of setores) {
-    if (
-      anguloNormalizado >= setor.anguloInicio &&
-      anguloNormalizado < setor.anguloFim
-    ) {
-      return setor;
-    }
-  }
-
-  return null;
+  return (
+    SETORES_ROLETA.find(
+      (s) =>
+        anguloNormalizado >= s.anguloInicio && anguloNormalizado < s.anguloFim,
+    ) || null
+  );
 }
 
-// Helper: Encontrar o setor pelo prêmio
-export function encontrarSetorPorPremio(
-  premio: string,
-  setores: SetorRoleta[] = SETORES_ROLETA
-): SetorRoleta | null {
-  return setores.find((s) => s.premio === premio) || null;
+/**
+ * Encontra setor pelo nome do prêmio
+ */
+export function encontrarSetorPorPremio(premio: string): SetorRoleta | null {
+  return SETORES_ROLETA.find((s) => s.premio === premio) || null;
 }
 
-// Helper: Sortear prêmio com peso (usado no backend)
-export function sortearPremioComPeso(setores: SetorRoleta[]): SetorRoleta {
-  const pesoTotal = setores.reduce((acc, setor) => acc + setor.peso, 0);
+/**
+ * Encontra setor pelo número visual
+ */
+export function encontrarSetorPorNumero(numero: number): SetorRoleta | null {
+  return SETORES_ROLETA.find((s) => s.numero === numero) || null;
+}
+
+/**
+ * Sorteia um prêmio baseado nos pesos
+ * (Usado no backend)
+ */
+export function sortearPremioComPeso(): SetorRoleta {
+  const pesoTotal = SETORES_ROLETA.reduce((acc, setor) => acc + setor.peso, 0);
   let random = Math.random() * pesoTotal;
 
-  for (const setor of setores) {
+  for (const setor of SETORES_ROLETA) {
     random -= setor.peso;
     if (random <= 0) {
       return setor;
     }
   }
-
-  return setores[0];
+  return SETORES_ROLETA[0];
 }
 
-// Para referência no frontend: lista simples dos nomes dos prêmios
+// ============================================
+// ARRAYS PARA COMPATIBILIDADE COM CÓDIGO EXISTENTE
+// ============================================
+
+/** Lista de prêmios na ordem correta */
 export const WHEEL_ITEMS = SETORES_ROLETA.map((s) => s.premio);
 
-// Aliases para compatibilidade (agora todos apontam para os mesmos prêmios físicos)
-export const SMALL_WHEEL_ITEMS = WHEEL_ITEMS;
-export const BIG_WHEEL_ITEMS = WHEEL_ITEMS;
+/** Lista de números visuais na ordem correta */
+export const WHEEL_NUMBERS = SETORES_ROLETA.map((s) => s.numero);
+
+// ============================================
+// TABELA DE REFERÊNCIA PARA DEBUG
+// ============================================
+
+export const TABELA_REFERENCIA = `
+╔════════╦═══════════════════╦════════════╦══════════════╦═════════════╗
+║ Número ║      Prêmio       ║  Início °  ║    Fim °     ║   Centro °  ║
+╠════════╬═══════════════════╬════════════╬══════════════╬═════════════╣
+║   1    ║ iPhone            ║     0°     ║     45°      ║    22.5°    ║
+║   2    ║ Tablet            ║    45°     ║     90°      ║    67.5°    ║
+║   3    ║ Geladeira         ║    90°     ║    135°      ║   112.5°    ║
+║   4    ║ TV Smart          ║   135°     ║    180°      ║   157.5°    ║
+║   5    ║ PlayStation       ║   180°     ║    225°      ║   202.5°    ║
+║   6    ║ Apple Watch       ║   225°     ║    270°      ║   247.5°    ║
+║   7    ║ Notebook          ║   270°     ║    315°      ║   292.5°    ║
+║   8    ║ Bicicleta         ║   315°     ║    360°      ║   337.5°    ║
+╚════════╩═══════════════════╩════════════╩══════════════╩═════════════╝
+
+POSIÇÕES VISUAIS (vista de frente):
+            1 (iPhone)
+              ↓ POINTER
+        8           2
+    7                   3
+        6           4
+            5 (PlayStation)
+`;
+
+/**
+ * Valida se todos os ângulos estão corretos
+ * Execute no console para debug
+ */
+export function validarConfiguracao(): void {
+  console.log(TABELA_REFERENCIA);
+  console.log("\n✅ Validação dos Ângulos:\n");
+
+  SETORES_ROLETA.forEach((setor) => {
+    const anguloCentral = calcularAnguloMedioSetor(setor);
+    const esperado = (setor.numero - 1) * 45 + 22.5;
+    const status = anguloCentral === esperado ? "✅" : "❌";
+
+    console.log(
+      `${status} Nº${setor.numero} ${setor.premio.padEnd(15)} → ` +
+        `Centro: ${anguloCentral}° (esperado: ${esperado}°)`,
+    );
+  });
+}

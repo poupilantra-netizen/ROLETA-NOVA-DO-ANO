@@ -1,9 +1,20 @@
-import { z } from 'zod';
-import { insertUserSchema, insertSpinSchema, insertTransactionSchema, users, spins, transactions } from './schema';
+import { z } from "zod";
+import {
+  insertUserSchema,
+  insertSpinSchema,
+  insertTransactionSchema,
+  users,
+  spins,
+  transactions,
+} from "./schema";
 
 // Define API route schemas
 // This is a simplified example, in a real app you'd use a library like tRPC or React-Query
-const route = <T extends { method: string, path: string, input?: any, output?: any }>(config: T) => config;
+const route = <
+  T extends { method: string; path: string; input?: any; output?: any },
+>(
+  config: T,
+) => config;
 
 export const errorSchemas = {
   validation: z.object({
@@ -24,8 +35,8 @@ export const errorSchemas = {
 export const api = {
   auth: {
     register: {
-      method: 'POST' as const,
-      path: '/api/auth/register',
+      method: "POST" as const,
+      path: "/api/auth/register",
       input: insertUserSchema,
       responses: {
         201: z.custom<typeof users.$inferSelect>(),
@@ -33,8 +44,8 @@ export const api = {
       },
     },
     login: {
-      method: 'POST' as const,
-      path: '/api/auth/login',
+      method: "POST" as const,
+      path: "/api/auth/login",
       input: z.object({
         username: z.string(),
         password: z.string(),
@@ -45,15 +56,15 @@ export const api = {
       },
     },
     logout: {
-      method: 'POST' as const,
-      path: '/api/auth/logout',
+      method: "POST" as const,
+      path: "/api/auth/logout",
       responses: {
         200: z.object({ message: z.string() }),
       },
     },
     me: {
-      method: 'GET' as const,
-      path: '/api/auth/me',
+      method: "GET" as const,
+      path: "/api/auth/me",
       responses: {
         200: z.custom<typeof users.$inferSelect>(),
         401: errorSchemas.unauthorized,
@@ -69,10 +80,11 @@ export const api = {
         betAmount: z.number(),
       }),
       output: z.object({
-        prizeLabel: z.string(),
-        payout: z.number(),
-        newBalance: z.number(),
-        targetAngle: z.number(),
+        prizeLabel: z.string(), // Nome do prêmio sorteado
+        payout: z.number(), // Valor do prêmio (0 para físicos)
+        targetAngle: z.number(), // ✅ Ângulo onde deve parar (0-360°)
+        newBalance: z.number(), // Saldo atualizado
+        numero: z.number().optional(), // Número visual (1-8)
       }),
     }),
     claimPrize: route({
@@ -88,32 +100,35 @@ export const api = {
   },
   wallet: {
     balance: {
-      method: 'GET' as const,
-      path: '/api/wallet/balance',
+      method: "GET" as const,
+      path: "/api/wallet/balance",
       responses: {
         200: z.object({ balance: z.number() }),
       },
     },
     deposit: {
-      method: 'POST' as const,
-      path: '/api/wallet/deposit',
+      method: "POST" as const,
+      path: "/api/wallet/deposit",
       input: z.object({ amount: z.number() }), // amount in cents
       responses: {
         201: z.custom<typeof transactions.$inferSelect>(),
       },
     },
     withdraw: {
-      method: 'POST' as const,
-      path: '/api/wallet/withdraw',
-      input: z.object({ amount: z.number() }), // amount in cents
+      method: "POST" as const,
+      path: "/api/wallet/withdraw",
+      input: z.object({
+        amount: z.number(), // amount in cents
+        pixKey: z.string().optional(),
+      }),
       responses: {
         201: z.custom<typeof transactions.$inferSelect>(),
         400: errorSchemas.validation,
       },
     },
     history: {
-      method: 'GET' as const,
-      path: '/api/wallet/history',
+      method: "GET" as const,
+      path: "/api/wallet/history",
       responses: {
         200: z.array(z.custom<typeof transactions.$inferSelect>()),
       },
@@ -121,8 +136,8 @@ export const api = {
   },
   referral: {
     stats: {
-      method: 'GET' as const,
-      path: '/api/referral/stats',
+      method: "GET" as const,
+      path: "/api/referral/stats",
       responses: {
         200: z.object({
           referralCode: z.string(),
@@ -134,8 +149,8 @@ export const api = {
   },
   admin: {
     stats: {
-      method: 'GET' as const,
-      path: '/api/admin/stats',
+      method: "GET" as const,
+      path: "/api/admin/stats",
       responses: {
         200: z.object({
           totalUsers: z.number(),
@@ -158,59 +173,65 @@ export const api = {
       },
     },
     users: {
-      method: 'GET' as const,
-      path: '/api/admin/users',
+      method: "GET" as const,
+      path: "/api/admin/users",
       responses: {
         200: z.array(z.custom<typeof users.$inferSelect>()),
       },
     },
     affiliates: {
-      method: 'GET' as const,
-      path: '/api/admin/affiliates',
+      method: "GET" as const,
+      path: "/api/admin/affiliates",
       responses: {
-        200: z.array(z.object({
-          id: z.number(),
-          username: z.string(),
-          referralCode: z.string().nullable(),
-          referralCount: z.number(),
-          earnings: z.number(),
-          createdAt: z.string(),
-        })),
+        200: z.array(
+          z.object({
+            id: z.number(),
+            username: z.string(),
+            referralCode: z.string().nullable(),
+            referralCount: z.number(),
+            earnings: z.number(),
+            createdAt: z.string(),
+          }),
+        ),
       },
     },
     transactions: {
-      method: 'GET' as const,
-      path: '/api/admin/transactions',
+      method: "GET" as const,
+      path: "/api/admin/transactions",
       responses: {
-        200: z.array(z.custom<typeof transactions.$inferSelect & { username: string }>()),
+        200: z.array(
+          z.custom<typeof transactions.$inferSelect & { username: string }>(),
+        ),
       },
     },
     pendingWithdrawals: {
-      method: 'GET' as const,
-      path: '/api/admin/withdrawals/pending',
+      method: "GET" as const,
+      path: "/api/admin/withdrawals/pending",
       responses: {
-        200: z.array(z.custom<typeof transactions.$inferSelect & { username: string }>()),
+        200: z.array(
+          z.custom<typeof transactions.$inferSelect & { username: string }>(),
+        ),
       },
     },
     approveWithdrawal: {
-      method: 'POST' as const,
-      path: '/api/admin/withdrawals/:id/approve',
+      method: "POST" as const,
+      path: "/api/admin/withdrawals/:id/approve",
       responses: {
         200: z.custom<typeof transactions.$inferSelect>(),
         404: errorSchemas.notFound,
       },
     },
     rejectWithdrawal: {
-      method: 'POST' as const,
-      path: '/api/admin/withdrawals/:id/reject',
+      method: "POST" as const,
+      path: "/api/admin/withdrawals/:id/reject",
       responses: {
         200: z.custom<typeof transactions.$inferSelect>(),
         404: errorSchemas.notFound,
       },
     },
     userDetails: {
-      method: 'GET' as const,
-      path: '/api/admin/users/:id',
+      method: "GET" as const,
+      path: "/api/admin/users/:id",
       responses: {
         200: z.object({
           user: z.custom<typeof users.$inferSelect>(),
@@ -223,19 +244,21 @@ export const api = {
             prizesWon: z.number(),
           }),
           recentDeposits: z.array(z.custom<typeof transactions.$inferSelect>()),
-          recentWithdrawals: z.array(z.custom<typeof transactions.$inferSelect>()),
+          recentWithdrawals: z.array(
+            z.custom<typeof transactions.$inferSelect>(),
+          ),
         }),
         404: errorSchemas.notFound,
       },
     },
     updateUser: {
-      method: 'PUT' as const,
-      path: '/api/admin/users/:id',
+      method: "PUT" as const,
+      path: "/api/admin/users/:id",
       input: z.object({
         username: z.string().optional(),
         email: z.string().optional(),
         phone: z.string().optional(),
-        role: z.enum(['user', 'admin', 'affiliate', 'manager']).optional(),
+        role: z.enum(["user", "admin", "affiliate", "manager"]).optional(),
         password: z.string().optional(),
         balance: z.number().optional(),
         balanceRollover: z.number().optional(),
@@ -253,7 +276,10 @@ export const api = {
   },
 };
 
-export function buildUrl(path: string, params?: Record<string, string | number>): string {
+export function buildUrl(
+  path: string,
+  params?: Record<string, string | number>,
+): string {
   let url = path;
   if (params) {
     Object.entries(params).forEach(([key, value]) => {

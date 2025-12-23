@@ -1,7 +1,9 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_selecto_1766445549555.png";
-import wheelImageBig from "@assets/imagem_cortada_circular_1766517446565.png";
+import wheelImageBig from "@assets/imagem_cortada_circular_(2)_1766519499929.png";
+// ✅ CORREÇÃO: Import correto do arquivo compartilhado
+import { SETORES_ROLETA } from "@shared/wheel-config";
 
 interface CanvasWheelProps {
   items: string[];
@@ -26,8 +28,6 @@ export function CanvasWheel({
   const [showGlow, setShowGlow] = useState(false);
   const [pointerTicking, setPointerTicking] = useState(false);
   const [currentRotationDeg, setCurrentRotationDeg] = useState(0);
-
-  const segmentCount = items.length;
 
   useEffect(() => {
     const updateSize = () => {
@@ -88,7 +88,7 @@ export function CanvasWheel({
 
     console.log("🎯 Target Angle recebido do backend:", targetAngle);
 
-    // Converte o ângulo alvo para radianos
+    // Converter o ângulo alvo para radianos
     const targetAngleRad = (targetAngle * Math.PI) / 180;
 
     // Rotação atual em radianos
@@ -98,17 +98,13 @@ export function CanvasWheel({
     const numSpins = 6 + Math.floor(Math.random() * 3);
     const fullRotations = 2 * Math.PI * numSpins;
 
-    // CORREÇÃO CRÍTICA:
-    // O backend envia o ângulo onde o prêmio deve PARAR (relativo ao pointer no topo)
-    // Precisamos girar a roda PARA TRÁS até esse ângulo
-    //
-    // Exemplo: se targetAngle = 90° (prêmio às 3h do relógio)
-    // A roda precisa girar até que esse setor fique no topo (pointer)
-    //
-    // Fórmula correta: rotação_final = rotação_atual + voltas_completas + ângulo_alvo
+    // ✅ CORREÇÃO CRÍTICA:
+    // O backend envia o ângulo CENTRAL do setor sorteado (ex: 22.5° para iPhone)
+    // Precisamos girar a roda até esse ângulo alinhar com o pointer no topo
+    // Fórmula: rotação_final = rotação_atual + voltas_completas + ângulo_alvo
     const finalRotation = current + fullRotations + targetAngleRad;
 
-    console.log("📊 Cálculos:", {
+    console.log("📊 Cálculos da Animação:", {
       currentRotationDeg: (current * 180) / Math.PI,
       numSpins,
       targetAngleDeg: targetAngle,
@@ -138,17 +134,29 @@ export function CanvasWheel({
     };
   }, [targetAngle, spinning, animate]);
 
-  // Calcular posições dos números ao redor da roleta (nos ângulos principais de cada fatia)
-  const segmentAngle = 360 / segmentCount; // 45° para 8 fatias
-  const numberPositions = Array.from({ length: segmentCount }, (_, i) => {
-    // Ângulo principal de cada fatia (0°, 45°, 90°, 135°, etc)
-    const angle = i * segmentAngle; 
-    const radians = (angle * Math.PI) / 180;
-    const radius = wheelSize / 2 + 40; // Posição mais próxima da roleta
-    // Começa do topo (ângulo = 0) e vai para baixo
-    const x = wheelSize / 2 + radius * Math.sin(radians);
-    const y = wheelSize / 2 - radius * Math.cos(radians);
-    return { number: i + 1, x, y, angle };
+  // ============================================
+  // POSICIONAMENTO DOS NÚMEROS AO REDOR DA ROLETA
+  // Sincronizado com SETORES_ROLETA
+  // ============================================
+  const numberPositions = SETORES_ROLETA.map((setor) => {
+    // Usar o ângulo CENTRAL de cada setor
+    const angleDeg = (setor.anguloInicio + setor.anguloFim) / 2;
+    const angleRad = (angleDeg * Math.PI) / 180;
+
+    // Raio: distância do centro até onde os números aparecem
+    const radius = wheelSize / 2 + 40; // 40px fora da borda da roleta
+
+    // Calcular posição X, Y
+    // Começar do topo (0°) e ir no sentido horário
+    const x = wheelSize / 2 + radius * Math.sin(angleRad);
+    const y = wheelSize / 2 - radius * Math.cos(angleRad);
+
+    return {
+      numero: setor.numero,
+      x,
+      y,
+      angleDeg,
+    };
   });
 
   return (
@@ -157,6 +165,7 @@ export function CanvasWheel({
         className="relative flex items-center justify-center mt-[13px] mb-[13px]"
         style={{ width: wheelSize, height: wheelSize }}
       >
+        {/* Pointer fixo no topo */}
         <img
           src={pointerImg}
           alt="Pointer"
@@ -172,6 +181,7 @@ export function CanvasWheel({
           }}
         />
 
+        {/* Glow effect de fundo */}
         <div
           className={cn(
             "absolute rounded-full blur-2xl bg-primary/20 z-0 transition-all duration-300",
@@ -180,6 +190,7 @@ export function CanvasWheel({
           style={{ width: wheelSize, height: wheelSize }}
         />
 
+        {/* Imagem da roleta (gira) */}
         <img
           src={wheelImageBig}
           alt="Prize Wheel"
@@ -196,39 +207,54 @@ export function CanvasWheel({
           draggable="false"
         />
 
-        {/* Números ao redor da roleta */}
-        <svg
+        {/* Números ao redor da roleta (fixos, não giram) */}
+        <div
           className="absolute z-20 pointer-events-none"
-          style={{ width: wheelSize + 100, height: wheelSize + 100 }}
-          viewBox={`0 0 ${wheelSize + 100} ${wheelSize + 100}`}
+          style={{
+            width: wheelSize + 100,
+            height: wheelSize + 100,
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+          }}
         >
           {numberPositions.map((pos) => (
-            <g key={pos.number}>
-              {/* Círculo de fundo para melhor legibilidade */}
-              <circle
-                cx={pos.x}
-                cy={pos.y}
-                r="22"
-                fill="rgba(0, 0, 0, 0.7)"
-                stroke="rgba(218, 165, 32, 1)"
-                strokeWidth="2"
-              />
-              {/* Número */}
-              <text
-                x={pos.x}
-                y={pos.y}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize={wheelSize > 400 ? "24" : "18"}
-                fontWeight="bold"
-                fill="rgba(218, 165, 32, 1)"
-                className="font-sans"
+            <div
+              key={pos.numero}
+              className="absolute"
+              style={{
+                left: `${pos.x}px`,
+                top: `${pos.y}px`,
+                transform: "translate(-50%, -50%)",
+              }}
+            >
+              {/* Círculo de fundo */}
+              <div
+                className="flex items-center justify-center"
+                style={{
+                  width: "44px",
+                  height: "44px",
+                  borderRadius: "50%",
+                  backgroundColor: "rgba(0, 0, 0, 0.85)",
+                  border: "2px solid rgba(218, 165, 32, 1)",
+                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.5)",
+                }}
               >
-                {pos.number}
-              </text>
-            </g>
+                {/* Número */}
+                <span
+                  className="font-bold font-sans select-none"
+                  style={{
+                    fontSize: wheelSize > 400 ? "24px" : "18px",
+                    color: "rgba(218, 165, 32, 1)",
+                    textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
+                  }}
+                >
+                  {pos.numero}
+                </span>
+              </div>
+            </div>
           ))}
-        </svg>
+        </div>
       </div>
     </div>
   );
