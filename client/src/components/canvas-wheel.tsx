@@ -138,14 +138,15 @@ export function CanvasWheel({
     };
   }, [targetAngle, spinning, animate]);
 
-  // Calcular posições dos números ao redor da roleta
+  // Calcular posições dos números ao redor da roleta (por ângulos)
   const numberPositions = Array.from({ length: segmentCount }, (_, i) => {
-    const angle = (i * 360) / segmentCount + 360 / segmentCount / 2; // Centro de cada setor
+    const angle = (i * 360) / segmentCount; // Ângulo em graus (0°, 45°, 90°, etc)
     const radians = (angle * Math.PI) / 180;
-    const radius = wheelSize / 2 + 40; // Posição fora da roleta
-    const x = wheelSize / 2 + radius * Math.cos(radians - Math.PI / 2);
-    const y = wheelSize / 2 + radius * Math.sin(radians - Math.PI / 2);
-    return { number: i + 1, x, y };
+    const radius = wheelSize / 2 + 50; // Posição fora da roleta
+    // Começa do topo (ângulo = 0) e vai para baixo
+    const x = wheelSize / 2 + radius * Math.sin(radians);
+    const y = wheelSize / 2 - radius * Math.cos(radians);
+    return { number: i + 1, x, y, angle };
   });
 
   return (
