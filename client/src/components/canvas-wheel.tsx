@@ -131,6 +131,7 @@ export function CanvasWheel({
         updateWheelRotation(targetRot);
 
         setPointerTicking(false);
+        setPointerRotation(0);
         setShowGlow(true);
         setTimeout(() => setShowGlow(false), 1500);
       }
