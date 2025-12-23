@@ -216,7 +216,7 @@ export default function Dashboard() {
         className="lg:hidden fixed inset-0 z-0 pointer-events-none"
         style={{
           backgroundImage: `url(${mobileBg})`,
-          backgroundSize: 'cover',
+          backgroundSize: '100% 100%',
           backgroundPosition: 'center',
         }}
       />
