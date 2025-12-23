@@ -19,8 +19,23 @@ const PRIZES = {
   small: [50, 300, 600, 1000, 2000, 5000, 50000, 100000],
 };
 
-// Canvas desenha segmentos com offset de -90°
-// Usamos índice direto × 45° para cada prêmio
+// ============================================
+// SISTEMA DE ÂNGULOS UNIFICADO - CANVAS ONLY
+// ============================================
+// Canvas desenha segmentos começando do topo (índice 0 = topo)
+// com offset de -90° aplicado internamente no Canvas
+// Cada segmento tem 45° (360° / 8 segmentos)
+//
+// Mapeamento direto: índice × 45°
+// Índice 0 = 0°   (topo)
+// Índice 1 = 45°  (direita-cima)
+// Índice 2 = 90°  (direita)
+// Índice 3 = 135° (direita-baixo)
+// Índice 4 = 180° (baixo)
+// Índice 5 = 225° (esquerda-baixo)
+// Índice 6 = 270° (esquerda)
+// Índice 7 = 315° (esquerda-cima)
+
 const PRIZE_ANGLES_BIG: Record<string, number> = {
   iPhone: 0,
   Tablet: 45,
@@ -43,6 +58,8 @@ const PRIZE_ANGLES_SMALL: Record<string, number> = {
   "R$ 1.000,00": 315,
 };
 
+// Função de peso: primeiros índices têm maior probabilidade
+// Exemplo: índice 0 = peso 8, índice 1 = peso 7, ..., índice 7 = peso 1
 function getWeightedRandomIndex(length: number): number {
   const weights = Array.from({ length }, (_, i) => length - i);
   const totalWeight = weights.reduce((a, b) => a + b, 0);
@@ -67,32 +84,37 @@ export async function registerRoutes(
     const user = req.user as any;
     const { wheelType } = api.wheel.spin.input.parse(req.body);
 
+    // Custos por tipo de roleta
     const SPIN_COST = wheelType === "small" ? 500 : 2000;
 
     if (user.balance < SPIN_COST) {
       return res.status(403).json({ message: "Insufficient funds" });
     }
 
+    // Debita o custo da girada
     await storage.updateBalance(user.id, -SPIN_COST);
 
     let prizeLabel = "";
     let payout = 0;
     let prizeIndex = 0;
 
+    // Sorteia o prêmio baseado no tipo de roleta
     if (wheelType === "big") {
       prizeIndex = getWeightedRandomIndex(PRIZES.big.length);
       prizeLabel = PRIZES.big[prizeIndex];
-      payout = 0;
+      payout = 0; // Prêmios físicos não creditam saldo
     } else {
       prizeIndex = getWeightedRandomIndex(PRIZES.small.length);
       payout = PRIZES.small[prizeIndex];
       prizeLabel = `R$ ${(payout / 100).toFixed(2).replace(".", ",")}`;
     }
 
+    // Credita o prêmio se for em dinheiro
     if (payout > 0) {
       await storage.updateBalance(user.id, payout);
     }
 
+    // Registra a girada no histórico
     await storage.createSpin({
       userId: user.id,
       wheelType,
@@ -100,8 +122,10 @@ export async function registerRoutes(
       payout,
     });
 
+    // Busca saldo atualizado
     const updatedUser = await storage.getUser(user.id);
 
+    // Obtém o ângulo do prêmio sorteado (sistema Canvas)
     const prizeAngles =
       wheelType === "big" ? PRIZE_ANGLES_BIG : PRIZE_ANGLES_SMALL;
     const targetAngle = prizeAngles[prizeLabel] ?? 0;
@@ -112,13 +136,14 @@ export async function registerRoutes(
       prizeLabel,
       targetAngle,
       payout,
+      balance: updatedUser?.balance,
     });
 
     res.json({
       prizeLabel,
       payout,
       newBalance: updatedUser?.balance || 0,
-      targetAngle,
+      targetAngle, // Ângulo já está no formato correto para Canvas
     });
   });
 
