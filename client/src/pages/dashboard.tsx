@@ -213,13 +213,6 @@ export default function Dashboard() {
 
       {/* Mobile Layout: Fit everything on screen */}
       <div className="lg:hidden flex flex-col items-center h-[calc(100vh-7rem)] relative z-10 py-3 px-4 gap-3">
-        {/* Header with banner */}
-        <img 
-          src={escolhaText} 
-          alt="ESCOLHA SEU PRÊMIO" 
-          className="h-12 object-contain drop-shadow-[0_0_15px_rgba(255,215,0,0.6)]"
-        />
-
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full max-w-xs">
           <TabsList className="grid w-full grid-cols-2 h-10 bg-[#1a1a2e]/90 backdrop-blur-sm border border-white/10 p-1 rounded-lg">
