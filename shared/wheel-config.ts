@@ -21,61 +21,61 @@ export interface SetorRoleta {
 // Começando do TOPO (0°) e indo no sentido HORÁRIO
 //
 // Disposição visual (vista de frente):
-//        1 (NADA - TOPO)
+//        1 (iPhone - TOPO)
 //              ↓ POINTER
 //    8                2
 // 7                      3
 //    6                4
-//         5 (TV Smart)
+//         5 (PlayStation)
 
 export const SETORES_ROLETA: SetorRoleta[] = [
   {
     numero: 1,
-    premio: "NADA",
+    premio: "iPhone",
     valorNumerico: 0,
     anguloInicio: 0,
     anguloFim: 45,
-    peso: 50, // ⚠️ Maior probabilidade (50%)
+    peso: 1,
   },
   {
     numero: 2,
-    premio: "iPhone",
+    premio: "Tablet",
     valorNumerico: 0,
     anguloInicio: 45,
     anguloFim: 90,
-    peso: 1, // ⭐ Muito raro
+    peso: 1,
   },
   {
     numero: 3,
-    premio: "Tablet",
+    premio: "Geladeira",
     valorNumerico: 0,
     anguloInicio: 90,
     anguloFim: 135,
-    peso: 5, // Raro
+    peso: 1,
   },
   {
     numero: 4,
-    premio: "Geladeira",
+    premio: "TV Smart",
     valorNumerico: 0,
     anguloInicio: 135,
     anguloFim: 180,
-    peso: 3, // Muito raro
+    peso: 1,
   },
   {
     numero: 5,
-    premio: "TV Smart",
+    premio: "PlayStation",
     valorNumerico: 0,
     anguloInicio: 180,
     anguloFim: 225,
-    peso: 8, // Pouco comum
+    peso: 1,
   },
   {
     numero: 6,
-    premio: "PlayStation",
+    premio: "Apple Watch",
     valorNumerico: 0,
     anguloInicio: 225,
     anguloFim: 270,
-    peso: 2, // Muito raro
+    peso: 1,
   },
   {
     numero: 7,
@@ -83,7 +83,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 270,
     anguloFim: 315,
-    peso: 3, // Muito raro
+    peso: 1,
   },
   {
     numero: 8,
@@ -91,7 +91,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 315,
     anguloFim: 360,
-    peso: 10, // Pouco comum
+    peso: 1,
   },
 ];
 
@@ -138,14 +138,8 @@ export function encontrarSetorPorNumero(numero: number): SetorRoleta | null {
  * Sorteia um prêmio baseado nos pesos
  * (Usado no backend)
  *
- * Sistema de pesos:
- * - NADA: peso 50 (≈ 61% de chance)
- * - Bicicleta: peso 10 (≈ 12% de chance)
- * - TV Smart: peso 8 (≈ 10% de chance)
- * - Tablet: peso 5 (≈ 6% de chance)
- * - Geladeira/Notebook: peso 3 cada (≈ 3.6% cada)
- * - PlayStation: peso 2 (≈ 2.4% de chance)
- * - iPhone: peso 1 (≈ 1.2% de chance)
+ * Sistema de pesos: Todos com peso igual (1)
+ * Distribuição uniforme: cada prêmio tem 12.5% de chance
  */
 export function sortearPremioComPeso(): SetorRoleta {
   const pesoTotal = SETORES_ROLETA.reduce((acc, setor) => acc + setor.peso, 0);
@@ -157,7 +151,7 @@ export function sortearPremioComPeso(): SetorRoleta {
       return setor;
     }
   }
-  return SETORES_ROLETA[0]; // Fallback: NADA
+  return SETORES_ROLETA[0]; // Fallback: iPhone
 }
 
 // ============================================
@@ -178,33 +172,33 @@ export const TABELA_REFERENCIA = `
 ╔════════╦═══════════════════╦════════════╦══════════════╦═════════════╦════════╗
 ║ Número ║      Prêmio       ║  Início °  ║    Fim °     ║   Centro °  ║  Peso  ║
 ╠════════╬═══════════════════╬════════════╬══════════════╬═════════════╬════════╣
-║   1    ║ NADA              ║     0°     ║     45°      ║    22.5°    ║   50   ║
-║   2    ║ iPhone            ║    45°     ║     90°      ║    67.5°    ║    1   ║
-║   3    ║ Tablet            ║    90°     ║    135°      ║   112.5°    ║    5   ║
-║   4    ║ Geladeira         ║   135°     ║    180°      ║   157.5°    ║    3   ║
-║   5    ║ TV Smart          ║   180°     ║    225°      ║   202.5°    ║    8   ║
-║   6    ║ PlayStation       ║   225°     ║    270°      ║   247.5°    ║    2   ║
-║   7    ║ Notebook          ║   270°     ║    315°      ║   292.5°    ║    3   ║
-║   8    ║ Bicicleta         ║   315°     ║    360°      ║   337.5°    ║   10   ║
+║   1    ║ iPhone            ║     0°     ║     45°      ║    22.5°    ║    1   ║
+║   2    ║ Tablet            ║    45°     ║     90°      ║    67.5°    ║    1   ║
+║   3    ║ Geladeira         ║    90°     ║    135°      ║   112.5°    ║    1   ║
+║   4    ║ TV Smart          ║   135°     ║    180°      ║   157.5°    ║    1   ║
+║   5    ║ PlayStation       ║   180°     ║    225°      ║   202.5°    ║    1   ║
+║   6    ║ Apple Watch       ║   225°     ║    270°      ║   247.5°    ║    1   ║
+║   7    ║ Notebook          ║   270°     ║    315°      ║   292.5°    ║    1   ║
+║   8    ║ Bicicleta         ║   315°     ║    360°      ║   337.5°    ║    1   ║
 ╚════════╩═══════════════════╩════════════╩══════════════╩═════════════╩════════╝
 
 POSIÇÕES VISUAIS (vista de frente):
-            1 (NADA)
+            1 (iPhone)
               ↓ POINTER
         8           2
     7                   3
         6           4
-            5 (TV Smart)
+            5 (PlayStation)
 
-PROBABILIDADES:
-🎯 NADA: 61% (mais comum)
-🚴 Bicicleta: 12%
-📺 TV Smart: 10%
-📱 Tablet: 6%
-❄️ Geladeira: 3.6%
-💻 Notebook: 3.6%
-🎮 PlayStation: 2.4%
-📱 iPhone: 1.2% (mais raro)
+PROBABILIDADES (Uniforme - 12.5% cada):
+📱 iPhone: 12.5%
+📱 Tablet: 12.5%
+❄️ Geladeira: 12.5%
+📺 TV Smart: 12.5%
+🎮 PlayStation: 12.5%
+⌚ Apple Watch: 12.5%
+💻 Notebook: 12.5%
+🚴 Bicicleta: 12.5%
 `;
 
 /**
