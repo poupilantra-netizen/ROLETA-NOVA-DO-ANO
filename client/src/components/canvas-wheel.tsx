@@ -282,14 +282,15 @@ export function CanvasWheel({
     const segmentCenterOffset = (Math.PI / 180) * 22.5; // 22.5° em radianos
     const canvasOffset = -Math.PI / 2; // -90° em radianos
 
-    // Posição real do centro do segmento no canvas
-    const segmentCenterInCanvas =
-      targetRad + canvasOffset + segmentCenterOffset;
-
+    // Posição do centro do segmento no canvas:
+    // - O canvas desenha segmentos começando em -90° (topo)
+    // - Cada segmento tem 45° (para 8 segmentos)
+    // - O centro do segmento i está em: i*45° - 90° + 22.5°
+    const segmentCenterInCanvas = targetRad + canvasOffset + segmentCenterOffset;
+    
     // O ponteiro está no TOPO (-90° = -PI/2)
     // Para alinhar o centro do segmento com o ponteiro:
-    // nova_posicao = segmentCenterInCanvas + rotacao = -PI/2 (topo)
-    // rotacao = -PI/2 - segmentCenterInCanvas
+    // rotação_necessária = posição_ponteiro - posição_segmento
     const pointerAngle = -Math.PI / 2; // Ponteiro no topo
     const rotationToAlignWithPointer = pointerAngle - segmentCenterInCanvas;
     
@@ -300,11 +301,10 @@ export function CanvasWheel({
       rotationToAlignWithPointer -
       overshootRad;
 
-    console.log("🎯 Cálculos:", {
-      targetAngleDeg: targetAngle,
-      segmentCenterInCanvasDeg: (segmentCenterInCanvas * 180) / Math.PI,
-      rotationToAlignDeg: (rotationToAlignWithPointer * 180) / Math.PI,
-      finalRotationDeg: (finalRotation * 180) / Math.PI,
+    console.log("🎯 Alinhamento:", {
+      prizeAngle: targetAngle,
+      segmentCenter: Math.round((segmentCenterInCanvas * 180) / Math.PI),
+      rotationNeeded: Math.round((rotationToAlignWithPointer * 180) / Math.PI),
     });
 
     // Configura animação
