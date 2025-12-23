@@ -286,20 +286,24 @@ export function CanvasWheel({
     const segmentCenterInCanvas =
       targetRad + canvasOffset + segmentCenterOffset;
 
-    // Para alinhar com o ponteiro (topo = 0), giramos no sentido oposto
-    // Rotação negativa = horário (como esperado)
+    // O ponteiro está no TOPO (-90° = -PI/2)
+    // Para alinhar o centro do segmento com o ponteiro:
+    // nova_posicao = segmentCenterInCanvas + rotacao = -PI/2 (topo)
+    // rotacao = -PI/2 - segmentCenterInCanvas
+    const pointerAngle = -Math.PI / 2; // Ponteiro no topo
+    const rotationToAlignWithPointer = pointerAngle - segmentCenterInCanvas;
+    
     const overshootRad = 0.61; // ~35° de overshoot
     const finalRotation =
       currentRotationRef.current -
-      fullRotations -
-      segmentCenterInCanvas -
+      fullRotations +
+      rotationToAlignWithPointer -
       overshootRad;
 
     console.log("🎯 Cálculos:", {
       targetAngleDeg: targetAngle,
-      targetAngleRad: targetRad,
-      segmentCenterInCanvas: segmentCenterInCanvas,
-      finalRotation: finalRotation,
+      segmentCenterInCanvasDeg: (segmentCenterInCanvas * 180) / Math.PI,
+      rotationToAlignDeg: (rotationToAlignWithPointer * 180) / Math.PI,
       finalRotationDeg: (finalRotation * 180) / Math.PI,
     });
 
