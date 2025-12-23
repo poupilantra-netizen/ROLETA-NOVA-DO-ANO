@@ -487,11 +487,13 @@ export default function Dashboard() {
       {/* Auth Modal - Login/Signup */}
       <Dialog open={showAuthModal} onOpenChange={setShowAuthModal}>
         <DialogContent
-          className="border-4 border-primary/80 backdrop-blur-2xl w-[90vw] sm:max-w-lg bg-cover bg-center relative overflow-hidden rounded-2xl p-0 max-h-[90vh] overflow-y-auto"
+          className="w-[90vw] sm:max-w-lg bg-cover bg-center overflow-hidden rounded-2xl p-0 border-4 border-primary/80 backdrop-blur-2xl"
           style={{
             backgroundImage: `url(${registerCardBg})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
+            maxHeight: "90vh",
+            overflowY: "auto",
           }}
         >
           {/* Dark overlay for better text visibility */}
