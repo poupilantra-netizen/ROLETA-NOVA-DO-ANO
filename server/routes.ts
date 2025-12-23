@@ -7,8 +7,7 @@ import { users, transactions, spins } from "@shared/schema";
 import { eq, desc, sql } from "drizzle-orm";
 import { api } from "@shared/routes";
 import {
-  SETORES_ROLETA_PEQUENA,
-  SETORES_ROLETA_GRANDE,
+  SETORES_ROLETA,
   calcularAnguloMedioSetor,
   sortearPremioComPeso,
 } from "@shared/wheel-config";
@@ -34,9 +33,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
     }
 
     // Sortear prêmio
-    const setores = wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_EXTERNA;
-    const setorSorteado = sortearPremioComPeso(setores);
-    const targetAngle = calcularAnguloRoleta(setorSorteado);
+    const setorSorteado = sortearPremioComPeso(SETORES_ROLETA);
+    const targetAngle = calcularAnguloMedioSetor(setorSorteado);
 
     const prizeLabel = setorSorteado.premio;
     const payout = setorSorteado.valorNumerico;
