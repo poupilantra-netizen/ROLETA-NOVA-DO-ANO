@@ -4,7 +4,6 @@ import { CanvasWheel } from "@/components/canvas-wheel";
 import { useSpin, useBalance, useClaimPrize, useUser } from "@/hooks/use-game";
 import { useRegister, useLogin } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import Confetti from "react-confetti";
 import { useWindowSize } from "@/hooks/use-window-size";
@@ -24,6 +23,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
 import desktopBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766473556548.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
