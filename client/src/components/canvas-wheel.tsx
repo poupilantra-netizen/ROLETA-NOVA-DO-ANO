@@ -3,6 +3,11 @@ import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_selecto_1766445549555.png";
 
+// Map of prize names to their images
+const PRIZE_IMAGES: Record<string, string> = {
+  "iPhone": "/iphone.jpg",
+};
+
 interface CanvasWheelProps {
   items: string[];
   onSpin: () => void;
@@ -46,10 +51,28 @@ export function CanvasWheel({
   const animationRef = useRef<number | null>(null);
   const currentRotationRef = useRef(0);
   const isAnimatingRef = useRef(false);
+  const loadedImagesRef = useRef<Record<string, HTMLImageElement>>({});
 
   const [canvasSize, setCanvasSize] = useState(360);
   const [showGlow, setShowGlow] = useState(false);
   const [pointerTicking, setPointerTicking] = useState(false);
+  const [imagesLoaded, setImagesLoaded] = useState(false);
+
+  // Load prize images
+  useEffect(() => {
+    const imagePromises = Object.entries(PRIZE_IMAGES).map(([name, src]) => {
+      return new Promise<void>((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImagesRef.current[name] = img;
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = src;
+      });
+    });
+    Promise.all(imagePromises).then(() => setImagesLoaded(true));
+  }, []);
   
   // Rotação para centralizar segmento 0 (R$ 0,00) no topo
   // Segmento 0 tem centro em 0*45° - 22.5° = -22.5°
@@ -132,7 +155,7 @@ export function CanvasWheel({
         ctx.stroke();
       }
 
-      // Desenha os textos
+      // Desenha os textos e imagens
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
@@ -146,18 +169,35 @@ export function CanvasWheel({
         ctx.translate(x, y);
         ctx.rotate(angle + Math.PI / 2);
 
-        // Texto com sombra
-        const fontSize = canvasSize >= 500 ? 14 : 10;
-        ctx.font = `bold ${fontSize}px Arial`;
-        ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
-        ctx.fillText(items[i], 1, 1);
+        const prizeImage = loadedImagesRef.current[items[i]];
+        
+        if (prizeImage && wheelType === "big") {
+          // Draw image for this prize
+          const imgSize = canvasSize >= 500 ? 45 : 30;
+          ctx.drawImage(prizeImage, -imgSize / 2, -imgSize / 2 - 8, imgSize, imgSize);
+          
+          // Draw text below image
+          const fontSize = canvasSize >= 500 ? 11 : 8;
+          ctx.font = `bold ${fontSize}px Arial`;
+          const textColor = isLightColor(colors[i % colors.length]) ? "#000000" : "#FFFFFF";
+          ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+          ctx.fillText(items[i], 1, imgSize / 2 + 3);
+          ctx.fillStyle = textColor;
+          ctx.fillText(items[i], 0, imgSize / 2 + 2);
+        } else {
+          // Texto com sombra
+          const fontSize = canvasSize >= 500 ? 14 : 10;
+          ctx.font = `bold ${fontSize}px Arial`;
+          ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
+          ctx.fillText(items[i], 1, 1);
 
-        // Cor do texto baseada na cor do segmento
-        const textColor = isLightColor(colors[i % colors.length])
-          ? "#000000"
-          : "#FFFFFF";
-        ctx.fillStyle = textColor;
-        ctx.fillText(items[i], 0, 0);
+          // Cor do texto baseada na cor do segmento
+          const textColor = isLightColor(colors[i % colors.length])
+            ? "#000000"
+            : "#FFFFFF";
+          ctx.fillStyle = textColor;
+          ctx.fillText(items[i], 0, 0);
+        }
 
         ctx.restore();
       }
@@ -199,7 +239,7 @@ export function CanvasWheel({
 
       ctx.restore();
     },
-    [items, segmentCount, segmentAngle, colors, canvasSize],
+    [items, segmentCount, segmentAngle, colors, canvasSize, wheelType, imagesLoaded],
   );
 
   // Estado da animação
