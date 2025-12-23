@@ -222,7 +222,7 @@ export default function Dashboard() {
       />
 
       {/* Mobile Layout: Fit everything on screen */}
-      <div className="lg:hidden flex flex-col items-center h-[calc(100vh-7rem)] relative z-10 py-3 px-4 gap-3">
+      <div className="lg:hidden flex flex-col items-center h-[calc(100vh-7rem)] relative z-10 py-2 px-4 gap-1">
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full max-w-xs">
           <TabsList className="grid w-full grid-cols-2 h-10 bg-[#1a365d]/90 backdrop-blur-sm border border-[#C9A962]/20 p-1 rounded-lg">
@@ -238,7 +238,7 @@ export default function Dashboard() {
         </Tabs>
 
         {/* Wheel */}
-        <div className="relative flex-1 flex items-center justify-center min-h-0">
+        <div className="relative flex-1 flex items-center justify-center min-h-0 -my-2">
            <CanvasWheel
              items={items}
              onSpin={handleSpin}
@@ -250,14 +250,14 @@ export default function Dashboard() {
 
         {/* Bottom Controls */}
         {/* Bet Selection - Compact */}
-        <div className="w-full max-w-xs space-y-1.5">
+        <div className="w-full max-w-xs space-y-1">
           <div className="text-center">
-            <p className="text-white/60 text-[10px] font-semibold mb-1.5">SELECIONE SUA APOSTA</p>
+            <p className="text-white/60 text-[10px] font-semibold mb-1">SELECIONE SUA APOSTA</p>
             {activeTab === "small" ? (
               <>
                 <Button
                   data-testid="button-bet-300-mobile"
-                  className={`w-full h-9 text-sm font-bold rounded-lg mb-1.5 ${betAmount === 300 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
+                  className={`w-full h-9 text-sm font-bold rounded-lg mb-1 ${betAmount === 300 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(300)}
                 >
                   R$ 3
@@ -274,7 +274,7 @@ export default function Dashboard() {
               <>
                 <Button
                   data-testid="button-bet-500-mobile"
-                  className={`w-full h-9 text-sm font-bold rounded-lg mb-1.5 ${betAmount === 500 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
+                  className={`w-full h-9 text-sm font-bold rounded-lg mb-1 ${betAmount === 500 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
@@ -292,7 +292,7 @@ export default function Dashboard() {
 
           {/* Spin Button */}
           <Button
-            className="w-full h-12 text-lg font-black bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl border-2 border-[#A67C00]"
+            className="w-full h-11 text-lg font-black bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl border-2 border-[#A67C00]"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
