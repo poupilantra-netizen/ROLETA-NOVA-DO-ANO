@@ -47,11 +47,16 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
-    background-image: url('/background.jpg');
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-    background-repeat: no-repeat;
+  }
+  
+  @media (min-width: 1024px) {
+    body {
+      background-image: url('/background-desktop.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+    }
   }
   
   h1, h2, h3, h4, h5, h6 {
