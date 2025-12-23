@@ -255,24 +255,38 @@ export function CanvasWheel({
 
   // Inicia animação quando recebe targetAngle
   // Backend envia anguloInvertido (0-360°) = onde a roda deve parar
+  // 
+  // Geometria do Canvas:
+  // - Canvas desenha com 0° às 3h (direita), sentido horário
+  // - Aplicamos offset de -90° para começar no topo
+  // - Ponteiro está fixo no topo
+  //
+  // Backend (anguloInvertido = 360 - anguloNoSetor):
+  // - Se prêmio está em anguloNoSetor, após girar anguloInvertido ele para no ponteiro
+  // - Precisamos girar a roda no sentido horário (rotação negativa no canvas)
   useEffect(() => {
     if (targetAngle === null || !spinning) return;
 
     // Converter ângulo do backend para radianos
-    // O backend já inverteu o ângulo: 360 - anguloNoSetor
-    // Precisamos converter para a rotação do canvas
+    // O backend envia anguloInvertido que é a rotação necessária
+    // para o prêmio chegar ao topo (ponteiro)
     const targetAngleRad = (targetAngle * Math.PI) / 180;
+    
+    // Ajuste: o canvas já tem RESET_ROTATION aplicado (-22.5°)
+    // e os segmentos começam no topo. Precisamos compensar.
+    const adjustedAngleRad = targetAngleRad - RESET_ROTATION;
     
     const current = currentRotationRef.current;
     const numSpins = 6 + Math.floor(Math.random() * 3); // 6-8 voltas
     const fullRotations = 2 * Math.PI * numSpins;
     
-    // A rotação final é: rotações completas + ângulo alvo
-    // Negativo porque giramos no sentido anti-horário
-    const finalRotation = current - fullRotations - targetAngleRad;
+    // A rotação final: girar sentido horário (negativo)
+    // = posição atual - voltas completas - ângulo ajustado
+    const finalRotation = current - fullRotations - adjustedAngleRad;
 
     console.log("🎯 Animação:", {
       targetAngle: targetAngle.toFixed(2),
+      adjustedAngleDeg: ((adjustedAngleRad * 180) / Math.PI).toFixed(2),
       numSpins,
       finalRotationDeg: ((finalRotation * 180) / Math.PI).toFixed(2),
     });
