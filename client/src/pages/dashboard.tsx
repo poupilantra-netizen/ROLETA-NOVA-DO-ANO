@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
+import desktopBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766473556548.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 
 // Prize lists matching backend EXACTLY - Nova ordem conforme SETORES_ROLETA_EXTERNA
@@ -289,6 +290,16 @@ export default function Dashboard() {
         className="lg:hidden fixed inset-0 z-0 pointer-events-none"
         style={{
           backgroundImage: `url(${mobileBg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      />
+
+      {/* Desktop background image */}
+      <div
+        className="hidden lg:block fixed inset-0 z-0 pointer-events-none"
+        style={{
+          backgroundImage: `url(${desktopBg})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
