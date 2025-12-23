@@ -45,17 +45,16 @@ export function CanvasWheel({
   }, []);
 
   // ✅ INICIALIZAR POSIÇÃO CORRETA POR TIPO DE ROLETA
-  // SMALL: iPhone (0°) apontando para cima
-  // BIG: R$0,50 (335°) apontando para cima
+  // SMALL começa com iPhone (0°) apontando para cima
+  // BIG: 1 casa e meia pra trás = 1.5 × 45° = -67.5° adicional
+  // Offset total: -45° - 67.5° = -112.5°
   useEffect(() => {
-    let initialOffsetDeg = 0;
     if (wheelType === "big") {
-      initialOffsetDeg = 335; // ✅ R$0,50 aponta ao pointer
+      const initialOffsetDeg = -112.5;
+      const initialOffsetRad = (initialOffsetDeg * Math.PI) / 180;
+      currentRotationRef.current = initialOffsetRad;
+      setCurrentRotationDeg(initialOffsetDeg);
     }
-    // SMALL usa 0° (padrão)
-    const initialOffsetRad = (initialOffsetDeg * Math.PI) / 180;
-    currentRotationRef.current = initialOffsetRad;
-    setCurrentRotationDeg(initialOffsetDeg);
   }, [wheelType]);
 
   const updateWheelRotation = useCallback((rotation: number) => {
@@ -81,16 +80,16 @@ export function CanvasWheel({
     // Rotação atual em graus e radianos
     const current = currentRotationRef.current;
     const currentDeg = (current * 180) / Math.PI;
-
+    
     // Normalizar rotação atual entre 0-360°
     const currentDegNormalized = ((currentDeg % 360) + 360) % 360;
-
+    
     // ✅ ONDE ESTÁ O PRÊMIO AGORA NA TELA?
     // Exemplo: NADA está em 22.5° do círculo
     //          A roleta já rotacionou 22.5°
     //          Então NADA está visualmente em 22.5° + 22.5° = 45° na tela
     const whereIsNowDeg = (targetAngle + currentDegNormalized) % 360;
-
+    
     // ✅ QUANTO GIRAR PARA TRAZER AO TOPO?
     // Se está em 45°, preciso girar 360 - 45 = 315° para trazer ao topo (0°)
     const angleToRotateBackDeg = (360 - whereIsNowDeg) % 360;
@@ -194,34 +193,33 @@ export function CanvasWheel({
   // ✅ POSICIONAMENTO CORRETO DOS NÚMEROS
   // Baseado na análise da imagem real
   // ============================================
-  const numberPositions =
-    wheelImage === wheelImageBig
-      ? [] // BIG não tem números ao redor
-      : getSetoresByType(wheelType).map((setor) => {
-          // Ângulo central do setor (ex: NADA = 22.5°)
-          const sectorCenterDeg = (setor.anguloInicio + setor.anguloFim) / 2;
+  const numberPositions = wheelImage === wheelImageBig
+    ? [] // BIG não tem números ao redor
+    : getSetoresByType(wheelType).map((setor) => {
+    // Ângulo central do setor (ex: NADA = 22.5°)
+    const sectorCenterDeg = (setor.anguloInicio + setor.anguloFim) / 2;
 
-          // ✅ CORREÇÃO: Converter para sistema de coordenadas da tela
-          // Na tela: 0° = topo, sentido horário
-          // Precisamos ajustar para que número 1 fique no topo
-          const angleRad = (sectorCenterDeg * Math.PI) / 180;
+    // ✅ CORREÇÃO: Converter para sistema de coordenadas da tela
+    // Na tela: 0° = topo, sentido horário
+    // Precisamos ajustar para que número 1 fique no topo
+    const angleRad = (sectorCenterDeg * Math.PI) / 180;
 
-          // Distância do centro (fora da roleta)
-          const radius = wheelSize / 2 + 40;
+    // Distância do centro (fora da roleta)
+    const radius = wheelSize / 2 + 40;
 
-          // ✅ Calcular posição X, Y corretamente
-          // x aumenta para direita, y aumenta para baixo
-          const x = wheelSize / 2 + radius * Math.sin(angleRad);
-          const y = wheelSize / 2 - radius * Math.cos(angleRad);
+    // ✅ Calcular posição X, Y corretamente
+    // x aumenta para direita, y aumenta para baixo
+    const x = wheelSize / 2 + radius * Math.sin(angleRad);
+    const y = wheelSize / 2 - radius * Math.cos(angleRad);
 
-          return {
-            numero: setor.numero,
-            premio: setor.premio,
-            x,
-            y,
-            angleDeg: sectorCenterDeg,
-          };
-        });
+    return {
+      numero: setor.numero,
+      premio: setor.premio,
+      x,
+      y,
+      angleDeg: sectorCenterDeg,
+    };
+  });
 
   return (
     <div className="flex flex-col items-center gap-0">
