@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Layout } from "@/components/layout";
 import { CanvasWheel } from "@/components/canvas-wheel";
 import { useSpin, useBalance, useClaimPrize, useUser } from "@/hooks/use-game";
+import { useRegister } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -14,9 +15,15 @@ import {
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import Confetti from "react-confetti";
 import { useWindowSize } from "@/hooks/use-window-size";
-import { Trophy, Gift, Banknote } from "lucide-react";
+import { Trophy, Gift, Banknote, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertUserSchema } from "@shared/schema";
+import { z } from "zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
 import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766381754780.jpg";
 import mobileBg from "@assets/Lucid_Realism_Create_a_full_illustrated_mobile_background_for__1766464148738.jpg";
 
@@ -29,12 +36,25 @@ export default function Dashboard() {
   const { data: balance } = useBalance();
   const { mutate: spin } = useSpin();
   const { mutate: claimPrize } = useClaimPrize();
+  const { mutate: register, isPending: isRegisterPending } = useRegister();
   const [activeTab, setActiveTab] = useState<"small" | "big">("small");
   const [betAmount, setBetAmount] = useState(300); // Default: R$ 3,00
   const [isSpinning, setIsSpinning] = useState(false);
   const [prizeResult, setPrizeResult] = useState<{ label: string; payout: number; angle: number } | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
   const { width, height } = useWindowSize();
+
+  const registerForm = useForm<z.infer<typeof insertUserSchema>>({
+    resolver: zodResolver(insertUserSchema),
+    defaultValues: { username: "", password: "", referredBy: "" },
+  });
+
+  function onRegister(data: z.infer<typeof insertUserSchema>) {
+    register(data, {
+      onSuccess: () => setShowRegisterModal(false),
+    });
+  }
 
   // Wheel Items based on tab
   const items = activeTab === "small" ? SMALL_WHEEL_ITEMS : BIG_WHEEL_ITEMS;
@@ -222,15 +242,30 @@ export default function Dashboard() {
         }}
       />
 
-      {/* Deposit Button - Mobile only, positioned above footer */}
-      <Link href="/wallet" className="lg:hidden fixed bottom-20 right-4 z-20">
-        <img 
-          src="/deposit-button.png" 
-          alt="Depositar" 
-          className="h-12 w-auto cursor-pointer hover:scale-105 transition-transform drop-shadow-lg"
-          data-testid="button-deposit-mobile"
-        />
-      </Link>
+      {/* Register Button - Mobile only, shows if not logged in */}
+      {!user && (
+        <div className="lg:hidden fixed top-16 left-1/2 -translate-x-1/2 z-20">
+          <img 
+            src="/register-button.png" 
+            alt="Cadastre-se" 
+            className="h-10 w-auto cursor-pointer hover:scale-105 transition-transform drop-shadow-lg"
+            onClick={() => setShowRegisterModal(true)}
+            data-testid="button-register-mobile"
+          />
+        </div>
+      )}
+
+      {/* Deposit Button - Mobile only, positioned above footer, only if logged in */}
+      {user && (
+        <Link href="/wallet" className="lg:hidden fixed bottom-20 right-4 z-20">
+          <img 
+            src="/deposit-button.png" 
+            alt="Depositar" 
+            className="h-12 w-auto cursor-pointer hover:scale-105 transition-transform drop-shadow-lg"
+            data-testid="button-deposit-mobile"
+          />
+        </Link>
+      )}
 
       {/* Mobile Layout: Compact and centered */}
       <div className="lg:hidden flex flex-col items-center justify-center h-[calc(100vh-7rem)] relative z-10 px-4">
@@ -332,6 +367,66 @@ export default function Dashboard() {
               Resgatar Prêmio
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Register Modal */}
+      <Dialog open={showRegisterModal} onOpenChange={setShowRegisterModal}>
+        <DialogContent className="border-2 border-primary/50 bg-card/95 backdrop-blur-xl sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-display gold-gradient-text text-center py-2">
+              CRIAR CONTA
+            </DialogTitle>
+            <VisuallyHidden>
+              <DialogDescription>Crie sua conta para jogar</DialogDescription>
+            </VisuallyHidden>
+          </DialogHeader>
+          <Form {...registerForm}>
+            <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4">
+              <FormField
+                control={registerForm.control}
+                name="username"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Usuário</FormLabel>
+                    <FormControl>
+                      <Input placeholder="seu_usuario" {...field} className="bg-background/50" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={registerForm.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Senha</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="********" {...field} className="bg-background/50" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={registerForm.control}
+                name="referredBy"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Código de Indicação (Opcional)</FormLabel>
+                    <FormControl>
+                      <Input placeholder="CODIGO123" {...field} value={field.value || ''} className="bg-background/50" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="submit" className="w-full" variant="casino" disabled={isRegisterPending}>
+                {isRegisterPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "CRIAR CONTA"}
+              </Button>
+            </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </Layout>

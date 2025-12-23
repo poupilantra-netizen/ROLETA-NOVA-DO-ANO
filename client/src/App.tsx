@@ -42,7 +42,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/auth">
-        {user ? <Dashboard /> : <AuthPage />}
+        {user ? <Dashboard /> : <Dashboard />}
       </Route>
       
       <Route path="/dashboard">
@@ -67,7 +67,7 @@ function Router() {
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
           </div>
         ) : (
-           user ? <Dashboard /> : <AuthPage />
+           <Dashboard />
         )}
       </Route>
 
