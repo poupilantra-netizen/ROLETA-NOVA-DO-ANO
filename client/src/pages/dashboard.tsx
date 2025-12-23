@@ -83,8 +83,12 @@ export default function Dashboard() {
     defaultValues: { username: "", password: "", referredBy: "" },
   });
 
-  const loginForm = useForm<Pick<z.infer<typeof insertUserSchema>, "username" | "password">>({
-    resolver: zodResolver(insertUserSchema.pick({ username: true, password: true })),
+  const loginForm = useForm<
+    Pick<z.infer<typeof insertUserSchema>, "username" | "password">
+  >({
+    resolver: zodResolver(
+      insertUserSchema.pick({ username: true, password: true }),
+    ),
     defaultValues: { username: "", password: "" },
   });
 
@@ -94,7 +98,9 @@ export default function Dashboard() {
     });
   }
 
-  function onLogin(data: Pick<z.infer<typeof insertUserSchema>, "username" | "password">) {
+  function onLogin(
+    data: Pick<z.infer<typeof insertUserSchema>, "username" | "password">,
+  ) {
     login(data);
   }
 
@@ -481,7 +487,7 @@ export default function Dashboard() {
       {/* Auth Modal - Login/Signup */}
       <Dialog open={showAuthModal} onOpenChange={setShowAuthModal}>
         <DialogContent
-          className="border-4 border-primary/80 backdrop-blur-2xl w-[90vw] sm:max-w-lg bg-cover bg-center relative overflow-hidden rounded-2xl p-0 max-h-[90vh] overflow-y-auto"
+          className="border-4 border-primary/80 backdrop-blur-2xl w-[90vw] sm:max-w-lg bg-cover bg-center relative overflow-hidden rounded-2xl p-0"
           style={{
             backgroundImage: `url(${registerCardBg})`,
             backgroundSize: "cover",
@@ -490,8 +496,8 @@ export default function Dashboard() {
         >
           {/* Dark overlay for better text visibility */}
           <div className="absolute inset-0 bg-black/75 pointer-events-none" />
-          
-          <div className="relative z-10 p-8 sm:p-10">
+
+          <div className="relative z-10 p-8 sm:p-10 max-h-[80vh] overflow-y-auto">
             {/* Mode Toggle Buttons */}
             <div className="flex gap-3 mb-8">
               <Button
@@ -524,7 +530,9 @@ export default function Dashboard() {
                     LOGIN
                   </DialogTitle>
                   <VisuallyHidden>
-                    <DialogDescription>Faça login na sua conta</DialogDescription>
+                    <DialogDescription>
+                      Faça login na sua conta
+                    </DialogDescription>
                   </VisuallyHidden>
                 </DialogHeader>
                 <Form {...loginForm}>
@@ -537,7 +545,9 @@ export default function Dashboard() {
                       name="username"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white font-black text-base block mb-2">Usuário</FormLabel>
+                          <FormLabel className="text-white font-black text-base block mb-2">
+                            Usuário
+                          </FormLabel>
                           <FormControl>
                             <Input
                               placeholder="seu_usuario"
@@ -554,7 +564,9 @@ export default function Dashboard() {
                       name="password"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white font-black text-base block mb-2">Senha</FormLabel>
+                          <FormLabel className="text-white font-black text-base block mb-2">
+                            Senha
+                          </FormLabel>
                           <FormControl>
                             <Input
                               type="password"
@@ -592,7 +604,9 @@ export default function Dashboard() {
                     CRIAR CONTA
                   </DialogTitle>
                   <VisuallyHidden>
-                    <DialogDescription>Crie sua conta para jogar</DialogDescription>
+                    <DialogDescription>
+                      Crie sua conta para jogar
+                    </DialogDescription>
                   </VisuallyHidden>
                 </DialogHeader>
                 <Form {...registerForm}>
@@ -605,7 +619,9 @@ export default function Dashboard() {
                       name="username"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white font-black text-base block mb-2">Usuário</FormLabel>
+                          <FormLabel className="text-white font-black text-base block mb-2">
+                            Usuário
+                          </FormLabel>
                           <FormControl>
                             <Input
                               placeholder="seu_usuario"
@@ -622,7 +638,9 @@ export default function Dashboard() {
                       name="password"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white font-black text-base block mb-2">Senha</FormLabel>
+                          <FormLabel className="text-white font-black text-base block mb-2">
+                            Senha
+                          </FormLabel>
                           <FormControl>
                             <Input
                               type="password"
@@ -640,7 +658,9 @@ export default function Dashboard() {
                       name="referredBy"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white font-black text-base block mb-2">Código de Indicação (Opcional)</FormLabel>
+                          <FormLabel className="text-white font-black text-base block mb-2">
+                            Código de Indicação (Opcional)
+                          </FormLabel>
                           <FormControl>
                             <Input
                               placeholder="CODIGO123"
