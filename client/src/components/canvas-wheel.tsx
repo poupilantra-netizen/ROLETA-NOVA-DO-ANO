@@ -11,28 +11,28 @@ interface CanvasWheelProps {
   wheelType: "big" | "small";
 }
 
+// Cores da roleta grande - tons de azul/teal elegantes com dourado
 const SEGMENT_COLORS_BIG = [
-  "#1E3A5F", // Azul escuro
-  "#FFD700", // Dourado
-  "#0EA5E9", // Azul claro
-  "#FDB931", // Amarelo dourado
-  "#1E3A5F", // Azul escuro
-  "#FFD700", // Dourado
-  "#0EA5E9", // Azul claro
-  "#FDB931", // Amarelo dourado
+  "#1a365d", // Azul marinho escuro
+  "#C9A962", // Dourado champagne
+  "#2563a0", // Azul médio
+  "#1e6e7a", // Teal escuro
+  "#1a4a6e", // Azul petróleo
+  "#2d7d8a", // Teal médio
+  "#1e3a5f", // Azul escuro
+  "#2a6f80", // Teal
 ];
 
-// Cores da roleta pequena conforme SETORES_ROLETA_EXTERNA
-// Alternando entre azul escuro e dourado para contraste
+// Cores da roleta pequena - paleta azul/teal elegante com dourado
 const SEGMENT_COLORS_SMALL = [
-  "#1e3a8a", // Azul escuro (R$ 0,00)
-  "#FFD700", // Dourado (R$ 6,00)
-  "#1e3a8a", // Azul escuro (R$ 10,00)
-  "#FFD700", // Dourado (R$ 20,00)
-  "#1e3a8a", // Azul escuro (R$ 50,00)
-  "#FFD700", // Dourado (R$ 500,00)
-  "#1e3a8a", // Azul escuro (R$ 1.000,00)
-  "#FFD700", // Dourado (R$ 0,50)
+  "#1a365d", // Azul marinho escuro (R$ 0,00)
+  "#C9A962", // Dourado champagne (R$ 6,00)
+  "#2563a0", // Azul médio (R$ 10,00)
+  "#1e6e7a", // Teal escuro (R$ 20,00)
+  "#1a4a6e", // Azul petróleo (R$ 50,00)
+  "#2d7d8a", // Teal médio (R$ 500,00)
+  "#1e3a5f", // Azul escuro (R$ 1.000,00)
+  "#2a6f80", // Teal (R$ 0,50)
 ];
 
 export function CanvasWheel({
@@ -126,8 +126,8 @@ export function CanvasWheel({
         ctx.fillStyle = gradient;
         ctx.fill();
 
-        // Borda do segmento
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+        // Borda do segmento - dourado champagne
+        ctx.strokeStyle = "rgba(201, 169, 98, 0.6)";
         ctx.lineWidth = 2;
         ctx.stroke();
       }
@@ -162,7 +162,7 @@ export function CanvasWheel({
         ctx.restore();
       }
 
-      // Círculo central
+      // Círculo central - dourado champagne
       const centerRadius = radius * 0.15;
       const centerGradient = ctx.createRadialGradient(
         centerX,
@@ -172,28 +172,28 @@ export function CanvasWheel({
         centerY,
         centerRadius,
       );
-      centerGradient.addColorStop(0, "#FFD700");
-      centerGradient.addColorStop(0.5, "#FDB931");
-      centerGradient.addColorStop(1, "#B8860B");
+      centerGradient.addColorStop(0, "#D4AF37");
+      centerGradient.addColorStop(0.5, "#C9A962");
+      centerGradient.addColorStop(1, "#A67C00");
 
       ctx.beginPath();
       ctx.arc(centerX, centerY, centerRadius, 0, 2 * Math.PI);
       ctx.fillStyle = centerGradient;
       ctx.fill();
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#8B7355";
+      ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Borda externa dourada
+      // Borda externa dourada champagne
       ctx.beginPath();
       ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-      ctx.strokeStyle = "#FFD700";
+      ctx.strokeStyle = "#C9A962";
       ctx.lineWidth = 6;
       ctx.stroke();
 
       ctx.beginPath();
       ctx.arc(centerX, centerY, radius - 4, 0, 2 * Math.PI);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+      ctx.strokeStyle = "rgba(201, 169, 98, 0.4)";
       ctx.lineWidth = 2;
       ctx.stroke();
 

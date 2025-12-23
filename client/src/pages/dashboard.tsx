@@ -111,12 +111,12 @@ export default function Dashboard() {
         <div className="flex flex-col gap-4 items-center w-[380px]">
           {/* Tabs */}
           <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 h-12 bg-[#1a1a2e]/90 backdrop-blur-sm border border-white/10 p-1 rounded-lg">
-              <TabsTrigger value="small" className="h-full rounded-md data-[state=active]:bg-[#FFD700] data-[state=active]:text-black text-white/70 text-sm font-bold transition-all duration-200 gap-2">
+            <TabsList className="grid w-full grid-cols-2 h-12 bg-[#1a365d]/90 backdrop-blur-sm border border-[#C9A962]/20 p-1 rounded-lg">
+              <TabsTrigger value="small" className="h-full rounded-md data-[state=active]:bg-[#C9A962] data-[state=active]:text-[#1a365d] text-white/70 text-sm font-bold transition-all duration-200 gap-2">
                 <Banknote className="w-4 h-4" />
                 Dinheiro
               </TabsTrigger>
-              <TabsTrigger value="big" className="h-full rounded-md data-[state=active]:bg-[#1a1a2e] data-[state=active]:text-white data-[state=active]:border data-[state=active]:border-white/20 text-white/70 text-sm font-bold transition-all duration-200 gap-2">
+              <TabsTrigger value="big" className="h-full rounded-md data-[state=active]:bg-[#2d7d8a] data-[state=active]:text-white text-white/70 text-sm font-bold transition-all duration-200 gap-2">
                 <Gift className="w-4 h-4" />
                 Prêmios
               </TabsTrigger>
@@ -129,14 +129,14 @@ export default function Dashboard() {
               <>
                 <Button
                   data-testid="button-bet-300"
-                  className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 300 ? "bg-[#FFD700] text-black border-2 border-[#FFD700]" : "bg-[#1a1a2e]/90 border border-white/20 text-white/80"}`}
+                  className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(300)}
                 >
                   R$ 3
                 </Button>
                 <Button
                   data-testid="button-bet-500"
-                  className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 500 ? "bg-[#FFD700] text-black border-2 border-[#FFD700]" : "bg-[#1a1a2e]/90 border border-white/20 text-white/80"}`}
+                  className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
@@ -146,14 +146,14 @@ export default function Dashboard() {
               <>
                 <Button
                   data-testid="button-bet-500-big"
-                  className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 500 ? "bg-[#0EA5E9] text-white border-2 border-[#0EA5E9]" : "bg-[#1a1a2e]/90 border border-white/20 text-white/80"}`}
+                  className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 500 ? "bg-[#2d7d8a] text-white border-2 border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
                 </Button>
                 <Button
                   data-testid="button-bet-1000"
-                  className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 1000 ? "bg-[#0EA5E9] text-white border-2 border-[#0EA5E9]" : "bg-[#1a1a2e]/90 border border-white/20 text-white/80"}`}
+                  className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 1000 ? "bg-[#2d7d8a] text-white border-2 border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(1000)}
                 >
                   R$ 10
@@ -163,23 +163,23 @@ export default function Dashboard() {
           </div>
 
           {/* Bet Info Card */}
-          <div className="bg-[#0f0f1a]/95 backdrop-blur-sm rounded-xl border border-white/10 p-5 w-full space-y-4">
+          <div className="bg-[#1a365d]/90 backdrop-blur-sm rounded-xl border border-[#C9A962]/20 p-5 w-full space-y-4">
             <div className="text-center space-y-1">
-              <h3 className="text-xs font-medium text-white/60 uppercase tracking-widest">Sua Aposta</h3>
+              <h3 className="text-xs font-medium text-[#C9A962]/80 uppercase tracking-widest">Sua Aposta</h3>
               <div className="text-4xl font-bold">
                 {activeTab === "small" ? (
-                  <span className="text-[#FFD700]">R$ {(betAmount / 100).toFixed(0)}</span>
+                  <span className="text-[#C9A962]">R$ {(betAmount / 100).toFixed(0)}</span>
                 ) : (
-                  <span className="text-[#0EA5E9]">R$ {(betAmount / 100).toFixed(0)}</span>
+                  <span className="text-[#2d7d8a]">R$ {(betAmount / 100).toFixed(0)}</span>
                 )}
               </div>
             </div>
 
-            <div className="pt-3 border-t border-white/10">
-              <h4 className="text-xs font-medium text-white/60 uppercase tracking-widest mb-3">Prêmios Disponíveis:</h4>
+            <div className="pt-3 border-t border-[#C9A962]/20">
+              <h4 className="text-xs font-medium text-[#C9A962]/80 uppercase tracking-widest mb-3">Prêmios Disponíveis:</h4>
               <div className="grid grid-cols-2 gap-2">
                 {items.map((item, index) => (
-                  <div key={index} className="bg-[#1a1a2e] p-2.5 rounded-lg text-center text-white/90 text-sm font-medium">
+                  <div key={index} className="bg-[#0f1a2d] p-2.5 rounded-lg text-center text-white/90 text-sm font-medium border border-[#C9A962]/10">
                     {item}
                   </div>
                 ))}
@@ -190,7 +190,7 @@ export default function Dashboard() {
           {/* Spin Button */}
           <Button
             size="lg"
-            className="w-full h-14 text-xl font-black tracking-wide bg-[#FFD700] hover:bg-[#FDB931] text-black rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+            className="w-full h-14 text-xl font-black tracking-wide bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] border-2 border-[#A67C00]"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
@@ -225,12 +225,12 @@ export default function Dashboard() {
       <div className="lg:hidden flex flex-col items-center h-[calc(100vh-7rem)] relative z-10 py-3 px-4 gap-3">
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full max-w-xs">
-          <TabsList className="grid w-full grid-cols-2 h-10 bg-[#1a1a2e]/90 backdrop-blur-sm border border-white/10 p-1 rounded-lg">
-            <TabsTrigger value="small" className="h-full rounded-md data-[state=active]:bg-[#FFD700] data-[state=active]:text-black text-white/70 text-xs font-bold gap-1">
+          <TabsList className="grid w-full grid-cols-2 h-10 bg-[#1a365d]/90 backdrop-blur-sm border border-[#C9A962]/20 p-1 rounded-lg">
+            <TabsTrigger value="small" className="h-full rounded-md data-[state=active]:bg-[#C9A962] data-[state=active]:text-[#1a365d] text-white/70 text-xs font-bold gap-1">
               <Banknote className="w-3 h-3" />
               Dinheiro
             </TabsTrigger>
-            <TabsTrigger value="big" className="h-full rounded-md data-[state=active]:bg-[#1a1a2e] data-[state=active]:text-white data-[state=active]:border data-[state=active]:border-white/20 text-white/70 text-xs font-bold gap-1">
+            <TabsTrigger value="big" className="h-full rounded-md data-[state=active]:bg-[#2d7d8a] data-[state=active]:text-white text-white/70 text-xs font-bold gap-1">
               <Gift className="w-3 h-3" />
               Prêmios
             </TabsTrigger>
@@ -256,14 +256,14 @@ export default function Dashboard() {
               <>
                 <Button
                   data-testid="button-bet-300-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 300 ? "bg-[#FFD700] text-black" : "bg-[#1a1a2e]/90 border border-white/20 text-white/80"}`}
+                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(300)}
                 >
                   R$ 3
                 </Button>
                 <Button
                   data-testid="button-bet-500-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#FFD700] text-black" : "bg-[#1a1a2e]/90 border border-white/20 text-white/80"}`}
+                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
@@ -273,14 +273,14 @@ export default function Dashboard() {
               <>
                 <Button
                   data-testid="button-bet-500-big-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#0EA5E9] text-white" : "bg-[#1a1a2e]/90 border border-white/20 text-white/80"}`}
+                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
                 </Button>
                 <Button
                   data-testid="button-bet-1000-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 1000 ? "bg-[#0EA5E9] text-white" : "bg-[#1a1a2e]/90 border border-white/20 text-white/80"}`}
+                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 1000 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(1000)}
                 >
                   R$ 10
@@ -291,7 +291,7 @@ export default function Dashboard() {
 
           {/* Spin Button */}
           <Button
-            className="w-full h-12 text-lg font-black bg-[#FFD700] hover:bg-[#FDB931] text-black rounded-xl"
+            className="w-full h-12 text-lg font-black bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl border-2 border-[#A67C00]"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
