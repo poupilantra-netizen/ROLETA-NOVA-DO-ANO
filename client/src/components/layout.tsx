@@ -97,32 +97,43 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Bottom Navigation */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-xl border-t-2 border-primary/50 shadow-[0_-4px_20px_rgba(255,215,0,0.3)]">
-        <div className="flex items-center justify-around h-14">
-          {navItems.map((item) => (
-            <Link key={item.href} href={item.href}>
-              <div 
-                className={cn(
-                  "flex flex-col items-center gap-0.5 px-4 py-1 rounded-lg transition-all",
-                  location === item.href 
-                    ? "text-primary" 
-                    : "text-white/60"
-                )}
-              >
-                <item.icon className={cn(
-                  "w-5 h-5",
-                  location === item.href && "drop-shadow-[0_0_10px_rgba(255,215,0,1)]"
-                )} />
-                <span className="text-[10px] font-medium">{item.label}</span>
-              </div>
-            </Link>
-          ))}
-          <div 
-            onClick={() => logout()}
-            className="flex flex-col items-center gap-0.5 px-4 py-1 rounded-lg text-red-500 cursor-pointer"
-          >
-            <LogOut className="w-5 h-5" />
-            <span className="text-[10px] font-medium">Sair</span>
+        <div className="flex items-center justify-between h-14 px-2">
+          <div className="flex items-center justify-around flex-1">
+            {navItems.map((item) => (
+              <Link key={item.href} href={item.href}>
+                <div 
+                  className={cn(
+                    "flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg transition-all",
+                    location === item.href 
+                      ? "text-primary" 
+                      : "text-white/60"
+                  )}
+                >
+                  <item.icon className={cn(
+                    "w-5 h-5",
+                    location === item.href && "drop-shadow-[0_0_10px_rgba(255,215,0,1)]"
+                  )} />
+                  <span className="text-[10px] font-medium">{item.label}</span>
+                </div>
+              </Link>
+            ))}
+            <div 
+              onClick={() => logout()}
+              className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-red-500 cursor-pointer"
+            >
+              <LogOut className="w-5 h-5" />
+              <span className="text-[10px] font-medium">Sair</span>
+            </div>
           </div>
+          {/* Deposit Button */}
+          <Link href="/wallet">
+            <img 
+              src="/deposit-button.png" 
+              alt="Depositar" 
+              className="h-11 w-auto cursor-pointer hover:scale-105 transition-transform"
+              data-testid="button-deposit-footer"
+            />
+          </Link>
         </div>
       </nav>
 
