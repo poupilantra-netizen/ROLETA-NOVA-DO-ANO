@@ -33,7 +33,6 @@ export default function Dashboard() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [prizeResult, setPrizeResult] = useState<{ label: string; payout: number; angle: number } | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
-  const [wheelResetKey, setWheelResetKey] = useState(0);
   const { width, height } = useWindowSize();
 
   // Wheel Items based on tab
@@ -78,7 +77,6 @@ export default function Dashboard() {
       await claimPrize(prizeResult.payout);
       setShowWinModal(false);
       setPrizeResult(null);
-      setWheelResetKey(prev => prev + 1); // Reset roda para R$ 0,00 no topo
     } catch (error) {
       alert("Failed to claim prize");
     }
@@ -222,7 +220,7 @@ export default function Dashboard() {
              spinning={isSpinning || (!!prizeResult && !showWinModal)} 
              targetAngle={prizeResult?.angle ?? null}
              wheelType={activeTab}
-             resetKey={wheelResetKey}
+
            />
         </div>
       </div>
@@ -259,7 +257,7 @@ export default function Dashboard() {
              spinning={isSpinning || (!!prizeResult && !showWinModal)} 
              targetAngle={prizeResult?.angle ?? null}
              wheelType={activeTab}
-             resetKey={wheelResetKey}
+
            />
         </div>
 

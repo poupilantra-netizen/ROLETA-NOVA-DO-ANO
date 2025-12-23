@@ -9,7 +9,6 @@ interface CanvasWheelProps {
   spinning: boolean;
   targetAngle: number | null;
   wheelType: "big" | "small";
-  resetKey?: number; // Incrementar para resetar a roda
 }
 
 const SEGMENT_COLORS_BIG = [
@@ -42,13 +41,11 @@ export function CanvasWheel({
   spinning,
   targetAngle,
   wheelType,
-  resetKey = 0,
 }: CanvasWheelProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number | null>(null);
   const currentRotationRef = useRef(0);
   const isAnimatingRef = useRef(false);
-  const lastResetKeyRef = useRef(resetKey);
 
   const [canvasSize, setCanvasSize] = useState(360);
   const [showGlow, setShowGlow] = useState(false);
@@ -315,15 +312,6 @@ export function CanvasWheel({
       }
     };
   }, [targetAngle, spinning, animate]);
-
-  // Reset da roda quando resetKey muda
-  useEffect(() => {
-    if (resetKey !== lastResetKeyRef.current) {
-      lastResetKeyRef.current = resetKey;
-      currentRotationRef.current = RESET_ROTATION;
-      drawWheel(RESET_ROTATION);
-    }
-  }, [resetKey, drawWheel, RESET_ROTATION]);
 
   // Desenho inicial com R$ 0,00 centralizado no topo
   useEffect(() => {
