@@ -16,9 +16,12 @@ export interface SetorRoleta {
 
 // ROLETA ÚNICA - Prêmios Físicos
 // Cada setor cobre 45 graus (360 / 8)
+// Numeração sincronizada com a imagem da roleta:
+// Número 1=iPhone (0°), 2=Tablet (45°), 3=Geladeira (90°), 4=TV Smart (135°)
+// 5=PlayStation (180°), 6=Apple Watch (225°), 7=Notebook (270°), 8=Bicicleta (315°)
 export const SETORES_ROLETA: SetorRoleta[] = [
   {
-    premio: "PlayStation",
+    premio: "iPhone",
     valorNumerico: 0,
     anguloInicio: 0,
     anguloFim: 45,
@@ -26,7 +29,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     index: 0,
   },
   {
-    premio: "iPhone",
+    premio: "Tablet",
     valorNumerico: 0,
     anguloInicio: 45,
     anguloFim: 90,
@@ -34,7 +37,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     index: 1,
   },
   {
-    premio: "Notebook",
+    premio: "Geladeira",
     valorNumerico: 0,
     anguloInicio: 90,
     anguloFim: 135,
@@ -42,7 +45,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     index: 2,
   },
   {
-    premio: "Monitor",
+    premio: "TV Smart",
     valorNumerico: 0,
     anguloInicio: 135,
     anguloFim: 180,
@@ -50,7 +53,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     index: 3,
   },
   {
-    premio: "Tablet",
+    premio: "PlayStation",
     valorNumerico: 0,
     anguloInicio: 180,
     anguloFim: 225,
@@ -58,7 +61,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     index: 4,
   },
   {
-    premio: "Headphones",
+    premio: "Apple Watch",
     valorNumerico: 0,
     anguloInicio: 225,
     anguloFim: 270,
@@ -66,7 +69,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     index: 5,
   },
   {
-    premio: "Smartwatch",
+    premio: "Notebook",
     valorNumerico: 0,
     anguloInicio: 270,
     anguloFim: 315,
@@ -74,7 +77,7 @@ export const SETORES_ROLETA: SetorRoleta[] = [
     index: 6,
   },
   {
-    premio: "Câmera",
+    premio: "Bicicleta",
     valorNumerico: 0,
     anguloInicio: 315,
     anguloFim: 360,
