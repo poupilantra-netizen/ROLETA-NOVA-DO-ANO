@@ -16,6 +16,7 @@ import Confetti from "react-confetti";
 import { useWindowSize } from "@/hooks/use-window-size";
 import { Trophy, Gift, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766381754780.jpg";
 import mobileBg from "@assets/Lucid_Realism_Create_a_full_illustrated_mobile_background_for__1766464148738.jpg";
 
@@ -220,6 +221,16 @@ export default function Dashboard() {
           backgroundPosition: 'center',
         }}
       />
+
+      {/* Deposit Button - Mobile only, positioned above footer */}
+      <Link href="/wallet" className="lg:hidden fixed bottom-20 right-4 z-20">
+        <img 
+          src="/deposit-button.png" 
+          alt="Depositar" 
+          className="h-12 w-auto cursor-pointer hover:scale-105 transition-transform drop-shadow-lg"
+          data-testid="button-deposit-mobile"
+        />
+      </Link>
 
       {/* Mobile Layout: Compact and centered */}
       <div className="lg:hidden flex flex-col items-center justify-center h-[calc(100vh-7rem)] relative z-10 px-4">
