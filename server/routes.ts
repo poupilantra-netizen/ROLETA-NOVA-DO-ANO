@@ -16,8 +16,13 @@ const PRIZES = {
     "Bicicleta elétrica",
     "Smartwatch",
   ],
-  small: [50, 0, 600, 1000, 2000, 5000, 50000, 100000],
+  // Nova ordem conforme SETORES_ROLETA_EXTERNA
+  // [R$ 0,00, R$ 6,00, R$ 10,00, R$ 20,00, R$ 50,00, R$ 500,00, R$ 1.000,00, R$ 0,50]
+  small: [0, 600, 1000, 2000, 5000, 50000, 100000, 50],
 };
+
+// Pesos para roleta pequena (soma = 100%)
+const PRIZE_WEIGHTS_SMALL = [40, 20, 15, 10, 8, 4, 2, 1];
 
 // ============================================
 // SISTEMA DE ÂNGULOS UNIFICADO - CANVAS ONLY
@@ -47,25 +52,24 @@ const PRIZE_ANGLES_BIG: Record<string, number> = {
   Smartwatch: 315,
 };
 
+// Nova ordem: R$ 0,00 no índice 0 (topo)
 const PRIZE_ANGLES_SMALL: Record<string, number> = {
-  "R$ 0,50": 0,
-  "R$ 0,00": 45,
-  "R$ 6,00": 90,
-  "R$ 10,00": 135,
-  "R$ 20,00": 180,
-  "R$ 50,00": 225,
-  "R$ 500,00": 270,
-  "R$ 1.000,00": 315,
+  "R$ 0,00": 0,      // Índice 0 - 0°-45°
+  "R$ 6,00": 45,     // Índice 1 - 45°-90°
+  "R$ 10,00": 90,    // Índice 2 - 90°-135°
+  "R$ 20,00": 135,   // Índice 3 - 135°-180°
+  "R$ 50,00": 180,   // Índice 4 - 180°-225°
+  "R$ 500,00": 225,  // Índice 5 - 225°-270°
+  "R$ 1.000,00": 270, // Índice 6 - 270°-315°
+  "R$ 0,50": 315,    // Índice 7 - 315°-360°
 };
 
-// Função de peso: primeiros índices têm maior probabilidade
-// Exemplo: índice 0 = peso 8, índice 1 = peso 7, ..., índice 7 = peso 1
-function getWeightedRandomIndex(length: number): number {
-  const weights = Array.from({ length }, (_, i) => length - i);
+// Função de peso com pesos específicos da configuração
+function getWeightedRandomIndex(weights: number[]): number {
   const totalWeight = weights.reduce((a, b) => a + b, 0);
   let random = Math.random() * totalWeight;
 
-  for (let i = 0; i < length; i++) {
+  for (let i = 0; i < weights.length; i++) {
     if (random < weights[i]) return i;
     random -= weights[i];
   }
@@ -103,11 +107,14 @@ export async function registerRoutes(
 
     // Sorteia o prêmio baseado no tipo de roleta
     if (wheelType === "big") {
-      prizeIndex = getWeightedRandomIndex(PRIZES.big.length);
+      // Pesos padrão para roleta grande (decrescente)
+      const bigWeights = [8, 7, 6, 5, 4, 3, 2, 1];
+      prizeIndex = getWeightedRandomIndex(bigWeights);
       prizeLabel = PRIZES.big[prizeIndex];
       payout = 0; // Prêmios físicos não creditam automaticamente
     } else {
-      prizeIndex = getWeightedRandomIndex(PRIZES.small.length);
+      // Usa pesos específicos da configuração SETORES_ROLETA_EXTERNA
+      prizeIndex = getWeightedRandomIndex(PRIZE_WEIGHTS_SMALL);
       payout = PRIZES.small[prizeIndex];
       prizeLabel = `R$ ${(payout / 100).toFixed(2).replace(".", ",")}`;
     }

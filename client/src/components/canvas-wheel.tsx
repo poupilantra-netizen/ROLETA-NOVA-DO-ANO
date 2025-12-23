@@ -23,15 +23,17 @@ const SEGMENT_COLORS_BIG = [
   "#FDB931", // Amarelo dourado
 ];
 
+// Cores da roleta pequena conforme SETORES_ROLETA_EXTERNA
+// Alternando entre azul escuro e dourado para contraste
 const SEGMENT_COLORS_SMALL = [
-  "#2D1B4E", // Roxo escuro
-  "#FFD700", // Dourado
-  "#4C1D95", // Roxo
-  "#FDB931", // Amarelo dourado
-  "#2D1B4E", // Roxo escuro
-  "#FFD700", // Dourado
-  "#4C1D95", // Roxo
-  "#FDB931", // Amarelo dourado
+  "#1e3a8a", // Azul escuro (R$ 0,00)
+  "#FFD700", // Dourado (R$ 6,00)
+  "#1e3a8a", // Azul escuro (R$ 10,00)
+  "#FFD700", // Dourado (R$ 20,00)
+  "#1e3a8a", // Azul escuro (R$ 50,00)
+  "#FFD700", // Dourado (R$ 500,00)
+  "#1e3a8a", // Azul escuro (R$ 1.000,00)
+  "#FFD700", // Dourado (R$ 0,50)
 ];
 
 export function CanvasWheel({
@@ -52,10 +54,10 @@ export function CanvasWheel({
   const [showGlow, setShowGlow] = useState(false);
   const [pointerTicking, setPointerTicking] = useState(false);
   
-  // Rotação para centralizar segmento 1 (R$ 0,00) no topo
-  // Segmento 1 tem centro em 1*45° - 67.5° = -22.5°
-  // Para colocar no topo (270°): rotação = 270° - (-22.5°) = 292.5° = -67.5° (normalizado)
-  const RESET_ROTATION = (-67.5 * Math.PI) / 180;
+  // Rotação para centralizar segmento 0 (R$ 0,00) no topo
+  // Segmento 0 tem centro em 0*45° - 22.5° = -22.5°
+  // Para colocar no topo (ponteiro a -90°): rotação = 0 (já está centralizado)
+  const RESET_ROTATION = (-22.5 * Math.PI) / 180;
 
   const segmentCount = items.length;
   const segmentAngle = (2 * Math.PI) / segmentCount;
