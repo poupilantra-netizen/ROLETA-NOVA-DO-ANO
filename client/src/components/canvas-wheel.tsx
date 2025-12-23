@@ -27,7 +27,7 @@ export function CanvasWheel({
 
   const [wheelSize, setWheelSize] = useState(360);
   const [showGlow, setShowGlow] = useState(false);
-  const [pointerTicking, setPointerTicking] = useState(true);
+  const [pointerTicking, setPointerTicking] = useState(false);
   const [currentRotationDeg, setCurrentRotationDeg] = useState(0);
   const [pointerRotation, setPointerRotation] = useState(0);
 
@@ -130,6 +130,7 @@ export function CanvasWheel({
         currentRotationRef.current = targetRot;
         updateWheelRotation(targetRot);
 
+        setPointerTicking(false);
         setShowGlow(true);
         setTimeout(() => setShowGlow(false), 1500);
       }
