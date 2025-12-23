@@ -17,7 +17,7 @@ import { useWindowSize } from "@/hooks/use-window-size";
 import { Trophy, Gift, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766381754780.jpg";
-import escolhaText from "@assets/gemini-image-2_Create_a_transparent_PNG_text_graphic_that_says_1766390464141.png";
+import mobileBg from "@assets/Lucid_Realism_Create_a_full_illustrated_mobile_background_for__1766464148738.jpg";
 
 // Prize lists matching backend EXACTLY - Nova ordem conforme SETORES_ROLETA_EXTERNA
 const SMALL_WHEEL_ITEMS = ["R$ 0,00", "R$ 6,00", "R$ 10,00", "R$ 20,00", "R$ 50,00", "R$ 500,00", "R$ 1.000,00", "R$ 0,50"];
@@ -210,6 +210,16 @@ export default function Dashboard() {
            />
         </div>
       </div>
+
+      {/* Mobile background image */}
+      <div 
+        className="lg:hidden fixed inset-0 z-0 pointer-events-none"
+        style={{
+          backgroundImage: `url(${mobileBg})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      />
 
       {/* Mobile Layout: Fit everything on screen */}
       <div className="lg:hidden flex flex-col items-center h-[calc(100vh-7rem)] relative z-10 py-3 px-4 gap-3">
