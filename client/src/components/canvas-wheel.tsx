@@ -59,25 +59,41 @@ export function CanvasWheel({
 
     console.log("🎯 Target Angle recebido do backend:", targetAngle);
 
-    // Converter ângulo alvo para radianos
-    const targetAngleRad = (targetAngle * Math.PI) / 180;
-
-    // Rotação atual em radianos
+    // ✅ CORREÇÃO CRÍTICA: Contabilizar a rotação acumulada
+    // Rotação atual em graus e radianos
     const current = currentRotationRef.current;
+    const currentDeg = (current * 180) / Math.PI;
+    
+    // Normalizar rotação atual entre 0-360°
+    const currentDegNormalized = ((currentDeg % 360) + 360) % 360;
+    
+    // ✅ ONDE ESTÁ O PRÊMIO AGORA NA TELA?
+    // Exemplo: NADA está em 22.5° do círculo
+    //          A roleta já rotacionou 22.5°
+    //          Então NADA está visualmente em 22.5° + 22.5° = 45° na tela
+    const whereIsNowDeg = (targetAngle + currentDegNormalized) % 360;
+    
+    // ✅ QUANTO GIRAR PARA TRAZER AO TOPO?
+    // Se está em 45°, preciso girar 360 - 45 = 315° para trazer ao topo (0°)
+    const angleToRotateBackDeg = (360 - whereIsNowDeg) % 360;
+    const angleToRotateBackRad = (angleToRotateBackDeg * Math.PI) / 180;
 
     // Voltas completas (6-8)
     const numSpins = 6 + Math.floor(Math.random() * 3);
     const fullRotations = 2 * Math.PI * numSpins;
 
-    // Girar direto para o ângulo do prêmio
-    const finalRotation = current + fullRotations + targetAngleRad;
+    // Calcular rotação final
+    const finalRotation = current + fullRotations + angleToRotateBackRad;
 
     console.log("📊 Cálculos da Animação:", {
-      currentRotationDeg: (current * 180) / Math.PI,
+      currentRotationDeg: currentDeg,
+      currentNormalizedDeg: currentDegNormalized,
+      whereIsNowDeg: whereIsNowDeg,
+      angleToRotateBackDeg: angleToRotateBackDeg,
       numSpins,
       targetAngleDeg: targetAngle,
       finalRotationDeg: (finalRotation * 180) / Math.PI,
-      direction: "rotate directly to target angle",
+      direction: "rotate considering current position",
     });
 
     animationStartRotationRef.current = current;
