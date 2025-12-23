@@ -334,7 +334,7 @@ export default function Dashboard() {
         <Tabs
           value={activeTab}
           onValueChange={handleTabChange}
-          className="w-full max-w-[280px] mb-16"
+          className="w-full max-w-[280px] mb-0"
         >
           <TabsList className="grid w-full grid-cols-2 h-9 bg-[#1a365d]/90 backdrop-blur-sm border border-[#C9A962]/20 p-0.5 rounded-lg">
             <TabsTrigger

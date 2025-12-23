@@ -120,7 +120,7 @@ export function CanvasWheel({
   return (
     <div className="flex flex-col items-center gap-0">
       <div
-        className="relative flex items-center justify-center"
+        className="relative flex items-center justify-center mt-[13px] mb-[13px]"
         style={{ width: wheelSize, height: wheelSize }}
       >
         <img
