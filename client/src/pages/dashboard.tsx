@@ -22,14 +22,39 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertUserSchema } from "@shared/schema";
 import { z } from "zod";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766381754780.jpg";
 import mobileBg from "@assets/Lucid_Realism_Create_a_full_illustrated_mobile_background_for__1766464148738.jpg";
 
 // Prize lists matching backend EXACTLY - Nova ordem conforme SETORES_ROLETA_EXTERNA
-const SMALL_WHEEL_ITEMS = ["R$ 0,00", "R$ 6,00", "R$ 10,00", "R$ 20,00", "R$ 50,00", "R$ 500,00", "R$ 1.000,00", "R$ 0,50"];
-const BIG_WHEEL_ITEMS = ["iPhone", "Tablet", "Geladeira", "TV Smart", "Notebook", "Playstation", "Bicicleta elétrica", "Smartwatch"];
+const SMALL_WHEEL_ITEMS = [
+  "R$ 0,00",
+  "R$ 6,00",
+  "R$ 10,00",
+  "R$ 20,00",
+  "R$ 50,00",
+  "R$ 500,00",
+  "R$ 1.000,00",
+  "R$ 0,50",
+];
+const BIG_WHEEL_ITEMS = [
+  "iPhone",
+  "Tablet",
+  "Geladeira",
+  "TV Smart",
+  "Notebook",
+  "Playstation",
+  "Bicicleta elétrica",
+  "Smartwatch",
+];
 
 export default function Dashboard() {
   const { data: user } = useUser();
@@ -40,7 +65,11 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<"small" | "big">("small");
   const [betAmount, setBetAmount] = useState(300); // Default: R$ 3,00
   const [isSpinning, setIsSpinning] = useState(false);
-  const [prizeResult, setPrizeResult] = useState<{ label: string; payout: number; angle: number } | null>(null);
+  const [prizeResult, setPrizeResult] = useState<{
+    label: string;
+    payout: number;
+    angle: number;
+  } | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const { width, height } = useWindowSize();
@@ -67,24 +96,27 @@ export default function Dashboard() {
       setPrizeResult(null);
       setShowWinModal(false);
 
-      spin({ wheelType: activeTab, betAmount }, {
-        onSuccess: (result) => {
-          setPrizeResult({
-            label: result.prizeLabel,
-            payout: result.payout,
-            angle: result.targetAngle,
-          });
+      spin(
+        { wheelType: activeTab, betAmount },
+        {
+          onSuccess: (result) => {
+            setPrizeResult({
+              label: result.prizeLabel,
+              payout: result.payout,
+              angle: result.targetAngle,
+            });
 
-          setTimeout(() => {
+            setTimeout(() => {
+              setIsSpinning(false);
+              setShowWinModal(true);
+            }, 6000);
+          },
+          onError: (error: any) => {
             setIsSpinning(false);
-            setShowWinModal(true);
-          }, 6000);
+            alert(error.message || "Failed to spin");
+          },
         },
-        onError: (error: any) => {
-          setIsSpinning(false);
-          alert(error.message || "Failed to spin");
-        }
-      });
+      );
     } catch (error: any) {
       setIsSpinning(false);
       alert(error.message || "Failed to spin");
@@ -115,29 +147,46 @@ export default function Dashboard() {
 
   return (
     <Layout>
-      {showWinModal && <Confetti width={width} height={height} recycle={false} numberOfPieces={500} />}
+      {showWinModal && (
+        <Confetti
+          width={width}
+          height={height}
+          recycle={false}
+          numberOfPieces={500}
+        />
+      )}
       {/* Desktop background image */}
       <div
         className="hidden md:block fixed inset-0 z-0 pointer-events-none"
         style={{
           backgroundImage: `url(${dashboardBg})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
+          backgroundSize: "cover",
+          backgroundPosition: "center",
         }}
       />
 
       {/* Desktop Layout: Side by side */}
-      <div className="hidden lg:flex items-center justify-center gap-16 h-[calc(100vh-8rem)] relative z-10">
+      <div className="hidden lg:flex items-center justify-center gap-16 h-[calc(100vh-8rem)] relative z-16">
         {/* Control Panel - Left Side */}
-        <div className="flex flex-col gap-4 items-center w-[380px]">
+        <div className="flex flex-col gap-2 items-center w-[380px]">
           {/* Tabs */}
-          <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+          <Tabs
+            value={activeTab}
+            onValueChange={handleTabChange}
+            className="w-full"
+          >
             <TabsList className="grid w-full grid-cols-2 h-12 bg-[#1a365d]/90 backdrop-blur-sm border border-[#C9A962]/20 p-1 rounded-lg">
-              <TabsTrigger value="small" className="h-full rounded-md data-[state=active]:bg-[#C9A962] data-[state=active]:text-[#1a365d] text-white/70 text-sm font-bold transition-all duration-200 gap-2">
+              <TabsTrigger
+                value="small"
+                className="h-full rounded-md data-[state=active]:bg-[#C9A962] data-[state=active]:text-[#1a365d] text-white/70 text-sm font-bold transition-all duration-200 gap-2"
+              >
                 <Banknote className="w-4 h-4" />
                 Dinheiro
               </TabsTrigger>
-              <TabsTrigger value="big" className="h-full rounded-md data-[state=active]:bg-[#2d7d8a] data-[state=active]:text-white text-white/70 text-sm font-bold transition-all duration-200 gap-2">
+              <TabsTrigger
+                value="big"
+                className="h-full rounded-md data-[state=active]:bg-[#2d7d8a] data-[state=active]:text-white text-white/70 text-sm font-bold transition-all duration-200 gap-2"
+              >
                 <Gift className="w-4 h-4" />
                 Prêmios
               </TabsTrigger>
@@ -186,21 +235,32 @@ export default function Dashboard() {
           {/* Bet Info Card */}
           <div className="bg-[#1a365d]/90 backdrop-blur-sm rounded-xl border border-[#C9A962]/20 p-5 w-full space-y-4">
             <div className="text-center space-y-1">
-              <h3 className="text-xs font-medium text-[#C9A962]/80 uppercase tracking-widest">Sua Aposta</h3>
+              <h3 className="text-xs font-medium text-[#C9A962]/80 uppercase tracking-widest">
+                Sua Aposta
+              </h3>
               <div className="text-4xl font-bold">
                 {activeTab === "small" ? (
-                  <span className="text-[#C9A962]">R$ {(betAmount / 100).toFixed(0)}</span>
+                  <span className="text-[#C9A962]">
+                    R$ {(betAmount / 100).toFixed(0)}
+                  </span>
                 ) : (
-                  <span className="text-[#2d7d8a]">R$ {(betAmount / 100).toFixed(0)}</span>
+                  <span className="text-[#2d7d8a]">
+                    R$ {(betAmount / 100).toFixed(0)}
+                  </span>
                 )}
               </div>
             </div>
 
             <div className="pt-3 border-t border-[#C9A962]/20">
-              <h4 className="text-xs font-medium text-[#C9A962]/80 uppercase tracking-widest mb-3">Prêmios Disponíveis:</h4>
+              <h4 className="text-xs font-medium text-[#C9A962]/80 uppercase tracking-widest mb-3">
+                Prêmios Disponíveis:
+              </h4>
               <div className="grid grid-cols-2 gap-2">
                 {items.map((item, index) => (
-                  <div key={index} className="bg-[#0f1a2d] p-2.5 rounded-lg text-center text-white/90 text-sm font-medium border border-[#C9A962]/10">
+                  <div
+                    key={index}
+                    className="bg-[#0f1a2d] p-2.5 rounded-lg text-center text-white/90 text-sm font-medium border border-[#C9A962]/10"
+                  >
                     {item}
                   </div>
                 ))}
@@ -215,20 +275,21 @@ export default function Dashboard() {
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
-            {(isSpinning || (!!prizeResult && !showWinModal)) ? "GIRANDO..." : "GIRAR AGORA"}
+            {isSpinning || (!!prizeResult && !showWinModal)
+              ? "GIRANDO..."
+              : "GIRAR AGORA"}
           </Button>
         </div>
 
         {/* Wheel - Right Side */}
         <div className="relative">
-           <CanvasWheel
-             items={items}
-             onSpin={handleSpin}
-             spinning={isSpinning || (!!prizeResult && !showWinModal)}
-             targetAngle={prizeResult?.angle ?? null}
-             wheelType={activeTab}
-
-           />
+          <CanvasWheel
+            items={items}
+            onSpin={handleSpin}
+            spinning={isSpinning || (!!prizeResult && !showWinModal)}
+            targetAngle={prizeResult?.angle ?? null}
+            wheelType={activeTab}
+          />
         </div>
       </div>
 
@@ -237,17 +298,17 @@ export default function Dashboard() {
         className="lg:hidden fixed inset-0 z-0 pointer-events-none"
         style={{
           backgroundImage: `url(${mobileBg})`,
-          backgroundSize: '100% 100%',
-          backgroundPosition: 'center',
+          backgroundSize: "100% 100%",
+          backgroundPosition: "center",
         }}
       />
 
       {/* Register Button - Mobile only, shows if not logged in */}
       {!user && (
         <div className="lg:hidden fixed top-16 left-1/2 -translate-x-1/2 z-20">
-          <img 
-            src="/register-button.png" 
-            alt="Cadastre-se" 
+          <img
+            src="/register-button.png"
+            alt="Cadastre-se"
             className="h-10 w-auto cursor-pointer hover:scale-105 transition-transform drop-shadow-lg"
             onClick={() => setShowRegisterModal(true)}
             data-testid="button-register-mobile"
@@ -258,9 +319,9 @@ export default function Dashboard() {
       {/* Deposit Button - Mobile only, positioned above footer, only if logged in */}
       {user && (
         <Link href="/wallet" className="lg:hidden fixed bottom-20 right-4 z-20">
-          <img 
-            src="/deposit-button.png" 
-            alt="Depositar" 
+          <img
+            src="/deposit-button.png"
+            alt="Depositar"
             className="h-12 w-auto cursor-pointer hover:scale-105 transition-transform drop-shadow-lg"
             data-testid="button-deposit-mobile"
           />
@@ -270,13 +331,23 @@ export default function Dashboard() {
       {/* Mobile Layout: Compact and centered */}
       <div className="lg:hidden flex flex-col items-center justify-center h-[calc(100vh-7rem)] relative z-10 px-4">
         {/* Tabs - Close to wheel */}
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full max-w-[280px] mb-2">
+        <Tabs
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className="w-full max-w-[280px] mb-2 -mt-8"
+        >
           <TabsList className="grid w-full grid-cols-2 h-9 bg-[#1a365d]/90 backdrop-blur-sm border border-[#C9A962]/20 p-0.5 rounded-lg">
-            <TabsTrigger value="small" className="h-full rounded-md data-[state=active]:bg-[#C9A962] data-[state=active]:text-[#1a365d] text-white/70 text-xs font-bold gap-1">
+            <TabsTrigger
+              value="small"
+              className="h-full rounded-md data-[state=active]:bg-[#C9A962] data-[state=active]:text-[#1a365d] text-white/70 text-xs font-bold gap-1"
+            >
               <Banknote className="w-3 h-3" />
               Dinheiro
             </TabsTrigger>
-            <TabsTrigger value="big" className="h-full rounded-md data-[state=active]:bg-[#2d7d8a] data-[state=active]:text-white text-white/70 text-xs font-bold gap-1">
+            <TabsTrigger
+              value="big"
+              className="h-full rounded-md data-[state=active]:bg-[#2d7d8a] data-[state=active]:text-white text-white/70 text-xs font-bold gap-1"
+            >
               <Gift className="w-3 h-3" />
               Prêmios
             </TabsTrigger>
@@ -285,13 +356,13 @@ export default function Dashboard() {
 
         {/* Wheel - Centered */}
         <div className="relative flex items-center justify-center">
-           <CanvasWheel
-             items={items}
-             onSpin={handleSpin}
-             spinning={isSpinning || (!!prizeResult && !showWinModal)}
-             targetAngle={prizeResult?.angle ?? null}
-             wheelType={activeTab}
-           />
+          <CanvasWheel
+            items={items}
+            onSpin={handleSpin}
+            spinning={isSpinning || (!!prizeResult && !showWinModal)}
+            targetAngle={prizeResult?.angle ?? null}
+            wheelType={activeTab}
+          />
         </div>
 
         {/* Bottom Controls - Compact, close to wheel */}
@@ -341,29 +412,45 @@ export default function Dashboard() {
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
-            {(isSpinning || (!!prizeResult && !showWinModal)) ? "GIRANDO..." : "GIRAR AGORA"}
+            {isSpinning || (!!prizeResult && !showWinModal)
+              ? "GIRANDO..."
+              : "GIRAR AGORA"}
           </Button>
         </div>
       </div>
-      <Dialog open={showWinModal} onOpenChange={(open) => { if (!open) handleClaimPrize(); }}>
+      <Dialog
+        open={showWinModal}
+        onOpenChange={(open) => {
+          if (!open) handleClaimPrize();
+        }}
+      >
         <DialogContent className="border-2 border-primary/50 bg-card/95 backdrop-blur-xl sm:max-w-md text-center">
           <DialogHeader>
             <DialogTitle className="text-3xl font-display gold-gradient-text text-center py-4">
               PARABÉNS!
             </DialogTitle>
             <VisuallyHidden>
-              <DialogDescription>Você ganhou um prêmio na roleta</DialogDescription>
+              <DialogDescription>
+                Você ganhou um prêmio na roleta
+              </DialogDescription>
             </VisuallyHidden>
           </DialogHeader>
           <div className="py-6 flex flex-col items-center gap-4">
             <Trophy className="w-24 h-24 text-primary animate-bounce" />
             <div className="text-xl">
               Você ganhou:
-              <div className="text-4xl font-bold mt-2 text-white">{prizeResult?.label}</div>
+              <div className="text-4xl font-bold mt-2 text-white">
+                {prizeResult?.label}
+              </div>
             </div>
           </div>
           <div className="flex justify-center pb-4">
-            <Button onClick={handleClaimPrize} className="w-full" size="lg" variant="casino">
+            <Button
+              onClick={handleClaimPrize}
+              className="w-full"
+              size="lg"
+              variant="casino"
+            >
               Resgatar Prêmio
             </Button>
           </div>
@@ -382,7 +469,10 @@ export default function Dashboard() {
             </VisuallyHidden>
           </DialogHeader>
           <Form {...registerForm}>
-            <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4">
+            <form
+              onSubmit={registerForm.handleSubmit(onRegister)}
+              className="space-y-4"
+            >
               <FormField
                 control={registerForm.control}
                 name="username"
@@ -390,7 +480,11 @@ export default function Dashboard() {
                   <FormItem>
                     <FormLabel>Usuário</FormLabel>
                     <FormControl>
-                      <Input placeholder="seu_usuario" {...field} className="bg-background/50" />
+                      <Input
+                        placeholder="seu_usuario"
+                        {...field}
+                        className="bg-background/50"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -403,7 +497,12 @@ export default function Dashboard() {
                   <FormItem>
                     <FormLabel>Senha</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="********" {...field} className="bg-background/50" />
+                      <Input
+                        type="password"
+                        placeholder="********"
+                        {...field}
+                        className="bg-background/50"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -416,14 +515,28 @@ export default function Dashboard() {
                   <FormItem>
                     <FormLabel>Código de Indicação (Opcional)</FormLabel>
                     <FormControl>
-                      <Input placeholder="CODIGO123" {...field} value={field.value || ''} className="bg-background/50" />
+                      <Input
+                        placeholder="CODIGO123"
+                        {...field}
+                        value={field.value || ""}
+                        className="bg-background/50"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" variant="casino" disabled={isRegisterPending}>
-                {isRegisterPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "CRIAR CONTA"}
+              <Button
+                type="submit"
+                className="w-full"
+                variant="casino"
+                disabled={isRegisterPending}
+              >
+                {isRegisterPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  "CRIAR CONTA"
+                )}
               </Button>
             </form>
           </Form>
