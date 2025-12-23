@@ -74,7 +74,7 @@ export function CanvasWheel({
         isAnimatingRef.current = false;
         currentRotationRef.current = targetRot;
         updateWheelRotation(targetRot);
-        
+
         setPointerTicking(false);
         setShowGlow(true);
         setTimeout(() => setShowGlow(false), 1500);
@@ -87,17 +87,17 @@ export function CanvasWheel({
     if (targetAngle === null || !spinning) return;
 
     const targetAngleRad = (targetAngle * Math.PI) / 180;
-    
+
     const current = currentRotationRef.current;
     const numSpins = 6 + Math.floor(Math.random() * 3);
     const fullRotations = 2 * Math.PI * numSpins;
-    
+
     const finalRotation = current - fullRotations - targetAngleRad;
 
     animationStartRotationRef.current = current;
     targetRotationRef.current = finalRotation;
     isAnimatingRef.current = true;
-    
+
     setPointerTicking(true);
     setShowGlow(false);
 
@@ -128,10 +128,10 @@ export function CanvasWheel({
           alt="Pointer"
           className={cn(
             "absolute z-20 w-14 h-14 md:w-16 md:h-16 object-contain pointer-events-none",
-            pointerTicking && "animate-pointer-tick"
+            pointerTicking && "animate-pointer-tick",
           )}
           style={{
-            top: "-5px",
+            top: "-28px",
             left: "50%",
             transform: "translateX(-50%)",
             filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
@@ -151,7 +151,7 @@ export function CanvasWheel({
           alt="Prize Wheel"
           className={cn(
             "relative z-10 transition-shadow duration-300 rounded-full",
-            showGlow && "wheel-glow"
+            showGlow && "wheel-glow",
           )}
           style={{
             width: wheelSize,
