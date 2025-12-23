@@ -196,32 +196,25 @@ export function CanvasWheel({
   // Estado da animação
   const animationStartRef = useRef(0);
   const animationStartRotationRef = useRef(0);
-  const overshootPhaseRef = useRef(false);
-  // Armazena rotação final SEM overshoot (posição correta do prêmio)
-  const finalTargetRotationRef = useRef(0);
-  // Armazena rotação COM overshoot (passa do alvo)
-  const overshootTargetRotationRef = useRef(0);
+  const targetRotationRef = useRef(0);
 
-  // Easing function - ease out cubic
+  // Easing function - ease out cubic para desaceleração suave
   const easeOutCubic = (t: number): number => {
     return 1 - Math.pow(1 - t, 3);
   };
 
-  // Animação de rotação com duração fixa
+  // Animação simples: gira e para diretamente no alvo
   const animate = useCallback(
     (timestamp: number) => {
       if (!isAnimatingRef.current) return;
 
       const elapsed = timestamp - animationStartRef.current;
-      const duration = overshootPhaseRef.current ? 400 : 5000;
+      const duration = 5000; // 5 segundos de animação
       const progress = Math.min(elapsed / duration, 1);
       const easedProgress = easeOutCubic(progress);
 
       const startRot = animationStartRotationRef.current;
-      // Usa o target correto dependendo da fase
-      const targetRot = overshootPhaseRef.current 
-        ? finalTargetRotationRef.current 
-        : overshootTargetRotationRef.current;
+      const targetRot = targetRotationRef.current;
       const current = startRot + (targetRot - startRot) * easedProgress;
 
       currentRotationRef.current = current;
@@ -229,29 +222,13 @@ export function CanvasWheel({
 
       if (progress < 1) {
         animationRef.current = requestAnimationFrame(animate);
-      } else if (!overshootPhaseRef.current) {
-        // Primeira fase completa (com overshoot), agora volta para posição correta
-        overshootPhaseRef.current = true;
-        animationStartRef.current = timestamp;
-        animationStartRotationRef.current = current;
-        // Não modifica nenhum ref - finalTargetRotationRef já tem o valor correto
-        animationRef.current = requestAnimationFrame(animate);
       } else {
-        // Animação completa
+        // Animação completa - para exatamente no alvo
         isAnimatingRef.current = false;
-        overshootPhaseRef.current = false;
+        currentRotationRef.current = targetRot;
+        drawWheel(targetRot);
         
-        // Garante que a posição final é exatamente a correta
-        currentRotationRef.current = finalTargetRotationRef.current;
-        drawWheel(finalTargetRotationRef.current);
-        
-        // Debug
-        const finalPos = currentRotationRef.current;
-        const normalizedDeg = ((finalPos * 180 / Math.PI) % 360 + 360) % 360;
-        console.log("🎯 Animação completa:", {
-          rotaçãoFinalRad: finalPos.toFixed(2),
-          posiçãoNormalizada: normalizedDeg.toFixed(1) + "°",
-        });
+        console.log("🎯 Animação completa - parou no centro do prêmio");
       }
     },
     [drawWheel],
@@ -260,75 +237,41 @@ export function CanvasWheel({
   // Inicia animação quando recebe targetAngle
   useEffect(() => {
     if (targetAngle === null || !spinning) return;
+
+    console.log("🎯 Canvas wheel - targetAngle recebido:", targetAngle);
+
+    // Cálculo simples de alinhamento:
+    // - Segmento N tem centro em (N * 45° - 67.5°) no sistema do canvas
+    // - Para alinhar com ponteiro no topo (-90°), rotação = -90° - centro
     
-    // Remove a verificação de ângulo duplicado para permitir animação mesmo com mesmo prêmio
-    // A animação sempre deve rodar quando spinning=true
-
-    console.log(
-      "🎯 Canvas wheel - targetAngle recebido do backend:",
-      targetAngle,
-    );
-
-    // ============================================
-    // LÓGICA SIMPLIFICADA DE ALINHAMENTO
-    // ============================================
-    // O Canvas desenha segmentos começando do topo (-90°)
-    // Segmento 0: de -90° a -45°, centro em -67.5°
-    // Segmento 1: de -45° a 0°, centro em -22.5°
-    // ...
-    //
-    // Para alinhar segmento N com ponteiro (no topo = -90°):
-    // Precisamos girar de modo que o centro do segmento fique em -90°
-    //
-    // Centro do segmento N no canvas = N*45° - 67.5° (em graus)
-    // rotação_necessária = -90° - centro = -90° - (N*45° - 67.5°) = -22.5° - N*45°
-
     const spins = 8 + Math.random() * 3;
     const fullRotations = 2 * Math.PI * spins;
 
-    // Backend envia targetAngle = prizeIndex * 45
     const prizeIndex = targetAngle / 45;
-    
-    // Centro do segmento no sistema de coordenadas do canvas
-    // Segmento 0 tem centro em -67.5°, segmento 1 em -22.5°, etc.
     const segmentCenterDeg = prizeIndex * 45 - 67.5;
-    
-    // Para alinhar com ponteiro no topo (-90°):
-    // rotação = -90° - segmentCenter
     const rotationNeededDeg = -90 - segmentCenterDeg;
     const rotationNeededRad = (rotationNeededDeg * Math.PI) / 180;
 
-    const overshootRad = 0.61; // ~35° de overshoot
-
-    // Posição final CORRETA (onde o ponteiro aponta para o prêmio)
+    // Destino final: posição atual + rotações + alinhamento
     const finalRotation = currentRotationRef.current - fullRotations + rotationNeededRad;
-    
-    // Posição com overshoot (passa um pouco do alvo)
-    const overshootRotation = finalRotation - overshootRad;
 
     console.log("🎯 Alinhamento:", {
       prizeIndex,
-      targetAngle,
       segmentCenterDeg: segmentCenterDeg.toFixed(1),
       rotationNeededDeg: rotationNeededDeg.toFixed(1),
-      finalRotationRad: finalRotation.toFixed(2),
     });
 
-    // Configura as duas posições de destino
-    finalTargetRotationRef.current = finalRotation;
-    overshootTargetRotationRef.current = overshootRotation;
-    
     // Configura animação
     animationStartRotationRef.current = currentRotationRef.current;
+    targetRotationRef.current = finalRotation;
     isAnimatingRef.current = true;
-    overshootPhaseRef.current = false;
 
     // Cancela animação anterior
     if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
     }
 
-    // Inicia com timestamp
+    // Inicia animação
     animationRef.current = requestAnimationFrame((timestamp) => {
       animationStartRef.current = timestamp;
       animate(timestamp);
