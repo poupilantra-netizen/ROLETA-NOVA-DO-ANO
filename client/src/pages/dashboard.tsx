@@ -111,14 +111,6 @@ export default function Dashboard() {
         {/* Control Panel - Left Side */}
         <div className="flex flex-col gap-6 items-center">
           <div className="text-center space-y-4">
-            <div className="relative inline-block px-8 py-4 bg-black/60 backdrop-blur-xl rounded-2xl border-2 border-primary/30 shadow-[0_0_40px_rgba(255,215,0,0.4)]">
-              <img 
-                src={escolhaText} 
-                alt="ESCOLHA SEU PRÊMIO" 
-                className="h-20 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] relative z-10"
-              />
-            </div>
-
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full max-w-sm">
               <TabsList className="grid w-full grid-cols-2 h-16 bg-black/80 backdrop-blur-xl border-2 border-primary/30 p-1.5 rounded-xl shadow-[0_0_20px_rgba(255,215,0,0.3)]">
                 <TabsTrigger value="small" className="h-full rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#FFD700] data-[state=active]:via-[#FDB931] data-[state=active]:to-[#FFD700] data-[state=active]:text-black data-[state=active]:shadow-[0_0_20px_rgba(255,215,0,0.8)] text-white/70 text-base font-bold transition-all duration-200">
