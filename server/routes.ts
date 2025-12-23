@@ -53,8 +53,9 @@ export function registerRoutes(httpServer: Server, app: Express) {
         return res.status(403).json({ message: "Saldo insuficiente" });
       }
 
-      // ✅ Sortear prêmio usando configuração centralizada
-      const setorSorteado: SetorRoleta = sortearPremioComPeso();
+      // ✅ TESTE: Sempre retorna NADA
+      // const setorSorteado: SetorRoleta = sortearPremioComPeso();
+      const setorSorteado: SetorRoleta = SETORES_ROLETA[0]; // SEMPRE NADA!
 
       // ✅ Calcular ângulo CENTRAL do setor
       const targetAngle = calcularAnguloMedioSetor(setorSorteado);
