@@ -9,7 +9,6 @@ import {
 } from "./schema";
 
 // Define API route schemas
-// This is a simplified example, in a real app you'd use a library like tRPC or React-Query
 const route = <
   T extends { method: string; path: string; input?: any; output?: any },
 >(
@@ -80,10 +79,10 @@ export const api = {
         betAmount: z.number(),
       }),
       output: z.object({
-        prizeLabel: z.string(), // Nome do prêmio sorteado
-        payout: z.number(), // Valor do prêmio (0 para físicos)
+        prizeLabel: z.string(), // Nome do prêmio sorteado (incluindo "NADA")
+        payout: z.number(), // Valor do prêmio (0 para físicos e NADA)
         targetAngle: z.number(), // ✅ Ângulo onde deve parar (0-360°)
-        newBalance: z.number(), // Saldo atualizado
+        newBalance: z.number(), // Saldo atualizado após aposta
         numero: z.number().optional(), // Número visual (1-8)
       }),
     }),

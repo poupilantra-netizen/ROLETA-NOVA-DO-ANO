@@ -29,6 +29,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
   // ROTA: Girar Roleta
   // ✅ 100% Sincronizada com wheel-config.ts
+  // ✅ Suporta prêmio "NADA"
   // ============================================
   app.post(api.wheel.spin.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
@@ -59,7 +60,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const targetAngle = calcularAnguloMedioSetor(setorSorteado);
 
       const prizeLabel = setorSorteado.premio;
-      const payout = setorSorteado.valorNumerico; // 0 para prêmios físicos
+      const payout = setorSorteado.valorNumerico; // 0 para todos os prêmios (físicos e NADA)
 
       // Atualizar saldo (debitar aposta)
       const newBalance = userData.balance - betAmount;
@@ -77,16 +78,20 @@ export function registerRoutes(httpServer: Server, app: Express) {
       });
 
       // Log para debug
-      console.log("🎰 Spin Result:", {
-        usuario: userData.username,
-        aposta: `R$ ${(betAmount / 100).toFixed(2)}`,
-        numero: setorSorteado.numero,
-        premio: prizeLabel,
-        targetAngle: `${targetAngle}°`,
-        setor: `${setorSorteado.anguloInicio}° - ${setorSorteado.anguloFim}°`,
-        payout: `R$ ${(payout / 100).toFixed(2)}`,
-        saldo: `R$ ${(newBalance / 100).toFixed(2)}`,
-      });
+      const isNada = prizeLabel === "NADA";
+      console.log(
+        isNada ? "❌ Spin Result - NADA:" : "🎰 Spin Result - PRÊMIO:",
+        {
+          usuario: userData.username,
+          aposta: `R$ ${(betAmount / 100).toFixed(2)}`,
+          numero: setorSorteado.numero,
+          premio: prizeLabel,
+          targetAngle: `${targetAngle}°`,
+          setor: `${setorSorteado.anguloInicio}° - ${setorSorteado.anguloFim}°`,
+          payout: `R$ ${(payout / 100).toFixed(2)}`,
+          saldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+        },
+      );
 
       // ✅ Resposta sincronizada
       res.json({
@@ -106,6 +111,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   // ============================================
   // ROTA: Resgatar Prêmio
+  // ✅ Não credita se for "NADA" (payout = 0)
   // ============================================
   app.post(api.wheel.claimPrize.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
@@ -115,8 +121,14 @@ export function registerRoutes(httpServer: Server, app: Express) {
     try {
       const { payout } = api.wheel.claimPrize.input.parse(req.body);
 
+      // Se payout = 0, apenas retorna o saldo atual (NADA ou prêmio físico)
       if (payout <= 0) {
-        return res.json({ newBalance: user.balance });
+        const [userData] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, user.id));
+
+        return res.json({ newBalance: userData?.balance || 0 });
       }
 
       // Buscar dados atuais do usuário
@@ -129,7 +141,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
         return res.status(404).json({ message: "Usuário não encontrado" });
       }
 
-      // Creditar o prêmio
+      // Creditar o prêmio (se houver)
       const newBalance = userData.balance + payout;
       await db
         .update(users)
@@ -158,6 +170,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const resultado = SETORES_ROLETA.map((setor) => ({
       numero: setor.numero,
       premio: setor.premio,
+      peso: setor.peso,
+      probabilidade: `${((setor.peso / 82) * 100).toFixed(1)}%`,
       anguloInicio: setor.anguloInicio,
       anguloFim: setor.anguloFim,
       anguloCentral: calcularAnguloMedioSetor(setor),
@@ -166,6 +180,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.json({
       success: true,
       message: "✅ Configuração da roleta sincronizada",
+      totalPeso: 82,
       setores: resultado,
     });
   });
@@ -190,6 +205,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       numero: setor.numero,
       premio: setor.premio,
       targetAngle,
+      peso: setor.peso,
+      probabilidade: `${((setor.peso / 82) * 100).toFixed(1)}%`,
       setor: {
         inicio: setor.anguloInicio,
         fim: setor.anguloFim,

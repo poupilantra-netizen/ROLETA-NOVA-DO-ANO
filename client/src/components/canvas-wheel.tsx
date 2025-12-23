@@ -2,7 +2,6 @@ import { useRef, useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_selecto_1766445549555.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(2)_1766519499929.png";
-// ✅ CORREÇÃO: Import correto do arquivo compartilhado
 import { SETORES_ROLETA } from "@shared/wheel-config";
 
 interface CanvasWheelProps {
@@ -99,8 +98,8 @@ export function CanvasWheel({
     const fullRotations = 2 * Math.PI * numSpins;
 
     // ✅ CORREÇÃO CRÍTICA:
-    // O backend envia o ângulo CENTRAL do setor sorteado (ex: 22.5° para iPhone)
-    // Precisamos girar a roda até esse ângulo alinhar com o pointer no topo
+    // O backend envia o ângulo CENTRAL do setor sorteado
+    // Exemplo: 22.5° para NADA, 67.5° para iPhone, etc.
     // Fórmula: rotação_final = rotação_atual + voltas_completas + ângulo_alvo
     const finalRotation = current + fullRotations + targetAngleRad;
 
@@ -136,7 +135,7 @@ export function CanvasWheel({
 
   // ============================================
   // POSICIONAMENTO DOS NÚMEROS AO REDOR DA ROLETA
-  // Sincronizado com SETORES_ROLETA
+  // ✅ Sincronizado com SETORES_ROLETA (agora com NADA)
   // ============================================
   const numberPositions = SETORES_ROLETA.map((setor) => {
     // Usar o ângulo CENTRAL de cada setor
@@ -153,6 +152,7 @@ export function CanvasWheel({
 
     return {
       numero: setor.numero,
+      premio: setor.premio,
       x,
       y,
       angleDeg,
