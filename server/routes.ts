@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "./db";
-import { users, transactions, wheelSpins } from "@shared/schema";
+import { users, transactions, spins } from "@shared/schema";
 import { eq, desc, sql } from "drizzle-orm";
 import { api } from "@shared/routes";
 
@@ -91,10 +91,9 @@ export function registerRoutes(httpServer: Server, app: Express) {
     await db.update(users).set({ balance: newBalance }).where(eq(users.id, user.id));
 
     // Registrar spin
-    await db.insert(wheelSpins).values({
+    await db.insert(spins).values({
       userId: user.id,
       wheelType,
-      betAmount,
       prizeLabel,
       payout,
     });
