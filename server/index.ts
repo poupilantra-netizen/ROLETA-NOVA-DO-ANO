@@ -19,9 +19,9 @@ app.use(
     },
   }),
 );
-
 app.use(express.urlencoded({ extended: false }));
 
+// ✅ Log helper com cores para melhor debug
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
     hour: "numeric",
@@ -29,10 +29,10 @@ export function log(message: string, source = "express") {
     second: "2-digit",
     hour12: true,
   });
-
   console.log(`${formattedTime} [${source}] ${message}`);
 }
 
+// ✅ Middleware de logging com destaque para rotas da roleta
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
@@ -48,8 +48,20 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
+
+      // ✅ Log especial para spins (destaca NADA vs prêmios)
+      if (path === "/api/wheel/spin" && capturedJsonResponse) {
+        const prize = capturedJsonResponse.prizeLabel;
+        const angle = capturedJsonResponse.targetAngle;
+        const isNada = prize === "NADA";
+
+        logLine += ` :: ${isNada ? "❌ NADA" : "🎁 " + prize} (${angle}°)`;
+      }
+      // ✅ Log resumido para outras rotas
+      else if (capturedJsonResponse) {
+        const jsonStr = JSON.stringify(capturedJsonResponse);
+        // Limitar tamanho do log para não poluir console
+        logLine += ` :: ${jsonStr.length > 100 ? jsonStr.substring(0, 100) + "..." : jsonStr}`;
       }
 
       log(logLine);
@@ -60,19 +72,21 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // ✅ Registrar rotas (inclui rotas da roleta)
   await registerRoutes(httpServer, app);
 
+  // ✅ Error handler
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
+
+    log(`❌ Error: ${message}`, "error");
 
     res.status(status).json({ message });
     throw err;
   });
 
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
+  // Setup Vite in development or serve static in production
   if (process.env.NODE_ENV === "production") {
     serveStatic(app);
   } else {
@@ -80,11 +94,9 @@ app.use((req, res, next) => {
     await setupVite(httpServer, app);
   }
 
-  // ALWAYS serve the app on the port specified in the environment variable PORT
-  // Other ports are firewalled. Default to 5000 if not specified.
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
+  // Start server
   const port = parseInt(process.env.PORT || "5000", 10);
+
   httpServer.listen(
     {
       port,
@@ -92,7 +104,10 @@ app.use((req, res, next) => {
       reusePort: true,
     },
     () => {
-      log(`serving on port ${port}`);
+      log(`🚀 Servidor rodando na porta ${port}`);
+      log(`📊 Roleta com NADA configurada e pronta!`);
+      log(`🔍 Acesse: http://localhost:${port}`);
+      log(`🧪 Debug: http://localhost:${port}/api/wheel/test-sync`);
     },
   );
 })();

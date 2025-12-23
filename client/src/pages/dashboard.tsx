@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import Confetti from "react-confetti";
 import { useWindowSize } from "@/hooks/use-window-size";
-import { Trophy, Loader2 } from "lucide-react";
+import { Trophy, Loader2, Frown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { useForm } from "react-hook-form";
@@ -34,6 +34,7 @@ import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_backgro
 import desktopBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766473556548.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
+// ✅ Importar lista de prêmios da configuração centralizada
 import { WHEEL_ITEMS } from "@shared/wheel-config";
 
 export default function Dashboard() {
@@ -81,7 +82,7 @@ export default function Dashboard() {
     login(data);
   }
 
-  // Wheel Items (apenas prêmios físicos)
+  // ✅ Wheel Items sincronizados com wheel-config (inclui NADA)
   const items = WHEEL_ITEMS;
 
   const handleSpin = async () => {
@@ -96,16 +97,19 @@ export default function Dashboard() {
         { wheelType: "small", betAmount },
         {
           onSuccess: (result) => {
+            console.log("🎰 Resultado do spin:", result);
+
             setPrizeResult({
               label: result.prizeLabel,
               payout: result.payout,
               angle: result.targetAngle,
             });
 
+            // ⏱️ Aguardar animação completar (5 segundos)
             setTimeout(() => {
               setIsSpinning(false);
               setShowWinModal(true);
-            }, 6000);
+            }, 5000); // ← Ajustado para 5s (duração da animação)
           },
           onError: (error: any) => {
             setIsSpinning(false);
@@ -123,6 +127,7 @@ export default function Dashboard() {
     if (!prizeResult) return;
 
     try {
+      // ✅ Claim prize (mesmo se for NADA, payout = 0)
       await claimPrize(prizeResult.payout);
       setShowWinModal(false);
       setPrizeResult(null);
@@ -131,9 +136,13 @@ export default function Dashboard() {
     }
   };
 
+  // ✅ Verificar se é NADA
+  const isNada = prizeResult?.label === "NADA";
+
   return (
     <Layout>
-      {showWinModal && (
+      {/* ✅ Confetti apenas se NÃO for NADA */}
+      {showWinModal && !isNada && (
         <Confetti
           width={width}
           height={height}
@@ -148,8 +157,12 @@ export default function Dashboard() {
         <div className="flex flex-col gap-2 items-center w-[380px]">
           {/* Title */}
           <div className="text-center mb-4">
-            <h2 className="text-2xl font-bold text-[#C9A962] mb-1">Roleta de Prêmios</h2>
-            <p className="text-sm text-white/60">Aposte e ganhe prêmios incríveis!</p>
+            <h2 className="text-2xl font-bold text-[#C9A962] mb-1">
+              Roleta de Prêmios
+            </h2>
+            <p className="text-sm text-white/60">
+              Aposte e ganhe prêmios incríveis!
+            </p>
           </div>
 
           {/* Bet Selection */}
@@ -189,7 +202,11 @@ export default function Dashboard() {
                 {items.map((item, index) => (
                   <div
                     key={index}
-                    className="bg-[#0f1a2d] p-2.5 rounded-lg text-center text-white/90 text-sm font-medium border border-[#C9A962]/10"
+                    className={`p-2.5 rounded-lg text-center text-sm font-medium border ${
+                      item === "NADA"
+                        ? "bg-[#2d1a1a] text-red-400/90 border-red-900/30"
+                        : "bg-[#0f1a2d] text-white/90 border-[#C9A962]/10"
+                    }`}
                   >
                     {item}
                   </div>
@@ -244,7 +261,10 @@ export default function Dashboard() {
       />
 
       {/* Auth Buttons - Login and Register (Mobile only) */}
-      <div className="lg:hidden fixed top-14 left-4 z-[60] flex gap-3" style={{ visibility: user ? "hidden" : "visible" }}>
+      <div
+        className="lg:hidden fixed top-14 left-4 z-[60] flex gap-3"
+        style={{ visibility: user ? "hidden" : "visible" }}
+      >
         {/* Login Button */}
         <Button
           onClick={() => {
@@ -332,6 +352,8 @@ export default function Dashboard() {
           </Button>
         </div>
       </div>
+
+      {/* ✅ MODAL DE RESULTADO - Com tratamento para NADA */}
       <Dialog
         open={showWinModal}
         onOpenChange={(open) => {
@@ -339,35 +361,76 @@ export default function Dashboard() {
         }}
       >
         <DialogContent className="border-2 border-primary/50 bg-card/95 backdrop-blur-xl sm:max-w-md text-center">
-          <DialogHeader>
-            <DialogTitle className="text-3xl font-display gold-gradient-text text-center py-4">
-              PARABÉNS!
-            </DialogTitle>
-            <VisuallyHidden>
-              <DialogDescription>
-                Você ganhou um prêmio na roleta
-              </DialogDescription>
-            </VisuallyHidden>
-          </DialogHeader>
-          <div className="py-6 flex flex-col items-center gap-4">
-            <Trophy className="w-24 h-24 text-primary animate-bounce" />
-            <div className="text-xl">
-              Você ganhou:
-              <div className="text-4xl font-bold mt-2 text-white">
-                {prizeResult?.label}
+          {isNada ? (
+            // ❌ MODAL PARA "NADA"
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-3xl font-display text-red-400 text-center py-4">
+                  QUE PENA! 😔
+                </DialogTitle>
+                <VisuallyHidden>
+                  <DialogDescription>
+                    Você não ganhou prêmio desta vez
+                  </DialogDescription>
+                </VisuallyHidden>
+              </DialogHeader>
+              <div className="py-6 flex flex-col items-center gap-4">
+                <Frown className="w-24 h-24 text-red-400 opacity-80" />
+                <div className="text-xl text-white/80">
+                  Desta vez não foi!
+                  <div className="text-2xl font-bold mt-2 text-red-400">
+                    {prizeResult?.label}
+                  </div>
+                  <p className="text-sm text-white/60 mt-2">
+                    Tente novamente! 🍀
+                  </p>
+                </div>
               </div>
-            </div>
-          </div>
-          <div className="flex justify-center pb-4">
-            <Button
-              onClick={handleClaimPrize}
-              className="w-full"
-              size="lg"
-              variant="casino"
-            >
-              Resgatar Prêmio
-            </Button>
-          </div>
+              <div className="flex justify-center pb-4">
+                <Button
+                  onClick={handleClaimPrize}
+                  className="w-full"
+                  size="lg"
+                  variant="outline"
+                >
+                  Tentar Outra Vez
+                </Button>
+              </div>
+            </>
+          ) : (
+            // 🎉 MODAL PARA PRÊMIOS
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-3xl font-display gold-gradient-text text-center py-4">
+                  PARABÉNS! 🎉
+                </DialogTitle>
+                <VisuallyHidden>
+                  <DialogDescription>
+                    Você ganhou um prêmio na roleta
+                  </DialogDescription>
+                </VisuallyHidden>
+              </DialogHeader>
+              <div className="py-6 flex flex-col items-center gap-4">
+                <Trophy className="w-24 h-24 text-primary animate-bounce" />
+                <div className="text-xl">
+                  Você ganhou:
+                  <div className="text-4xl font-bold mt-2 text-white">
+                    {prizeResult?.label}
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-center pb-4">
+                <Button
+                  onClick={handleClaimPrize}
+                  className="w-full"
+                  size="lg"
+                  variant="casino"
+                >
+                  Resgatar Prêmio
+                </Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 

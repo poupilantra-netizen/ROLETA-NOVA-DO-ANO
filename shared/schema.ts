@@ -1,5 +1,12 @@
-
-import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  serial,
+  integer,
+  boolean,
+  timestamp,
+  jsonb,
+} from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -24,12 +31,13 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// ✅ TABELA DE SPINS - Compatível com NADA e prêmios físicos
 export const spins = pgTable("spins", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull(),
   wheelType: text("wheel_type").notNull(), // 'big' | 'small'
-  prizeLabel: text("prize_label").notNull(),
-  payout: integer("payout").default(0).notNull(), // cents (0 for physical prizes)
+  prizeLabel: text("prize_label").notNull(), // ✅ Aceita "NADA", "iPhone", "Tablet", etc.
+  payout: integer("payout").default(0).notNull(), // ✅ cents (0 para NADA e prêmios físicos)
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -39,6 +47,7 @@ export const transactions = pgTable("transactions", {
   type: text("type").notNull(), // 'deposit' | 'withdraw' | 'referral_bonus'
   amount: integer("amount").notNull(), // cents
   status: text("status").notNull().default("pending"), // 'pending' | 'completed' | 'rejected'
+  pixKey: text("pix_key"), // ✅ Adicionado: chave PIX para saques
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -63,10 +72,8 @@ export const insertTransactionSchema = createInsertSchema(transactions).pick({
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
-
 export type Spin = typeof spins.$inferSelect;
 export type InsertSpin = z.infer<typeof insertSpinSchema>;
-
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 
@@ -74,11 +81,13 @@ export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 
 export type AuthResponse = User;
 
+// ✅ SpinResult atualizado para nova roleta com NADA
 export type SpinResult = {
-  prizeLabel: string;
-  payout: number;
-  newBalance: number;
-  prizeIndex: number; // For frontend animation
+  prizeLabel: string; // "NADA" | "iPhone" | "Tablet" | etc.
+  payout: number; // 0 para NADA e prêmios físicos
+  targetAngle: number; // ✅ Ângulo central do setor (0-360°)
+  newBalance: number; // Saldo após debitar aposta
+  numero?: number; // ✅ Número visual (1-8) - opcional
 };
 
 export type DashboardStats = {
@@ -87,3 +96,87 @@ export type DashboardStats = {
   referralCount: number;
   referralEarnings: number;
 };
+
+// ✅ NOVOS TIPOS PARA MELHOR TIPAGEM
+
+// Prêmios possíveis na roleta
+export type PrizeLabel =
+  | "NADA"
+  | "iPhone"
+  | "Tablet"
+  | "Geladeira"
+  | "TV Smart"
+  | "PlayStation"
+  | "Notebook"
+  | "Bicicleta";
+
+// Status de transação
+export type TransactionStatus = "pending" | "completed" | "rejected";
+
+// Tipos de transação
+export type TransactionType = "deposit" | "withdrawal" | "referral_bonus";
+
+// Tipos de roleta
+export type WheelType = "big" | "small";
+
+// Role de usuário
+export type UserRole = "user" | "admin" | "affiliate" | "manager";
+
+// ✅ HELPERS DE VALIDAÇÃO
+
+// Validar se é um prêmio válido
+export function isValidPrize(prize: string): prize is PrizeLabel {
+  const validPrizes: PrizeLabel[] = [
+    "NADA",
+    "iPhone",
+    "Tablet",
+    "Geladeira",
+    "TV Smart",
+    "PlayStation",
+    "Notebook",
+    "Bicicleta",
+  ];
+  return validPrizes.includes(prize as PrizeLabel);
+}
+
+// Verificar se é NADA
+export function isNadaPrize(prize: string): boolean {
+  return prize === "NADA";
+}
+
+// Verificar se é prêmio físico (não monetário)
+export function isPhysicalPrize(prize: string): boolean {
+  return isValidPrize(prize) && prize !== "NADA";
+}
+
+// Formatar valor em centavos para real
+export function formatCurrency(cents: number): string {
+  return `R$ ${(cents / 100).toFixed(2)}`;
+}
+
+// ✅ CONSTANTES
+
+export const PRIZE_LABELS: PrizeLabel[] = [
+  "NADA",
+  "iPhone",
+  "Tablet",
+  "Geladeira",
+  "TV Smart",
+  "PlayStation",
+  "Notebook",
+  "Bicicleta",
+];
+
+export const TRANSACTION_STATUSES: TransactionStatus[] = [
+  "pending",
+  "completed",
+  "rejected",
+];
+
+export const TRANSACTION_TYPES: TransactionType[] = [
+  "deposit",
+  "withdrawal",
+  "referral_bonus",
+];
+
+export const USER_ROLES: UserRole[] = ["user", "admin", "affiliate", "manager"];

@@ -87,27 +87,33 @@ export function CanvasWheel({
 
     console.log("🎯 Target Angle recebido do backend:", targetAngle);
 
-    // Converter o ângulo alvo para radianos
+    // ✅ CORREÇÃO CRÍTICA DA ANIMAÇÃO
+    // O backend envia o ângulo do CENTRO do setor sorteado (ex: 22.5° para NADA)
+    // O pointer está no TOPO (0°)
+    // Precisamos GIRAR A ROLETA para que o setor sorteado fique no topo
+
+    // Converter ângulo alvo para radianos
     const targetAngleRad = (targetAngle * Math.PI) / 180;
 
-    // Rotação atual em radianos
+    // Rotação atual
     const current = currentRotationRef.current;
 
-    // Número de voltas completas (6-8 voltas)
+    // Voltas completas (6-8)
     const numSpins = 6 + Math.floor(Math.random() * 3);
     const fullRotations = 2 * Math.PI * numSpins;
 
-    // ✅ CORREÇÃO CRÍTICA:
-    // O backend envia o ângulo CENTRAL do setor sorteado
-    // Exemplo: 22.5° para NADA, 67.5° para iPhone, etc.
-    // Fórmula: rotação_final = rotação_atual + voltas_completas + ângulo_alvo
-    const finalRotation = current + fullRotations + targetAngleRad;
+    // ✅ FÓRMULA CORRETA:
+    // Para o setor ficar no topo, precisamos girar PARA TRÁS
+    // Se o setor está em 22.5° (NADA), giramos até -22.5°
+    // Isso faz o setor subir até o pointer
+    const finalRotation = current + fullRotations - targetAngleRad;
 
     console.log("📊 Cálculos da Animação:", {
       currentRotationDeg: (current * 180) / Math.PI,
       numSpins,
       targetAngleDeg: targetAngle,
       finalRotationDeg: (finalRotation * 180) / Math.PI,
+      direction: "counter-clockwise to target",
     });
 
     animationStartRotationRef.current = current;
@@ -134,19 +140,23 @@ export function CanvasWheel({
   }, [targetAngle, spinning, animate]);
 
   // ============================================
-  // POSICIONAMENTO DOS NÚMEROS AO REDOR DA ROLETA
-  // ✅ Sincronizado com SETORES_ROLETA (agora com NADA)
+  // ✅ POSICIONAMENTO CORRETO DOS NÚMEROS
+  // Baseado na análise da imagem real
   // ============================================
   const numberPositions = SETORES_ROLETA.map((setor) => {
-    // Usar o ângulo CENTRAL de cada setor
-    const angleDeg = (setor.anguloInicio + setor.anguloFim) / 2;
-    const angleRad = (angleDeg * Math.PI) / 180;
+    // Ângulo central do setor (ex: NADA = 22.5°)
+    const sectorCenterDeg = (setor.anguloInicio + setor.anguloFim) / 2;
 
-    // Raio: distância do centro até onde os números aparecem
-    const radius = wheelSize / 2 + 40; // 40px fora da borda da roleta
+    // ✅ CORREÇÃO: Converter para sistema de coordenadas da tela
+    // Na tela: 0° = topo, sentido horário
+    // Precisamos ajustar para que número 1 fique no topo
+    const angleRad = (sectorCenterDeg * Math.PI) / 180;
 
-    // Calcular posição X, Y
-    // Começar do topo (0°) e ir no sentido horário
+    // Distância do centro (fora da roleta)
+    const radius = wheelSize / 2 + 40;
+
+    // ✅ Calcular posição X, Y corretamente
+    // x aumenta para direita, y aumenta para baixo
     const x = wheelSize / 2 + radius * Math.sin(angleRad);
     const y = wheelSize / 2 - radius * Math.cos(angleRad);
 
@@ -155,7 +165,7 @@ export function CanvasWheel({
       premio: setor.premio,
       x,
       y,
-      angleDeg,
+      angleDeg: sectorCenterDeg,
     };
   });
 
