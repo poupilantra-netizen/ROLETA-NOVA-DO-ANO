@@ -40,18 +40,6 @@ export function CanvasWheel({
     return () => window.removeEventListener("resize", updateSize);
   }, []);
 
-  // ✅ INICIALIZAR ROLETA COM NADA NO CENTRO DO POINTER
-  useEffect(() => {
-    // NADA está em 22.5° no círculo
-    // Para colocar NADA exatamente embaixo do pointer (0°), 
-    // preciso girar -22.5° inicialmente
-    const initialAngleDeg = -22.5;
-    const initialAngleRad = (initialAngleDeg * Math.PI) / 180;
-    
-    currentRotationRef.current = initialAngleRad;
-    setCurrentRotationDeg(initialAngleDeg);
-  }, []);
-
   const updateWheelRotation = useCallback((rotation: number) => {
     const rotationDeg = (rotation * 180) / Math.PI;
     setCurrentRotationDeg(rotationDeg);

@@ -20,77 +20,77 @@ export interface SetorRoleta {
 // A roleta tem 8 fatias de 45° cada
 // Começando do TOPO (0°) e indo no sentido HORÁRIO
 //
-// Disposição visual (vista de frente):
-//        1 (NADA - TOPO)
+// Disposição visual REAL (vista de frente):
+//        2 (iPhone - TOPO)
 //              ↓ POINTER
-//    8                2
-// 7                      3
-//    6                4
-//         5 (TV Smart)
+//    8                3
+// 7                      4
+//    6                5
+//         1 (NADA)
 
 export const SETORES_ROLETA: SetorRoleta[] = [
   {
     numero: 1,
     premio: "NADA",
     valorNumerico: 0,
-    anguloInicio: 0,
-    anguloFim: 45,
+    anguloInicio: 315,
+    anguloFim: 360,
     peso: 50, // ⚠️ Maior probabilidade (50%)
   },
   {
     numero: 2,
     premio: "iPhone",
     valorNumerico: 0,
-    anguloInicio: 45,
-    anguloFim: 90,
+    anguloInicio: 0,
+    anguloFim: 45,
     peso: 1, // ⭐ Muito raro
   },
   {
     numero: 3,
     premio: "Tablet",
     valorNumerico: 0,
-    anguloInicio: 90,
-    anguloFim: 135,
+    anguloInicio: 45,
+    anguloFim: 90,
     peso: 5, // Raro
   },
   {
     numero: 4,
     premio: "Geladeira",
     valorNumerico: 0,
-    anguloInicio: 135,
-    anguloFim: 180,
+    anguloInicio: 90,
+    anguloFim: 135,
     peso: 3, // Muito raro
   },
   {
     numero: 5,
     premio: "TV Smart",
     valorNumerico: 0,
-    anguloInicio: 180,
-    anguloFim: 225,
+    anguloInicio: 135,
+    anguloFim: 180,
     peso: 8, // Pouco comum
   },
   {
     numero: 6,
     premio: "PlayStation",
     valorNumerico: 0,
-    anguloInicio: 225,
-    anguloFim: 270,
+    anguloInicio: 180,
+    anguloFim: 225,
     peso: 2, // Muito raro
   },
   {
     numero: 7,
     premio: "Notebook",
     valorNumerico: 0,
-    anguloInicio: 270,
-    anguloFim: 315,
+    anguloInicio: 225,
+    anguloFim: 270,
     peso: 3, // Muito raro
   },
   {
     numero: 8,
     premio: "Bicicleta",
     valorNumerico: 0,
-    anguloInicio: 315,
-    anguloFim: 360,
+    anguloInicio: 270,
+    anguloFim: 315,
     peso: 10, // Pouco comum
   },
 ];
@@ -178,23 +178,23 @@ export const TABELA_REFERENCIA = `
 ╔════════╦═══════════════════╦════════════╦══════════════╦═════════════╦════════╗
 ║ Número ║      Prêmio       ║  Início °  ║    Fim °     ║   Centro °  ║  Peso  ║
 ╠════════╬═══════════════════╬════════════╬══════════════╬═════════════╬════════╣
-║   1    ║ NADA              ║     0°     ║     45°      ║    22.5°    ║   50   ║
-║   2    ║ iPhone            ║    45°     ║     90°      ║    67.5°    ║    1   ║
-║   3    ║ Tablet            ║    90°     ║    135°      ║   112.5°    ║    5   ║
-║   4    ║ Geladeira         ║   135°     ║    180°      ║   157.5°    ║    3   ║
-║   5    ║ TV Smart          ║   180°     ║    225°      ║   202.5°    ║    8   ║
-║   6    ║ PlayStation       ║   225°     ║    270°      ║   247.5°    ║    2   ║
-║   7    ║ Notebook          ║   270°     ║    315°      ║   292.5°    ║    3   ║
-║   8    ║ Bicicleta         ║   315°     ║    360°      ║   337.5°    ║   10   ║
+║   1    ║ NADA              ║   315°     ║    360°      ║   337.5°    ║   50   ║
+║   2    ║ iPhone            ║     0°     ║     45°      ║    22.5°    ║    1   ║
+║   3    ║ Tablet            ║    45°     ║     90°      ║    67.5°    ║    5   ║
+║   4    ║ Geladeira         ║    90°     ║    135°      ║   112.5°    ║    3   ║
+║   5    ║ TV Smart          ║   135°     ║    180°      ║   157.5°    ║    8   ║
+║   6    ║ PlayStation       ║   180°     ║    225°      ║   202.5°    ║    2   ║
+║   7    ║ Notebook          ║   225°     ║    270°      ║   247.5°    ║    3   ║
+║   8    ║ Bicicleta         ║   270°     ║    315°      ║   292.5°    ║   10   ║
 ╚════════╩═══════════════════╩════════════╩══════════════╩═════════════╩════════╝
 
 POSIÇÕES VISUAIS (vista de frente):
-            1 (NADA)
+            2 (iPhone - TOPO)
               ↓ POINTER
-        8           2
-    7                   3
-        6           4
-            5 (TV Smart)
+        8           3
+    7                   4
+        6           5
+            1 (NADA)
 
 PROBABILIDADES:
 🎯 NADA: 61% (mais comum)
