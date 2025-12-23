@@ -24,7 +24,7 @@ const SMALL_WHEEL_ITEMS = ["R$ 0,50", "R$ 3,00", "R$ 6,00", "R$ 10,00", "R$ 20,0
 const BIG_WHEEL_ITEMS = ["iPhone", "Tablet", "Geladeira", "TV Smart", "Notebook", "Playstation", "Bicicleta elétrica", "Smartwatch"];
 
 export default function Dashboard() {
-  const { user } = useUser();
+  const { data: user } = useUser();
   const { data: balance } = useBalance();
   const { mutate: spin } = useSpin();
   const { mutate: claimPrize } = useClaimPrize();
@@ -131,16 +131,59 @@ export default function Dashboard() {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
+
+            {/* Bet Selection */}
+            <div className="flex gap-3 justify-center">
+              {activeTab === "small" ? (
+                <>
+                  <Button
+                    data-testid="button-bet-300"
+                    variant={betAmount === 300 ? "default" : "outline"}
+                    className={`px-6 py-3 text-lg font-bold ${betAmount === 300 ? "bg-gradient-to-r from-[#FFD700] to-[#FDB931] text-black border-2 border-yellow-300" : "border-2 border-primary/50 text-primary"}`}
+                    onClick={() => setBetAmount(300)}
+                  >
+                    R$ 3
+                  </Button>
+                  <Button
+                    data-testid="button-bet-500"
+                    variant={betAmount === 500 ? "default" : "outline"}
+                    className={`px-6 py-3 text-lg font-bold ${betAmount === 500 ? "bg-gradient-to-r from-[#FFD700] to-[#FDB931] text-black border-2 border-yellow-300" : "border-2 border-primary/50 text-primary"}`}
+                    onClick={() => setBetAmount(500)}
+                  >
+                    R$ 5
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    data-testid="button-bet-500-big"
+                    variant={betAmount === 500 ? "default" : "outline"}
+                    className={`px-6 py-3 text-lg font-bold ${betAmount === 500 ? "bg-gradient-to-r from-[#0EA5E9] to-[#38BDF8] text-white border-2 border-sky-300" : "border-2 border-sky-500/50 text-sky-400"}`}
+                    onClick={() => setBetAmount(500)}
+                  >
+                    R$ 5
+                  </Button>
+                  <Button
+                    data-testid="button-bet-1000"
+                    variant={betAmount === 1000 ? "default" : "outline"}
+                    className={`px-6 py-3 text-lg font-bold ${betAmount === 1000 ? "bg-gradient-to-r from-[#0EA5E9] to-[#38BDF8] text-white border-2 border-sky-300" : "border-2 border-sky-500/50 text-sky-400"}`}
+                    onClick={() => setBetAmount(1000)}
+                  >
+                    R$ 10
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
 
           <Card className="bg-black/80 backdrop-blur-xl border-2 border-primary/30 shadow-[0_0_30px_rgba(255,215,0,0.3)] p-6 w-full max-w-sm space-y-4">
             <div className="text-center space-y-2">
-              <h3 className="text-lg font-bold text-primary uppercase tracking-wider drop-shadow-[0_0_10px_rgba(255,215,0,0.8)]">Custo por Giro</h3>
+              <h3 className="text-lg font-bold text-primary uppercase tracking-wider drop-shadow-[0_0_10px_rgba(255,215,0,0.8)]">Sua Aposta</h3>
               <div className="text-5xl font-bold font-display drop-shadow-[0_0_15px_rgba(255,215,0,1)]">
                 {activeTab === "small" ? (
-                  <span className="gold-gradient-text">R$ {betAmount / 100}</span>
+                  <span className="gold-gradient-text">R$ {(betAmount / 100).toFixed(0)}</span>
                 ) : (
-                  <span className="text-[#0EA5E9] drop-shadow-[0_0_15px_rgba(14,165,233,1)]">R$ {betAmount / 100}</span>
+                  <span className="text-[#0EA5E9] drop-shadow-[0_0_15px_rgba(14,165,233,1)]">R$ {(betAmount / 100).toFixed(0)}</span>
                 )}
               </div>
             </div>
@@ -216,9 +259,51 @@ export default function Dashboard() {
            />
         </div>
 
-        <div className="flex gap-4 text-xs bg-black/90 backdrop-blur-xl px-4 py-2 rounded-full border-2 border-primary/40 shadow-[0_0_25px_rgba(255,215,0,0.4)]">
-          <span className="text-white font-semibold">Dinheiro: <span className="text-[#FFD700] font-black drop-shadow-[0_0_12px_rgba(255,215,0,1)]">R$ 5</span></span>
-          <span className="text-white font-semibold">Prêmios: <span className="text-[#0EA5E9] font-black drop-shadow-[0_0_12px_rgba(14,165,233,1)]">R$ 20</span></span>
+        {/* Mobile Bet Selection */}
+        <div className="flex gap-2 bg-black/90 backdrop-blur-xl px-3 py-2 rounded-full border-2 border-primary/40 shadow-[0_0_25px_rgba(255,215,0,0.4)]">
+          {activeTab === "small" ? (
+            <>
+              <Button
+                size="sm"
+                data-testid="button-bet-300-mobile"
+                variant={betAmount === 300 ? "default" : "outline"}
+                className={`text-xs px-3 ${betAmount === 300 ? "bg-[#FFD700] text-black" : "border-primary/50 text-primary"}`}
+                onClick={() => setBetAmount(300)}
+              >
+                R$ 3
+              </Button>
+              <Button
+                size="sm"
+                data-testid="button-bet-500-mobile"
+                variant={betAmount === 500 ? "default" : "outline"}
+                className={`text-xs px-3 ${betAmount === 500 ? "bg-[#FFD700] text-black" : "border-primary/50 text-primary"}`}
+                onClick={() => setBetAmount(500)}
+              >
+                R$ 5
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="sm"
+                data-testid="button-bet-500-big-mobile"
+                variant={betAmount === 500 ? "default" : "outline"}
+                className={`text-xs px-3 ${betAmount === 500 ? "bg-[#0EA5E9] text-white" : "border-sky-500/50 text-sky-400"}`}
+                onClick={() => setBetAmount(500)}
+              >
+                R$ 5
+              </Button>
+              <Button
+                size="sm"
+                data-testid="button-bet-1000-mobile"
+                variant={betAmount === 1000 ? "default" : "outline"}
+                className={`text-xs px-3 ${betAmount === 1000 ? "bg-[#0EA5E9] text-white" : "border-sky-500/50 text-sky-400"}`}
+                onClick={() => setBetAmount(1000)}
+              >
+                R$ 10
+              </Button>
+            </>
+          )}
         </div>
       </div>
       <Dialog open={showWinModal} onOpenChange={(open) => { if (!open) handleClaimPrize(); }}>
