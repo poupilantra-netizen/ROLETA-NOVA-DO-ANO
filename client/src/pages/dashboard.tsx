@@ -31,6 +31,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
 
 // Prize lists matching backend EXACTLY - Nova ordem conforme SETORES_ROLETA_EXTERNA
 const SMALL_WHEEL_ITEMS = [
@@ -281,6 +282,16 @@ export default function Dashboard() {
           />
         </div>
       </div>
+
+      {/* Mobile background image */}
+      <div
+        className="lg:hidden fixed inset-0 z-0 pointer-events-none"
+        style={{
+          backgroundImage: `url(${mobileBg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      />
 
       {/* Register Button - Mobile only, shows if not logged in */}
       {!user && (
