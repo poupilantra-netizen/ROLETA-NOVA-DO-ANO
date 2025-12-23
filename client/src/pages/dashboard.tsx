@@ -20,7 +20,7 @@ import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-
 import escolhaText from "@assets/gemini-image-2_Create_a_transparent_PNG_text_graphic_that_says_1766390464141.png";
 
 // Prize lists matching backend EXACTLY
-const SMALL_WHEEL_ITEMS = ["R$ 0,50", "R$ 3,00", "R$ 6,00", "R$ 10,00", "R$ 20,00", "R$ 50,00", "R$ 500,00", "R$ 1.000,00"];
+const SMALL_WHEEL_ITEMS = ["R$ 0,50", "R$ 0,00", "R$ 6,00", "R$ 10,00", "R$ 20,00", "R$ 50,00", "R$ 500,00", "R$ 1.000,00"];
 const BIG_WHEEL_ITEMS = ["iPhone", "Tablet", "Geladeira", "TV Smart", "Notebook", "Playstation", "Bicicleta elétrica", "Smartwatch"];
 
 export default function Dashboard() {
@@ -33,6 +33,7 @@ export default function Dashboard() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [prizeResult, setPrizeResult] = useState<{ label: string; payout: number; angle: number } | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
+  const [wheelResetKey, setWheelResetKey] = useState(0);
   const { width, height } = useWindowSize();
 
   // Wheel Items based on tab
@@ -77,6 +78,7 @@ export default function Dashboard() {
       await claimPrize(prizeResult.payout);
       setShowWinModal(false);
       setPrizeResult(null);
+      setWheelResetKey(prev => prev + 1); // Reset roda para R$ 0,00 no topo
     } catch (error) {
       alert("Failed to claim prize");
     }
@@ -220,6 +222,7 @@ export default function Dashboard() {
              spinning={isSpinning || (!!prizeResult && !showWinModal)} 
              targetAngle={prizeResult?.angle ?? null}
              wheelType={activeTab}
+             resetKey={wheelResetKey}
            />
         </div>
       </div>
@@ -256,6 +259,7 @@ export default function Dashboard() {
              spinning={isSpinning || (!!prizeResult && !showWinModal)} 
              targetAngle={prizeResult?.angle ?? null}
              wheelType={activeTab}
+             resetKey={wheelResetKey}
            />
         </div>
 

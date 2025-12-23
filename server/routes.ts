@@ -16,7 +16,7 @@ const PRIZES = {
     "Bicicleta elétrica",
     "Smartwatch",
   ],
-  small: [50, 300, 600, 1000, 2000, 5000, 50000, 100000],
+  small: [50, 0, 600, 1000, 2000, 5000, 50000, 100000],
 };
 
 // ============================================
@@ -49,7 +49,7 @@ const PRIZE_ANGLES_BIG: Record<string, number> = {
 
 const PRIZE_ANGLES_SMALL: Record<string, number> = {
   "R$ 0,50": 0,
-  "R$ 3,00": 45,
+  "R$ 0,00": 45,
   "R$ 6,00": 90,
   "R$ 10,00": 135,
   "R$ 20,00": 180,

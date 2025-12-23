@@ -9,6 +9,7 @@ interface CanvasWheelProps {
   spinning: boolean;
   targetAngle: number | null;
   wheelType: "big" | "small";
+  resetKey?: number; // Incrementar para resetar a roda
 }
 
 const SEGMENT_COLORS_BIG = [
@@ -39,13 +40,20 @@ export function CanvasWheel({
   spinning,
   targetAngle,
   wheelType,
+  resetKey = 0,
 }: CanvasWheelProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number | null>(null);
   const currentRotationRef = useRef(0);
   const isAnimatingRef = useRef(false);
+  const lastResetKeyRef = useRef(resetKey);
 
   const [canvasSize, setCanvasSize] = useState(360);
+  
+  // Rotação para centralizar segmento 1 (R$ 0,00) no topo
+  // Segmento 1 tem centro em 1*45° - 67.5° = -22.5°
+  // Para colocar no topo (270°): rotação = 270° - (-22.5°) = 292.5° = -67.5° (normalizado)
+  const RESET_ROTATION = (-67.5 * Math.PI) / 180;
 
   const segmentCount = items.length;
   const segmentAngle = (2 * Math.PI) / segmentCount;
@@ -285,10 +293,20 @@ export function CanvasWheel({
     };
   }, [targetAngle, spinning, animate]);
 
-  // Desenho inicial
+  // Reset da roda quando resetKey muda
   useEffect(() => {
-    drawWheel(currentRotationRef.current);
-  }, [drawWheel, items]);
+    if (resetKey !== lastResetKeyRef.current) {
+      lastResetKeyRef.current = resetKey;
+      currentRotationRef.current = RESET_ROTATION;
+      drawWheel(RESET_ROTATION);
+    }
+  }, [resetKey, drawWheel, RESET_ROTATION]);
+
+  // Desenho inicial com R$ 0,00 centralizado no topo
+  useEffect(() => {
+    currentRotationRef.current = RESET_ROTATION;
+    drawWheel(RESET_ROTATION);
+  }, [drawWheel, items, RESET_ROTATION]);
 
   return (
     <div className="flex flex-col items-center gap-0">
