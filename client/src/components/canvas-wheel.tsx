@@ -45,16 +45,17 @@ export function CanvasWheel({
   }, []);
 
   // ✅ INICIALIZAR POSIÇÃO CORRETA POR TIPO DE ROLETA
-  // SMALL começa com iPhone (0°) apontando para cima
-  // BIG: 1 casa e meia pra trás = 1.5 × 45° = -67.5° adicional
-  // Offset total: -45° - 67.5° = -112.5°
+  // SMALL: iPhone (0°) apontando para cima
+  // BIG: R$0,50 (335°) apontando para cima
   useEffect(() => {
+    let initialOffsetDeg = 0;
     if (wheelType === "big") {
-      const initialOffsetDeg = 335; // ✅ R$0,50 aponta ao pointer quando offset = 335°
-      const initialOffsetRad = (initialOffsetDeg * Math.PI) / 180;
-      currentRotationRef.current = initialOffsetRad;
-      setCurrentRotationDeg(initialOffsetDeg);
+      initialOffsetDeg = 335; // ✅ R$0,50 aponta ao pointer
     }
+    // SMALL usa 0° (padrão)
+    const initialOffsetRad = (initialOffsetDeg * Math.PI) / 180;
+    currentRotationRef.current = initialOffsetRad;
+    setCurrentRotationDeg(initialOffsetDeg);
   }, [wheelType]);
 
   const updateWheelRotation = useCallback((rotation: number) => {
