@@ -323,6 +323,21 @@ export default function Dashboard() {
         }}
       />
 
+      {/* Login Button - Left corner, shows if not logged in */}
+      {!user && (
+        <Button
+          onClick={() => {
+            setShowAuthModal(true);
+            setAuthMode("login");
+          }}
+          data-testid="button-login-corner"
+          variant="casino"
+          className="fixed top-4 left-4 z-20 h-12 px-6 font-black text-base rounded-xl hover:scale-105 active:scale-95 transition-all duration-200 drop-shadow-xl"
+        >
+          LOGIN
+        </Button>
+      )}
+
       {/* Register Button - Mobile only, shows if not logged in */}
       {!user && (
         <div className="lg:hidden fixed top-16 left-1/2 -translate-x-1/2 z-20">
