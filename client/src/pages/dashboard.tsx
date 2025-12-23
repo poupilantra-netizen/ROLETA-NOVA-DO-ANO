@@ -15,7 +15,7 @@ import {
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import Confetti from "react-confetti";
 import { useWindowSize } from "@/hooks/use-window-size";
-import { Trophy, Gift, Banknote, Loader2 } from "lucide-react";
+import { Trophy, Gift, Banknote, Loader2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { useForm } from "react-hook-form";
@@ -299,8 +299,9 @@ export default function Dashboard() {
           <button
             onClick={() => setShowRegisterModal(true)}
             data-testid="button-register-mobile"
-            className="px-8 py-3 bg-gradient-to-b from-red-400 via-red-500 to-red-600 hover:from-red-500 hover:via-red-600 hover:to-red-700 text-white font-black text-lg rounded-3xl shadow-[0_8px_0_rgba(0,0,0,0.3),inset_0_2px_0_rgba(255,255,255,0.5),0_0_20px_rgba(255,0,0,0.3)] hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-red-700 drop-shadow-xl"
+            className="flex items-center gap-3 px-6 py-3 bg-gradient-to-b from-sky-300 via-sky-400 to-sky-500 hover:from-sky-400 hover:via-sky-500 hover:to-sky-600 text-white font-black text-lg rounded-3xl shadow-[0_8px_0_rgba(0,0,0,0.3),inset_0_2px_0_rgba(255,255,255,0.5),0_0_20px_rgba(59,130,246,0.3)] hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-sky-600 drop-shadow-xl"
           >
+            <UserPlus className="w-5 h-5" />
             CADASTRE-SE
           </button>
         </div>
