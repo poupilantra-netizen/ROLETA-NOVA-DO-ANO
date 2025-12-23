@@ -1,0 +1,126 @@
+// ============================================
+// BACKEND - LÓGICA DE SORTEIO DA ROLETA
+// ============================================
+
+const { SETORES_ROLETA_EXTERNA } = require('./roleta-config');
+
+/**
+ * Sorteia um prêmio baseado nos pesos configurados
+ */
+function sortearPremioComPeso(setores) {
+    // Calcular peso total
+    const pesoTotal = setores.reduce((acc, setor) => acc + setor.peso, 0);
+    
+    // Gerar número aleatório entre 0 e pesoTotal
+    let random = Math.random() * pesoTotal;
+    
+    // Encontrar o setor sorteado
+    for (const setor of setores) {
+        random -= setor.peso;
+        if (random <= 0) {
+            return setor;
+        }
+    }
+    
+    // Fallback (nunca deve acontecer)
+    return setores[0];
+}
+
+/**
+ * Calcula o ângulo exato para a roleta parar no prêmio sorteado
+ */
+function calcularAnguloRoleta(setorSorteado) {
+    // 1. Gerar ângulo aleatório DENTRO do setor
+    const anguloNoSetor = Math.random() * 
+        (setorSorteado.anguloFim - setorSorteado.anguloInicio) + 
+        setorSorteado.anguloInicio;
+    
+    // 2. INVERTER o ângulo (pois a seta está fixa no topo em 0°)
+    // Isso faz o prêmio girar ATÉ a seta
+    const anguloInvertido = 360 - anguloNoSetor;
+    
+    // 3. Adicionar voltas completas (para efeito visual dramático)
+    const voltasCompletas = 4; // 4 voltas = 1440°
+    const anguloFinal = (voltasCompletas * 360) + anguloInvertido;
+    
+    return {
+        anguloNoSetor: anguloNoSetor,       // Ex: 112°
+        anguloInvertido: anguloInvertido,   // Ex: 248°
+        anguloFinal: anguloFinal,           // Ex: 1688°
+        voltasCompletas: voltasCompletas
+    };
+}
+
+/**
+ * Função principal que processa um giro da roleta
+ */
+function girarRoletaExterna(userId, valorAposta = 0.40) {
+    // 1. Sortear o prêmio
+    const setorSorteado = sortearPremioComPeso(SETORES_ROLETA_EXTERNA);
+    
+    // 2. Calcular o ângulo
+    const angulos = calcularAnguloRoleta(setorSorteado);
+    
+    // 3. Preparar resposta
+    const resultado = {
+        success: true,
+        premio: setorSorteado.premio,
+        valorPremio: setorSorteado.valorNumerico,
+        angulo: angulos.anguloFinal,
+        detalhes: {
+            userId: userId,
+            valorAposta: valorAposta,
+            anguloNoSetor: angulos.anguloNoSetor,
+            anguloInvertido: angulos.anguloInvertido,
+            voltasCompletas: angulos.voltasCompletas,
+            timestamp: new Date().toISOString()
+        }
+    };
+    
+    return resultado;
+}
+
+/**
+ * Exemplos de uso e testes
+ */
+function testarRoleta() {
+    console.log("=== TESTE DA ROLETA ===\n");
+    
+    // Testar 10 giros
+    for (let i = 1; i <= 10; i++) {
+        const resultado = girarRoletaExterna(`user-${i}`, 0.40);
+        
+        console.log(`Giro ${i}:`);
+        console.log(`  Prêmio: ${resultado.premio}`);
+        console.log(`  Ângulo Final: ${resultado.angulo}°`);
+        console.log(`  Ângulo no Setor: ${resultado.detalhes.anguloNoSetor.toFixed(2)}°`);
+        console.log(`  Ângulo Invertido: ${resultado.detalhes.anguloInvertido.toFixed(2)}°`);
+        console.log(`  Onde para: ${(resultado.angulo % 360).toFixed(2)}°\n`);
+    }
+    
+    // Estatísticas
+    console.log("\n=== ESTATÍSTICAS (1000 GIROS) ===\n");
+    const stats = {};
+    
+    for (let i = 0; i < 1000; i++) {
+        const resultado = girarRoletaExterna(`user-${i}`, 0.40);
+        stats[resultado.premio] = (stats[resultado.premio] || 0) + 1;
+    }
+    
+    SETORES_ROLETA_EXTERNA.forEach(setor => {
+        const ocorrencias = stats[setor.premio] || 0;
+        const porcentagem = (ocorrencias / 1000 * 100).toFixed(2);
+        console.log(`${setor.premio.padEnd(15)} → ${ocorrencias} vezes (${porcentagem}%) - Esperado: ${setor.peso}%`);
+    });
+}
+
+// Executar testes se rodar diretamente
+if (require.main === module) {
+    testarRoleta();
+}
+
+module.exports = { 
+    girarRoletaExterna,
+    sortearPremioComPeso,
+    calcularAnguloRoleta
+};

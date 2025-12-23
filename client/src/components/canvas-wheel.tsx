@@ -254,33 +254,27 @@ export function CanvasWheel({
   );
 
   // Inicia animação quando recebe targetAngle
+  // Backend envia anguloInvertido (0-360°) = onde a roda deve parar
   useEffect(() => {
     if (targetAngle === null || !spinning) return;
 
-    const prizeIndex = targetAngle / 45;
-    
-    // Fase alvo: rotação onde o centro do segmento N fica no topo (270°)
-    // Centro do segmento N = N*45° - 67.5°
-    // Queremos: centro + rotação = 270° → rotação = 270° - centro
-    const targetPhaseDeg = 270 - (prizeIndex * 45 - 67.5);
-    const targetPhaseRad = (targetPhaseDeg * Math.PI) / 180;
+    // Converter ângulo do backend para radianos
+    // O backend já inverteu o ângulo: 360 - anguloNoSetor
+    // Precisamos converter para a rotação do canvas
+    const targetAngleRad = (targetAngle * Math.PI) / 180;
     
     const current = currentRotationRef.current;
-    const numSpins = 8 + Math.random() * 3;
+    const numSpins = 6 + Math.floor(Math.random() * 3); // 6-8 voltas
     const fullRotations = 2 * Math.PI * numSpins;
     
-    // Diferença de fase: quanto precisamos girar para chegar na fase correta
-    // Normalizado para [0, 2π)
-    let phaseDiff = (current - targetPhaseRad) % (2 * Math.PI);
-    if (phaseDiff < 0) phaseDiff += 2 * Math.PI;
-    
-    // Rotação total: voltas completas + diferença de fase
-    const finalRotation = current - fullRotations - phaseDiff;
+    // A rotação final é: rotações completas + ângulo alvo
+    // Negativo porque giramos no sentido anti-horário
+    const finalRotation = current - fullRotations - targetAngleRad;
 
-    console.log("🎯 Alinhamento:", {
-      prizeIndex,
-      targetPhaseDeg: targetPhaseDeg.toFixed(1),
-      phaseDiffDeg: (phaseDiff * 180 / Math.PI).toFixed(1),
+    console.log("🎯 Animação:", {
+      targetAngle: targetAngle.toFixed(2),
+      numSpins,
+      finalRotationDeg: ((finalRotation * 180) / Math.PI).toFixed(2),
     });
 
     // Configura animação

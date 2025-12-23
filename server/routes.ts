@@ -5,75 +5,69 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 
-const PRIZES = {
-  big: [
-    "iPhone",
-    "Tablet",
-    "Geladeira",
-    "TV Smart",
-    "Notebook",
-    "Playstation",
-    "Bicicleta elétrica",
-    "Smartwatch",
-  ],
-  // Nova ordem conforme SETORES_ROLETA_EXTERNA
-  // [R$ 0,00, R$ 6,00, R$ 10,00, R$ 20,00, R$ 50,00, R$ 500,00, R$ 1.000,00, R$ 0,50]
-  small: [0, 600, 1000, 2000, 5000, 50000, 100000, 50],
-};
-
-// Pesos para roleta pequena (soma = 100%)
-const PRIZE_WEIGHTS_SMALL = [40, 20, 15, 10, 8, 4, 2, 1];
-
 // ============================================
-// SISTEMA DE ÂNGULOS UNIFICADO - CANVAS ONLY
+// CONFIGURAÇÃO DA ROLETA - SETORES EXTERNOS
 // ============================================
-// Canvas desenha segmentos começando do topo (índice 0 = topo)
-// com offset de -90° aplicado internamente no Canvas
-// Cada segmento tem 45° (360° / 8 segmentos)
-//
-// Mapeamento direto: índice × 45°
-// Índice 0 = 0°   (topo)
-// Índice 1 = 45°  (direita-cima)
-// Índice 2 = 90°  (direita)
-// Índice 3 = 135° (direita-baixo)
-// Índice 4 = 180° (baixo)
-// Índice 5 = 225° (esquerda-baixo)
-// Índice 6 = 270° (esquerda)
-// Índice 7 = 315° (esquerda-cima)
+interface SetorRoleta {
+  premio: string;
+  valorNumerico: number; // Em centavos
+  anguloInicio: number;
+  anguloFim: number;
+  peso: number;
+}
 
-const PRIZE_ANGLES_BIG: Record<string, number> = {
-  iPhone: 0,
-  Tablet: 45,
-  Geladeira: 90,
-  "TV Smart": 135,
-  Notebook: 180,
-  Playstation: 225,
-  "Bicicleta elétrica": 270,
-  Smartwatch: 315,
-};
+const SETORES_ROLETA_EXTERNA: SetorRoleta[] = [
+  { premio: "R$ 0,00", valorNumerico: 0, anguloInicio: 0, anguloFim: 45, peso: 40 },
+  { premio: "R$ 6,00", valorNumerico: 600, anguloInicio: 45, anguloFim: 90, peso: 20 },
+  { premio: "R$ 10,00", valorNumerico: 1000, anguloInicio: 90, anguloFim: 135, peso: 15 },
+  { premio: "R$ 20,00", valorNumerico: 2000, anguloInicio: 135, anguloFim: 180, peso: 10 },
+  { premio: "R$ 50,00", valorNumerico: 5000, anguloInicio: 180, anguloFim: 225, peso: 8 },
+  { premio: "R$ 500,00", valorNumerico: 50000, anguloInicio: 225, anguloFim: 270, peso: 4 },
+  { premio: "R$ 1.000,00", valorNumerico: 100000, anguloInicio: 270, anguloFim: 315, peso: 2 },
+  { premio: "R$ 0,50", valorNumerico: 50, anguloInicio: 315, anguloFim: 360, peso: 1 },
+];
 
-// Nova ordem: R$ 0,00 no índice 0 (topo)
-const PRIZE_ANGLES_SMALL: Record<string, number> = {
-  "R$ 0,00": 0,      // Índice 0 - 0°-45°
-  "R$ 6,00": 45,     // Índice 1 - 45°-90°
-  "R$ 10,00": 90,    // Índice 2 - 90°-135°
-  "R$ 20,00": 135,   // Índice 3 - 135°-180°
-  "R$ 50,00": 180,   // Índice 4 - 180°-225°
-  "R$ 500,00": 225,  // Índice 5 - 225°-270°
-  "R$ 1.000,00": 270, // Índice 6 - 270°-315°
-  "R$ 0,50": 315,    // Índice 7 - 315°-360°
-};
+const SETORES_ROLETA_BIG: SetorRoleta[] = [
+  { premio: "iPhone", valorNumerico: 0, anguloInicio: 0, anguloFim: 45, peso: 1 },
+  { premio: "Tablet", valorNumerico: 0, anguloInicio: 45, anguloFim: 90, peso: 2 },
+  { premio: "Geladeira", valorNumerico: 0, anguloInicio: 90, anguloFim: 135, peso: 3 },
+  { premio: "TV Smart", valorNumerico: 0, anguloInicio: 135, anguloFim: 180, peso: 4 },
+  { premio: "Notebook", valorNumerico: 0, anguloInicio: 180, anguloFim: 225, peso: 5 },
+  { premio: "Playstation", valorNumerico: 0, anguloInicio: 225, anguloFim: 270, peso: 6 },
+  { premio: "Bicicleta elétrica", valorNumerico: 0, anguloInicio: 270, anguloFim: 315, peso: 7 },
+  { premio: "Smartwatch", valorNumerico: 0, anguloInicio: 315, anguloFim: 360, peso: 8 },
+];
 
-// Função de peso com pesos específicos da configuração
-function getWeightedRandomIndex(weights: number[]): number {
-  const totalWeight = weights.reduce((a, b) => a + b, 0);
-  let random = Math.random() * totalWeight;
-
-  for (let i = 0; i < weights.length; i++) {
-    if (random < weights[i]) return i;
-    random -= weights[i];
+/**
+ * Sorteia um prêmio baseado nos pesos configurados
+ */
+function sortearPremioComPeso(setores: SetorRoleta[]): SetorRoleta {
+  const pesoTotal = setores.reduce((acc, setor) => acc + setor.peso, 0);
+  let random = Math.random() * pesoTotal;
+  
+  for (const setor of setores) {
+    random -= setor.peso;
+    if (random <= 0) {
+      return setor;
+    }
   }
-  return 0;
+  return setores[0];
+}
+
+/**
+ * Calcula o ângulo exato para a roleta parar no prêmio sorteado
+ * Retorna ângulo aleatório DENTRO do setor, invertido para o ponteiro fixo
+ */
+function calcularAnguloRoleta(setorSorteado: SetorRoleta): number {
+  // 1. Gerar ângulo aleatório DENTRO do setor
+  const anguloNoSetor = Math.random() * 
+    (setorSorteado.anguloFim - setorSorteado.anguloInicio) + 
+    setorSorteado.anguloInicio;
+  
+  // 2. INVERTER o ângulo (pois a seta está fixa no topo em 0°)
+  const anguloInvertido = 360 - anguloNoSetor;
+  
+  return anguloInvertido;
 }
 
 export async function registerRoutes(
@@ -101,23 +95,15 @@ export async function registerRoutes(
     // Debita o custo da aposta
     await storage.updateBalance(user.id, -betAmount);
 
-    let prizeLabel = "";
-    let payout = 0;
-    let prizeIndex = 0;
-
-    // Sorteia o prêmio baseado no tipo de roleta
-    if (wheelType === "big") {
-      // Pesos padrão para roleta grande (decrescente)
-      const bigWeights = [8, 7, 6, 5, 4, 3, 2, 1];
-      prizeIndex = getWeightedRandomIndex(bigWeights);
-      prizeLabel = PRIZES.big[prizeIndex];
-      payout = 0; // Prêmios físicos não creditam automaticamente
-    } else {
-      // Usa pesos específicos da configuração SETORES_ROLETA_EXTERNA
-      prizeIndex = getWeightedRandomIndex(PRIZE_WEIGHTS_SMALL);
-      payout = PRIZES.small[prizeIndex];
-      prizeLabel = `R$ ${(payout / 100).toFixed(2).replace(".", ",")}`;
-    }
+    // Sorteia o prêmio usando os setores configurados
+    const setores = wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_EXTERNA;
+    const setorSorteado = sortearPremioComPeso(setores);
+    
+    // Calcula ângulo aleatório DENTRO do setor
+    const targetAngle = calcularAnguloRoleta(setorSorteado);
+    
+    const prizeLabel = setorSorteado.premio;
+    const payout = setorSorteado.valorNumerico;
 
     // Registra a girada no histórico (sem creditar ainda)
     await storage.createSpin({
@@ -130,17 +116,11 @@ export async function registerRoutes(
     // Busca saldo atualizado
     const updatedUser = await storage.getUser(user.id);
 
-    // Obtém o ângulo do prêmio sorteado (sistema Canvas)
-    const prizeAngles =
-      wheelType === "big" ? PRIZE_ANGLES_BIG : PRIZE_ANGLES_SMALL;
-    const targetAngle = prizeAngles[prizeLabel] ?? 0;
-
     console.log("🎰 Spin result:", {
       wheelType,
       betAmount,
-      prizeIndex,
       prizeLabel,
-      targetAngle,
+      targetAngle: targetAngle.toFixed(2),
       payout,
       balance: updatedUser?.balance,
     });
@@ -149,7 +129,7 @@ export async function registerRoutes(
       prizeLabel,
       payout,
       newBalance: updatedUser?.balance || 0,
-      targetAngle, // Ângulo para alinhar no topo
+      targetAngle, // Ângulo invertido (0-360°) para o frontend
     });
   });
 
