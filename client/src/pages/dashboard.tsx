@@ -33,6 +33,7 @@ import {
 import { Input } from "@/components/ui/input";
 import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
 import desktopBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766473556548.jpg";
+import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 
 // Prize lists matching backend EXACTLY - Nova ordem conforme SETORES_ROLETA_EXTERNA
@@ -465,7 +466,14 @@ export default function Dashboard() {
 
       {/* Register Modal */}
       <Dialog open={showRegisterModal} onOpenChange={setShowRegisterModal}>
-        <DialogContent className="border-2 border-primary/50 bg-card/95 backdrop-blur-xl sm:max-w-md">
+        <DialogContent
+          className="border-2 border-primary/50 backdrop-blur-xl sm:max-w-md bg-cover bg-center"
+          style={{
+            backgroundImage: `url(${registerCardBg})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="text-2xl font-display gold-gradient-text text-center py-2">
               CRIAR CONTA
