@@ -46,11 +46,11 @@ export function CanvasWheel({
 
   // ✅ INICIALIZAR POSIÇÃO CORRETA POR TIPO DE ROLETA
   // SMALL começa com iPhone (0°) apontando para cima
-  // BIG começa com R$3 (67.5°) apontando para cima
-  // Para colocar R$0,50 (22.5°) no topo: 22.5° - 67.5° = -45°
+  // BIG: 1 casa e meia pra trás = 1.5 × 45° = -67.5° adicional
+  // Offset total: -45° - 67.5° = -112.5°
   useEffect(() => {
     if (wheelType === "big") {
-      const initialOffsetDeg = -45;
+      const initialOffsetDeg = -112.5;
       const initialOffsetRad = (initialOffsetDeg * Math.PI) / 180;
       currentRotationRef.current = initialOffsetRad;
       setCurrentRotationDeg(initialOffsetDeg);
