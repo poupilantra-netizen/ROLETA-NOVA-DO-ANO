@@ -248,28 +248,60 @@ export function CanvasWheel({
 
     lastTargetAngleRef.current = targetAngle;
 
-    console.log("🎯 Canvas wheel - targetAngle:", targetAngle);
+    console.log(
+      "🎯 Canvas wheel - targetAngle recebido do backend:",
+      targetAngle,
+    );
 
-    // Calcula rotação
-    const spins = 8 + Math.random() * 3; // 8-11 voltas
+    // ============================================
+    // LÓGICA CORRIGIDA DE ALINHAMENTO
+    // ============================================
+    // Backend envia: targetAngle em graus (0, 45, 90, 135, 180, 225, 270, 315)
+    // Canvas desenha segmentos começando do topo com offset -90°
+    //
+    // Exemplo: Se backend envia targetAngle = 0° (índice 0)
+    // - Segmento 0 está desenhado de -90° a -45° no canvas
+    // - Centro do segmento 0 está em -67.5°
+    // - Para alinhar com ponteiro (topo = 0°), precisamos girar +67.5°
+    //
+    // Fórmula: Para cada segmento, o centro está em:
+    // canvas_center = (index * 45°) - 90° + 22.5° = (index * 45°) - 67.5°
+    //
+    // Para alinhar o ponteiro (topo = 0°) com o centro do segmento:
+    // rotation_needed = -(canvas_center) = -((targetAngle) - 67.5°)
+    // rotation_needed = 67.5° - targetAngle
+
+    const spins = 8 + Math.random() * 3; // 8-11 voltas completas
     const fullRotations = 2 * Math.PI * spins;
 
-    // Converte ângulo para radianos
+    // Converte o targetAngle (graus) para radianos
     const targetRad = (targetAngle * Math.PI) / 180;
 
-    // Ajusta pelo offset do Canvas (-90° = -PI/2)
-    const canvasOffset = Math.PI / 2;
+    // Offset do canvas: segmentos começam em -90° (-PI/2)
+    // Cada segmento tem seu centro deslocado +22.5° do início
+    const segmentCenterOffset = (Math.PI / 180) * 22.5; // 22.5° em radianos
+    const canvasOffset = -Math.PI / 2; // -90° em radianos
 
-    // Rotação negativa = sentido horário visualmente
-    // Adiciona overshoot de ~35° (0.61 rad) que será removido depois
-    const overshootRad = 0.61;
+    // Posição real do centro do segmento no canvas
+    const segmentCenterInCanvas =
+      targetRad + canvasOffset + segmentCenterOffset;
+
+    // Para alinhar com o ponteiro (topo = 0), giramos no sentido oposto
+    // Rotação negativa = horário (como esperado)
+    const overshootRad = 0.61; // ~35° de overshoot
     const finalRotation =
       currentRotationRef.current -
       fullRotations -
-      (targetRad + canvasOffset) -
+      segmentCenterInCanvas -
       overshootRad;
 
-    console.log("🎯 Final rotation (rad):", finalRotation);
+    console.log("🎯 Cálculos:", {
+      targetAngleDeg: targetAngle,
+      targetAngleRad: targetRad,
+      segmentCenterInCanvas: segmentCenterInCanvas,
+      finalRotation: finalRotation,
+      finalRotationDeg: (finalRotation * 180) / Math.PI,
+    });
 
     // Configura animação
     animationStartRotationRef.current = currentRotationRef.current;

@@ -1,0 +1,320 @@
+# 🎰 Sistema de Roleta - Documentação Completa
+
+## 📋 Arquitetura do Sistema
+
+### Fluxo Correto (Backend → Frontend)
+
+```
+┌─────────────┐
+│   USUÁRIO   │
+│  Clica SPIN │
+└──────┬──────┘
+       │
+       ▼
+┌─────────────────────────────────────────┐
+│          FRONTEND (React)               │
+│  1. Chama API POST /spin                │
+│  2. Aguarda resposta                    │
+│  3. Recebe: { targetAngle, prize }      │
+│  4. Anima roleta até targetAngle        │
+│  5. Mostra prêmio                       │
+└─────────────────────────────────────────┘
+       │
+       ▼
+┌─────────────────────────────────────────┐
+│       BACKEND (Node.js/Express)         │
+│                                         │
+│  1. Verifica regras (saldo, limite)     │
+│  2. SORTEIA O PRÊMIO (lógica sensível)  │
+│  3. Converte prêmio → ângulo            │
+│  4. Retorna { targetAngle, prize }      │
+└─────────────────────────────────────────┘
+```
+
+## 🎯 Sistema de Ângulos
+
+### Mapeamento Backend (routes.ts)
+
+```typescript
+// 8 segmentos = 360° / 8 = 45° cada
+// Índice 0 começa no topo (0°)
+
+const PRIZE_ANGLES_BIG = {
+  "iPhone": 0,           // Topo
+  "Tablet": 45,          // Direita-cima
+  "Geladeira": 90,       // Direita
+  "TV Smart": 135,       // Direita-baixo
+  "Notebook": 180,       // Baixo
+  "Playstation": 225,    // Esquerda-baixo
+  "Bicicleta elétrica": 270,  // Esquerda
+  "Smartwatch": 315,     // Esquerda-cima
+};
+
+const PRIZE_ANGLES_SMALL = {
+  "R$ 0,50": 0,
+  "R$ 3,00": 45,
+  "R$ 6,00": 90,
+  "R$ 10,00": 135,
+  "R$ 20,00": 180,
+  "R$ 50,00": 225,
+  "R$ 500,00": 270,
+  "R$ 1.000,00": 315,
+};
+```
+
+### Como o Canvas Desenha (CanvasWheel.tsx)
+
+```typescript
+// Canvas desenha com offset de -90° (começa à esquerda)
+// Para cada índice i:
+const startAngle = i * segmentAngle - Math.PI / 2;  // -90° offset
+const endAngle = startAngle + segmentAngle;
+
+// Segmento 0: de -90° a -45° (canvas)
+// Segmento 1: de -45° a 0°   (canvas)
+// Segmento 2: de 0° a 45°    (canvas)
+// etc...
+```
+
+### Conversão Corrigida (Frontend)
+
+```typescript
+// Backend envia: targetAngle em graus (0, 45, 90, ...)
+// Canvas precisa compensar:
+// 1. Offset de desenho (-90°)
+// 2. Posição do centro do segmento (+22.5°)
+
+const targetRad = (targetAngle * Math.PI) / 180;
+const segmentCenterOffset = (Math.PI / 180) * 22.5; // Centro do segmento
+const canvasOffset = -Math.PI / 2; // -90° offset do canvas
+
+const segmentCenterInCanvas = targetRad + canvasOffset + segmentCenterOffset;
+
+// Rotação final (sentido horário = negativo)
+const finalRotation = currentRotation - fullRotations - segmentCenterInCanvas;
+```
+
+## 🔄 Fluxo Detalhado
+
+### 1. Usuário Clica no Botão
+
+```typescript
+// Frontend
+const handleSpin = async () => {
+  setSpinning(true);
+  
+  const response = await fetch('/api/spin', {
+    method: 'POST',
+    body: JSON.stringify({ wheelType: 'big' })
+  });
+  
+  const { targetAngle, prizeLabel, newBalance } = await response.json();
+  
+  // Anima até o ângulo recebido
+  setTargetAngle(targetAngle);
+};
+```
+
+### 2. Backend Processa
+
+```typescript
+// routes.ts
+app.post('/api/spin', async (req, res) => {
+  // 1. Valida saldo
+  if (user.balance < SPIN_COST) {
+    return res.status(403).json({ message: "Insufficient funds" });
+  }
+  
+  // 2. SORTEIA (aqui está a lógica sensível!)
+  const prizeIndex = getWeightedRandomIndex(8);
+  const prizeLabel = PRIZES.big[prizeIndex];
+  
+  // 3. Converte para ângulo
+  const targetAngle = PRIZE_ANGLES_BIG[prizeLabel];
+  
+  // 4. Atualiza banco de dados
+  await storage.updateBalance(user.id, -SPIN_COST);
+  await storage.createSpin({ userId, prizeLabel, payout });
+  
+  // 5. Retorna resultado
+  res.json({
+    prizeLabel,
+    targetAngle,  // <-- Frontend só recebe isso!
+    newBalance
+  });
+});
+```
+
+### 3. Frontend Anima
+
+```typescript
+// CanvasWheel.tsx
+useEffect(() => {
+  if (targetAngle === null) return;
+  
+  // Calcula rotação necessária
+  const spins = 8 + Math.random() * 3;
+  const fullRotations = 2 * Math.PI * spins;
+  
+  // Aplica correção de offset
+  const targetRad = (targetAngle * Math.PI) / 180;
+  const segmentCenterInCanvas = targetRad - Math.PI / 2 + (Math.PI / 180) * 22.5;
+  
+  const finalRotation = currentRotation - fullRotations - segmentCenterInCanvas - overshoot;
+  
+  // Anima!
+  animateToTarget(finalRotation);
+}, [targetAngle]);
+```
+
+## 🧪 Como Testar
+
+### Teste 1: Verificar Mapeamento
+
+1. Abra o console do navegador
+2. Gire a roleta
+3. Observe os logs:
+
+```
+🎰 Spin result: {
+  wheelType: 'big',
+  prizeIndex: 0,
+  prizeLabel: 'iPhone',
+  targetAngle: 0,  // <-- Deve ser 0° para iPhone
+  payout: 0
+}
+
+🎯 Canvas wheel - targetAngle recebido do backend: 0
+🎯 Cálculos: {
+  targetAngleDeg: 0,
+  segmentCenterInCanvas: -1.1780...,
+  finalRotation: -52.4...
+}
+```
+
+### Teste 2: Verificar Alinhamento Visual
+
+Após a roleta parar, o **ponteiro** deve estar **exatamente** no centro do prêmio sorteado.
+
+```
+Se backend retornou:
+  prizeLabel: "iPhone"
+  targetAngle: 0
+
+Então visualmente:
+  ✅ Ponteiro aponta para "iPhone"
+  ❌ Ponteiro NÃO aponta para "Tablet" ou outro
+```
+
+### Teste 3: Testar Todos os Prêmios
+
+```typescript
+// Cole no console para testar manualmente
+const testAngles = [0, 45, 90, 135, 180, 225, 270, 315];
+testAngles.forEach((angle, i) => {
+  console.log(`Testando ângulo ${angle}° (índice ${i})`);
+  // Gire e verifique se para no prêmio correto
+});
+```
+
+## 🐛 Diagnóstico de Problemas
+
+### Problema: Ponteiro aponta para prêmio errado
+
+**Causa provável:** Desalinhamento entre backend e frontend
+
+**Solução:**
+1. Verifique se `PRIZE_ANGLES_BIG/SMALL` no backend está correto
+2. Confirme que o Canvas está usando a correção de offset
+3. Teste com ângulo 0° (deve parar no primeiro prêmio)
+
+### Problema: Animação não completa
+
+**Causa provável:** `isAnimatingRef` travado
+
+**Solução:**
+```typescript
+// Adicione cleanup no useEffect
+return () => {
+  if (animationRef.current) {
+    cancelAnimationFrame(animationRef.current);
+  }
+  isAnimatingRef.current = false;
+};
+```
+
+## 📊 Sistema de Pesos
+
+```typescript
+// Backend decide probabilidades
+function getWeightedRandomIndex(length: number): number {
+  // Índice 0 = peso 8 (mais comum)
+  // Índice 1 = peso 7
+  // Índice 2 = peso 6
+  // ...
+  // Índice 7 = peso 1 (mais raro)
+  
+  const weights = Array.from({ length }, (_, i) => length - i);
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  let random = Math.random() * totalWeight;
+  
+  for (let i = 0; i < length; i++) {
+    if (random < weights[i]) return i;
+    random -= weights[i];
+  }
+  return 0;
+}
+```
+
+### Exemplo com 8 prêmios:
+
+| Índice | Prêmio | Peso | Probabilidade |
+|--------|--------|------|---------------|
+| 0 | iPhone | 8 | 22.2% |
+| 1 | Tablet | 7 | 19.4% |
+| 2 | Geladeira | 6 | 16.7% |
+| 3 | TV Smart | 5 | 13.9% |
+| 4 | Notebook | 4 | 11.1% |
+| 5 | Playstation | 3 | 8.3% |
+| 6 | Bicicleta | 2 | 5.6% |
+| 7 | Smartwatch | 1 | 2.8% |
+
+**Total:** 36 (soma dos pesos)
+
+## ✅ Checklist de Implementação
+
+- [x] Backend decide o prêmio (não o frontend)
+- [x] Mapeamento de ângulos consistente
+- [x] Correção de offset do Canvas aplicada
+- [x] Animação suave com overshoot
+- [x] Logs para debug
+- [x] Sistema de pesos implementado
+- [ ] Testes automatizados
+- [ ] Validação de alinhamento visual
+
+## 🔐 Segurança
+
+**NUNCA faça isso:**
+```typescript
+// ❌ ERRADO - Frontend sorteia
+const randomPrize = prizes[Math.floor(Math.random() * prizes.length)];
+```
+
+**SEMPRE faça assim:**
+```typescript
+// ✅ CORRETO - Backend sorteia
+const response = await api.post('/spin');
+const { prizeLabel, targetAngle } = response;
+```
+
+**Por quê?**
+- Frontend pode ser manipulado (DevTools, scripts)
+- Usuário pode forçar prêmios melhores
+- Dados sensíveis (probabilidades) ficam expostos
+
+## 📝 Resumo
+
+1. **Backend:** Sorteia + Converte para ângulo + Retorna
+2. **Frontend:** Recebe ângulo + Anima + Mostra prêmio
+3. **Canvas:** Aplica correções de offset para alinhar corretamente
+4. **Usuário:** Vê animação suave e prêmio correto no ponteiro
