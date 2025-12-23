@@ -236,6 +236,14 @@ export function CanvasWheel({
         // Animação completa
         isAnimatingRef.current = false;
         overshootPhaseRef.current = false;
+        
+        // Debug: posição final da roleta
+        const finalPos = currentRotationRef.current;
+        const normalizedDeg = ((finalPos * 180 / Math.PI) % 360 + 360) % 360;
+        console.log("🎯 Animação completa:", {
+          rotaçãoFinalRad: finalPos.toFixed(2),
+          posiçãoNormalizada: normalizedDeg.toFixed(1) + "°",
+        });
       }
     },
     [drawWheel],
