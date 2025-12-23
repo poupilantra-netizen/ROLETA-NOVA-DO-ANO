@@ -26,23 +26,24 @@ export function useSpin() {
       });
 
       if (!res.ok) {
-        if (res.status === 403) throw new Error("Insufficient funds");
-        if (res.status === 400) throw new Error("Invalid request");
-        throw new Error("Spin failed");
+        const errorData = await res.json().catch(() => ({}));
+        if (res.status === 403) throw new Error(errorData.message || "Saldo insuficiente");
+        if (res.status === 400) throw new Error(errorData.message || "Requisição inválida");
+        throw new Error(errorData.message || "Falha ao girar");
       }
-      return api.wheel.spin.responses[200].parse(await res.json());
+      const data = await res.json();
+      return api.wheel.spin.responses[200].parse(data);
     },
     onSuccess: (data) => {
       // Invalidate balance immediately to show new balance (minus spin cost)
       queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
       queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
-      // We don't show toast here, we let the UI handle the animation first
     },
-    onError: (error) => {
+    onError: (error: any) => {
       toast({
         variant: "destructive",
-        title: "Cannot spin",
-        description: error.message,
+        title: "Não foi possível girar",
+        description: error.message || "Erro ao processar giro",
       });
     },
   });

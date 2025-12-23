@@ -46,18 +46,24 @@ export default function Dashboard() {
       setPrizeResult(null);
       setShowWinModal(false);
 
-      const result = await spin({ wheelType: activeTab, betAmount });
+      spin({ wheelType: activeTab, betAmount }, {
+        onSuccess: (result) => {
+          setPrizeResult({
+            label: result.prizeLabel,
+            payout: result.payout,
+            angle: result.targetAngle,
+          });
 
-      setPrizeResult({
-        label: result.prizeLabel,
-        payout: result.payout,
-        angle: result.targetAngle,
+          setTimeout(() => {
+            setIsSpinning(false);
+            setShowWinModal(true);
+          }, 6000);
+        },
+        onError: (error: any) => {
+          setIsSpinning(false);
+          alert(error.message || "Failed to spin");
+        }
       });
-
-      setTimeout(() => {
-        setIsSpinning(false);
-        setShowWinModal(true);
-      }, 6000);
     } catch (error: any) {
       setIsSpinning(false);
       alert(error.message || "Failed to spin");
