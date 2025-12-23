@@ -6,57 +6,12 @@ import { db } from "./db";
 import { users, transactions, spins } from "@shared/schema";
 import { eq, desc, sql } from "drizzle-orm";
 import { api } from "@shared/routes";
-
-// ============================================
-// SETORES DA ROLETA
-// ============================================
-
-interface SetorRoleta {
-  premio: string;
-  valorNumerico: number;
-  anguloInicio: number;
-  anguloFim: number;
-  peso: number;
-}
-
-const SETORES_ROLETA_EXTERNA: SetorRoleta[] = [
-  { premio: "R$ 0,00", valorNumerico: 0, anguloInicio: 0, anguloFim: 45, peso: 40 },
-  { premio: "R$ 6,00", valorNumerico: 600, anguloInicio: 45, anguloFim: 90, peso: 20 },
-  { premio: "R$ 10,00", valorNumerico: 1000, anguloInicio: 90, anguloFim: 135, peso: 15 },
-  { premio: "R$ 20,00", valorNumerico: 2000, anguloInicio: 135, anguloFim: 180, peso: 10 },
-  { premio: "R$ 50,00", valorNumerico: 5000, anguloInicio: 180, anguloFim: 225, peso: 8 },
-  { premio: "R$ 500,00", valorNumerico: 50000, anguloInicio: 225, anguloFim: 270, peso: 4 },
-  { premio: "R$ 1.000,00", valorNumerico: 100000, anguloInicio: 270, anguloFim: 315, peso: 2 },
-  { premio: "R$ 0,50", valorNumerico: 50, anguloInicio: 315, anguloFim: 360, peso: 1 },
-];
-
-const SETORES_ROLETA_BIG: SetorRoleta[] = [
-  { premio: "iPhone", valorNumerico: 0, anguloInicio: 0, anguloFim: 45, peso: 1 },
-  { premio: "Tablet", valorNumerico: 0, anguloInicio: 45, anguloFim: 90, peso: 2 },
-  { premio: "Geladeira", valorNumerico: 0, anguloInicio: 90, anguloFim: 135, peso: 3 },
-  { premio: "TV Smart", valorNumerico: 0, anguloInicio: 135, anguloFim: 180, peso: 4 },
-  { premio: "Notebook", valorNumerico: 0, anguloInicio: 180, anguloFim: 225, peso: 5 },
-  { premio: "Playstation", valorNumerico: 0, anguloInicio: 225, anguloFim: 270, peso: 6 },
-  { premio: "Bicicleta elétrica", valorNumerico: 0, anguloInicio: 270, anguloFim: 315, peso: 7 },
-  { premio: "Smartwatch", valorNumerico: 0, anguloInicio: 315, anguloFim: 360, peso: 8 },
-];
-
-function calcularAnguloRoleta(setorSorteado: SetorRoleta): number {
-  return (setorSorteado.anguloInicio + setorSorteado.anguloFim) / 2;
-}
-
-function sortearPremioComPeso(setores: SetorRoleta[]): SetorRoleta {
-  const pesoTotal = setores.reduce((acc, setor) => acc + setor.peso, 0);
-  let random = Math.random() * pesoTotal;
-
-  for (const setor of setores) {
-    random -= setor.peso;
-    if (random <= 0) {
-      return setor;
-    }
-  }
-  return setores[0];
-}
+import {
+  SETORES_ROLETA_PEQUENA,
+  SETORES_ROLETA_GRANDE,
+  calcularAnguloMedioSetor,
+  sortearPremioComPeso,
+} from "@shared/wheel-config";
 
 // ============================================
 // ROTAS DA API

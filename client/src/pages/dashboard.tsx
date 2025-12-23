@@ -35,28 +35,7 @@ import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_backgro
 import desktopBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766473556548.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
-
-// Prize lists matching backend EXACTLY - Nova ordem conforme SETORES_ROLETA_EXTERNA
-const SMALL_WHEEL_ITEMS = [
-  "R$ 0,00",
-  "R$ 6,00",
-  "R$ 10,00",
-  "R$ 20,00",
-  "R$ 50,00",
-  "R$ 500,00",
-  "R$ 1.000,00",
-  "R$ 0,50",
-];
-const BIG_WHEEL_ITEMS = [
-  "iPhone",
-  "Tablet",
-  "Geladeira",
-  "TV Smart",
-  "Notebook",
-  "Playstation",
-  "Bicicleta elétrica",
-  "Smartwatch",
-];
+import { SMALL_WHEEL_ITEMS, BIG_WHEEL_ITEMS } from "@shared/wheel-config";
 
 export default function Dashboard() {
   const { data: user } = useUser();
