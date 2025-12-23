@@ -481,7 +481,7 @@ export default function Dashboard() {
       {/* Auth Modal - Login/Signup */}
       <Dialog open={showAuthModal} onOpenChange={setShowAuthModal}>
         <DialogContent
-          className="border-2 border-primary/50 backdrop-blur-2xl sm:max-w-md bg-cover bg-center relative overflow-hidden"
+          className="border-4 border-primary/80 backdrop-blur-2xl sm:max-w-lg bg-cover bg-center relative overflow-hidden rounded-2xl p-0"
           style={{
             backgroundImage: `url(${registerCardBg})`,
             backgroundSize: "cover",
@@ -489,18 +489,18 @@ export default function Dashboard() {
           }}
         >
           {/* Dark overlay for better text visibility */}
-          <div className="absolute inset-0 bg-black/70 pointer-events-none" />
+          <div className="absolute inset-0 bg-black/75 pointer-events-none" />
           
-          <div className="relative z-10">
+          <div className="relative z-10 p-8 sm:p-10">
             {/* Mode Toggle Buttons */}
-            <div className="flex gap-2 mb-6">
+            <div className="flex gap-3 mb-8">
               <Button
                 onClick={() => {
                   setAuthMode("login");
                   loginForm.reset();
                 }}
                 variant={authMode === "login" ? "casino" : "outline"}
-                className="flex-1 font-bold"
+                className="flex-1 font-black text-lg h-12"
               >
                 LOGIN
               </Button>
@@ -510,7 +510,7 @@ export default function Dashboard() {
                   registerForm.reset();
                 }}
                 variant={authMode === "signup" ? "casino" : "outline"}
-                className="flex-1 font-bold"
+                className="flex-1 font-black text-lg h-12"
               >
                 CADASTRO
               </Button>
@@ -519,8 +519,8 @@ export default function Dashboard() {
             {/* LOGIN FORM */}
             {authMode === "login" && (
               <>
-                <DialogHeader className="mb-6">
-                  <DialogTitle className="text-3xl font-display gold-gradient-text text-center">
+                <DialogHeader className="mb-8 text-center">
+                  <DialogTitle className="text-5xl font-black gold-gradient-text">
                     LOGIN
                   </DialogTitle>
                   <VisuallyHidden>
@@ -530,19 +530,19 @@ export default function Dashboard() {
                 <Form {...loginForm}>
                   <form
                     onSubmit={loginForm.handleSubmit(onLogin)}
-                    className="space-y-4"
+                    className="space-y-6"
                   >
                     <FormField
                       control={loginForm.control}
                       name="username"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white font-bold">Usuário</FormLabel>
+                          <FormLabel className="text-white font-black text-base block mb-2">Usuário</FormLabel>
                           <FormControl>
                             <Input
                               placeholder="seu_usuario"
                               {...field}
-                              className="bg-white/20 border-white/40 text-white placeholder:text-white/60 focus:bg-white/30"
+                              className="bg-white/25 border-white/50 border-2 text-white placeholder:text-white/70 focus:bg-white/35 h-12 text-base font-bold"
                             />
                           </FormControl>
                           <FormMessage />
@@ -554,13 +554,13 @@ export default function Dashboard() {
                       name="password"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white font-bold">Senha</FormLabel>
+                          <FormLabel className="text-white font-black text-base block mb-2">Senha</FormLabel>
                           <FormControl>
                             <Input
                               type="password"
                               placeholder="••••••••"
                               {...field}
-                              className="bg-white/20 border-white/40 text-white placeholder:text-white/60 focus:bg-white/30"
+                              className="bg-white/25 border-white/50 border-2 text-white placeholder:text-white/70 focus:bg-white/35 h-12 text-base font-bold"
                             />
                           </FormControl>
                           <FormMessage />
@@ -569,12 +569,12 @@ export default function Dashboard() {
                     />
                     <Button
                       type="submit"
-                      className="w-full font-bold"
+                      className="w-full font-black text-lg h-14 mt-8"
                       variant="casino"
                       disabled={isLoginPending}
                     >
                       {isLoginPending ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                       ) : (
                         "ENTRAR"
                       )}
@@ -587,8 +587,8 @@ export default function Dashboard() {
             {/* SIGNUP FORM */}
             {authMode === "signup" && (
               <>
-                <DialogHeader className="mb-6">
-                  <DialogTitle className="text-3xl font-display gold-gradient-text text-center">
+                <DialogHeader className="mb-8 text-center">
+                  <DialogTitle className="text-5xl font-black gold-gradient-text">
                     CRIAR CONTA
                   </DialogTitle>
                   <VisuallyHidden>
@@ -598,19 +598,19 @@ export default function Dashboard() {
                 <Form {...registerForm}>
                   <form
                     onSubmit={registerForm.handleSubmit(onRegister)}
-                    className="space-y-4"
+                    className="space-y-5"
                   >
                     <FormField
                       control={registerForm.control}
                       name="username"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white font-bold">Usuário</FormLabel>
+                          <FormLabel className="text-white font-black text-base block mb-2">Usuário</FormLabel>
                           <FormControl>
                             <Input
                               placeholder="seu_usuario"
                               {...field}
-                              className="bg-white/20 border-white/40 text-white placeholder:text-white/60 focus:bg-white/30"
+                              className="bg-white/25 border-white/50 border-2 text-white placeholder:text-white/70 focus:bg-white/35 h-12 text-base font-bold"
                             />
                           </FormControl>
                           <FormMessage />
@@ -622,13 +622,13 @@ export default function Dashboard() {
                       name="password"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white font-bold">Senha</FormLabel>
+                          <FormLabel className="text-white font-black text-base block mb-2">Senha</FormLabel>
                           <FormControl>
                             <Input
                               type="password"
                               placeholder="••••••••"
                               {...field}
-                              className="bg-white/20 border-white/40 text-white placeholder:text-white/60 focus:bg-white/30"
+                              className="bg-white/25 border-white/50 border-2 text-white placeholder:text-white/70 focus:bg-white/35 h-12 text-base font-bold"
                             />
                           </FormControl>
                           <FormMessage />
@@ -640,13 +640,13 @@ export default function Dashboard() {
                       name="referredBy"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-white font-bold">Código de Indicação (Opcional)</FormLabel>
+                          <FormLabel className="text-white font-black text-base block mb-2">Código de Indicação (Opcional)</FormLabel>
                           <FormControl>
                             <Input
                               placeholder="CODIGO123"
                               {...field}
                               value={field.value || ""}
-                              className="bg-white/20 border-white/40 text-white placeholder:text-white/60 focus:bg-white/30"
+                              className="bg-white/25 border-white/50 border-2 text-white placeholder:text-white/70 focus:bg-white/35 h-12 text-base font-bold"
                             />
                           </FormControl>
                           <FormMessage />
@@ -655,12 +655,12 @@ export default function Dashboard() {
                     />
                     <Button
                       type="submit"
-                      className="w-full font-bold"
+                      className="w-full font-black text-lg h-14 mt-8"
                       variant="casino"
                       disabled={isRegisterPending}
                     >
                       {isRegisterPending ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                       ) : (
                         "CRIAR CONTA"
                       )}
