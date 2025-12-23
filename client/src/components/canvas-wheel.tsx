@@ -172,18 +172,18 @@ export function CanvasWheel({
         const prizeImage = loadedImagesRef.current[items[i]];
         
         if (prizeImage && wheelType === "big") {
-          // Draw image for this prize
-          const imgSize = canvasSize >= 500 ? 45 : 30;
-          ctx.drawImage(prizeImage, -imgSize / 2, -imgSize / 2 - 8, imgSize, imgSize);
+          // Draw image for this prize - bigger and lower
+          const imgSize = canvasSize >= 500 ? 65 : 45;
+          ctx.drawImage(prizeImage, -imgSize / 2, -imgSize / 2 + 5, imgSize, imgSize);
           
           // Draw text below image
-          const fontSize = canvasSize >= 500 ? 11 : 8;
+          const fontSize = canvasSize >= 500 ? 10 : 7;
           ctx.font = `bold ${fontSize}px Arial`;
           const textColor = isLightColor(colors[i % colors.length]) ? "#000000" : "#FFFFFF";
           ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-          ctx.fillText(items[i], 1, imgSize / 2 + 3);
+          ctx.fillText(items[i], 1, imgSize / 2 + 12);
           ctx.fillStyle = textColor;
-          ctx.fillText(items[i], 0, imgSize / 2 + 2);
+          ctx.fillText(items[i], 0, imgSize / 2 + 11);
         } else {
           // Texto com sombra
           const fontSize = canvasSize >= 500 ? 14 : 10;
