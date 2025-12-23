@@ -117,7 +117,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rota de histórico de transações
-  app.get(api.wallet.transactions.path, async (req, res) => {
+  app.get(api.wallet.history.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
@@ -216,48 +216,49 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.json(allTransactions);
   });
 
-  app.post(api.admin.approveTransaction.path, async (req, res) => {
+  app.post(api.admin.approveWithdrawal.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    const { transactionId } = api.admin.approveTransaction.input.parse(req.body);
+    const transactionId = parseInt(req.params.id);
+
+    const [transaction] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.id, transactionId));
+
+    if (!transaction) return res.sendStatus(404);
 
     await db
       .update(transactions)
       .set({ status: "completed" })
       .where(eq(transactions.id, transactionId));
 
-    res.json({ message: "Transação aprovada" });
+    res.json(transaction);
   });
 
-  app.post(api.admin.rejectTransaction.path, async (req, res) => {
+  app.post(api.admin.rejectWithdrawal.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    const { transactionId } = api.admin.rejectTransaction.input.parse(req.body);
+    const transactionId = parseInt(req.params.id);
+
+    const [transaction] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.id, transactionId));
+
+    if (!transaction) return res.sendStatus(404);
 
     await db
       .update(transactions)
       .set({ status: "rejected" })
       .where(eq(transactions.id, transactionId));
 
-    res.json({ message: "Transação rejeitada" });
-  });
-
-  // Rota de indicados
-  app.get(api.referrals.list.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    const referrals = await db
-      .select()
-      .from(users)
-      .where(eq(users.referredBy, user.username));
-
-    res.json(referrals);
+    res.json(transaction);
   });
 }
