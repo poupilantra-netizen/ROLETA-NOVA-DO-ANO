@@ -96,7 +96,7 @@ export default function Dashboard() {
     <Layout>
       {showWinModal && <Confetti width={width} height={height} recycle={false} numberOfPieces={500} />}
       {/* Desktop background image */}
-      <div 
+      <div
         className="hidden md:block fixed inset-0 z-0 pointer-events-none"
         style={{
           backgroundImage: `url(${dashboardBg})`,
@@ -200,10 +200,10 @@ export default function Dashboard() {
 
         {/* Wheel - Right Side */}
         <div className="relative">
-           <CanvasWheel 
-             items={items} 
-             onSpin={handleSpin} 
-             spinning={isSpinning || (!!prizeResult && !showWinModal)} 
+           <CanvasWheel
+             items={items}
+             onSpin={handleSpin}
+             spinning={isSpinning || (!!prizeResult && !showWinModal)}
              targetAngle={prizeResult?.angle ?? null}
              wheelType={activeTab}
 
@@ -212,7 +212,7 @@ export default function Dashboard() {
       </div>
 
       {/* Mobile background image */}
-      <div 
+      <div
         className="lg:hidden fixed inset-0 z-0 pointer-events-none"
         style={{
           backgroundImage: `url(${mobileBg})`,
@@ -239,31 +239,32 @@ export default function Dashboard() {
 
         {/* Wheel */}
         <div className="relative flex-1 flex items-center justify-center min-h-0">
-           <CanvasWheel 
-             items={items} 
-             onSpin={handleSpin} 
-             spinning={isSpinning || (!!prizeResult && !showWinModal)} 
+           <CanvasWheel
+             items={items}
+             onSpin={handleSpin}
+             spinning={isSpinning || (!!prizeResult && !showWinModal)}
              targetAngle={prizeResult?.angle ?? null}
              wheelType={activeTab}
            />
         </div>
 
         {/* Bottom Controls */}
-        <div className="w-full max-w-xs space-y-3 pb-2">
-          {/* Bet Selection */}
-          <div className="flex gap-2">
+        {/* Bet Selection - Compact */}
+        <div className="w-full max-w-xs space-y-1.5">
+          <div className="text-center">
+            <p className="text-white/60 text-[10px] font-semibold mb-1.5">SELECIONE SUA APOSTA</p>
             {activeTab === "small" ? (
               <>
                 <Button
                   data-testid="button-bet-300-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+                  className={`w-full h-9 text-sm font-bold rounded-lg mb-1.5 ${betAmount === 300 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(300)}
                 >
                   R$ 3
                 </Button>
                 <Button
                   data-testid="button-bet-500-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+                  className={`w-full h-9 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
@@ -272,15 +273,15 @@ export default function Dashboard() {
             ) : (
               <>
                 <Button
-                  data-testid="button-bet-500-big-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
+                  data-testid="button-bet-500-mobile"
+                  className={`w-full h-9 text-sm font-bold rounded-lg mb-1.5 ${betAmount === 500 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
                 </Button>
                 <Button
                   data-testid="button-bet-1000-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 1000 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
+                  className={`w-full h-9 text-sm font-bold rounded-lg ${betAmount === 1000 ? "bg-[#2d7d8a] text-white border border-[#2d7d8a]" : "bg-[#1a365d]/90 border border-[#2d7d8a]/30 text-white/80"}`}
                   onClick={() => setBetAmount(1000)}
                 >
                   R$ 10

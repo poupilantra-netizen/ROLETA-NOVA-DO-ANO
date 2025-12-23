@@ -61,10 +61,10 @@ export function CanvasWheel({
   const colors =
     wheelType === "big" ? SEGMENT_COLORS_BIG : SEGMENT_COLORS_SMALL;
 
-  // Ajusta tamanho do canvas baseado na tela
+  // Ajusta tamanho do canvas baseado na tela - mobile compacto
   useEffect(() => {
     const updateSize = () => {
-      setCanvasSize(window.innerWidth >= 768 ? 500 : 360);
+      setCanvasSize(window.innerWidth >= 768 ? 500 : 320);
     };
     updateSize();
     window.addEventListener("resize", updateSize);
