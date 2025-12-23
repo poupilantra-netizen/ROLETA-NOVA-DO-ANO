@@ -88,14 +88,14 @@ export function CanvasWheel({
     console.log("🎯 Target Angle recebido do backend:", targetAngle);
 
     // ✅ CORREÇÃO CRÍTICA DA ANIMAÇÃO
-    // O backend envia o ângulo do CENTRO do setor sorteado (ex: 22.5° para NADA)
+    // O backend envia o ângulo onde o PRÊMIO ESTÁ na roleta (ex: 292.5° para Notebook)
     // O pointer está no TOPO (0°)
-    // Precisamos GIRAR A ROLETA para que o setor sorteado fique no topo
-
+    // Para colocar o prêmio no topo, INVERTEMOS o ângulo
+    
     // Converter ângulo alvo para radianos
     const targetAngleRad = (targetAngle * Math.PI) / 180;
 
-    // Rotação atual
+    // Rotação atual em radianos
     const current = currentRotationRef.current;
 
     // Voltas completas (6-8)
@@ -103,17 +103,24 @@ export function CanvasWheel({
     const fullRotations = 2 * Math.PI * numSpins;
 
     // ✅ FÓRMULA CORRETA:
-    // Para o setor ficar no topo, precisamos girar PARA TRÁS
-    // Se o setor está em 22.5° (NADA), giramos até -22.5°
-    // Isso faz o setor subir até o pointer
-    const finalRotation = current + fullRotations - targetAngleRad;
+    // Se o prêmio está em 292.5°, para colocá-lo no topo (0°)
+    // Precisamos girar a roleta PARA TRÁS de 292.5°
+    // Isso é equivalente a girar para: (360° - 292.5°) = 67.5°
+    // OU: girar de -292.5° (negativo = para trás)
+    // 
+    // Fórmula: girar = voltas + (360° - ânguloPrêmio)
+    // Em radianos: girar = voltas + (2π - anguloRad)
+    
+    const angleToRotateBack = 2 * Math.PI - targetAngleRad; // Inverter o ângulo
+    const finalRotation = current + fullRotations + angleToRotateBack;
 
     console.log("📊 Cálculos da Animação:", {
       currentRotationDeg: (current * 180) / Math.PI,
       numSpins,
       targetAngleDeg: targetAngle,
+      invertedAngleDeg: (angleToRotateBack * 180) / Math.PI,
       finalRotationDeg: (finalRotation * 180) / Math.PI,
-      direction: "counter-clockwise to target",
+      direction: "rotate backwards to place prize at top",
     });
 
     animationStartRotationRef.current = current;
