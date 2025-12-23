@@ -184,14 +184,16 @@ export function CanvasWheel({
           src={wheelImageBig}
           alt="Prize Wheel"
           className={cn(
-            "relative z-10 transition-shadow duration-300 rounded-full",
+            "relative z-10 transition-shadow duration-300 rounded-full object-cover select-none",
             showGlow && "wheel-glow",
           )}
           style={{
             width: wheelSize,
             height: wheelSize,
             transform: `rotate(${currentRotationDeg}deg)`,
+            overflow: "hidden",
           }}
+          draggable="false"
         />
 
         {/* Números ao redor da roleta */}
