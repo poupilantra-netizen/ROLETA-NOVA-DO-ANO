@@ -246,55 +246,6 @@ export function CanvasWheel({
           }}
           draggable="false"
         />
-
-        {/* Números ao redor da roleta (fixos, não giram) */}
-        <div
-          className="absolute z-20 pointer-events-none"
-          style={{
-            width: wheelSize + 100,
-            height: wheelSize + 100,
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-          }}
-        >
-          {numberPositions.map((pos) => (
-            <div
-              key={pos.numero}
-              className="absolute"
-              style={{
-                left: `${pos.x}px`,
-                top: `${pos.y}px`,
-                transform: "translate(-50%, -50%)",
-              }}
-            >
-              {/* Círculo de fundo */}
-              <div
-                className="flex items-center justify-center"
-                style={{
-                  width: "44px",
-                  height: "44px",
-                  borderRadius: "50%",
-                  backgroundColor: "rgba(0, 0, 0, 0.85)",
-                  border: "2px solid rgba(218, 165, 32, 1)",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.5)",
-                }}
-              >
-                {/* Número */}
-                <span
-                  className="font-bold font-sans select-none"
-                  style={{
-                    fontSize: wheelSize > 400 ? "24px" : "18px",
-                    color: "rgba(218, 165, 32, 1)",
-                    textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
-                  }}
-                >
-                  {pos.numero}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );
