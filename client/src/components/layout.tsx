@@ -12,10 +12,8 @@ import {
   DollarSign
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
-import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_desktop_dashboard_UI_b_1766389472929.jpg";
-import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766469496342.jpg";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();
@@ -23,14 +21,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { mutate: logout } = useLogout();
   const [location] = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
 
   const balance = balanceData?.balance ? (balanceData.balance / 100) : 0;
 
@@ -84,11 +74,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           "pt-14 pb-16 md:pt-0 md:pb-0",
           user ? (sidebarCollapsed ? "md:ml-16" : "md:ml-64") : "md:ml-0"
         )}
-        style={{
-          backgroundImage: `url(${isMobile ? mobileBg : dashboardBg})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
       >
         <div className="w-full max-w-7xl px-2 md:px-4">
           {children}
