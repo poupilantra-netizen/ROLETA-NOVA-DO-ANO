@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Layout } from "@/components/layout";
 import { CanvasWheel } from "@/components/canvas-wheel";
 import { useSpin, useBalance, useClaimPrize, useUser } from "@/hooks/use-game";
-import { useRegister } from "@/hooks/use-auth";
+import { useRegister, useLogin } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -64,6 +64,7 @@ export default function Dashboard() {
   const { mutate: spin } = useSpin();
   const { mutate: claimPrize } = useClaimPrize();
   const { mutate: register, isPending: isRegisterPending } = useRegister();
+  const { mutate: login, isPending: isLoginPending } = useLogin();
   const [activeTab, setActiveTab] = useState<"small" | "big">("small");
   const [betAmount, setBetAmount] = useState(300); // Default: R$ 3,00
   const [isSpinning, setIsSpinning] = useState(false);
@@ -73,7 +74,8 @@ export default function Dashboard() {
     angle: number;
   } | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
-  const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const { width, height } = useWindowSize();
 
   const registerForm = useForm<z.infer<typeof insertUserSchema>>({
@@ -81,10 +83,19 @@ export default function Dashboard() {
     defaultValues: { username: "", password: "", referredBy: "" },
   });
 
+  const loginForm = useForm<Pick<z.infer<typeof insertUserSchema>, "username" | "password">>({
+    resolver: zodResolver(insertUserSchema.pick({ username: true, password: true })),
+    defaultValues: { username: "", password: "" },
+  });
+
   function onRegister(data: z.infer<typeof insertUserSchema>) {
     register(data, {
-      onSuccess: () => setShowRegisterModal(false),
+      onSuccess: () => setShowAuthModal(false),
     });
+  }
+
+  function onLogin(data: Pick<z.infer<typeof insertUserSchema>, "username" | "password">) {
+    login(data);
   }
 
   // Wheel Items based on tab
@@ -310,7 +321,10 @@ export default function Dashboard() {
       {!user && (
         <div className="lg:hidden fixed top-16 left-1/2 -translate-x-1/2 z-20">
           <button
-            onClick={() => setShowRegisterModal(true)}
+            onClick={() => {
+              setShowAuthModal(true);
+              setAuthMode("signup");
+            }}
             data-testid="button-register-mobile"
             className="hover:scale-105 active:scale-95 transition-all duration-200 drop-shadow-xl"
           >
@@ -464,96 +478,198 @@ export default function Dashboard() {
         </DialogContent>
       </Dialog>
 
-      {/* Register Modal */}
-      <Dialog open={showRegisterModal} onOpenChange={setShowRegisterModal}>
+      {/* Auth Modal - Login/Signup */}
+      <Dialog open={showAuthModal} onOpenChange={setShowAuthModal}>
         <DialogContent
-          className="border-2 border-primary/50 backdrop-blur-xl sm:max-w-md bg-cover bg-center"
+          className="border-2 border-primary/50 backdrop-blur-2xl sm:max-w-md bg-cover bg-center relative overflow-hidden"
           style={{
             backgroundImage: `url(${registerCardBg})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}
         >
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-display gold-gradient-text text-center py-2">
-              CRIAR CONTA
-            </DialogTitle>
-            <VisuallyHidden>
-              <DialogDescription>Crie sua conta para jogar</DialogDescription>
-            </VisuallyHidden>
-          </DialogHeader>
-          <Form {...registerForm}>
-            <form
-              onSubmit={registerForm.handleSubmit(onRegister)}
-              className="space-y-4"
-            >
-              <FormField
-                control={registerForm.control}
-                name="username"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Usuário</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="seu_usuario"
-                        {...field}
-                        className="bg-background/50"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={registerForm.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Senha</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="password"
-                        placeholder="********"
-                        {...field}
-                        className="bg-background/50"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={registerForm.control}
-                name="referredBy"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Código de Indicação (Opcional)</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="CODIGO123"
-                        {...field}
-                        value={field.value || ""}
-                        className="bg-background/50"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          {/* Dark overlay for better text visibility */}
+          <div className="absolute inset-0 bg-black/70 pointer-events-none" />
+          
+          <div className="relative z-10">
+            {/* Mode Toggle Buttons */}
+            <div className="flex gap-2 mb-6">
               <Button
-                type="submit"
-                className="w-full"
-                variant="casino"
-                disabled={isRegisterPending}
+                onClick={() => {
+                  setAuthMode("login");
+                  loginForm.reset();
+                }}
+                variant={authMode === "login" ? "casino" : "outline"}
+                className="flex-1 font-bold"
               >
-                {isRegisterPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  "CRIAR CONTA"
-                )}
+                LOGIN
               </Button>
-            </form>
-          </Form>
+              <Button
+                onClick={() => {
+                  setAuthMode("signup");
+                  registerForm.reset();
+                }}
+                variant={authMode === "signup" ? "casino" : "outline"}
+                className="flex-1 font-bold"
+              >
+                CADASTRO
+              </Button>
+            </div>
+
+            {/* LOGIN FORM */}
+            {authMode === "login" && (
+              <>
+                <DialogHeader className="mb-6">
+                  <DialogTitle className="text-3xl font-display gold-gradient-text text-center">
+                    LOGIN
+                  </DialogTitle>
+                  <VisuallyHidden>
+                    <DialogDescription>Faça login na sua conta</DialogDescription>
+                  </VisuallyHidden>
+                </DialogHeader>
+                <Form {...loginForm}>
+                  <form
+                    onSubmit={loginForm.handleSubmit(onLogin)}
+                    className="space-y-4"
+                  >
+                    <FormField
+                      control={loginForm.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-white font-bold">Usuário</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="seu_usuario"
+                              {...field}
+                              className="bg-white/20 border-white/40 text-white placeholder:text-white/60 focus:bg-white/30"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={loginForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-white font-bold">Senha</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              placeholder="••••••••"
+                              {...field}
+                              className="bg-white/20 border-white/40 text-white placeholder:text-white/60 focus:bg-white/30"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button
+                      type="submit"
+                      className="w-full font-bold"
+                      variant="casino"
+                      disabled={isLoginPending}
+                    >
+                      {isLoginPending ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        "ENTRAR"
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              </>
+            )}
+
+            {/* SIGNUP FORM */}
+            {authMode === "signup" && (
+              <>
+                <DialogHeader className="mb-6">
+                  <DialogTitle className="text-3xl font-display gold-gradient-text text-center">
+                    CRIAR CONTA
+                  </DialogTitle>
+                  <VisuallyHidden>
+                    <DialogDescription>Crie sua conta para jogar</DialogDescription>
+                  </VisuallyHidden>
+                </DialogHeader>
+                <Form {...registerForm}>
+                  <form
+                    onSubmit={registerForm.handleSubmit(onRegister)}
+                    className="space-y-4"
+                  >
+                    <FormField
+                      control={registerForm.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-white font-bold">Usuário</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="seu_usuario"
+                              {...field}
+                              className="bg-white/20 border-white/40 text-white placeholder:text-white/60 focus:bg-white/30"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={registerForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-white font-bold">Senha</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              placeholder="••••••••"
+                              {...field}
+                              className="bg-white/20 border-white/40 text-white placeholder:text-white/60 focus:bg-white/30"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={registerForm.control}
+                      name="referredBy"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-white font-bold">Código de Indicação (Opcional)</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="CODIGO123"
+                              {...field}
+                              value={field.value || ""}
+                              className="bg-white/20 border-white/40 text-white placeholder:text-white/60 focus:bg-white/30"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button
+                      type="submit"
+                      className="w-full font-bold"
+                      variant="casino"
+                      disabled={isRegisterPending}
+                    >
+                      {isRegisterPending ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        "CRIAR CONTA"
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              </>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </Layout>
