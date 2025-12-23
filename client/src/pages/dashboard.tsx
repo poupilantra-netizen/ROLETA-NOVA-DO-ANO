@@ -499,17 +499,15 @@ export default function Dashboard() {
       {/* Auth Modal - Login/Signup */}
       <Dialog open={showAuthModal} onOpenChange={setShowAuthModal}>
         <DialogContent
-          className="w-[90vw] sm:max-w-lg bg-cover bg-center overflow-hidden rounded-2xl p-0 border-4 border-primary/80 backdrop-blur-2xl"
+          className="w-[90vw] sm:max-w-lg bg-cover bg-center overflow-hidden rounded-2xl p-0 border-4 border-primary/80 backdrop-blur-2xl max-h-[90vh] overflow-y-auto"
           style={{
             backgroundImage: `url(${registerCardBg})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
-            maxHeight: "90vh",
-            overflowY: "auto",
           }}
         >
           {/* Dark overlay for better text visibility */}
-          <div className="absolute inset-0 bg-black/75 pointer-events-none" />
+          <div className="absolute inset-0 bg-black/75 pointer-events-none z-0" />
 
           <div className="relative z-10 p-8 sm:p-10">
             {/* Mode Toggle Buttons */}
