@@ -492,7 +492,6 @@ export default function Dashboard() {
             backgroundImage: `url(${registerCardBg})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
-            top: '20%',
           }}
         >
           {/* Dark overlay for better text visibility */}
