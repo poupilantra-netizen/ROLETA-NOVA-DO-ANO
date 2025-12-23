@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import dashboardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766381754780.jpg";
-import mobileBg from "@assets/gemini-image-2_Create_a_clean_premium_mobile_app_background_wi_1766469089847.jpg";
+import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766469496342.jpg";
 
 // Prize lists matching backend EXACTLY - Nova ordem conforme SETORES_ROLETA_EXTERNA
 const SMALL_WHEEL_ITEMS = [
