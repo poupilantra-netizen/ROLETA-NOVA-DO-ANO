@@ -1,0 +1,442 @@
+# 🚨 PROMPT URGENTE - CORREÇÃO DOS ÂNGULOS DA ROLETA BIG (VERSÃO CORRIGIDA)
+
+## ⚠️ PROBLEMA IDENTIFICADO
+
+Os ângulos da roleta BIG estão **ERRADOS**! 
+
+A análise visual da imagem `imagem_cortada_circular__3_.png` mostra que:
+- **R$ 0,50 COMEÇA em 315°** (não em 0°)
+- Cada setor tem 45° de largura
+- A roleta gira no sentido horário
+
+## 🎯 MAPEAMENTO CORRETO
+
+### Tabela de Ângulos CORRIGIDA:
+
+| Número | Prêmio    | Ângulo Início | Ângulo Fim | Ângulo Central | Valor (centavos) | Peso |
+|--------|-----------|---------------|------------|----------------|------------------|------|
+| 1      | R$ 0,50   | **315°**      | **360°**   | **337.5°**     | 50               | 40   |
+| 2      | R$ 3      | **0°**        | **45°**    | **22.5°**      | 300              | 20   |
+| 3      | R$ 6      | **45°**       | **90°**    | **67.5°**      | 600              | 15   |
+| 4      | R$ 10     | **90°**       | **135°**   | **112.5°**     | 1000             | 10   |
+| 5      | R$ 50     | **135°**      | **180°**   | **157.5°**     | 5000             | 8    |
+| 6      | R$ 100    | **180°**      | **225°**   | **222.5°**     | 10000            | 3    |
+| 7      | R$ 500    | **225°**      | **270°**   | **267.5°**     | 50000            | 2    |
+| 8      | R$ 1.000  | **270°**      | **315°**   | **292.5°**     | 100000           | 2    |
+
+### Visualização da Roleta:
+
+```
+        337.5° (R$ 0,50)
+              ↑
+          POINTER
+              
+292.5° ← [BIG] → 22.5°
+(R$ 1k)           (R$ 3)
+
+267.5°            67.5°
+(R$ 500)          (R$ 6)
+
+222.5° ←      → 112.5°
+(R$ 100)      (R$ 10)
+
+        157.5°
+        (R$ 50)
+```
+
+---
+
+## ✅ CÓDIGO CORRIGIDO
+
+### 1. Atualizar `shared/wheel-config.ts`
+
+Substituir APENAS a constante `SETORES_ROLETA_BIG`:
+
+```typescript
+export const SETORES_ROLETA_BIG: SetorRoleta[] = [
+  {
+    numero: 1,
+    premio: "R$ 0,50",
+    valorNumerico: 50,
+    anguloInicio: 315,  // ✅ CORRIGIDO: Começa em 315°
+    anguloFim: 360,     // ✅ CORRIGIDO: Termina em 360° (vai até o topo)
+    peso: 40,
+  },
+  {
+    numero: 2,
+    premio: "R$ 3",
+    valorNumerico: 300,
+    anguloInicio: 0,    // ✅ CORRIGIDO: Logo após o topo
+    anguloFim: 45,      // ✅ CORRIGIDO
+    peso: 20,
+  },
+  {
+    numero: 3,
+    premio: "R$ 6",
+    valorNumerico: 600,
+    anguloInicio: 45,   // ✅ CORRIGIDO
+    anguloFim: 90,      // ✅ CORRIGIDO
+    peso: 15,
+  },
+  {
+    numero: 4,
+    premio: "R$ 10",
+    valorNumerico: 1000,
+    anguloInicio: 90,   // ✅ CORRIGIDO
+    anguloFim: 135,     // ✅ CORRIGIDO
+    peso: 10,
+  },
+  {
+    numero: 5,
+    premio: "R$ 50",
+    valorNumerico: 5000,
+    anguloInicio: 135,  // ✅ CORRIGIDO
+    anguloFim: 180,     // ✅ CORRIGIDO
+    peso: 8,
+  },
+  {
+    numero: 6,
+    premio: "R$ 100",
+    valorNumerico: 10000,
+    anguloInicio: 180,  // ✅ CORRIGIDO
+    anguloFim: 225,     // ✅ CORRIGIDO
+    peso: 3,
+  },
+  {
+    numero: 7,
+    premio: "R$ 500",
+    valorNumerico: 50000,
+    anguloInicio: 225,  // ✅ CORRIGIDO
+    anguloFim: 270,     // ✅ CORRIGIDO
+    peso: 2,
+  },
+  {
+    numero: 8,
+    premio: "R$ 1.000",
+    valorNumerico: 100000,
+    anguloInicio: 270,  // ✅ CORRIGIDO
+    anguloFim: 315,     // ✅ CORRIGIDO
+    peso: 2,
+  },
+];
+```
+
+---
+
+### 2. Manter Função `calcularAnguloMedioSetor` Simples
+
+Como nenhum setor atravessa o 0° agora, a função pode ser simples:
+
+```typescript
+export function calcularAnguloMedioSetor(setor: SetorRoleta): number {
+  return (setor.anguloInicio + setor.anguloFim) / 2;
+}
+```
+
+**Cálculo para R$ 0,50:**
+```
+anguloInicio = 315°
+anguloFim = 360°
+centro = (315 + 360) / 2 = 337.5°
+```
+
+✅ **Resultado**: 337.5° (está entre 315° e 360°, próximo ao topo!)
+
+---
+
+### 3. Função `encontrarSetorPorAngulo` Normal
+
+Sem casos especiais:
+
+```typescript
+export function encontrarSetorPorAngulo(
+  angulo: number,
+  wheelType: WheelType
+): SetorRoleta | null {
+  const setores = getSetoresByType(wheelType);
+  const anguloNormalizado = ((angulo % 360) + 360) % 360;
+  
+  return setores.find((s) => {
+    return anguloNormalizado >= s.anguloInicio && anguloNormalizado < s.anguloFim;
+  }) || null;
+}
+```
+
+---
+
+### 4. NÃO MEXER no `canvas-wheel.tsx`
+
+O componente já está correto! A fórmula de animação continua a mesma.
+
+---
+
+### 5. REMOVER Offset Inicial do canvas-wheel.tsx
+
+No arquivo `canvas-wheel.tsx`, **REMOVER** este trecho:
+
+```typescript
+// ❌ REMOVER ESTE CÓDIGO:
+useEffect(() => {
+  if (wheelType === "big") {
+    const initialOffsetDeg = -335;
+    const initialOffsetRad = (initialOffsetDeg * Math.PI) / 180;
+    currentRotationRef.current = initialOffsetRad;
+    setCurrentRotationDeg(initialOffsetDeg);
+  }
+}, [wheelType]);
+```
+
+**Por quê?** Com os ângulos corrigidos no `wheel-config.ts`, não precisamos mais de offset artificial!
+
+---
+
+## 🧪 TESTES PARA VALIDAR
+
+### Teste 1: Validar Configuração
+```bash
+curl http://localhost:5000/api/wheel/test-sync
+```
+
+**Resultado Esperado:**
+```json
+{
+  "setores": [
+    {
+      "numero": 1,
+      "premio": "R$ 0,50",
+      "anguloCentral": 337.5,
+      "anguloInicio": 315,
+      "anguloFim": 360
+    },
+    {
+      "numero": 2,
+      "premio": "R$ 3",
+      "anguloCentral": 22.5,
+      "anguloInicio": 0,
+      "anguloFim": 45
+    },
+    {
+      "numero": 3,
+      "premio": "R$ 6",
+      "anguloCentral": 67.5,
+      "anguloInicio": 45,
+      "anguloFim": 90
+    },
+    // ... etc
+  ]
+}
+```
+
+### Teste 2: Testar Setor Específico (R$ 0,50)
+```bash
+curl http://localhost:5000/api/wheel/debug-spin/1
+```
+
+**Resultado Esperado:**
+```json
+{
+  "numero": 1,
+  "premio": "R$ 0,50",
+  "targetAngle": 337.5,
+  "setor": {
+    "inicio": 315,
+    "fim": 360,
+    "centro": 337.5
+  }
+}
+```
+
+### Teste 3: Testar R$ 3 (número 2)
+```bash
+curl http://localhost:5000/api/wheel/debug-spin/2
+```
+
+**Resultado Esperado:**
+```json
+{
+  "numero": 2,
+  "premio": "R$ 3",
+  "targetAngle": 22.5,
+  "setor": {
+    "inicio": 0,
+    "fim": 45,
+    "centro": 22.5
+  }
+}
+```
+
+### Teste 4: Girar na Interface
+
+1. Selecionar roleta BIG
+2. Clicar "GIRAR AGORA"
+3. Observar que para exatamente no prêmio correto
+4. Verificar log no console do backend:
+
+```
+💰 Spin Result - DINHEIRO: {
+  premio: 'R$ 0,50',
+  targetAngle: '337.5°',
+  setor: '315° - 360°'
+}
+```
+
+---
+
+## 📊 DETALHAMENTO DOS SETORES
+
+### Setor por Setor:
+
+**1. R$ 0,50** (Superior Esquerda do Topo)
+- Início: 315°
+- Fim: 360°
+- Centro: 337.5°
+- Largura: 45°
+- Peso: 40 (40% de chance)
+
+**2. R$ 3** (Superior Direita do Topo)
+- Início: 0°
+- Fim: 45°
+- Centro: 22.5°
+- Largura: 45°
+- Peso: 20 (20% de chance)
+
+**3. R$ 6** (Direita Superior)
+- Início: 45°
+- Fim: 90°
+- Centro: 67.5°
+- Largura: 45°
+- Peso: 15 (15% de chance)
+
+**4. R$ 10** (Direita)
+- Início: 90°
+- Fim: 135°
+- Centro: 112.5°
+- Largura: 45°
+- Peso: 10 (10% de chance)
+
+**5. R$ 50** (Baixo)
+- Início: 135°
+- Fim: 180°
+- Centro: 157.5°
+- Largura: 45°
+- Peso: 8 (8% de chance)
+
+**6. R$ 100** (Esquerda Inferior)
+- Início: 180°
+- Fim: 225°
+- Centro: 222.5°
+- Largura: 45°
+- Peso: 3 (3% de chance)
+
+**7. R$ 500** (Esquerda)
+- Início: 225°
+- Fim: 270°
+- Centro: 267.5°
+- Largura: 45°
+- Peso: 2 (2% de chance)
+
+**8. R$ 1.000** (Esquerda Superior)
+- Início: 270°
+- Fim: 315°
+- Centro: 292.5°
+- Largura: 45°
+- Peso: 2 (2% de chance)
+
+---
+
+## 🎯 SEQUÊNCIA VISUAL (Sentido Horário do Topo):
+
+```
+TOPO (0°/360°)
+    ↓
+R$ 0,50 (315°-360°, centro 337.5°)
+    ↓
+R$ 3 (0°-45°, centro 22.5°)
+    ↓
+R$ 6 (45°-90°, centro 67.5°)
+    ↓
+R$ 10 (90°-135°, centro 112.5°)
+    ↓
+R$ 50 (135°-180°, centro 157.5°)
+    ↓
+R$ 100 (180°-225°, centro 222.5°)
+    ↓
+R$ 500 (225°-270°, centro 267.5°)
+    ↓
+R$ 1.000 (270°-315°, centro 292.5°)
+    ↓
+[VOLTA AO TOPO]
+```
+
+---
+
+## ✅ CHECKLIST DE IMPLEMENTAÇÃO
+
+- [ ] Atualizar array `SETORES_ROLETA_BIG` com novos ângulos (315° início)
+- [ ] Verificar função `calcularAnguloMedioSetor` (deve ser simples)
+- [ ] Verificar função `encontrarSetorPorAngulo` (sem casos especiais)
+- [ ] Remover offset inicial do `canvas-wheel.tsx`
+- [ ] Testar `/api/wheel/test-sync`
+- [ ] Testar `/api/wheel/debug-spin/1` (R$ 0,50 = 337.5°)
+- [ ] Testar `/api/wheel/debug-spin/2` (R$ 3 = 22.5°)
+- [ ] Girar roleta BIG na interface
+- [ ] Verificar que R$ 0,50 para no topo
+- [ ] Verificar que R$ 3 para logo após o topo (direita)
+- [ ] Testar todos os 8 setores
+
+---
+
+## 🎉 RESULTADO ESPERADO
+
+Após a correção:
+- ✅ R$ 0,50 para exatamente no pointer (superior esquerdo do topo)
+- ✅ R$ 3 para logo após o topo (superior direito)
+- ✅ R$ 50 para na parte de baixo (180°)
+- ✅ R$ 1.000 para à esquerda superior (292.5°)
+- ✅ Todos os 8 setores param corretamente
+- ✅ Sincronização perfeita backend ↔ frontend
+- ✅ Logs mostram ângulos corretos
+
+---
+
+## 📐 FÓRMULA DE VALIDAÇÃO
+
+Para cada setor, o cálculo é:
+```
+Início = (número - 1) × 45° + 315°
+Fim = número × 45° + 315°
+
+Mas ajustado para ficar 0-360:
+- Setor 1: 315° - 360°
+- Setor 2: 0° - 45° (360° + 45° = 405°, normalizado = 45°)
+- Setor 3: 45° - 90°
+- etc.
+```
+
+---
+
+## 🔍 COMO CONFIRMEI O ÂNGULO
+
+1. R$ 0,50 está visualmente no **topo superior esquerdo**
+2. Topo = 0°/360°
+3. Superior esquerdo = antes do 0°
+4. Cada setor = 45°
+5. Meio do setor = 22.5° antes/depois
+6. Logo: centro está em 360° - 22.5° = **337.5°**
+7. Se centro = 337.5°, então:
+   - Início = 337.5° - 22.5° = **315°** ✅
+   - Fim = 337.5° + 22.5° = **360°** ✅
+
+---
+
+**IMPLEMENTAR ESTAS CORREÇÕES E TESTAR!** 🚀
+
+**Ângulos finais:**
+- Setor 1 (R$ 0,50): 315° → 360° (centro: 337.5°)
+- Setor 2 (R$ 3): 0° → 45° (centro: 22.5°)
+- Setor 3 (R$ 6): 45° → 90° (centro: 67.5°)
+- Setor 4 (R$ 10): 90° → 135° (centro: 112.5°)
+- Setor 5 (R$ 50): 135° → 180° (centro: 157.5°)
+- Setor 6 (R$ 100): 180° → 225° (centro: 222.5°)
+- Setor 7 (R$ 500): 225° → 270° (centro: 267.5°)
+- Setor 8 (R$ 1.000): 270° → 315° (centro: 292.5°)
