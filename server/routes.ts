@@ -54,11 +54,18 @@ function sortearPremioComPeso(setores: SetorRoleta[]): SetorRoleta {
   return setores[0];
 }
 
+interface AnguloResultado {
+  anguloNoSetor: number;
+  anguloInvertido: number;
+  anguloFinal: number;
+  voltasCompletas: number;
+}
+
 /**
  * Calcula o ângulo exato para a roleta parar no prêmio sorteado
  * Retorna ângulo aleatório DENTRO do setor, invertido para o ponteiro fixo
  */
-function calcularAnguloRoleta(setorSorteado: SetorRoleta): number {
+function calcularAnguloRoleta(setorSorteado: SetorRoleta): AnguloResultado {
   // 1. Gerar ângulo aleatório DENTRO do setor
   const anguloNoSetor = Math.random() * 
     (setorSorteado.anguloFim - setorSorteado.anguloInicio) + 
@@ -67,7 +74,16 @@ function calcularAnguloRoleta(setorSorteado: SetorRoleta): number {
   // 2. INVERTER o ângulo (pois a seta está fixa no topo em 0°)
   const anguloInvertido = 360 - anguloNoSetor;
   
-  return anguloInvertido;
+  // 3. Adicionar voltas completas (efeito visual dramático)
+  const voltasCompletas = 4;
+  const anguloFinal = (voltasCompletas * 360) + anguloInvertido;
+  
+  return {
+    anguloNoSetor,
+    anguloInvertido,
+    anguloFinal,
+    voltasCompletas
+  };
 }
 
 export async function registerRoutes(
@@ -99,11 +115,12 @@ export async function registerRoutes(
     const setores = wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_EXTERNA;
     const setorSorteado = sortearPremioComPeso(setores);
     
-    // Calcula ângulo aleatório DENTRO do setor
-    const targetAngle = calcularAnguloRoleta(setorSorteado);
+    // Calcula ângulos da roleta
+    const angulos = calcularAnguloRoleta(setorSorteado);
     
     const prizeLabel = setorSorteado.premio;
     const payout = setorSorteado.valorNumerico;
+    const saldoAnterior = user.balance;
 
     // Registra a girada no histórico (sem creditar ainda)
     await storage.createSpin({
@@ -115,21 +132,41 @@ export async function registerRoutes(
 
     // Busca saldo atualizado
     const updatedUser = await storage.getUser(user.id);
+    const saldoAtual = updatedUser?.balance || 0;
+    const lucro = payout - betAmount;
 
     console.log("🎰 Spin result:", {
       wheelType,
       betAmount,
       prizeLabel,
-      targetAngle: targetAngle.toFixed(2),
+      angulo: angulos.anguloFinal.toFixed(2),
+      anguloInvertido: angulos.anguloInvertido.toFixed(2),
       payout,
-      balance: updatedUser?.balance,
+      lucro,
+      balance: saldoAtual,
     });
 
+    // Resposta no formato do documento
     res.json({
-      prizeLabel,
-      payout,
-      newBalance: updatedUser?.balance || 0,
-      targetAngle, // Ângulo invertido (0-360°) para o frontend
+      success: true,
+      angulo: angulos.anguloFinal,
+      premio: prizeLabel,
+      valorPremio: payout,
+      prizeLabel, // Compatibilidade com frontend atual
+      payout,     // Compatibilidade com frontend atual
+      saldoAnterior,
+      saldoAtual,
+      newBalance: saldoAtual, // Compatibilidade com frontend atual
+      lucro,
+      targetAngle: angulos.anguloInvertido, // Para o frontend (0-360°)
+      detalhes: {
+        userId: user.id,
+        valorAposta: betAmount,
+        anguloNoSetor: angulos.anguloNoSetor,
+        anguloInvertido: angulos.anguloInvertido,
+        voltasCompletas: angulos.voltasCompletas,
+        timestamp: new Date().toISOString()
+      }
     });
   });
 

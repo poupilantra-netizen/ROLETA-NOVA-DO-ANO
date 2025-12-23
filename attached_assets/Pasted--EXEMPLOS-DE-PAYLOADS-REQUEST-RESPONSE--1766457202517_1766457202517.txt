@@ -1,0 +1,279 @@
+// ============================================
+// EXEMPLOS DE PAYLOADS - REQUEST & RESPONSE
+// ============================================
+
+// ==========================================
+// 1. GIRAR ROLETA
+// ==========================================
+
+/**
+ * REQUEST
+ * POST /api/girar-roleta
+ */
+const requestGirarRoleta = {
+    "userId": "user-123",
+    "valorAposta": 0.40
+};
+
+/**
+ * RESPONSE - Exemplo 1: Ganhou R$ 10,00
+ */
+const responseGanhou10Reais = {
+    "success": true,
+    "angulo": 1688,
+    "premio": "R$ 10,00",
+    "valorPremio": 10.00,
+    "saldoAnterior": 100.00,
+    "saldoAtual": 109.60,
+    "lucro": 9.60,
+    "detalhes": {
+        "userId": "user-123",
+        "valorAposta": 0.40,
+        "anguloNoSetor": 112.5,
+        "anguloInvertido": 247.5,
+        "voltasCompletas": 4,
+        "timestamp": "2025-12-22T15:30:45.123Z"
+    }
+};
+
+/**
+ * RESPONSE - Exemplo 2: Ganhou R$ 0,00 (perdeu)
+ */
+const responsePerdeu = {
+    "success": true,
+    "angulo": 1778,
+    "premio": "R$ 0,00",
+    "valorPremio": 0.00,
+    "saldoAnterior": 100.00,
+    "saldoAtual": 99.60,
+    "lucro": -0.40,
+    "detalhes": {
+        "userId": "user-123",
+        "valorAposta": 0.40,
+        "anguloNoSetor": 22.3,
+        "anguloInvertido": 337.7,
+        "voltasCompletas": 4,
+        "timestamp": "2025-12-22T15:31:12.456Z"
+    }
+};
+
+/**
+ * RESPONSE - Exemplo 3: Ganhou R$ 1.000,00 (JACKPOT!)
+ */
+const responseJackpot = {
+    "success": true,
+    "angulo": 1508,
+    "premio": "R$ 1.000,00",
+    "valorPremio": 1000.00,
+    "saldoAnterior": 100.00,
+    "saldoAtual": 1099.60,
+    "lucro": 999.60,
+    "detalhes": {
+        "userId": "user-123",
+        "valorAposta": 0.40,
+        "anguloNoSetor": 292.8,
+        "anguloInvertido": 67.2,
+        "voltasCompletas": 4,
+        "timestamp": "2025-12-22T15:32:05.789Z"
+    }
+};
+
+/**
+ * RESPONSE - Erro: Saldo Insuficiente
+ */
+const responseSaldoInsuficiente = {
+    "success": false,
+    "error": "Saldo insuficiente",
+    "saldoAtual": 0.20
+};
+
+/**
+ * RESPONSE - Erro: Usuário não encontrado
+ */
+const responseUsuarioNaoEncontrado = {
+    "success": false,
+    "error": "Usuário não encontrado"
+};
+
+// ==========================================
+// 2. CONSULTAR SALDO
+// ==========================================
+
+/**
+ * REQUEST
+ * GET /api/saldo/user-123
+ */
+
+/**
+ * RESPONSE
+ */
+const responseSaldo = {
+    "success": true,
+    "userId": "user-123",
+    "nome": "João Silva",
+    "saldo": 109.60,
+    "totalJogadas": 5
+};
+
+// ==========================================
+// 3. CONSULTAR HISTÓRICO
+// ==========================================
+
+/**
+ * REQUEST
+ * GET /api/historico/user-123?limit=5
+ */
+
+/**
+ * RESPONSE
+ */
+const responseHistorico = {
+    "success": true,
+    "historico": [
+        {
+            "timestamp": "2025-12-22T15:32:05.789Z",
+            "valorAposta": 0.40,
+            "premio": "R$ 1.000,00",
+            "valorPremio": 1000.00,
+            "angulo": 1508,
+            "lucro": 999.60
+        },
+        {
+            "timestamp": "2025-12-22T15:31:12.456Z",
+            "valorAposta": 0.40,
+            "premio": "R$ 0,00",
+            "valorPremio": 0.00,
+            "angulo": 1778,
+            "lucro": -0.40
+        },
+        {
+            "timestamp": "2025-12-22T15:30:45.123Z",
+            "valorAposta": 0.40,
+            "premio": "R$ 10,00",
+            "valorPremio": 10.00,
+            "angulo": 1688,
+            "lucro": 9.60
+        }
+    ]
+};
+
+// ==========================================
+// 4. TABELA DE ÂNGULOS POR PRÊMIO
+// ==========================================
+
+const tabelaAngulos = {
+    "R$ 0,00": {
+        "setorNaImagem": "0° - 45°",
+        "exemploAngulo": 22,
+        "anguloInvertido": 338,
+        "anguloFinal": 1778,
+        "ondePara": "338° (seta captura o prêmio)",
+        "chance": "40%"
+    },
+    "R$ 6,00": {
+        "setorNaImagem": "45° - 90°",
+        "exemploAngulo": 67,
+        "anguloInvertido": 293,
+        "anguloFinal": 1733,
+        "ondePara": "293° (seta captura o prêmio)",
+        "chance": "20%"
+    },
+    "R$ 10,00": {
+        "setorNaImagem": "90° - 135°",
+        "exemploAngulo": 112,
+        "anguloInvertido": 248,
+        "anguloFinal": 1688,
+        "ondePara": "248° (seta captura o prêmio)",
+        "chance": "15%"
+    },
+    "R$ 20,00": {
+        "setorNaImagem": "135° - 180°",
+        "exemploAngulo": 157,
+        "anguloInvertido": 203,
+        "anguloFinal": 1643,
+        "ondePara": "203° (seta captura o prêmio)",
+        "chance": "10%"
+    },
+    "R$ 50,00": {
+        "setorNaImagem": "180° - 225°",
+        "exemploAngulo": 202,
+        "anguloInvertido": 158,
+        "anguloFinal": 1598,
+        "ondePara": "158° (seta captura o prêmio)",
+        "chance": "8%"
+    },
+    "R$ 500,00": {
+        "setorNaImagem": "225° - 270°",
+        "exemploAngulo": 247,
+        "anguloInvertido": 113,
+        "anguloFinal": 1553,
+        "ondePara": "113° (seta captura o prêmio)",
+        "chance": "4%"
+    },
+    "R$ 1.000,00": {
+        "setorNaImagem": "270° - 315°",
+        "exemploAngulo": 292,
+        "anguloInvertido": 68,
+        "anguloFinal": 1508,
+        "ondePara": "68° (seta captura o prêmio)",
+        "chance": "2%"
+    },
+    "R$ 0,50": {
+        "setorNaImagem": "315° - 360°",
+        "exemploAngulo": 337,
+        "anguloInvertido": 23,
+        "anguloFinal": 1463,
+        "ondePara": "23° (seta captura o prêmio)",
+        "chance": "1%"
+    }
+};
+
+// ==========================================
+// EXPORTAR TUDO
+// ==========================================
+
+module.exports = {
+    // Requests
+    requestGirarRoleta,
+    
+    // Responses Sucesso
+    responseGanhou10Reais,
+    responsePerdeu,
+    responseJackpot,
+    responseSaldo,
+    responseHistorico,
+    
+    // Responses Erro
+    responseSaldoInsuficiente,
+    responseUsuarioNaoEncontrado,
+    
+    // Tabela
+    tabelaAngulos
+};
+
+// ==========================================
+// IMPRIMIR EXEMPLOS
+// ==========================================
+
+if (require.main === module) {
+    console.log("=".repeat(60));
+    console.log("EXEMPLOS DE PAYLOADS DA API DA ROLETA");
+    console.log("=".repeat(60));
+    
+    console.log("\n📤 REQUEST - Girar Roleta:");
+    console.log(JSON.stringify(requestGirarRoleta, null, 2));
+    
+    console.log("\n📥 RESPONSE - Ganhou R$ 10,00:");
+    console.log(JSON.stringify(responseGanhou10Reais, null, 2));
+    
+    console.log("\n📥 RESPONSE - Perdeu (R$ 0,00):");
+    console.log(JSON.stringify(responsePerdeu, null, 2));
+    
+    console.log("\n📥 RESPONSE - JACKPOT (R$ 1.000,00):");
+    console.log(JSON.stringify(responseJackpot, null, 2));
+    
+    console.log("\n" + "=".repeat(60));
+    console.log("TABELA DE ÂNGULOS");
+    console.log("=".repeat(60));
+    console.log(JSON.stringify(tabelaAngulos, null, 2));
+}
