@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Layout } from "@/components/layout";
-import { Wheel } from "@/components/wheel";
+import { CanvasWheel } from "@/components/canvas-wheel";
 import { useSpin, useBalance } from "@/hooks/use-game";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -131,7 +131,7 @@ export default function Dashboard() {
         {/* Wheel - Right Side */}
         <div className="relative">
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[100px]" />
-           <Wheel 
+           <CanvasWheel 
              items={items} 
              onSpin={handleSpin} 
              spinning={isSpinning || (!!prizeResult && !showWinModal)} 
@@ -167,7 +167,7 @@ export default function Dashboard() {
         <div className="relative flex-1 flex items-center justify-center">
            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] bg-primary/10 rounded-full blur-[80px]" />
            
-           <Wheel 
+           <CanvasWheel 
              items={items} 
              onSpin={handleSpin} 
              spinning={isSpinning || (!!prizeResult && !showWinModal)} 
