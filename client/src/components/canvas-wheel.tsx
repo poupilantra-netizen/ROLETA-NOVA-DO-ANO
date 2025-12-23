@@ -10,6 +10,7 @@ interface CanvasWheelProps {
   spinning: boolean;
   targetAngle: number | null;
   wheelType: "big" | "small";
+  isActive?: boolean;
 }
 
 export function CanvasWheel({
@@ -18,6 +19,7 @@ export function CanvasWheel({
   spinning,
   targetAngle,
   wheelType,
+  isActive = true,
 }: CanvasWheelProps) {
   const animationRef = useRef<number | null>(null);
   const currentRotationRef = useRef(0);
@@ -52,47 +54,11 @@ export function CanvasWheel({
     return 1 - Math.pow(1 - t, 3);
   };
 
-  const animate = useCallback(
-    (timestamp: number) => {
-      if (!isAnimatingRef.current) return;
-
-      const elapsed = timestamp - animationStartRef.current;
-      const duration = 5000;
-      const progress = Math.min(elapsed / duration, 1);
-      const easedProgress = easeOutCubic(progress);
-
-      const startRot = animationStartRotationRef.current;
-      const targetRot = targetRotationRef.current;
-      const current = startRot + (targetRot - startRot) * easedProgress;
-
-      currentRotationRef.current = current;
-      updateWheelRotation(current);
-
-      if (progress < 1) {
-        animationRef.current = requestAnimationFrame(animate);
-      } else {
-        isAnimatingRef.current = false;
-        currentRotationRef.current = targetRot;
-        updateWheelRotation(targetRot);
-
-        setPointerTicking(false);
-        setShowGlow(true);
-        setTimeout(() => setShowGlow(false), 1500);
-      }
-    },
-    [updateWheelRotation],
-  );
-
   useEffect(() => {
-    if (targetAngle === null || !spinning) return;
+    if (targetAngle === null || !spinning || !isActive) return;
 
     console.log("🎯 Target Angle recebido do backend:", targetAngle);
 
-    // ✅ CORREÇÃO CRÍTICA DA ANIMAÇÃO
-    // O backend envia o ângulo onde o PRÊMIO ESTÁ na roleta (ex: 292.5° para Notebook)
-    // O pointer está no TOPO (0°)
-    // Para colocar o prêmio no topo, INVERTEMOS o ângulo
-    
     // Converter ângulo alvo para radianos
     const targetAngleRad = (targetAngle * Math.PI) / 180;
 
@@ -103,15 +69,7 @@ export function CanvasWheel({
     const numSpins = 6 + Math.floor(Math.random() * 3);
     const fullRotations = 2 * Math.PI * numSpins;
 
-    // ✅ FÓRMULA CORRETA:
-    // O backend envia o ângulo VISUAL do prêmio na roleta
-    // Ex: NADA está visualmente em 22.5° → backend envia 22.5°
-    // Para colocar NADA no topo (pointer), girar DIRETO para 22.5°
-    // 
-    // A roleta começa com NADA visualmente no topo
-    // Cada grau que roda, muda qual setor fica no topo
-    // Então: girar para o ângulo que o backend envia = colocar aquele prêmio no topo
-    
+    // Girar direto para o ângulo do prêmio
     const finalRotation = current + fullRotations + targetAngleRad;
 
     console.log("📊 Cálculos da Animação:", {
@@ -133,9 +91,38 @@ export function CanvasWheel({
       cancelAnimationFrame(animationRef.current);
     }
 
+    // Iniciar a animação (animate já foi definida acima)
+    const startAnimation = (timestamp: number) => {
+      if (!isAnimatingRef.current) return;
+
+      const elapsed = timestamp - animationStartRef.current;
+      const duration = 5000;
+      const progress = Math.min(elapsed / duration, 1);
+      const easedProgress = easeOutCubic(progress);
+
+      const startRot = animationStartRotationRef.current;
+      const targetRot = targetRotationRef.current;
+      const current = startRot + (targetRot - startRot) * easedProgress;
+
+      currentRotationRef.current = current;
+      updateWheelRotation(current);
+
+      if (progress < 1) {
+        animationRef.current = requestAnimationFrame(startAnimation);
+      } else {
+        isAnimatingRef.current = false;
+        currentRotationRef.current = targetRot;
+        updateWheelRotation(targetRot);
+
+        setPointerTicking(false);
+        setShowGlow(true);
+        setTimeout(() => setShowGlow(false), 1500);
+      }
+    };
+
     animationRef.current = requestAnimationFrame((timestamp) => {
       animationStartRef.current = timestamp;
-      animate(timestamp);
+      startAnimation(timestamp);
     });
 
     return () => {
@@ -143,7 +130,7 @@ export function CanvasWheel({
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [targetAngle, spinning, animate]);
+  }, [targetAngle, spinning, updateWheelRotation]);
 
   // ✅ Animação do pointer tick - 100% JavaScript (sem conflito com CSS)
   useEffect(() => {

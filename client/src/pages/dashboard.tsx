@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout";
 import { CanvasWheel } from "@/components/canvas-wheel";
 import { useSpin, useBalance, useClaimPrize, useUser } from "@/hooks/use-game";
@@ -55,6 +55,13 @@ export default function Dashboard() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const { width, height } = useWindowSize();
+  const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 1024);
+
+  useEffect(() => {
+    const handleResize = () => setIsDesktop(window.innerWidth >= 1024);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   const registerForm = useForm<z.infer<typeof insertUserSchema>>({
     resolver: zodResolver(insertUserSchema),
@@ -228,16 +235,19 @@ export default function Dashboard() {
           </Button>
         </div>
 
-        {/* Wheel - Right Side */}
-        <div className="relative">
-          <CanvasWheel
-            items={items}
-            onSpin={handleSpin}
-            spinning={isSpinning || (!!prizeResult && !showWinModal)}
-            targetAngle={prizeResult?.angle ?? null}
-            wheelType="small"
-          />
-        </div>
+        {/* Wheel - Right Side - Only renders on desktop */}
+        {isDesktop && (
+          <div className="relative">
+            <CanvasWheel
+              items={items}
+              onSpin={handleSpin}
+              spinning={isSpinning || (!!prizeResult && !showWinModal)}
+              targetAngle={prizeResult?.angle ?? null}
+              wheelType="small"
+              isActive={true}
+            />
+          </div>
+        )}
       </div>
 
       {/* Mobile background image */}
@@ -309,16 +319,19 @@ export default function Dashboard() {
 
       {/* Mobile Layout: Compact and centered */}
       <div className="lg:hidden flex flex-col items-center justify-center h-[calc(100vh-7rem)] relative z-10 px-4">
-        {/* Wheel - Centered */}
-        <div className="relative flex items-center justify-center">
-          <CanvasWheel
-            items={items}
-            onSpin={handleSpin}
-            spinning={isSpinning || (!!prizeResult && !showWinModal)}
-            targetAngle={prizeResult?.angle ?? null}
-            wheelType="small"
-          />
-        </div>
+        {/* Wheel - Centered - Only renders on mobile */}
+        {!isDesktop && (
+          <div className="relative flex items-center justify-center">
+            <CanvasWheel
+              items={items}
+              onSpin={handleSpin}
+              spinning={isSpinning || (!!prizeResult && !showWinModal)}
+              targetAngle={prizeResult?.angle ?? null}
+              wheelType="small"
+              isActive={true}
+            />
+          </div>
+        )}
 
         {/* Bottom Controls - Compact, close to wheel */}
         <div className="w-full max-w-[280px] mt-2 space-y-2">
