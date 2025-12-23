@@ -349,6 +349,32 @@ export default function Dashboard() {
 
       {/* Mobile Layout: Compact and centered */}
       <div className="lg:hidden flex flex-col items-center justify-center h-[calc(100vh-7rem)] relative z-10 px-4">
+        {/* Wheel Selector - Mobile */}
+        <div className="flex gap-2 w-full max-w-[280px] mb-3">
+          <Button
+            data-testid="button-wheel-small-mobile"
+            onClick={() => setActiveWheel("small")}
+            className={`flex-1 h-9 text-xs font-bold rounded-lg transition-all ${
+              activeWheel === "small"
+                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]"
+                : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
+            }`}
+          >
+            Prêmios
+          </Button>
+          <Button
+            data-testid="button-wheel-big-mobile"
+            onClick={() => setActiveWheel("big")}
+            className={`flex-1 h-9 text-xs font-bold rounded-lg transition-all ${
+              activeWheel === "big"
+                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]"
+                : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
+            }`}
+          >
+            Dinheiro
+          </Button>
+        </div>
+
         {/* Wheel - Centered - Only renders on mobile */}
         {!isDesktop && (
           <div className="relative flex items-center justify-center">
