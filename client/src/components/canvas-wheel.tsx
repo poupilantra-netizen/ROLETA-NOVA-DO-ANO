@@ -138,6 +138,16 @@ export function CanvasWheel({
     };
   }, [targetAngle, spinning, animate]);
 
+  // Calcular posições dos números ao redor da roleta
+  const numberPositions = Array.from({ length: segmentCount }, (_, i) => {
+    const angle = (i * 360) / segmentCount + 360 / segmentCount / 2; // Centro de cada setor
+    const radians = (angle * Math.PI) / 180;
+    const radius = wheelSize / 2 + 40; // Posição fora da roleta
+    const x = wheelSize / 2 + radius * Math.cos(radians - Math.PI / 2);
+    const y = wheelSize / 2 + radius * Math.sin(radians - Math.PI / 2);
+    return { number: i + 1, x, y };
+  });
+
   return (
     <div className="flex flex-col items-center gap-0">
       <div
@@ -180,6 +190,40 @@ export function CanvasWheel({
             transform: `rotate(${currentRotationDeg}deg)`,
           }}
         />
+
+        {/* Números ao redor da roleta */}
+        <svg
+          className="absolute z-20 pointer-events-none"
+          style={{ width: wheelSize + 100, height: wheelSize + 100 }}
+          viewBox={`0 0 ${wheelSize + 100} ${wheelSize + 100}`}
+        >
+          {numberPositions.map((pos) => (
+            <g key={pos.number}>
+              {/* Círculo de fundo para melhor legibilidade */}
+              <circle
+                cx={pos.x}
+                cy={pos.y}
+                r="22"
+                fill="rgba(0, 0, 0, 0.7)"
+                stroke="rgba(218, 165, 32, 1)"
+                strokeWidth="2"
+              />
+              {/* Número */}
+              <text
+                x={pos.x}
+                y={pos.y}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fontSize={wheelSize > 400 ? "24" : "18"}
+                fontWeight="bold"
+                fill="rgba(218, 165, 32, 1)"
+                className="font-sans"
+              >
+                {pos.number}
+              </text>
+            </g>
+          ))}
+        </svg>
       </div>
     </div>
   );
