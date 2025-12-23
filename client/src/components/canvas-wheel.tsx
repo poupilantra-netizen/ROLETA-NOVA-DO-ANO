@@ -27,6 +27,7 @@ export function CanvasWheel({
   const [showGlow, setShowGlow] = useState(false);
   const [pointerTicking, setPointerTicking] = useState(false);
   const [currentRotationDeg, setCurrentRotationDeg] = useState(0);
+  const [pointerRotation, setPointerRotation] = useState(0);
 
   useEffect(() => {
     const updateSize = () => {
@@ -144,6 +145,29 @@ export function CanvasWheel({
     };
   }, [targetAngle, spinning, animate]);
 
+  // ✅ Animação do pointer tick - 100% JavaScript (sem conflito com CSS)
+  useEffect(() => {
+    if (!pointerTicking) {
+      setPointerRotation(0);
+      return;
+    }
+
+    let tickFrame: number | null = null;
+    const tickAnimation = () => {
+      const elapsed = Date.now() % 160; // Ciclo de 160ms
+      const progress = elapsed / 160;
+      const rotation = Math.sin(progress * Math.PI * 2) * 8; // ±8 graus
+      setPointerRotation(rotation);
+      tickFrame = requestAnimationFrame(tickAnimation);
+    };
+
+    tickFrame = requestAnimationFrame(tickAnimation);
+
+    return () => {
+      if (tickFrame !== null) cancelAnimationFrame(tickFrame);
+    };
+  }, [pointerTicking]);
+
   // ============================================
   // ✅ POSICIONAMENTO CORRETO DOS NÚMEROS
   // Baseado na análise da imagem real
@@ -180,18 +204,15 @@ export function CanvasWheel({
         className="relative flex items-center justify-center mt-[13px] mb-[13px]"
         style={{ width: wheelSize, height: wheelSize }}
       >
-        {/* Pointer fixo no topo */}
+        {/* Pointer fixo no topo - animação 100% JavaScript */}
         <img
           src={pointerImg}
           alt="Pointer"
-          className={cn(
-            "absolute z-20 w-14 h-14 md:w-16 md:h-16 object-contain pointer-events-none",
-            pointerTicking && "animate-pointer-tick",
-          )}
+          className="absolute z-20 w-14 h-14 md:w-16 md:h-16 object-contain pointer-events-none"
           style={{
             top: "-28px",
             left: "50%",
-            transform: "translateX(-50%)",
+            transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
             filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
           }}
         />

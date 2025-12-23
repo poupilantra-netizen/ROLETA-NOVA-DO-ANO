@@ -86,16 +86,9 @@ html, body {
   height: 0;
 }
 
-/* Wheel Animation Effects */
-@keyframes pointer-tick {
-  0% { transform: translateX(-50%) rotate(0deg); }
-  50% { transform: translateX(-50%) rotate(-8deg); }
-  100% { transform: translateX(-50%) rotate(0deg); }
-}
-
-.animate-pointer-tick {
-  animation: pointer-tick 0.08s linear infinite;
-}
+/* Wheel Animation Effects - NOW 100% JAVASCRIPT */
+/* Pointer tick animation moved to canvas-wheel.tsx useEffect */
+/* This prevents conflicts between CSS and JavaScript animations */
 
 .wheel-glow {
   box-shadow: 
