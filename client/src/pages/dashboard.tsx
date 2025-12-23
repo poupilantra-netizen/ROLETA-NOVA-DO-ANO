@@ -109,15 +109,6 @@ export default function Dashboard() {
       <div className="hidden lg:flex items-center justify-center gap-16 h-[calc(100vh-8rem)] relative z-10">
         {/* Control Panel - Left Side */}
         <div className="flex flex-col gap-4 items-center w-[380px]">
-          {/* ESCOLHA SEU PRÊMIO Banner */}
-          <div className="relative w-full">
-            <img 
-              src={escolhaText} 
-              alt="ESCOLHA SEU PRÊMIO" 
-              className="h-16 object-contain mx-auto drop-shadow-[0_0_20px_rgba(255,215,0,0.8)]"
-            />
-          </div>
-
           {/* Tabs */}
           <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
             <TabsList className="grid w-full grid-cols-2 h-12 bg-[#1a1a2e]/90 backdrop-blur-sm border border-white/10 p-1 rounded-lg">
