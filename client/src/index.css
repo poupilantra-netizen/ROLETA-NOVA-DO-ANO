@@ -89,3 +89,22 @@ html, body {
   width: 0;
   height: 0;
 }
+
+/* Wheel Animation Effects */
+@keyframes pointer-tick {
+  0% { transform: translateX(-50%) rotate(0deg); }
+  50% { transform: translateX(-50%) rotate(-8deg); }
+  100% { transform: translateX(-50%) rotate(0deg); }
+}
+
+.animate-pointer-tick {
+  animation: pointer-tick 0.08s linear infinite;
+}
+
+.wheel-glow {
+  box-shadow: 
+    0 0 30px rgba(255, 215, 0, 0.8),
+    0 0 60px rgba(255, 215, 0, 0.5),
+    0 0 100px rgba(255, 215, 0, 0.3);
+  border-radius: 50%;
+}

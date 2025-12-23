@@ -49,6 +49,8 @@ export function CanvasWheel({
   const lastResetKeyRef = useRef(resetKey);
 
   const [canvasSize, setCanvasSize] = useState(360);
+  const [showGlow, setShowGlow] = useState(false);
+  const [pointerTicking, setPointerTicking] = useState(false);
   
   // Rotação para centralizar segmento 1 (R$ 0,00) no topo
   // Segmento 1 tem centro em 1*45° - 67.5° = -22.5°
@@ -236,6 +238,13 @@ export function CanvasWheel({
         currentRotationRef.current = targetRot;
         drawWheel(targetRot);
         
+        // Para o tick do ponteiro
+        setPointerTicking(false);
+        
+        // Ativa efeito glow final
+        setShowGlow(true);
+        setTimeout(() => setShowGlow(false), 1500);
+        
         console.log("🎯 Animação completa - parou no centro do prêmio");
       }
     },
@@ -276,6 +285,10 @@ export function CanvasWheel({
     animationStartRotationRef.current = current;
     targetRotationRef.current = finalRotation;
     isAnimatingRef.current = true;
+    
+    // Inicia efeito tick no ponteiro
+    setPointerTicking(true);
+    setShowGlow(false);
 
     if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
@@ -314,11 +327,14 @@ export function CanvasWheel({
         className="relative flex items-center justify-center"
         style={{ width: canvasSize, height: canvasSize }}
       >
-        {/* Ponteiro */}
+        {/* Ponteiro com efeito tick durante giro */}
         <img
           src={pointerImg}
           alt="Pointer"
-          className="absolute z-20 w-14 h-14 md:w-16 md:h-16 object-contain pointer-events-none"
+          className={cn(
+            "absolute z-20 w-14 h-14 md:w-16 md:h-16 object-contain pointer-events-none",
+            pointerTicking && "animate-pointer-tick"
+          )}
           style={{
             top: "-5px",
             left: "50%",
@@ -336,12 +352,15 @@ export function CanvasWheel({
           style={{ width: canvasSize, height: canvasSize }}
         />
 
-        {/* Canvas da roleta */}
+        {/* Canvas da roleta com glow ao parar */}
         <canvas
           ref={canvasRef}
           width={canvasSize}
           height={canvasSize}
-          className="relative z-10"
+          className={cn(
+            "relative z-10 transition-all duration-300",
+            showGlow && "wheel-glow"
+          )}
           style={{
             width: canvasSize,
             height: canvasSize,

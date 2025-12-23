@@ -1,0 +1,159 @@
+Objetivo
+
+Implementar uma animação de roleta profissional, com:
+
+múltiplas voltas completas
+
+desaceleração realista (ease-out)
+
+parada exata no ângulo do prêmio
+
+glow no final
+
+efeito “tick” no ponteiro
+
+performance suave (requestAnimationFrame / GPU)
+
+A decisão do prêmio vem do backend no formato:
+
+{
+  "angle": 270,
+  "label": "R$10"
+}
+
+🧠 Regras Técnicas
+
+A roleta NÃO decide prêmio
+
+O ângulo final vem como parâmetro
+
+A animação deve ser determinística
+
+O ponteiro é fixo, a roleta gira
+
+A animação deve funcionar em mobile
+
+🧩 IMPLEMENTAÇÃO — CANVAS (preferencial)
+Estrutura esperada
+
+<canvas id="wheelCanvas">
+
+<div id="pointer"> fixo no topo
+
+Função spinToAngle(angle)
+
+🎡 Exemplo de código — desenho da roleta (Canvas)
+const canvas = document.getElementById("wheelCanvas");
+const ctx = canvas.getContext("2d");
+
+const prizes = [
+  { label: "R$5", color: "#FFD700" },
+  { label: "R$10", color: "#FF8C00" },
+  { label: "R$20", color: "#FF4500" },
+  { label: "Nada", color: "#555" }
+];
+
+function drawWheel(rotation = 0) {
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const radius = Math.min(cx, cy) - 10;
+  const slice = (2 * Math.PI) / prizes.length;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  prizes.forEach((p, i) => {
+    const start = i * slice + rotation;
+    const end = start + slice;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, start, end);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + slice / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#000";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(p.label, radius - 10, 5);
+    ctx.restore();
+  });
+}
+
+🌀 Animação profissional (ease-out real)
+function spinToAngle(targetAngleDeg) {
+  const spins = 6; // voltas completas
+  const duration = 4200;
+  const start = performance.now();
+
+  const startAngle = 0;
+  const targetRad =
+    (spins * 360 + targetAngleDeg) * (Math.PI / 180);
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function animate(time) {
+    const progress = Math.min((time - start) / duration, 1);
+    const eased = easeOutCubic(progress);
+    const current = startAngle + eased * targetRad;
+
+    drawWheel(current);
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      triggerGlow();
+      triggerPointerTick();
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+✨ Efeitos finais
+Glow ao finalizar
+function triggerGlow() {
+  canvas.classList.add("glow");
+  setTimeout(() => canvas.classList.remove("glow"), 1200);
+}
+
+.glow {
+  box-shadow: 0 0 25px gold;
+  transition: box-shadow 0.3s ease;
+}
+
+Ponteiro com “tick”
+#pointer {
+  animation: tick 0.1s linear infinite;
+}
+
+@keyframes tick {
+  0% { transform: rotate(0deg); }
+  50% { transform: rotate(-6deg); }
+  100% { transform: rotate(0deg); }
+}
+
+
+Ativar apenas durante o giro.
+
+🔌 Integração com backend existente
+async function spin() {
+  const res = await fetch("/spin", { method: "POST" });
+  const data = await res.json();
+
+  spinToAngle(data.angle);
+}
+
+🚫 NÃO FAZER
+
+Não calcular prêmio no frontend
+
+Não usar setInterval
+
+Não usar animação infinita
+
+Não copiar código externo
