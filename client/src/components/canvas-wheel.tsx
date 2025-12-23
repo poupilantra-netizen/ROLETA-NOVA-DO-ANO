@@ -103,24 +103,22 @@ export function CanvasWheel({
     const fullRotations = 2 * Math.PI * numSpins;
 
     // ✅ FÓRMULA CORRETA:
-    // Se o prêmio está em 292.5°, para colocá-lo no topo (0°)
-    // Precisamos girar a roleta PARA TRÁS de 292.5°
-    // Isso é equivalente a girar para: (360° - 292.5°) = 67.5°
-    // OU: girar de -292.5° (negativo = para trás)
+    // O backend envia o ângulo VISUAL do prêmio na roleta
+    // Ex: NADA está visualmente em 22.5° → backend envia 22.5°
+    // Para colocar NADA no topo (pointer), girar DIRETO para 22.5°
     // 
-    // Fórmula: girar = voltas + (360° - ânguloPrêmio)
-    // Em radianos: girar = voltas + (2π - anguloRad)
+    // A roleta começa com NADA visualmente no topo
+    // Cada grau que roda, muda qual setor fica no topo
+    // Então: girar para o ângulo que o backend envia = colocar aquele prêmio no topo
     
-    const angleToRotateBack = 2 * Math.PI - targetAngleRad; // Inverter o ângulo
-    const finalRotation = current + fullRotations + angleToRotateBack;
+    const finalRotation = current + fullRotations + targetAngleRad;
 
     console.log("📊 Cálculos da Animação:", {
       currentRotationDeg: (current * 180) / Math.PI,
       numSpins,
       targetAngleDeg: targetAngle,
-      invertedAngleDeg: (angleToRotateBack * 180) / Math.PI,
       finalRotationDeg: (finalRotation * 180) / Math.PI,
-      direction: "rotate backwards to place prize at top",
+      direction: "rotate directly to target angle",
     });
 
     animationStartRotationRef.current = current;
