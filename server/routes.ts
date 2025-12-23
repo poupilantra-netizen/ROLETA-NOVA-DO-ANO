@@ -186,6 +186,135 @@ export async function registerRoutes(
     }
   });
 
+  // ============================================
+  // ENDPOINTS CONFORME DOCUMENTAÇÃO
+  // ============================================
+  
+  /**
+   * POST /api/girar-roleta
+   * Sorteia prêmio e retorna ângulo final com 4 voltas
+   */
+  app.post("/api/girar-roleta", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    const { valorAposta = 300 } = req.body; // Default R$ 3,00 em centavos
+
+    // Valida valor da aposta
+    const validBets = [300, 500];
+    if (!validBets.includes(valorAposta)) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Valor de aposta inválido" 
+      });
+    }
+
+    if (user.balance < valorAposta) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Saldo insuficiente",
+        saldoAtual: user.balance / 100
+      });
+    }
+
+    const saldoAnterior = user.balance / 100;
+
+    // Debita o custo da aposta
+    await storage.updateBalance(user.id, -valorAposta);
+
+    // Sorteia o prêmio
+    const setorSorteado = sortearPremioComPeso(SETORES_ROLETA_EXTERNA);
+    const angulos = calcularAnguloRoleta(setorSorteado);
+    
+    const premio = setorSorteado.premio;
+    const valorPremio = setorSorteado.valorNumerico / 100; // Converter para reais
+
+    // Registra a girada
+    await storage.createSpin({
+      userId: user.id,
+      wheelType: "small",
+      prizeLabel: premio,
+      payout: setorSorteado.valorNumerico,
+    });
+
+    // Busca saldo atualizado
+    const updatedUser = await storage.getUser(user.id);
+    const saldoAtual = (updatedUser?.balance || 0) / 100;
+    const lucro = valorPremio - (valorAposta / 100);
+
+    console.log("🎰 Girar Roleta:", {
+      premio,
+      angulo: angulos.anguloFinal,
+      valorPremio,
+      lucro,
+      saldoAtual,
+    });
+
+    // Resposta conforme documento
+    res.json({
+      success: true,
+      angulo: Math.round(angulos.anguloFinal),
+      premio,
+      valorPremio,
+      saldoAnterior,
+      saldoAtual,
+      lucro
+    });
+  });
+
+  /**
+   * GET /api/saldo/:userId
+   * Consulta saldo do usuário
+   */
+  app.get("/api/saldo/:userId", async (req, res) => {
+    const { userId } = req.params;
+    
+    const user = await storage.getUser(parseInt(userId));
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: "Usuário não encontrado"
+      });
+    }
+
+    res.json({
+      success: true,
+      userId: user.id,
+      nome: user.username,
+      saldo: user.balance / 100, // Em reais
+      totalJogadas: 0 // TODO: contar do histórico
+    });
+  });
+
+  /**
+   * GET /api/historico/:userId
+   * Consulta histórico de jogadas
+   */
+  app.get("/api/historico/:userId", async (req, res) => {
+    const { userId } = req.params;
+    const limit = parseInt(req.query.limit as string) || 10;
+    
+    const user = await storage.getUser(parseInt(userId));
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: "Usuário não encontrado"
+      });
+    }
+
+    const spins = await storage.getUserSpins(parseInt(userId));
+    
+    res.json({
+      success: true,
+      historico: spins.slice(-limit).reverse().map(spin => ({
+        timestamp: spin.createdAt,
+        premio: spin.prizeLabel,
+        valorPremio: spin.payout / 100,
+        angulo: 0 // Não armazenamos o ângulo
+      }))
+    });
+  });
+
   app.get(api.wallet.balance.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = await storage.getUser((req.user as any).id);
