@@ -1,0 +1,168 @@
+// ============================================
+// API EXPRESS - ENDPOINT DA ROLETA
+// ============================================
+
+const express = require('express');
+const cors = require('cors');
+const { girarRoletaExterna } = require('./roleta-backend');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middlewares
+app.use(cors());
+app.use(express.json());
+
+// Simular banco de dados de usuários
+const usuarios = {
+    'user-123': {
+        id: 'user-123',
+        nome: 'João Silva',
+        saldo: 100.00,
+        historico: []
+    }
+};
+
+/**
+ * POST /api/girar-roleta
+ * Endpoint para girar a roleta
+ */
+app.post('/api/girar-roleta', (req, res) => {
+    try {
+        const { userId, valorAposta = 0.40 } = req.body;
+        
+        // Validações
+        if (!userId) {
+            return res.status(400).json({
+                success: false,
+                error: 'userId é obrigatório'
+            });
+        }
+        
+        const usuario = usuarios[userId];
+        if (!usuario) {
+            return res.status(404).json({
+                success: false,
+                error: 'Usuário não encontrado'
+            });
+        }
+        
+        if (usuario.saldo < valorAposta) {
+            return res.status(400).json({
+                success: false,
+                error: 'Saldo insuficiente',
+                saldoAtual: usuario.saldo
+            });
+        }
+        
+        // Debitar aposta
+        usuario.saldo -= valorAposta;
+        
+        // Girar a roleta
+        const resultado = girarRoletaExterna(userId, valorAposta);
+        
+        // Creditar prêmio
+        usuario.saldo += resultado.valorPremio;
+        
+        // Salvar no histórico
+        const jogada = {
+            timestamp: new Date().toISOString(),
+            valorAposta: valorAposta,
+            premio: resultado.premio,
+            valorPremio: resultado.valorPremio,
+            angulo: resultado.angulo,
+            lucro: resultado.valorPremio - valorAposta
+        };
+        usuario.historico.push(jogada);
+        
+        // Retornar resposta
+        res.json({
+            success: true,
+            angulo: resultado.angulo,
+            premio: resultado.premio,
+            valorPremio: resultado.valorPremio,
+            saldoAnterior: usuario.saldo + valorAposta - resultado.valorPremio,
+            saldoAtual: usuario.saldo,
+            lucro: jogada.lucro,
+            detalhes: resultado.detalhes
+        });
+        
+    } catch (error) {
+        console.error('Erro ao girar roleta:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Erro interno do servidor'
+        });
+    }
+});
+
+/**
+ * GET /api/saldo/:userId
+ * Consultar saldo do usuário
+ */
+app.get('/api/saldo/:userId', (req, res) => {
+    const { userId } = req.params;
+    const usuario = usuarios[userId];
+    
+    if (!usuario) {
+        return res.status(404).json({
+            success: false,
+            error: 'Usuário não encontrado'
+        });
+    }
+    
+    res.json({
+        success: true,
+        userId: usuario.id,
+        nome: usuario.nome,
+        saldo: usuario.saldo,
+        totalJogadas: usuario.historico.length
+    });
+});
+
+/**
+ * GET /api/historico/:userId
+ * Consultar histórico de jogadas
+ */
+app.get('/api/historico/:userId', (req, res) => {
+    const { userId } = req.params;
+    const { limit = 10 } = req.query;
+    const usuario = usuarios[userId];
+    
+    if (!usuario) {
+        return res.status(404).json({
+            success: false,
+            error: 'Usuário não encontrado'
+        });
+    }
+    
+    res.json({
+        success: true,
+        historico: usuario.historico.slice(-limit).reverse()
+    });
+});
+
+/**
+ * GET /api/teste
+ * Endpoint de teste
+ */
+app.get('/api/teste', (req, res) => {
+    res.json({
+        success: true,
+        message: 'API da Roleta funcionando!',
+        timestamp: new Date().toISOString()
+    });
+});
+
+// Iniciar servidor
+app.listen(PORT, () => {
+    console.log(`🎰 API da Roleta rodando na porta ${PORT}`);
+    console.log(`📍 http://localhost:${PORT}`);
+    console.log(`\n✅ Endpoints disponíveis:`);
+    console.log(`   POST /api/girar-roleta`);
+    console.log(`   GET  /api/saldo/:userId`);
+    console.log(`   GET  /api/historico/:userId`);
+    console.log(`   GET  /api/teste`);
+});
+
+module.exports = app;
