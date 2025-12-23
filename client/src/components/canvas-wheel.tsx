@@ -86,13 +86,34 @@ export function CanvasWheel({
   useEffect(() => {
     if (targetAngle === null || !spinning) return;
 
+    console.log("🎯 Target Angle recebido do backend:", targetAngle);
+
+    // Converte o ângulo alvo para radianos
     const targetAngleRad = (targetAngle * Math.PI) / 180;
 
+    // Rotação atual em radianos
     const current = currentRotationRef.current;
+
+    // Número de voltas completas (6-8 voltas)
     const numSpins = 6 + Math.floor(Math.random() * 3);
     const fullRotations = 2 * Math.PI * numSpins;
 
-    const finalRotation = current - fullRotations - targetAngleRad;
+    // CORREÇÃO CRÍTICA:
+    // O backend envia o ângulo onde o prêmio deve PARAR (relativo ao pointer no topo)
+    // Precisamos girar a roda PARA TRÁS até esse ângulo
+    //
+    // Exemplo: se targetAngle = 90° (prêmio às 3h do relógio)
+    // A roda precisa girar até que esse setor fique no topo (pointer)
+    //
+    // Fórmula correta: rotação_final = rotação_atual + voltas_completas + ângulo_alvo
+    const finalRotation = current + fullRotations + targetAngleRad;
+
+    console.log("📊 Cálculos:", {
+      currentRotationDeg: (current * 180) / Math.PI,
+      numSpins,
+      targetAngleDeg: targetAngle,
+      finalRotationDeg: (finalRotation * 180) / Math.PI,
+    });
 
     animationStartRotationRef.current = current;
     targetRotationRef.current = finalRotation;
