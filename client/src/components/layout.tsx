@@ -81,7 +81,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main 
         className={cn(
           "flex-1 animate-in fade-in duration-500 transition-all duration-300 flex justify-center items-center",
-          user ? "pt-14 pb-16 md:pt-0 md:pb-0" : "pt-14 pb-0 md:pt-0 md:pb-0",
+          "pt-14 pb-16 md:pt-0 md:pb-0",
           user ? (sidebarCollapsed ? "md:ml-16" : "md:ml-64") : "md:ml-0"
         )}
         style={{
@@ -95,28 +95,28 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation - Only show if logged in */}
-      {user && (
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-xl border-t-2 border-primary/50 shadow-[0_-4px_20px_rgba(255,215,0,0.3)]">
-          <div className="flex items-center justify-around h-14">
-            {navItems.map((item) => (
-              <Link key={item.href} href={item.href}>
-                <div 
-                  className={cn(
-                    "flex flex-col items-center gap-0.5 px-4 py-1 rounded-lg transition-all",
-                    location === item.href 
-                      ? "text-primary" 
-                      : "text-white/60"
-                  )}
-                >
-                  <item.icon className={cn(
-                    "w-5 h-5",
-                    location === item.href && "drop-shadow-[0_0_10px_rgba(255,215,0,1)]"
-                  )} />
-                  <span className="text-[10px] font-medium">{item.label}</span>
-                </div>
-              </Link>
-            ))}
+      {/* Mobile Bottom Navigation - Always show */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-xl border-t-2 border-primary/50 shadow-[0_-4px_20px_rgba(255,215,0,0.3)]">
+        <div className="flex items-center justify-around h-14">
+          {navItems.map((item) => (
+            <Link key={item.href} href={item.href}>
+              <div 
+                className={cn(
+                  "flex flex-col items-center gap-0.5 px-4 py-1 rounded-lg transition-all",
+                  location === item.href 
+                    ? "text-primary" 
+                    : "text-white/60"
+                )}
+              >
+                <item.icon className={cn(
+                  "w-5 h-5",
+                  location === item.href && "drop-shadow-[0_0_10px_rgba(255,215,0,1)]"
+                )} />
+                <span className="text-[10px] font-medium">{item.label}</span>
+              </div>
+            </Link>
+          ))}
+          {user ? (
             <div 
               onClick={() => logout()}
               className="flex flex-col items-center gap-0.5 px-4 py-1 rounded-lg text-red-500 cursor-pointer"
@@ -124,9 +124,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <LogOut className="w-5 h-5" />
               <span className="text-[10px] font-medium">Sair</span>
             </div>
-          </div>
-        </nav>
-      )}
+          ) : (
+            <Link href="/auth">
+              <div className="flex flex-col items-center gap-0.5 px-4 py-1 rounded-lg text-primary cursor-pointer">
+                <LogOut className="w-5 h-5" />
+                <span className="text-[10px] font-medium">Entrar</span>
+              </div>
+            </Link>
+          )}
+        </div>
+      </nav>
 
       {/* Desktop Sidebar / Navigation - Only visible on desktop and if logged in */}
       {user && <div className={cn(
