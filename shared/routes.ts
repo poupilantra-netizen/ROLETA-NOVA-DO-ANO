@@ -344,6 +344,17 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    setSkipRatio: {
+      method: "PUT" as const,
+      path: "/api/admin/set-skip-ratio/:userId",
+      input: z.object({
+        skipRatio: z.number().min(0).max(100),
+      }),
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
   },
   affiliate: {
     stats: {

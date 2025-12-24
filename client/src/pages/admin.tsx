@@ -16,6 +16,7 @@ import {
   useWheelConfig,
   useUpdateWheelConfig,
   useSetAffiliateCommission,
+  useSetSkipRatio,
   useCreateUser,
 } from "@/hooks/use-admin";
 import { Card, CardContent } from "@/components/ui/card";
@@ -1113,8 +1114,14 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
 function AffiliatesView() {
   const { data: affiliates, isLoading } = useAdminAffiliates();
   const setCommission = useSetAffiliateCommission();
+  const setSkipRatio = useSetSkipRatio();
+  const { toast } = useToast();
+
   const [editingId, setEditingId] = useState<number | null>(null);
   const [commissionValue, setCommissionValue] = useState<string>("");
+  
+  const [editingSkipId, setEditingSkipId] = useState<number | null>(null);
+  const [skipValue, setSkipValue] = useState<string>("");
 
   const handleEditCommission = (id: number, currentCommission: number) => {
     setEditingId(id);
@@ -1126,6 +1133,19 @@ function AffiliatesView() {
     if (value >= 0 && value <= 100) {
       setCommission.mutate({ id, commission: value });
       setEditingId(null);
+    }
+  };
+
+  const handleEditSkipRatio = (id: number, currentSkip: number) => {
+    setEditingSkipId(id);
+    setSkipValue(currentSkip.toString());
+  };
+
+  const handleSaveSkipRatio = (userId: number) => {
+    const value = parseInt(skipValue) || 0;
+    if (value >= 0 && value <= 100) {
+      setSkipRatio.mutate({ userId, skipRatio: value });
+      setEditingSkipId(null);
     }
   };
 
@@ -1193,50 +1213,90 @@ function AffiliatesView() {
                     {affiliate.referralCode && <p>Codigo: <span className="font-mono">{affiliate.referralCode}</span></p>}
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm text-muted-foreground">Comissao:</span>
-                    {editingId === affiliate.id ? (
-                      <div className="flex items-center gap-1">
-                        <Input
-                          type="number"
-                          min={0}
-                          max={100}
-                          value={commissionValue}
-                          onChange={(e) => setCommissionValue(e.target.value)}
-                          className="w-16 h-8"
-                          data-testid={`input-commission-mobile-${affiliate.id}`}
-                        />
-                        <span className="text-sm">%</span>
-                        <Button
-                          size="sm"
-                          onClick={() => handleSaveCommission(affiliate.id)}
-                          disabled={setCommission.isPending}
-                          data-testid={`button-save-commission-mobile-${affiliate.id}`}
-                        >
-                          <Save className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <Badge variant="default">{affiliate.affiliateCommission || 0}%</Badge>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleEditCommission(affiliate.id, affiliate.affiliateCommission || 0)}
-                          data-testid={`button-edit-commission-mobile-${affiliate.id}`}
-                        >
-                          <Edit className="w-4 h-4 mr-1" />
-                          Editar
-                        </Button>
-                      </div>
-                    )}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm text-muted-foreground">Comissao:</span>
+                      {editingId === affiliate.id ? (
+                        <div className="flex items-center gap-1">
+                          <Input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={commissionValue}
+                            onChange={(e) => setCommissionValue(e.target.value)}
+                            className="w-16 h-8"
+                            data-testid={`input-commission-mobile-${affiliate.id}`}
+                          />
+                          <span className="text-sm">%</span>
+                          <Button
+                            size="sm"
+                            onClick={() => handleSaveCommission(affiliate.id)}
+                            disabled={setCommission.isPending}
+                            data-testid={`button-save-commission-mobile-${affiliate.id}`}
+                          >
+                            <Save className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <Badge variant="default">{affiliate.affiliateCommission || 0}%</Badge>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleEditCommission(affiliate.id, affiliate.affiliateCommission || 0)}
+                            data-testid={`button-edit-commission-mobile-${affiliate.id}`}
+                          >
+                            <Edit className="w-4 h-4 mr-1" />
+                            Editar
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm text-muted-foreground">Skip Ratio:</span>
+                      {editingSkipId === affiliate.id ? (
+                        <div className="flex items-center gap-1">
+                          <Input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={skipValue}
+                            onChange={(e) => setSkipValue(e.target.value)}
+                            className="w-16 h-8"
+                            data-testid={`input-skip-mobile-${affiliate.id}`}
+                          />
+                          <Button
+                            size="sm"
+                            onClick={() => handleSaveSkipRatio(affiliate.id)}
+                            disabled={setSkipRatio.isPending}
+                            data-testid={`button-save-skip-mobile-${affiliate.id}`}
+                          >
+                            <Save className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/20">{affiliate.skipRatio || 0}</Badge>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleEditSkipRatio(affiliate.id, affiliate.skipRatio || 0)}
+                            data-testid={`button-edit-skip-mobile-${affiliate.id}`}
+                          >
+                            <Edit className="w-4 h-4 mr-1" />
+                            Editar
+                          </Button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </Card>
               ))}
             </div>
           </ScrollArea>
         )}
-        <p className="text-xs text-muted-foreground text-center">
+        <p className="text-xs text-muted-foreground text-center p-2">
           {affiliates?.length || 0} afiliados encontrados
         </p>
       </div>
@@ -1253,6 +1313,7 @@ function AffiliatesView() {
                   <TableHead>Telefone</TableHead>
                   <TableHead>Codigo</TableHead>
                   <TableHead>Comissao</TableHead>
+                  <TableHead>Skip Ratio</TableHead>
                   <TableHead>Saldo Afiliado</TableHead>
                   <TableHead>Indicados</TableHead>
                   <TableHead>Ganhos Totais</TableHead>
@@ -1262,7 +1323,7 @@ function AffiliatesView() {
               <TableBody>
                 {affiliates?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                       Nenhum afiliado encontrado. Para adicionar um afiliado, va em Usuarios e edite o usuario para mudar a funcao para "Afiliado".
                     </TableCell>
                   </TableRow>
@@ -1306,6 +1367,42 @@ function AffiliatesView() {
                               variant="ghost"
                               onClick={() => handleEditCommission(affiliate.id, affiliate.affiliateCommission || 0)}
                               data-testid={`button-edit-commission-${affiliate.id}`}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {editingSkipId === affiliate.id ? (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={skipValue}
+                              onChange={(e) => setSkipValue(e.target.value)}
+                              className="w-16 h-8"
+                              data-testid={`input-skip-${affiliate.id}`}
+                            />
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleSaveSkipRatio(affiliate.id)}
+                              disabled={setSkipRatio.isPending}
+                              data-testid={`button-save-skip-${affiliate.id}`}
+                            >
+                              <Save className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/20">{affiliate.skipRatio || 0}</Badge>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleEditSkipRatio(affiliate.id, affiliate.skipRatio || 0)}
+                              data-testid={`button-edit-skip-${affiliate.id}`}
                             >
                               <Edit className="w-4 h-4" />
                             </Button>
