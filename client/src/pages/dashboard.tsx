@@ -123,11 +123,11 @@ export default function Dashboard() {
               angle: result.targetAngle,
             });
 
-            // ⏱️ Aguardar animação completar (5 segundos)
+            // ⏱️ Aguardar animação completar (6.3s = 4.5s spin + 1.8s volta)
             setTimeout(() => {
               setIsSpinning(false);
               setShowWinModal(true);
-            }, 5000); // ← Ajustado para 5s (duração da animação)
+            }, 6300); // ← Ajustado para duração total da animação near-miss
           },
           onError: (error: any) => {
             setIsSpinning(false);
