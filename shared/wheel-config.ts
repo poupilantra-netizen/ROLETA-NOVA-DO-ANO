@@ -231,24 +231,46 @@ export function sortearPremioComPeso(
 
 // ============================================
 // PESOS DINÂMICOS (MEMÓRIA DO SERVIDOR)
+// Separados por tipo de roleta E tipo de usuário
 // ============================================
 
-let dynamicWeightsSmall: { numero: number; peso: number }[] = SETORES_ROLETA_SMALL.map(s => ({
+let dynamicWeightsSmallNormal: { numero: number; peso: number }[] = SETORES_ROLETA_SMALL.map(s => ({
   numero: s.numero,
   peso: s.peso,
 }));
 
-let dynamicWeightsBig: { numero: number; peso: number }[] = SETORES_ROLETA_BIG.map(s => ({
+let dynamicWeightsSmallDemo: { numero: number; peso: number }[] = SETORES_ROLETA_SMALL.map(s => ({
+  numero: s.numero,
+  peso: s.peso,
+}));
+
+let dynamicWeightsBigNormal: { numero: number; peso: number }[] = SETORES_ROLETA_BIG.map(s => ({
+  numero: s.numero,
+  peso: s.peso,
+}));
+
+let dynamicWeightsBigDemo: { numero: number; peso: number }[] = SETORES_ROLETA_BIG.map(s => ({
   numero: s.numero,
   peso: s.peso,
 }));
 
 /**
  * Obtém os setores com pesos dinâmicos
+ * @param wheelType Tipo da roleta
+ * @param isDemo Se é usuário DEMO
  */
-export function getSetoresComPesosDinamicos(wheelType: "small" | "big"): SetorRoleta[] {
+export function getSetoresComPesosDinamicos(
+  wheelType: "small" | "big",
+  isDemo: boolean = false
+): SetorRoleta[] {
   const baseSetores = wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_SMALL;
-  const dynamicWeights = wheelType === "big" ? dynamicWeightsBig : dynamicWeightsSmall;
+  
+  let dynamicWeights;
+  if (wheelType === "small") {
+    dynamicWeights = isDemo ? dynamicWeightsSmallDemo : dynamicWeightsSmallNormal;
+  } else {
+    dynamicWeights = isDemo ? dynamicWeightsBigDemo : dynamicWeightsBigNormal;
+  }
   
   return baseSetores.map(setor => {
     const dynamicWeight = dynamicWeights.find(w => w.numero === setor.numero);
@@ -261,33 +283,56 @@ export function getSetoresComPesosDinamicos(wheelType: "small" | "big"): SetorRo
 
 /**
  * Atualiza os pesos dinâmicos de uma roleta
+ * @param wheelType Tipo da roleta
+ * @param userType Tipo de usuário
+ * @param weights Array de pesos
  */
 export function atualizarPesosDinamicos(
   wheelType: "small" | "big",
+  userType: "normal" | "demo",
   weights: { numero: number; peso: number }[]
 ): void {
   if (wheelType === "small") {
-    dynamicWeightsSmall = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    if (userType === "demo") {
+      dynamicWeightsSmallDemo = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    } else {
+      dynamicWeightsSmallNormal = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    }
   } else {
-    dynamicWeightsBig = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    if (userType === "demo") {
+      dynamicWeightsBigDemo = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    } else {
+      dynamicWeightsBigNormal = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    }
   }
-  console.log(`✅ Pesos atualizados para roleta ${wheelType.toUpperCase()}:`, weights);
+  
+  console.log(`✅ Pesos atualizados: ${wheelType.toUpperCase()}-${userType.toUpperCase()}:`, weights);
 }
 
 /**
  * Obtém os pesos dinâmicos atuais
  */
-export function getPesosDinamicos(wheelType: "small" | "big"): { numero: number; peso: number }[] {
-  return wheelType === "big" ? dynamicWeightsBig : dynamicWeightsSmall;
+export function getPesosDinamicos(
+  wheelType: "small" | "big",
+  userType: "normal" | "demo" = "normal"
+): { numero: number; peso: number }[] {
+  if (wheelType === "small") {
+    return userType === "demo" ? dynamicWeightsSmallDemo : dynamicWeightsSmallNormal;
+  } else {
+    return userType === "demo" ? dynamicWeightsBigDemo : dynamicWeightsBigNormal;
+  }
 }
 
 /**
  * Sorteia um prêmio usando pesos dinâmicos
+ * @param wheelType Tipo da roleta
+ * @param isDemo Se é usuário DEMO
  */
 export function sortearPremioComPesoDinamico(
-  wheelType: "small" | "big" = "small",
+  wheelType: "small" | "big",
+  isDemo: boolean = false
 ): SetorRoleta {
-  const setores = getSetoresComPesosDinamicos(wheelType);
+  const setores = getSetoresComPesosDinamicos(wheelType, isDemo);
   const pesoTotal = setores.reduce((acc, setor) => acc + setor.peso, 0);
   let random = Math.random() * pesoTotal;
 
@@ -297,86 +342,7 @@ export function sortearPremioComPesoDinamico(
       return setor;
     }
   }
-  return setores[0]; // Fallback
-}
-
-/**
- * Sorteia um prêmio para usuários DEMO com chances aumentadas
- * @param wheelType Tipo da roleta
- * @param multiplicador Multiplicador de chances (100 = normal, 300 = 3x, etc)
- * @returns Setor sorteado
- */
-export function sortearPremioDemo(
-  wheelType: "small" | "big",
-  multiplicador: number = 300
-): SetorRoleta {
-  const setoresBase = getSetoresComPesosDinamicos(wheelType);
-  
-  // Ajustar pesos para DEMO baseado no multiplicador
-  const setoresDemo = setoresBase.map(setor => {
-    if (setor.premio === "NADA") {
-      // Reduz NADA: quanto maior o multiplicador, menor o peso de NADA
-      const fatorReducao = 100 / multiplicador; // Ex: 300 → 0.33
-      return { ...setor, peso: Math.max(1, Math.floor(setor.peso * fatorReducao)) };
-    } else if (setor.peso > 0) {
-      // Aumenta prêmios existentes
-      const fatorAumento = multiplicador / 100; // Ex: 300 → 3x
-      return { ...setor, peso: Math.ceil(setor.peso * fatorAumento) };
-    } else {
-      // Ativa prêmios com peso 0 para DEMO
-      const fatorAumento = multiplicador / 100;
-      return { ...setor, peso: Math.max(10, Math.ceil(15 * fatorAumento)) };
-    }
-  });
-
-  const pesoTotal = setoresDemo.reduce((acc, setor) => acc + setor.peso, 0);
-  let random = Math.random() * pesoTotal;
-
-  for (const setor of setoresDemo) {
-    random -= setor.peso;
-    if (random <= 0) {
-      // Retorna o setor original para manter ângulos corretos
-      return setoresBase.find(s => s.numero === setor.numero) || setor;
-    }
-  }
-  return setoresBase[0]; // Fallback
-}
-
-/**
- * Calcula probabilidades ajustadas para DEMO
- */
-export function calcularProbabilidadesDemo(
-  wheelType: "small" | "big",
-  multiplicador: number = 300
-): { premio: string; pesoOriginal: number; peso: number; probabilidadeOriginal: number; probabilidade: number }[] {
-  const setoresBase = getSetoresComPesosDinamicos(wheelType);
-  const pesoTotalOriginal = setoresBase.reduce((acc, s) => acc + s.peso, 0);
-  
-  const setoresDemo = setoresBase.map(setor => {
-    if (setor.premio === "NADA") {
-      const fatorReducao = 100 / multiplicador;
-      return { ...setor, peso: Math.max(1, Math.floor(setor.peso * fatorReducao)) };
-    } else if (setor.peso > 0) {
-      const fatorAumento = multiplicador / 100;
-      return { ...setor, peso: Math.ceil(setor.peso * fatorAumento) };
-    } else {
-      const fatorAumento = multiplicador / 100;
-      return { ...setor, peso: Math.max(10, Math.ceil(15 * fatorAumento)) };
-    }
-  });
-  
-  const pesoTotalDemo = setoresDemo.reduce((acc, s) => acc + s.peso, 0);
-  
-  return setoresBase.map((setor, index) => {
-    const setorDemo = setoresDemo[index];
-    return {
-      premio: setor.premio,
-      pesoOriginal: setor.peso,
-      probabilidadeOriginal: pesoTotalOriginal > 0 ? (setor.peso / pesoTotalOriginal) * 100 : 0,
-      peso: setorDemo.peso,
-      probabilidade: pesoTotalDemo > 0 ? (setorDemo.peso / pesoTotalDemo) * 100 : 0,
-    };
-  });
+  return setores[0];
 }
 
 // ============================================

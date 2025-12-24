@@ -60,6 +60,7 @@ export const wheelConfig = pgTable("wheel_config", {
   wheelType: text("wheel_type").notNull(), // 'small' | 'big'
   sectorNumber: integer("sector_number").notNull(), // 1-8
   weight: integer("weight").notNull().default(0), // peso para sorteio
+  userType: text("user_type").notNull().default("normal"), // 'normal' | 'demo'
 });
 
 // ✅ TABELA DE COMISSÕES DE AFILIADO - rastreia ganhos por depósitos de indicados
