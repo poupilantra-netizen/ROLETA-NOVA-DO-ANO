@@ -179,10 +179,10 @@ export default function Dashboard() {
           <Button
             data-testid="button-wheel-small"
             onClick={() => setActiveWheel("small")}
-            className={`h-12 px-10 text-lg font-bold rounded-xl transition-all shadow-lg ${
+            className={`h-12 px-10 text-lg font-bold rounded-xl transition-all ${
               activeWheel === "small"
-                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] shadow-yellow-500/30"
-                : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"
+                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
+                : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d] shadow-lg"
             }`}
           >
             Roleta Prêmios
@@ -190,10 +190,10 @@ export default function Dashboard() {
           <Button
             data-testid="button-wheel-big"
             onClick={() => setActiveWheel("big")}
-            className={`h-12 px-10 text-lg font-bold rounded-xl transition-all shadow-lg ${
+            className={`h-12 px-10 text-lg font-bold rounded-xl transition-all ${
               activeWheel === "big"
-                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] shadow-yellow-500/30"
-                : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"
+                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
+                : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d] shadow-lg"
             }`}
           >
             Roleta Dinheiro
@@ -261,7 +261,7 @@ export default function Dashboard() {
           {/* Spin Button */}
           <Button
             size="lg"
-            className="w-full max-w-md h-16 text-2xl font-black tracking-wide bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] border-2 border-[#A67C00] shadow-xl shadow-yellow-500/40"
+            className="w-full max-w-md h-16 text-2xl font-black tracking-wide bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] border-2 border-[#A67C00] btn-glow-spin"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
@@ -359,13 +359,13 @@ export default function Dashboard() {
       {/* Mobile Layout: Compact and centered */}
       <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100vh-7rem)] relative z-10 px-4 pt-4">
         {/* Wheel Selector - Mobile */}
-        <div className="flex gap-2 w-full max-w-[280px] mb-3">
+        <div className="flex gap-2 w-full max-w-[300px] mb-3">
           <Button
             data-testid="button-wheel-small-mobile"
             onClick={() => setActiveWheel("small")}
-            className={`flex-1 h-9 text-xs font-bold rounded-lg transition-all ${
+            className={`flex-1 h-10 text-sm font-bold rounded-lg transition-all ${
               activeWheel === "small"
-                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]"
+                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
                 : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
             }`}
           >
@@ -374,9 +374,9 @@ export default function Dashboard() {
           <Button
             data-testid="button-wheel-big-mobile"
             onClick={() => setActiveWheel("big")}
-            className={`flex-1 h-9 text-xs font-bold rounded-lg transition-all ${
+            className={`flex-1 h-10 text-sm font-bold rounded-lg transition-all ${
               activeWheel === "big"
-                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]"
+                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
                 : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
             }`}
           >
@@ -441,7 +441,7 @@ export default function Dashboard() {
 
           {/* Spin Button */}
           <Button
-            className="w-full h-12 text-lg font-black bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl border-2 border-[#A67C00]"
+            className="w-full h-12 text-lg font-black bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl border-2 border-[#A67C00] btn-glow-spin"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
