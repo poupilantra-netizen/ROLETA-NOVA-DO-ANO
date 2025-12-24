@@ -85,13 +85,6 @@ export default function AuthPage() {
       <div className="fixed inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
 
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 safe-area-inset">
-        {/* Logo/Branding */}
-        <div className="text-center mb-4 animate-in fade-in slide-in-from-top-4 duration-700">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-black gold-gradient-text drop-shadow-xl">
-            ROLETA 2026
-          </h1>
-        </div>
-
         {/* Layout container - side by side on desktop */}
         <div className="w-full max-w-4xl flex flex-col md:flex-row items-center md:items-start justify-center gap-4 md:gap-8">
           
