@@ -355,6 +355,19 @@ export const api = {
         400: errorSchemas.validation,
       },
     },
+    withdrawals: {
+      method: "GET" as const,
+      path: "/api/affiliate/withdrawals",
+      responses: {
+        200: z.array(z.object({
+          id: z.number(),
+          amount: z.number(),
+          status: z.string(),
+          pixKey: z.string().nullable(),
+          createdAt: z.string(),
+        })),
+      },
+    },
   },
 };
 

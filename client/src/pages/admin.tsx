@@ -1044,7 +1044,7 @@ function WithdrawalsView() {
   const { mutate: approve, isPending: isApproving } = useApproveWithdrawal();
   const { mutate: reject, isPending: isRejecting } = useRejectWithdrawal();
 
-  const withdrawals = allTransactions?.filter((t) => t.type === "withdraw") || [];
+  const withdrawals = allTransactions?.filter((t) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
 
   if (pendingLoading || allLoading) {
     return (
@@ -1069,16 +1069,22 @@ function WithdrawalsView() {
                 <TableRow className="border-border/50">
                   <TableHead>ID</TableHead>
                   <TableHead>Usuario</TableHead>
+                  <TableHead>Origem</TableHead>
                   <TableHead>Valor</TableHead>
                   <TableHead>Data</TableHead>
                   <TableHead className="text-right">Acoes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pendingWithdrawals.map((w) => (
+                {pendingWithdrawals.map((w: any) => (
                   <TableRow key={w.id} className="border-border/50" data-testid={`row-pending-withdrawal-${w.id}`}>
                     <TableCell className="font-mono text-xs">{w.id}</TableCell>
                     <TableCell className="font-medium">{w.username}</TableCell>
+                    <TableCell>
+                      <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
+                        {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                      </Badge>
+                    </TableCell>
                     <TableCell className="font-mono text-red-500">
                       {formatCurrency(w.amount)}
                     </TableCell>
@@ -1134,6 +1140,7 @@ function WithdrawalsView() {
                 <TableRow className="border-border/50">
                   <TableHead>ID</TableHead>
                   <TableHead>Usuario</TableHead>
+                  <TableHead>Origem</TableHead>
                   <TableHead>Valor</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Data</TableHead>
@@ -1142,7 +1149,7 @@ function WithdrawalsView() {
               <TableBody>
                 {withdrawals.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                       Nenhum saque encontrado.
                     </TableCell>
                   </TableRow>
@@ -1151,6 +1158,11 @@ function WithdrawalsView() {
                     <TableRow key={tx.id} className="border-border/50" data-testid={`row-withdrawal-${tx.id}`}>
                       <TableCell className="font-mono text-xs">{tx.id}</TableCell>
                       <TableCell className="font-medium">{tx.username}</TableCell>
+                      <TableCell>
+                        <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
+                          {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                        </Badge>
+                      </TableCell>
                       <TableCell className="font-mono text-red-500">
                         {formatCurrency(tx.amount)}
                       </TableCell>

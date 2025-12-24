@@ -151,11 +151,23 @@ export function useAffiliateWithdraw() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.affiliate.stats.path] });
+      queryClient.invalidateQueries({ queryKey: [api.affiliate.withdrawals.path] });
       queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
       toast({ title: "Saque Solicitado", description: "Aguardando aprovacao do admin." });
     },
     onError: (error: any) => {
       toast({ variant: "destructive", title: "Erro", description: error.message });
+    },
+  });
+}
+
+export function useAffiliateWithdrawals() {
+  return useQuery({
+    queryKey: [api.affiliate.withdrawals.path],
+    queryFn: async () => {
+      const res = await fetch(api.affiliate.withdrawals.path);
+      if (!res.ok) throw new Error("Failed to fetch affiliate withdrawals");
+      return api.affiliate.withdrawals.responses[200].parse(await res.json());
     },
   });
 }

@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Layout } from "@/components/layout";
-import { useAffiliateStats, useAffiliateWithdraw } from "@/hooks/use-game";
+import { useAffiliateStats, useAffiliateWithdraw, useAffiliateWithdrawals } from "@/hooks/use-game";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Copy, Users, DollarSign, Loader2, Wallet, ArrowUpFromLine, Percent } from "lucide-react";
+import { Copy, Users, DollarSign, Loader2, Wallet, ArrowUpFromLine, Percent, History } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 function formatCurrency(cents: number): string {
@@ -16,6 +17,7 @@ function formatCurrency(cents: number): string {
 
 export default function ReferralsPage() {
   const { data: stats, isLoading } = useAffiliateStats();
+  const { data: withdrawals, isLoading: withdrawalsLoading } = useAffiliateWithdrawals();
   const affiliateWithdraw = useAffiliateWithdraw();
   const { toast } = useToast();
   
@@ -227,6 +229,74 @@ export default function ReferralsPage() {
                   ))}
                 </TableBody>
               </Table>
+            </CardContent>
+          </Card>
+        )}
+
+        {isAffiliate && (
+          <Card className="bg-card border-border/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <History className="h-5 w-5" />
+                Historico de Saques
+              </CardTitle>
+              <CardDescription>Acompanhe o status dos seus saques</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {withdrawalsLoading ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : (withdrawals?.length || 0) === 0 ? (
+                <p className="text-center text-muted-foreground py-8">
+                  Voce ainda nao fez nenhum saque.
+                </p>
+              ) : (
+                <ScrollArea className="h-[300px]">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="border-border/50">
+                        <TableHead>Valor</TableHead>
+                        <TableHead>Chave PIX</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Data</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {withdrawals?.map((w) => (
+                        <TableRow key={w.id} className="border-border/50" data-testid={`row-affiliate-withdrawal-${w.id}`}>
+                          <TableCell className="font-mono text-red-500">
+                            {formatCurrency(w.amount)}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground text-sm">
+                            {w.pixKey || "-"}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={
+                                w.status === "completed"
+                                  ? "default"
+                                  : w.status === "pending"
+                                  ? "secondary"
+                                  : "destructive"
+                              }
+                            >
+                              {w.status === "completed"
+                                ? "Aprovado"
+                                : w.status === "pending"
+                                ? "Pendente"
+                                : "Rejeitado"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground text-sm">
+                            {new Date(w.createdAt).toLocaleDateString("pt-BR")}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </ScrollArea>
+              )}
             </CardContent>
           </Card>
         )}

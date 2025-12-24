@@ -493,6 +493,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
+    // Buscar saques pendentes de usuários E afiliados
     const pendingWithdrawals = await db
       .select({
         id: transactions.id,
@@ -503,12 +504,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         pixKey: transactions.pixKey,
         createdAt: transactions.createdAt,
         username: users.username,
+        userRole: users.role,
       })
       .from(transactions)
       .leftJoin(users, eq(transactions.userId, users.id))
       .where(
         and(
-          eq(transactions.type, "withdrawal"),
+          sql`${transactions.type} IN ('withdrawal', 'affiliate_withdrawal')`,
           eq(transactions.status, "pending"),
         ),
       )
@@ -1028,6 +1030,32 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       console.error("❌ Erro no saque de afiliado:", error);
       res.status(400).json({ message: error.message || "Erro ao processar saque" });
     }
+  });
+
+  // Histórico de saques do afiliado
+  app.get(api.affiliate.withdrawals.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+
+    const withdrawals = await db
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, user.id),
+          eq(transactions.type, "affiliate_withdrawal")
+        )
+      )
+      .orderBy(desc(transactions.createdAt));
+
+    res.json(withdrawals.map(w => ({
+      id: w.id,
+      amount: w.amount,
+      status: w.status,
+      pixKey: w.pixKey,
+      createdAt: w.createdAt.toISOString(),
+    })));
   });
 
   return httpServer;
