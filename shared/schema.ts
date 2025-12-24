@@ -51,6 +51,14 @@ export const transactions = pgTable("transactions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// ✅ TABELA DE CONFIGURAÇÃO DE PESOS DA ROLETA
+export const wheelConfig = pgTable("wheel_config", {
+  id: serial("id").primaryKey(),
+  wheelType: text("wheel_type").notNull(), // 'small' | 'big'
+  sectorNumber: integer("sector_number").notNull(), // 1-8
+  weight: integer("weight").notNull().default(0), // peso para sorteio
+});
+
 // === SCHEMAS ===
 
 export const insertUserSchema = createInsertSchema(users).pick({

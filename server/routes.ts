@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "./db";
-import { users, transactions, spins } from "@shared/schema";
+import { users, transactions, spins, wheelConfig } from "@shared/schema";
 import { eq, desc, sql, and, count, sum } from "drizzle-orm";
 import { api } from "@shared/routes";
 import {
@@ -25,8 +25,36 @@ import {
 // ROTAS DA API
 // ============================================
 
-export function registerRoutes(httpServer: Server, app: Express) {
+export async function registerRoutes(httpServer: Server, app: Express) {
   setupAuth(app);
+
+  // ============================================
+  // CARREGAR PESOS DO BANCO DE DADOS AO INICIAR
+  // ============================================
+  try {
+    const dbWeights = await db.select().from(wheelConfig);
+    if (dbWeights.length > 0) {
+      const smallWeights = dbWeights
+        .filter(w => w.wheelType === "small")
+        .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
+      const bigWeights = dbWeights
+        .filter(w => w.wheelType === "big")
+        .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
+      
+      if (smallWeights.length > 0) {
+        atualizarPesosDinamicos("small", smallWeights);
+        console.log("📂 Pesos SMALL carregados do banco de dados");
+      }
+      if (bigWeights.length > 0) {
+        atualizarPesosDinamicos("big", bigWeights);
+        console.log("📂 Pesos BIG carregados do banco de dados");
+      }
+    } else {
+      console.log("📂 Nenhum peso personalizado no banco. Usando valores padrão.");
+    }
+  } catch (error) {
+    console.error("⚠️ Erro ao carregar pesos do banco:", error);
+  }
 
   // ============================================
   // ROTA: Girar Roleta
@@ -705,6 +733,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   // ============================================
   // ROTAS: Configuração de Chances da Roleta
+  // ✅ AGORA SALVA E CARREGA DO BANCO DE DADOS
   // ============================================
   app.get(api.admin.wheelConfig.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
@@ -712,19 +741,29 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    const smallSetores = getSetoresComPesosDinamicos("small").map(s => ({
-      numero: s.numero,
-      premio: s.premio,
-      valorNumerico: s.valorNumerico,
-      peso: s.peso,
-    }));
+    // Carregar pesos do banco de dados
+    const dbWeights = await db.select().from(wheelConfig);
+    
+    // Mesclar pesos do banco com setores base
+    const smallSetores = getSetoresByType("small").map(s => {
+      const dbWeight = dbWeights.find(w => w.wheelType === "small" && w.sectorNumber === s.numero);
+      return {
+        numero: s.numero,
+        premio: s.premio,
+        valorNumerico: s.valorNumerico,
+        peso: dbWeight?.weight ?? s.peso,
+      };
+    });
 
-    const bigSetores = getSetoresComPesosDinamicos("big").map(s => ({
-      numero: s.numero,
-      premio: s.premio,
-      valorNumerico: s.valorNumerico,
-      peso: s.peso,
-    }));
+    const bigSetores = getSetoresByType("big").map(s => {
+      const dbWeight = dbWeights.find(w => w.wheelType === "big" && w.sectorNumber === s.numero);
+      return {
+        numero: s.numero,
+        premio: s.premio,
+        valorNumerico: s.valorNumerico,
+        peso: dbWeight?.weight ?? s.peso,
+      };
+    });
 
     res.json({ small: smallSetores, big: bigSetores });
   });
@@ -738,9 +777,37 @@ export function registerRoutes(httpServer: Server, app: Express) {
     try {
       const { wheelType, weights } = api.admin.updateWheelConfig.input.parse(req.body);
       
+      // Atualizar memória (para uso imediato)
       atualizarPesosDinamicos(wheelType, weights);
       
-      console.log(`🎰 Admin ${user.username} atualizou chances da roleta ${wheelType.toUpperCase()}`);
+      // Salvar no banco de dados (para persistência)
+      for (const w of weights) {
+        // Verificar se já existe
+        const existing = await db.select().from(wheelConfig)
+          .where(and(
+            eq(wheelConfig.wheelType, wheelType),
+            eq(wheelConfig.sectorNumber, w.numero)
+          ));
+        
+        if (existing.length > 0) {
+          // Atualizar
+          await db.update(wheelConfig)
+            .set({ weight: w.peso })
+            .where(and(
+              eq(wheelConfig.wheelType, wheelType),
+              eq(wheelConfig.sectorNumber, w.numero)
+            ));
+        } else {
+          // Inserir
+          await db.insert(wheelConfig).values({
+            wheelType,
+            sectorNumber: w.numero,
+            weight: w.peso,
+          });
+        }
+      }
+      
+      console.log(`🎰 Admin ${user.username} atualizou chances da roleta ${wheelType.toUpperCase()} (salvo no banco)`);
       
       res.json({ success: true });
     } catch (error: any) {
