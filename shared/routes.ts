@@ -269,6 +269,7 @@ export const api = {
         phone: z.string().optional(),
         role: z.enum(["user", "admin", "affiliate", "manager"]).optional(),
         balance: z.number().optional(),
+        isDemo: z.boolean().optional(),
       }),
       responses: {
         201: z.custom<typeof users.$inferSelect>(),
@@ -291,6 +292,7 @@ export const api = {
         balanceAffiliate: z.number().optional(),
         balanceDemo: z.number().optional(),
         referralCode: z.string().optional(),
+        isDemo: z.boolean().optional(),
       }),
       responses: {
         200: z.custom<typeof users.$inferSelect>(),

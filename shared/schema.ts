@@ -25,6 +25,7 @@ export const users = pgTable("users", {
   balanceBlocked: integer("balance_blocked").default(0).notNull(), // saldo bloqueado
   balanceAffiliate: integer("balance_affiliate").default(0).notNull(), // saldo afiliado
   balanceDemo: integer("balance_demo").default(0).notNull(), // saldo demo
+  isDemo: boolean("is_demo").default(false).notNull(), // usuario demo (ganhos maiores, sem saque/deposito)
   affiliateCommission: integer("affiliate_commission").default(0).notNull(), // % de comissao (ex: 60 = 60%)
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),

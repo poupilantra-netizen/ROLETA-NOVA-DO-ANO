@@ -300,6 +300,41 @@ export function sortearPremioComPesoDinamico(
   return setores[0]; // Fallback
 }
 
+/**
+ * Sorteia um prêmio para usuários DEMO com pesos ajustados
+ * - Reduz peso de NADA em 80%
+ * - Aumenta peso de prêmios em 3x
+ * - Resulta em muito mais ganhos para demonstração
+ */
+export function sortearPremioDemo(
+  wheelType: "small" | "big",
+  setoresBase: SetorRoleta[]
+): SetorRoleta {
+  // Ajustar pesos para DEMO: NADA tem peso muito baixo, prêmios tem peso alto
+  const setoresDemo = setoresBase.map(setor => {
+    if (setor.premio === "NADA") {
+      // Reduz NADA para 20% do peso original
+      return { ...setor, peso: Math.max(1, Math.floor(setor.peso * 0.2)) };
+    } else if (setor.valorNumerico > 0) {
+      // Aumenta prêmios em 3x
+      return { ...setor, peso: Math.max(setor.peso * 3, 10) };
+    }
+    return setor;
+  });
+
+  const pesoTotal = setoresDemo.reduce((acc, setor) => acc + setor.peso, 0);
+  let random = Math.random() * pesoTotal;
+
+  for (const setor of setoresDemo) {
+    random -= setor.peso;
+    if (random <= 0) {
+      // Retorna o setor original (não o modificado) para manter ângulos corretos
+      return setoresBase.find(s => s.numero === setor.numero) || setor;
+    }
+  }
+  return setoresBase[0]; // Fallback
+}
+
 // ============================================
 // ARRAYS PARA COMPATIBILIDADE
 // ============================================

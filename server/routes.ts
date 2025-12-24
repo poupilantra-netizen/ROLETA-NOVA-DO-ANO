@@ -9,6 +9,7 @@ import {
   getSetoresByType,
   calcularAnguloMedioSetor,
   sortearPremioComPesoDinamico,
+  sortearPremioDemo,
   getSetoresComPesosDinamicos,
   atualizarPesosDinamicos,
   type SetorRoleta,
@@ -96,13 +97,22 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       // ✅ Sortear prêmio usando pesos dinâmicos
+      // Para usuários DEMO: pesos ajustados para mais ganhos (NADA tem peso reduzido)
       const setoresAtivos = getSetoresComPesosDinamicos(wheelType);
       const pesoTotal = setoresAtivos.reduce((acc, s) => acc + s.peso, 0);
-      console.log(`🎲 Sorteando na roleta ${wheelType.toUpperCase()}:`, {
+      const isDemo = userData.isDemo;
+      
+      console.log(`🎲 Sorteando na roleta ${wheelType.toUpperCase()}${isDemo ? ' (DEMO - mais ganhos)' : ''}:`, {
         pesos: setoresAtivos.map(s => ({ premio: s.premio, peso: s.peso })),
         pesoTotal,
+        isDemo,
       });
-      const setorSorteado: SetorRoleta = sortearPremioComPesoDinamico(wheelType);
+      
+      // Usuários DEMO: usar sortearPremioDemo que favorece ganhos
+      // Usuários normais: usar sorteio normal
+      const setorSorteado: SetorRoleta = isDemo 
+        ? sortearPremioDemo(wheelType, setoresAtivos)
+        : sortearPremioComPesoDinamico(wheelType);
 
       // ✅ Calcular ângulo CENTRAL do setor
       const targetAngle = calcularAnguloMedioSetor(setorSorteado);
@@ -268,6 +278,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(404).json({ message: "Usuário não encontrado" });
       }
 
+      // Bloquear depósitos para usuários DEMO
+      if (userData.isDemo) {
+        return res.status(403).json({ message: "Usuarios DEMO nao podem fazer depositos" });
+      }
+
       const newBalance = userData.balance + amount;
 
       await db
@@ -377,6 +392,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       if (!userData) {
         return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      // Bloquear saques para usuários DEMO
+      if (userData.isDemo) {
+        return res.status(403).json({ message: "Usuarios DEMO nao podem fazer saques" });
       }
 
       if (userData.balance < amount) {
@@ -749,6 +769,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           balance: userData.balance || 0,
           referralCode,
           isAdmin: userData.role === "admin",
+          isDemo: userData.isDemo || false,
         })
         .returning();
 
