@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Loader2,
@@ -94,6 +95,7 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
     phone: "",
     role: "user",
     balance: 0,
+    isDemo: false,
   });
 
   const handleSubmit = () => {
@@ -116,6 +118,7 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           phone: "",
           role: "user",
           balance: 0,
+          isDemo: false,
         });
       },
     });
@@ -189,6 +192,18 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
               placeholder="0.00"
               data-testid="input-create-balance"
             />
+          </div>
+          <div className="flex items-center gap-3 p-3 rounded-md bg-muted/50">
+            <Checkbox
+              id="isDemo"
+              checked={formData.isDemo}
+              onCheckedChange={(checked) => setFormData({ ...formData, isDemo: checked === true })}
+              data-testid="checkbox-create-demo"
+            />
+            <div>
+              <Label htmlFor="isDemo" className="cursor-pointer font-medium">Usuario DEMO</Label>
+              <p className="text-xs text-muted-foreground">Ganhos maiores, sem deposito/saque</p>
+            </div>
           </div>
           <div className="flex gap-2 pt-4">
             <Button
@@ -478,9 +493,16 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                     {formatCurrency(user.balance)}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={user.isAdmin ? "default" : user.role === 'affiliate' ? "outline" : "secondary"}>
-                      {user.isAdmin ? "Admin" : user.role === 'affiliate' ? "Afiliado" : user.role === 'manager' ? "Gerente" : "Usuario"}
-                    </Badge>
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <Badge variant={user.isAdmin ? "default" : user.role === 'affiliate' ? "outline" : "secondary"}>
+                        {user.isAdmin ? "Admin" : user.role === 'affiliate' ? "Afiliado" : user.role === 'manager' ? "Gerente" : "Usuario"}
+                      </Badge>
+                      {user.isDemo && (
+                        <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30">
+                          DEMO
+                        </Badge>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">
                     {new Date(user.createdAt).toLocaleDateString("pt-BR")}
@@ -754,6 +776,7 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
     balanceAffiliate: 0,
     balanceDemo: 0,
     referralCode: "",
+    isDemo: false,
   });
 
   // Use useEffect instead of useState for side effects
@@ -773,6 +796,7 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
         balanceAffiliate: data.user.balanceAffiliate || 0,
         balanceDemo: data.user.balanceDemo || 0,
         referralCode: data.user.referralCode || "",
+        isDemo: data.user.isDemo || false,
       });
     }
   }, [data]);
@@ -818,6 +842,7 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
     if (formData.balanceAffiliate !== (user.balanceAffiliate || 0)) updateData.balanceAffiliate = formData.balanceAffiliate;
     if (formData.balanceDemo !== (user.balanceDemo || 0)) updateData.balanceDemo = formData.balanceDemo;
     if (formData.referralCode !== (user.referralCode || "")) updateData.referralCode = formData.referralCode || null;
+    if (formData.isDemo !== (user.isDemo || false)) updateData.isDemo = formData.isDemo;
 
     updateUser.mutate({ id: userId, data: updateData }, {
       onSuccess: () => onBack(),
@@ -891,6 +916,18 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
                     <SelectItem value="manager">Gerente</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="flex items-center gap-3 p-3 rounded-md bg-muted/50">
+                <Checkbox
+                  id="isDemo-edit"
+                  checked={formData.isDemo}
+                  onCheckedChange={(checked) => setFormData({ ...formData, isDemo: checked === true })}
+                  data-testid="checkbox-edit-demo"
+                />
+                <div>
+                  <Label htmlFor="isDemo-edit" className="cursor-pointer font-medium">Usuario DEMO</Label>
+                  <p className="text-xs text-muted-foreground">Ganhos maiores, sem deposito/saque</p>
+                </div>
               </div>
             </div>
           </CardContent>

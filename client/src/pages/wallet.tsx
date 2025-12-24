@@ -1,27 +1,32 @@
 import { Layout } from "@/components/layout";
 import { useBalance, useDeposit, useWithdraw, useTransactions } from "@/hooks/use-game";
+import { useUser } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { ArrowDownLeft, ArrowUpRight, History, Loader2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, History, Loader2, AlertCircle } from "lucide-react";
 
 const amountSchema = z.object({
   amount: z.coerce.number().min(1, "O valor mínimo é R$ 1,00"),
 });
 
 export default function WalletPage() {
+  const { data: user } = useUser();
   const { data: balanceData } = useBalance();
   const { data: transactions, isLoading: isLoadingHistory } = useTransactions();
   
   const { mutate: deposit, isPending: isDepositing } = useDeposit();
   const { mutate: withdraw, isPending: isWithdrawing } = useWithdraw();
+  
+  const isDemo = user?.isDemo || false;
 
   const depositForm = useForm<z.infer<typeof amountSchema>>({
     resolver: zodResolver(amountSchema),
@@ -73,29 +78,41 @@ export default function WalletPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Form {...depositForm}>
-                <form onSubmit={depositForm.handleSubmit(onDeposit)} className="space-y-4">
-                  <FormField
-                    control={depositForm.control}
-                    name="amount"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Valor (R$)</FormLabel>
-                        <FormControl>
-                          <Input type="number" step="0.01" placeholder="50.00" {...field} className="bg-background/50" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="bg-muted/50 p-3 rounded-md text-xs text-muted-foreground">
-                    Simulação: Depósitos via PIX são processados instantaneamente.
-                  </div>
-                  <Button type="submit" className="w-full" variant="default" disabled={isDepositing}>
-                    {isDepositing ? <Loader2 className="animate-spin mr-2" /> : "Gerar QR Code PIX"}
-                  </Button>
-                </form>
-              </Form>
+              {isDemo ? (
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <AlertCircle className="w-12 h-12 text-amber-500 mb-4" />
+                  <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30 mb-3">
+                    Conta DEMO
+                  </Badge>
+                  <p className="text-muted-foreground text-sm">
+                    Contas de demonstracao nao podem fazer depositos.
+                  </p>
+                </div>
+              ) : (
+                <Form {...depositForm}>
+                  <form onSubmit={depositForm.handleSubmit(onDeposit)} className="space-y-4">
+                    <FormField
+                      control={depositForm.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Valor (R$)</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="0.01" placeholder="50.00" {...field} className="bg-background/50" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="bg-muted/50 p-3 rounded-md text-xs text-muted-foreground">
+                      Simulação: Depósitos via PIX são processados instantaneamente.
+                    </div>
+                    <Button type="submit" className="w-full" variant="default" disabled={isDepositing}>
+                      {isDepositing ? <Loader2 className="animate-spin mr-2" /> : "Gerar QR Code PIX"}
+                    </Button>
+                  </form>
+                </Form>
+              )}
             </CardContent>
           </Card>
 
@@ -107,32 +124,44 @@ export default function WalletPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Form {...withdrawForm}>
-                <form onSubmit={withdrawForm.handleSubmit(onWithdraw)} className="space-y-4">
-                  <FormField
-                    control={withdrawForm.control}
-                    name="amount"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Valor (R$)</FormLabel>
-                        <FormControl>
-                          <Input type="number" step="0.01" placeholder="100.00" {...field} className="bg-background/50" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormItem>
-                    <FormLabel>Chave PIX</FormLabel>
-                    <FormControl>
-                      <Input placeholder="CPF, Email ou Telefone" className="bg-background/50" />
-                    </FormControl>
-                  </FormItem>
-                  <Button type="submit" className="w-full" variant="outline" disabled={isWithdrawing}>
-                     {isWithdrawing ? <Loader2 className="animate-spin mr-2" /> : "Solicitar Saque"}
-                  </Button>
-                </form>
-              </Form>
+              {isDemo ? (
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <AlertCircle className="w-12 h-12 text-amber-500 mb-4" />
+                  <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30 mb-3">
+                    Conta DEMO
+                  </Badge>
+                  <p className="text-muted-foreground text-sm">
+                    Contas de demonstracao nao podem fazer saques.
+                  </p>
+                </div>
+              ) : (
+                <Form {...withdrawForm}>
+                  <form onSubmit={withdrawForm.handleSubmit(onWithdraw)} className="space-y-4">
+                    <FormField
+                      control={withdrawForm.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Valor (R$)</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="0.01" placeholder="100.00" {...field} className="bg-background/50" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormItem>
+                      <FormLabel>Chave PIX</FormLabel>
+                      <FormControl>
+                        <Input placeholder="CPF, Email ou Telefone" className="bg-background/50" />
+                      </FormControl>
+                    </FormItem>
+                    <Button type="submit" className="w-full" variant="outline" disabled={isWithdrawing}>
+                       {isWithdrawing ? <Loader2 className="animate-spin mr-2" /> : "Solicitar Saque"}
+                    </Button>
+                  </form>
+                </Form>
+              )}
             </CardContent>
           </Card>
         </div>
