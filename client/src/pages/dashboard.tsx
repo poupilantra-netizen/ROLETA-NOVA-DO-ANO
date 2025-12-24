@@ -106,6 +106,13 @@ export default function Dashboard() {
   const handleSpin = async () => {
     if (isSpinning) return;
 
+    // Se o usuário não estiver logado, abrir modal de login/cadastro
+    if (!user) {
+      setShowAuthModal(true);
+      setAuthMode("signup");
+      return;
+    }
+
     try {
       setIsSpinning(true);
       setPrizeResult(null);
