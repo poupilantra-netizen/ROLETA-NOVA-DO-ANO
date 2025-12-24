@@ -471,19 +471,20 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
       <CreateUserDialog open={showCreateDialog} onOpenChange={setShowCreateDialog} />
 
       <Card className="border-border/50">
-        <ScrollArea className="h-[500px]">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border/50">
-                <TableHead>ID</TableHead>
-                <TableHead>Usuario</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Saldo</TableHead>
-                <TableHead>Funcao</TableHead>
-                <TableHead>Data Cadastro</TableHead>
-                <TableHead>Acoes</TableHead>
-              </TableRow>
-            </TableHeader>
+        <div className="overflow-x-auto">
+          <ScrollArea className="h-[500px]">
+            <Table className="min-w-[800px]">
+              <TableHeader>
+                <TableRow className="border-border/50">
+                  <TableHead>ID</TableHead>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead className="hidden md:table-cell">Email</TableHead>
+                  <TableHead>Saldo</TableHead>
+                  <TableHead className="hidden sm:table-cell">Funcao</TableHead>
+                  <TableHead className="hidden lg:table-cell">Data Cadastro</TableHead>
+                  <TableHead>Acoes</TableHead>
+                </TableRow>
+              </TableHeader>
             <TableBody>
               {filteredUsers?.map((user) => (
                 <TableRow key={user.id} className="border-border/50" data-testid={`row-user-${user.id}`}>
@@ -539,8 +540,9 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
-        </ScrollArea>
+            </Table>
+          </ScrollArea>
+        </div>
       </Card>
     </div>
   );
@@ -2071,7 +2073,7 @@ function PlaceholderView({ title }: { title: string }) {
 
 export default function AdminPage() {
   const [currentSection, setCurrentSection] = useState<AdminSection>("visao-geral");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth >= 768);
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   const [isEditingUser, setIsEditingUser] = useState(false);
   const { data: user } = useUser();
@@ -2152,11 +2154,20 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="flex h-screen bg-background relative">
+      {/* Overlay para fechar sidebar no mobile */}
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+      
       <aside
         className={cn(
-          "bg-[#1a1f25] border-r border-border/30 flex flex-col transition-all duration-300",
-          sidebarOpen ? "w-64" : "w-0 overflow-hidden"
+          "bg-[#1a1f25] border-r border-border/30 flex flex-col transition-all duration-300 z-50",
+          "fixed md:relative h-full",
+          sidebarOpen ? "w-64 left-0" : "w-64 -left-64 md:w-0 md:left-0 overflow-hidden"
         )}
       >
         <div className="p-4 border-b border-border/30">
@@ -2237,9 +2248,9 @@ export default function AdminPage() {
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 border-b border-border/30 flex items-center justify-between gap-4 px-6 bg-background">
-          <div className="flex items-center gap-4">
+      <div className="flex-1 flex flex-col min-w-0 w-full">
+        <header className="h-14 border-b border-border/30 flex items-center justify-between gap-2 px-3 md:px-6 bg-background sticky top-0 z-30">
+          <div className="flex items-center gap-2 md:gap-4 min-w-0">
             <Button
               variant="ghost"
               size="icon"
@@ -2248,19 +2259,21 @@ export default function AdminPage() {
             >
               <Menu className="h-5 w-5" />
             </Button>
-            <h2 className="text-lg font-semibold">{getSectionTitle()}</h2>
+            <h2 className="text-base md:text-lg font-semibold truncate">{getSectionTitle()}</h2>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setLocation("/dashboard")}
             data-testid="button-back-to-app"
+            className="text-xs md:text-sm whitespace-nowrap"
           >
-            Voltar ao App
+            <ArrowLeft className="h-4 w-4 md:hidden" />
+            <span className="hidden md:inline">Voltar ao App</span>
           </Button>
         </header>
 
-        <main className="flex-1 overflow-auto p-6">
+        <main className="flex-1 overflow-auto p-3 md:p-6">
           {renderContent()}
         </main>
       </div>
