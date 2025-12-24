@@ -125,7 +125,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Atualizar saldo (debitar aposta + creditar prêmio se for BIG)
       // Para usuários DEMO, atualizar balanceDemo; para normais, atualizar balance
-      const newBalance = currentBalance - betAmount + payout;
+      const newBalance = currentBalance - betAmount, userData.demoMultiplier || 300;
       if (isDemo) {
         await db
           .update(users)
