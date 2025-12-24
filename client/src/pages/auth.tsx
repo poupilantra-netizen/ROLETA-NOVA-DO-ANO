@@ -90,9 +90,6 @@ export default function AuthPage() {
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-black gold-gradient-text drop-shadow-xl">
             ROLETA 2026
           </h1>
-          <p className="text-muted-foreground text-sm sm:text-base mt-2">
-            Sua sorte começa agora
-          </p>
         </div>
 
         {/* Layout container - side by side on desktop */}
