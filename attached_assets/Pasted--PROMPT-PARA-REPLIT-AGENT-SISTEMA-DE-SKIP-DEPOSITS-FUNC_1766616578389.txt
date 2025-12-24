@@ -1,0 +1,571 @@
+# 🎯 PROMPT PARA REPLIT AGENT - SISTEMA DE SKIP DEPOSITS
+
+## 📋 FUNCIONALIDADE DESEJADA
+
+Criar sistema onde o Admin pode definir que **a cada N depósitos, 1 depósito é "pulado"** (não gera comissão para afiliados/gerentes).
+
+### Exemplo Prático:
+
+**Configuração**: Afiliado A tem `skipRatio = 5`
+
+**Resultado**:
+- Depósitos 1, 2, 3, 4: ✅ Geram comissão normal
+- Depósito 5: ❌ **PULADO** - Não gera comissão (invisível no painel)
+- Depósitos 6, 7, 8, 9: ✅ Geram comissão normal
+- Depósito 10: ❌ **PULADO**
+- E assim por diante...
+
+### Regras Importantes:
+
+1. ✅ Usuário recebe saldo normalmente
+2. ❌ Afiliado NÃO recebe comissão
+3. ❌ Gerente NÃO recebe comissão
+4. ❌ Admin NÃO vê no painel de depósitos
+5. ✅ Registro existe no banco (auditoria)
+6. ❌ Depósito pulado NÃO aparece em estatísticas
+
+---
+
+## 🗄️ MUDANÇAS NO BANCO DE DADOS
+
+### 1. Adicionar Campos na Tabela `users`
+
+**Arquivo:** `shared/schema.ts`
+
+```typescript
+export const users = pgTable("users", {
+  // ... campos existentes ...
+  
+  // ✅ NOVO: Configuração de skip
+  skipRatio: integer("skip_ratio").default(0).notNull(), // Ex: 5 = pula a cada 5
+  skipCounter: integer("skip_counter").default(0).notNull(), // Contador atual
+  
+  // ... resto dos campos ...
+});
+```
+
+### 2. Adicionar Flag na Tabela `transactions`
+
+```typescript
+export const transactions = pgTable("transactions", {
+  // ... campos existentes ...
+  
+  // ✅ NOVO: Marcar se foi pulado
+  isSkipped: boolean("is_skipped").default(false).notNull(),
+  
+  // ... resto dos campos ...
+});
+```
+
+### 3. Migration SQL
+
+```sql
+-- Adicionar campos de skip
+ALTER TABLE users ADD COLUMN IF NOT EXISTS skip_ratio INTEGER DEFAULT 0 NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS skip_counter INTEGER DEFAULT 0 NOT NULL;
+
+-- Adicionar flag em transactions
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS is_skipped BOOLEAN DEFAULT FALSE NOT NULL;
+
+-- Índice para filtrar depósitos não-pulados
+CREATE INDEX IF NOT EXISTS idx_transactions_not_skipped ON transactions(is_skipped, type, status);
+
+-- Comentários
+COMMENT ON COLUMN users.skip_ratio IS 'A cada N depósitos, 1 é pulado (0 = desabilitado)';
+COMMENT ON COLUMN users.skip_counter IS 'Contador de depósitos do afiliado/gerente';
+COMMENT ON COLUMN transactions.is_skipped IS 'TRUE se o depósito foi pulado (sem comissão)';
+```
+
+---
+
+## 🔧 BACKEND - Modificar Lógica de Depósito
+
+**Arquivo:** `server/routes.ts`
+
+### Localizar a rota `POST /api/wallet/deposit`
+
+Substituir a lógica de comissões por esta:
+
+```typescript
+app.post(api.wallet.deposit.path, async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const user = req.user as any;
+
+  try {
+    const { amount } = api.wallet.deposit.input.parse(req.body);
+
+    if (amount <= 0) {
+      return res.status(400).json({ message: "Valor inválido" });
+    }
+
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id));
+
+    if (!userData) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // Bloquear depósitos para usuários DEMO
+    if (userData.isDemo) {
+      return res.status(403).json({ message: "Usuarios DEMO nao podem fazer depositos" });
+    }
+
+    const newBalance = userData.balance + amount;
+
+    await db
+      .update(users)
+      .set({ balance: newBalance })
+      .where(eq(users.id, user.id));
+
+    // ✅ VERIFICAR SE DEVE PULAR ESTE DEPÓSITO
+    let isSkipped = false;
+    let skipInfo = null;
+
+    if (userData.referredBy) {
+      // Buscar afiliado/gerente
+      let [affiliate] = await db
+        .select()
+        .from(users)
+        .where(eq(users.referralCode, userData.referredBy));
+
+      if (!affiliate && userData.referredBy.startsWith("REF-") || userData.referredBy.startsWith("MGR-")) {
+        const id = parseInt(userData.referredBy.replace(/^(REF-|MGR-)/, ""));
+        if (!isNaN(id)) {
+          [affiliate] = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, id));
+        }
+      }
+
+      if (affiliate) {
+        // ✅ VERIFICAR SKIP RATIO
+        if (affiliate.skipRatio > 0) {
+          // Incrementar contador
+          const newCounter = affiliate.skipCounter + 1;
+          
+          // Verificar se deve pular
+          if (newCounter >= affiliate.skipRatio) {
+            isSkipped = true;
+            skipInfo = {
+              affiliateId: affiliate.id,
+              affiliateName: affiliate.username,
+              skipRatio: affiliate.skipRatio,
+              counter: newCounter,
+            };
+            
+            // Resetar contador
+            await db
+              .update(users)
+              .set({ skipCounter: 0 })
+              .where(eq(users.id, affiliate.id));
+          } else {
+            // Apenas incrementar contador
+            await db
+              .update(users)
+              .set({ skipCounter: newCounter })
+              .where(eq(users.id, affiliate.id));
+          }
+        }
+      }
+    }
+
+    // ✅ CRIAR TRANSAÇÃO (com flag isSkipped)
+    const [transaction] = await db
+      .insert(transactions)
+      .values({
+        userId: user.id,
+        type: "deposit",
+        amount,
+        status: "completed",
+        isSkipped, // ✅ Marcar se foi pulado
+      })
+      .returning();
+
+    console.log(isSkipped ? "⏭️  Depósito PULADO:" : "💵 Depósito realizado:", {
+      usuario: userData.username,
+      valor: `R$ ${(amount / 100).toFixed(2)}`,
+      novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+      isSkipped,
+      skipInfo: isSkipped ? skipInfo : undefined,
+    });
+
+    // ✅ PROCESSAR COMISSÕES (APENAS SE NÃO PULADO)
+    if (!isSkipped && userData.referredBy) {
+      // ... código existente de comissões ...
+      // (mantém toda a lógica de afiliado/gerente que já existe)
+      
+      let [affiliate] = await db
+        .select()
+        .from(users)
+        .where(eq(users.referralCode, userData.referredBy));
+
+      if (!affiliate && userData.referredBy.startsWith("REF-") || userData.referredBy.startsWith("MGR-")) {
+        const id = parseInt(userData.referredBy.replace(/^(REF-|MGR-)/, ""));
+        if (!isNaN(id)) {
+          [affiliate] = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, id));
+        }
+      }
+
+      if (affiliate && (affiliate.role === "affiliate" || affiliate.role === "manager") && affiliate.affiliateCommission > 0) {
+        // Verificar se afiliado tem gerente
+        let manager = null;
+        if (affiliate.managerId) {
+          [manager] = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, affiliate.managerId));
+        }
+
+        if (manager && manager.role === "manager" && manager.managerCommission > 0) {
+          // ✅ COM GERENTE - Distribuição em 3 níveis
+          const managerRate = manager.managerCommission;
+          const affiliateRate = affiliate.affiliateCommission;
+          
+          const totalForManager = Math.floor(amount * (managerRate / 100));
+          const affiliateAmount = Math.floor(totalForManager * (affiliateRate / 100));
+          const managerAmount = totalForManager - affiliateAmount;
+          const adminAmount = amount - totalForManager;
+          
+          await db.transaction(async (tx) => {
+            await tx
+              .update(users)
+              .set({ balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${affiliateAmount}` })
+              .where(eq(users.id, affiliate.id));
+
+            await tx
+              .update(users)
+              .set({ balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${managerAmount}` })
+              .where(eq(users.id, manager.id));
+
+            await tx.insert(affiliateCommissions).values({
+              affiliateId: affiliate.id,
+              referredUserId: userData.id,
+              depositId: transaction.id,
+              depositAmount: amount,
+              commissionRate: affiliateRate,
+              commissionAmount: affiliateAmount,
+            });
+
+            await tx.insert(managerCommissions).values({
+              managerId: manager.id,
+              affiliateId: affiliate.id,
+              userId: userData.id,
+              depositId: transaction.id,
+              depositAmount: amount,
+              managerRate,
+              affiliateRate,
+              managerAmount,
+              affiliateAmount,
+              adminAmount,
+            });
+          });
+
+          console.log("💰 Comissões distribuídas (3 níveis):", {
+            admin: `R$ ${(adminAmount / 100).toFixed(2)}`,
+            gerente: `${manager.username}: R$ ${(managerAmount / 100).toFixed(2)}`,
+            afiliado: `${affiliate.username}: R$ ${(affiliateAmount / 100).toFixed(2)}`,
+          });
+        } else {
+          // ✅ SEM GERENTE - Apenas afiliado
+          const commissionAmount = Math.floor(amount * (affiliate.affiliateCommission / 100));
+          
+          if (commissionAmount > 0) {
+            await db.transaction(async (tx) => {
+              await tx
+                .update(users)
+                .set({ balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}` })
+                .where(eq(users.id, affiliate.id));
+
+              await tx.insert(affiliateCommissions).values({
+                affiliateId: affiliate.id,
+                referredUserId: userData.id,
+                depositId: transaction.id,
+                depositAmount: amount,
+                commissionRate: affiliate.affiliateCommission,
+                commissionAmount,
+              });
+            });
+
+            console.log("💰 Comissão afiliado:", {
+              afiliado: affiliate.username,
+              comissao: `R$ ${(commissionAmount / 100).toFixed(2)}`,
+            });
+          }
+        }
+      }
+    }
+
+    res.status(201).json(transaction);
+  } catch (error: any) {
+    console.error("❌ Erro no depósito:", error);
+    res.status(400).json({
+      message: error.message || "Erro ao processar depósito",
+    });
+  }
+});
+```
+
+---
+
+## 👑 ROTAS ADMIN - Gerenciar Skip Ratio
+
+**Arquivo:** `server/routes.ts`
+
+### 1. Definir Skip Ratio de um Afiliado/Gerente
+
+```typescript
+app.put("/api/admin/set-skip-ratio/:userId", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const admin = req.user as any;
+  if (!admin.isAdmin) return res.sendStatus(403);
+
+  const userId = parseInt(req.params.userId);
+  const { skipRatio } = req.body;
+
+  if (skipRatio < 0 || skipRatio > 100) {
+    return res.status(400).json({ message: "Skip ratio deve ser entre 0 e 100" });
+  }
+
+  const [updated] = await db
+    .update(users)
+    .set({ 
+      skipRatio,
+      skipCounter: 0, // Resetar contador
+    })
+    .where(eq(users.id, userId))
+    .returning();
+
+  if (!updated) {
+    return res.status(404).json({ message: "Usuário não encontrado" });
+  }
+
+  console.log(`⏭️  Admin definiu skip ratio de ${updated.username}: ${skipRatio}`);
+
+  res.json(updated);
+});
+```
+
+### 2. Ver Contador Atual de Skip
+
+```typescript
+app.get("/api/admin/skip-stats/:userId", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const admin = req.user as any;
+  if (!admin.isAdmin) return res.sendStatus(403);
+
+  const userId = parseInt(req.params.userId);
+
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId));
+
+  if (!user) {
+    return res.status(404).json({ message: "Usuário não encontrado" });
+  }
+
+  // Buscar depósitos pulados
+  const skippedDeposits = await db
+    .select()
+    .from(transactions)
+    .where(and(
+      eq(transactions.isSkipped, true),
+      sql`${transactions.userId} IN (
+        SELECT id FROM users WHERE referred_by = ${user.referralCode}
+      )`
+    ))
+    .orderBy(desc(transactions.createdAt));
+
+  res.json({
+    user: {
+      id: user.id,
+      username: user.username,
+      skipRatio: user.skipRatio,
+      skipCounter: user.skipCounter,
+    },
+    stats: {
+      totalSkipped: skippedDeposits.length,
+      nextSkipIn: user.skipRatio > 0 ? user.skipRatio - user.skipCounter : null,
+    },
+    recentSkipped: skippedDeposits.slice(0, 10),
+  });
+});
+```
+
+---
+
+## 📊 FILTRAR DEPÓSITOS NÃO-PULADOS NAS ESTATÍSTICAS
+
+**Arquivo:** `server/routes.ts`
+
+### Modificar rota de estatísticas para EXCLUIR depósitos pulados:
+
+```typescript
+app.get(api.admin.stats.path, async (req, res) => {
+  // ... código existente ...
+
+  // ✅ MODIFICAR: Excluir depósitos pulados
+  const depositsGeneratedResult = await db
+    .select({ total: sum(transactions.amount), count: count() })
+    .from(transactions)
+    .where(and(
+      eq(transactions.type, "deposit"),
+      eq(transactions.isSkipped, false), // ✅ ADICIONAR
+      gte(transactions.createdAt, startDate)
+    ));
+
+  const depositsPaidResult = await db
+    .select({ total: sum(transactions.amount), count: count() })
+    .from(transactions)
+    .where(and(
+      eq(transactions.type, "deposit"),
+      eq(transactions.status, "completed"),
+      eq(transactions.isSkipped, false), // ✅ ADICIONAR
+      gte(transactions.createdAt, startDate)
+    ));
+
+  // ... resto do código ...
+});
+```
+
+### Modificar listagem de transações:
+
+```typescript
+app.get(api.admin.transactions.path, async (req, res) => {
+  // ... código existente ...
+
+  // ✅ MODIFICAR: Excluir depósitos pulados por padrão
+  const allTransactions = await db
+    .select({
+      id: transactions.id,
+      userId: transactions.userId,
+      type: transactions.type,
+      amount: transactions.amount,
+      status: transactions.status,
+      pixKey: transactions.pixKey,
+      createdAt: transactions.createdAt,
+      username: users.username,
+      isSkipped: transactions.isSkipped, // ✅ INCLUIR campo
+    })
+    .from(transactions)
+    .leftJoin(users, eq(transactions.userId, users.id))
+    .where(eq(transactions.isSkipped, false)) // ✅ FILTRAR
+    .orderBy(desc(transactions.createdAt))
+    .limit(100);
+
+  res.json(allTransactions);
+});
+```
+
+---
+
+## 🎨 FRONTEND ADMIN - Interface de Skip Ratio
+
+**Arquivo:** `client/src/pages/Admin.tsx` (ou onde gerencia afiliados)
+
+### Adicionar campo de Skip Ratio:
+
+```typescript
+const [skipRatio, setSkipRatio] = useState(0);
+
+const updateSkipRatio = async (userId: number, ratio: number) => {
+  const res = await fetch(`/api/admin/set-skip-ratio/${userId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ skipRatio: ratio }),
+  });
+  
+  if (res.ok) {
+    alert("Skip ratio atualizado!");
+    // Recarregar lista
+  }
+};
+
+// Na UI (exemplo)
+<div>
+  <label>Skip Ratio (pular a cada N depósitos):</label>
+  <Input
+    type="number"
+    min="0"
+    max="100"
+    value={skipRatio}
+    onChange={(e) => setSkipRatio(parseInt(e.target.value))}
+    placeholder="Ex: 5 = pula a cada 5 depósitos"
+  />
+  <Button onClick={() => updateSkipRatio(affiliateId, skipRatio)}>
+    Salvar Skip Ratio
+  </Button>
+  <p className="text-sm text-muted-foreground">
+    0 = Desabilitado | 5 = Pula o 5º depósito | 10 = Pula o 10º
+  </p>
+</div>
+```
+
+---
+
+## ✅ CHECKLIST DE IMPLEMENTAÇÃO
+
+- [ ] Executar migration SQL
+- [ ] Adicionar campos `skipRatio`, `skipCounter` em `users`
+- [ ] Adicionar campo `isSkipped` em `transactions`
+- [ ] Modificar lógica de depósito para verificar skip
+- [ ] Adicionar rota `/api/admin/set-skip-ratio/:userId`
+- [ ] Adicionar rota `/api/admin/skip-stats/:userId`
+- [ ] Modificar estatísticas para excluir depósitos pulados
+- [ ] Modificar listagem de transações para filtrar
+- [ ] Adicionar UI no painel admin
+- [ ] Testar com skipRatio = 5
+- [ ] Verificar que 5º depósito não gera comissão
+- [ ] Verificar que contador reseta após skip
+
+---
+
+## 🧪 TESTE MANUAL
+
+```sql
+-- 1. Definir skip ratio = 5 para afiliado ID 10
+UPDATE users SET skip_ratio = 5, skip_counter = 0 WHERE id = 10;
+
+-- 2. Simular 10 depósitos
+-- Depósitos 1-4: skip_counter = 1,2,3,4 (geram comissão)
+-- Depósito 5: isSkipped = true, skip_counter = 0 (NÃO gera comissão)
+-- Depósitos 6-9: skip_counter = 1,2,3,4 (geram comissão)
+-- Depósito 10: isSkipped = true (NÃO gera comissão)
+
+-- 3. Verificar depósitos pulados
+SELECT * FROM transactions WHERE is_skipped = true;
+
+-- 4. Verificar que estatísticas excluem pulados
+SELECT COUNT(*) FROM transactions 
+WHERE type = 'deposit' AND is_skipped = false;
+```
+
+---
+
+## 📊 EXEMPLO VISUAL
+
+```
+Afiliado A (skipRatio = 5)
+
+Depósito 1: ✅ Comissão gerada (contador = 1)
+Depósito 2: ✅ Comissão gerada (contador = 2)
+Depósito 3: ✅ Comissão gerada (contador = 3)
+Depósito 4: ✅ Comissão gerada (contador = 4)
+Depósito 5: ⏭️  PULADO (contador = 0) ← Invisível no admin
+Depósito 6: ✅ Comissão gerada (contador = 1)
+Depósito 7: ✅ Comissão gerada (contador = 2)
+...
+```
+
+---
+
+**IMPLEMENTAR E TESTAR!** 🚀

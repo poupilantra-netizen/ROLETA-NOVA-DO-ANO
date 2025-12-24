@@ -33,6 +33,8 @@ export const users = pgTable("users", {
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
   isAdmin: boolean("is_admin").default(false).notNull(),
+  skipRatio: integer("skip_ratio").default(0).notNull(), // Ex: 5 = pula a cada 5
+  skipCounter: integer("skip_counter").default(0).notNull(), // Contador atual
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -53,6 +55,7 @@ export const transactions = pgTable("transactions", {
   amount: integer("amount").notNull(), // cents
   status: text("status").notNull().default("pending"), // 'pending' | 'completed' | 'rejected'
   pixKey: text("pix_key"), // ✅ Adicionado: chave PIX para saques
+  isSkipped: boolean("is_skipped").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
