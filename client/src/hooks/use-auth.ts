@@ -38,7 +38,14 @@ export function useLogin() {
     onSuccess: (user) => {
       queryClient.setQueryData([api.auth.me.path], user);
       toast({ title: "Bem-vindo!", description: "Login realizado com sucesso." });
-      setLocation("/wallet");
+      
+      if (user.isAdmin) {
+        setLocation("/admin");
+      } else if (user.role === "manager") {
+        setLocation("/manager");
+      } else {
+        setLocation("/wallet");
+      }
     },
     onError: (error) => {
       toast({
