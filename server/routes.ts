@@ -69,6 +69,12 @@ export function registerRoutes(httpServer: Server, app: Express) {
       }
 
       // ✅ Sortear prêmio usando pesos dinâmicos
+      const setoresAtivos = getSetoresComPesosDinamicos(wheelType);
+      const pesoTotal = setoresAtivos.reduce((acc, s) => acc + s.peso, 0);
+      console.log(`🎲 Sorteando na roleta ${wheelType.toUpperCase()}:`, {
+        pesos: setoresAtivos.map(s => ({ premio: s.premio, peso: s.peso })),
+        pesoTotal,
+      });
       const setorSorteado: SetorRoleta = sortearPremioComPesoDinamico(wheelType);
 
       // ✅ Calcular ângulo CENTRAL do setor
