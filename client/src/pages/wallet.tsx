@@ -12,6 +12,7 @@ import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { ArrowDownLeft, ArrowUpRight, History, Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import depositBannerImg from "@assets/download_1766560876251.jpg";
 
 const amountSchema = z.object({
   amount: z.coerce.number().min(1, "O valor mínimo é R$ 1,00"),
@@ -58,7 +59,7 @@ export default function WalletPage() {
         {/* Banner de Depósito */}
         <div className="relative rounded-xl overflow-hidden shadow-2xl border border-primary/30">
           <img 
-            src="/attached_assets/gemini-image-2_Create_a_high-conversion_premium_deposit_page_b_1766560775769.jpg"
+            src={depositBannerImg}
             alt="Deposite Agora"
             className="w-full h-auto object-cover"
           />
