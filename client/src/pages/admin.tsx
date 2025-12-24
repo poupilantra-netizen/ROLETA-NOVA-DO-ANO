@@ -1139,9 +1139,110 @@ function AffiliatesView() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-semibold">Afiliados</h2>
+      <h2 className="text-lg sm:text-xl font-semibold">Afiliados</h2>
 
-      <Card className="border-border/50">
+      {/* Mobile: Cards Layout */}
+      <div className="md:hidden space-y-3">
+        {affiliates?.length === 0 ? (
+          <Card className="border-border/50 p-4">
+            <p className="text-center text-muted-foreground text-sm">
+              Nenhum afiliado encontrado. Va em Usuarios e edite para mudar a funcao para "Afiliado".
+            </p>
+          </Card>
+        ) : (
+          <ScrollArea className="h-[calc(100vh-200px)]">
+            <div className="space-y-3 pr-2">
+              {affiliates?.map((affiliate: any) => (
+                <Card key={affiliate.id} className="border-border/50 p-4" data-testid={`card-affiliate-${affiliate.id}`}>
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar className="h-10 w-10 flex-shrink-0">
+                        <AvatarFallback className="bg-blue-500/20 text-blue-500">
+                          {affiliate.username.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="font-semibold truncate">{affiliate.username}</p>
+                        <p className="text-xs text-muted-foreground">ID: {affiliate.id}</p>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="text-xs">Afiliado</Badge>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-sm mb-3">
+                    <div className="bg-muted/30 rounded p-2">
+                      <p className="text-xs text-muted-foreground">Saldo Afiliado</p>
+                      <p className="font-mono font-semibold text-blue-500">{formatCurrency(affiliate.balanceAffiliate || 0)}</p>
+                    </div>
+                    <div className="bg-muted/30 rounded p-2">
+                      <p className="text-xs text-muted-foreground">Ganhos Totais</p>
+                      <p className="font-mono font-semibold text-green-500">{formatCurrency(affiliate.earnings)}</p>
+                    </div>
+                    <div className="bg-muted/30 rounded p-2">
+                      <p className="text-xs text-muted-foreground">Indicados</p>
+                      <p className="font-semibold">{affiliate.referralCount}</p>
+                    </div>
+                    <div className="bg-muted/30 rounded p-2">
+                      <p className="text-xs text-muted-foreground">Desde</p>
+                      <p className="font-medium text-xs">{new Date(affiliate.createdAt).toLocaleDateString("pt-BR")}</p>
+                    </div>
+                  </div>
+
+                  <div className="text-xs text-muted-foreground mb-3 space-y-1">
+                    {affiliate.phone && <p>Tel: {affiliate.phone}</p>}
+                    {affiliate.referralCode && <p>Codigo: <span className="font-mono">{affiliate.referralCode}</span></p>}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm text-muted-foreground">Comissao:</span>
+                    {editingId === affiliate.id ? (
+                      <div className="flex items-center gap-1">
+                        <Input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={commissionValue}
+                          onChange={(e) => setCommissionValue(e.target.value)}
+                          className="w-16 h-8"
+                          data-testid={`input-commission-mobile-${affiliate.id}`}
+                        />
+                        <span className="text-sm">%</span>
+                        <Button
+                          size="sm"
+                          onClick={() => handleSaveCommission(affiliate.id)}
+                          disabled={setCommission.isPending}
+                          data-testid={`button-save-commission-mobile-${affiliate.id}`}
+                        >
+                          <Save className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Badge variant="default">{affiliate.affiliateCommission || 0}%</Badge>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleEditCommission(affiliate.id, affiliate.affiliateCommission || 0)}
+                          data-testid={`button-edit-commission-mobile-${affiliate.id}`}
+                        >
+                          <Edit className="w-4 h-4 mr-1" />
+                          Editar
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
+        )}
+        <p className="text-xs text-muted-foreground text-center">
+          {affiliates?.length || 0} afiliados encontrados
+        </p>
+      </div>
+
+      {/* Desktop: Table Layout */}
+      <Card className="border-border/50 hidden md:block">
         <div className="overflow-x-auto">
           <ScrollArea className="h-[500px]">
             <Table className="min-w-[800px]">
@@ -1149,13 +1250,13 @@ function AffiliatesView() {
                 <TableRow className="border-border/50">
                   <TableHead>ID</TableHead>
                   <TableHead>Usuario</TableHead>
-                  <TableHead className="hidden sm:table-cell">Telefone</TableHead>
-                  <TableHead className="hidden sm:table-cell">Codigo</TableHead>
+                  <TableHead>Telefone</TableHead>
+                  <TableHead>Codigo</TableHead>
                   <TableHead>Comissao</TableHead>
                   <TableHead>Saldo Afiliado</TableHead>
-                  <TableHead className="hidden md:table-cell">Indicados</TableHead>
+                  <TableHead>Indicados</TableHead>
                   <TableHead>Ganhos Totais</TableHead>
-                  <TableHead className="hidden lg:table-cell">Desde</TableHead>
+                  <TableHead>Desde</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1170,8 +1271,8 @@ function AffiliatesView() {
                     <TableRow key={affiliate.id} className="border-border/50" data-testid={`row-affiliate-${affiliate.id}`}>
                       <TableCell className="font-mono text-xs">{affiliate.id}</TableCell>
                       <TableCell className="font-medium">{affiliate.username}</TableCell>
-                      <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{affiliate.phone || "-"}</TableCell>
-                      <TableCell className="hidden sm:table-cell font-mono text-xs">
+                      <TableCell className="text-sm text-muted-foreground">{affiliate.phone || "-"}</TableCell>
+                      <TableCell className="font-mono text-xs">
                         {affiliate.referralCode || "-"}
                       </TableCell>
                       <TableCell>
@@ -1214,11 +1315,11 @@ function AffiliatesView() {
                       <TableCell className="font-mono text-blue-500">
                         {formatCurrency(affiliate.balanceAffiliate || 0)}
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">{affiliate.referralCount}</TableCell>
+                      <TableCell>{affiliate.referralCount}</TableCell>
                       <TableCell className="font-mono text-green-500">
                         {formatCurrency(affiliate.earnings)}
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell text-muted-foreground text-sm">
+                      <TableCell className="text-muted-foreground text-sm">
                         {new Date(affiliate.createdAt).toLocaleDateString("pt-BR")}
                       </TableCell>
                     </TableRow>
@@ -1969,21 +2070,124 @@ function ManagersView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h2 className="text-xl font-semibold">Gerentes</h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="text-lg sm:text-xl font-semibold">Gerentes</h2>
         <Button
           onClick={() => {
             setPromoteCommission(80);
             setPromoteDialog({ open: true, userId: 0, username: "" });
           }}
           data-testid="button-add-manager"
+          size="sm"
+          className="w-full sm:w-auto"
         >
           <UserCog className="w-4 h-4 mr-2" />
           Adicionar Gerente
         </Button>
       </div>
 
-      <Card className="border-border/50">
+      {/* Mobile: Cards Layout */}
+      <div className="md:hidden space-y-3">
+        {managers?.length === 0 ? (
+          <Card className="border-border/50 p-4">
+            <p className="text-center text-muted-foreground text-sm">
+              Nenhum gerente cadastrado. Clique em "Adicionar Gerente" para promover um usuario.
+            </p>
+          </Card>
+        ) : (
+          <ScrollArea className="h-[calc(100vh-250px)]">
+            <div className="space-y-3 pr-2">
+              {managers?.map((manager: any) => (
+                <Card key={manager.id} className="border-border/50 p-4" data-testid={`card-manager-${manager.id}`}>
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar className="h-10 w-10 flex-shrink-0">
+                        <AvatarFallback className="bg-purple-500/20 text-purple-500">
+                          {manager.username.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="font-semibold truncate">{manager.username}</p>
+                        <p className="text-xs text-muted-foreground">ID: {manager.id}</p>
+                      </div>
+                    </div>
+                    <Badge variant="default" className="text-xs bg-purple-500">Gerente</Badge>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-sm mb-3">
+                    <div className="bg-muted/30 rounded p-2">
+                      <p className="text-xs text-muted-foreground">Ganhos Totais</p>
+                      <p className="font-mono font-semibold text-green-500">{formatCurrency(manager.totalEarnings || 0)}</p>
+                    </div>
+                    <div className="bg-muted/30 rounded p-2">
+                      <p className="text-xs text-muted-foreground">Afiliados</p>
+                      <p className="font-semibold">{manager.affiliateCount || 0}</p>
+                    </div>
+                  </div>
+
+                  <div className="text-xs text-muted-foreground mb-3 space-y-1">
+                    {manager.phone && <p>Tel: {manager.phone}</p>}
+                    {manager.referralCode && <p>Codigo: <span className="font-mono">{manager.referralCode}</span></p>}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="text-sm text-muted-foreground">Comissao:</span>
+                    {editingId === manager.id ? (
+                      <div className="flex items-center gap-1">
+                        <Input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={commissionValue}
+                          onChange={(e) => setCommissionValue(e.target.value)}
+                          className="w-16 h-8"
+                          data-testid={`input-manager-commission-mobile-${manager.id}`}
+                        />
+                        <span className="text-sm">%</span>
+                        <Button size="sm" onClick={() => handleUpdateCommission(manager.id)}>
+                          <Save className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Badge variant="default">{manager.managerCommission || 0}%</Badge>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setEditingId(manager.id);
+                            setCommissionValue((manager.managerCommission || 0).toString());
+                          }}
+                          data-testid={`button-edit-manager-commission-mobile-${manager.id}`}
+                        >
+                          <Edit className="w-4 h-4 mr-1" />
+                          Editar
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  <Button 
+                    size="sm" 
+                    variant="destructive" 
+                    className="w-full"
+                    onClick={() => handleDemote(manager.id)}
+                    data-testid={`button-demote-mobile-${manager.id}`}
+                  >
+                    Rebaixar para Usuario
+                  </Button>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
+        )}
+        <p className="text-xs text-muted-foreground text-center">
+          {managers?.length || 0} gerentes cadastrados
+        </p>
+      </div>
+
+      {/* Desktop: Table Layout */}
+      <Card className="border-border/50 hidden md:block">
         <div className="overflow-x-auto">
           <ScrollArea className="h-[500px]">
             <Table className="min-w-[700px]">
@@ -1991,10 +2195,10 @@ function ManagersView() {
                 <TableRow className="border-border/50">
                   <TableHead>ID</TableHead>
                   <TableHead>Usuario</TableHead>
-                  <TableHead className="hidden sm:table-cell">Telefone</TableHead>
-                  <TableHead className="hidden sm:table-cell">Codigo</TableHead>
+                  <TableHead>Telefone</TableHead>
+                  <TableHead>Codigo</TableHead>
                   <TableHead>Comissao</TableHead>
-                  <TableHead className="hidden md:table-cell">Afiliados</TableHead>
+                  <TableHead>Afiliados</TableHead>
                   <TableHead>Ganhos</TableHead>
                   <TableHead>Acoes</TableHead>
                 </TableRow>
@@ -2011,8 +2215,8 @@ function ManagersView() {
                     <TableRow key={manager.id} className="border-border/50" data-testid={`row-manager-${manager.id}`}>
                       <TableCell className="font-mono text-xs">{manager.id}</TableCell>
                       <TableCell className="font-medium">{manager.username}</TableCell>
-                      <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{manager.phone || "-"}</TableCell>
-                      <TableCell className="hidden sm:table-cell font-mono text-xs">{manager.referralCode || "-"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{manager.phone || "-"}</TableCell>
+                      <TableCell className="font-mono text-xs">{manager.referralCode || "-"}</TableCell>
                       <TableCell>
                         {editingId === manager.id ? (
                           <div className="flex items-center gap-1">
@@ -2046,7 +2250,7 @@ function ManagersView() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">{manager.affiliateCount || 0}</TableCell>
+                      <TableCell>{manager.affiliateCount || 0}</TableCell>
                       <TableCell className="font-mono text-green-500">
                         {formatCurrency(manager.totalEarnings || 0)}
                       </TableCell>
