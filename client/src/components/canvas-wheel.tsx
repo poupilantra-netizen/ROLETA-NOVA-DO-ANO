@@ -31,9 +31,16 @@ export function CanvasWheel({
   const [pointerTicking, setPointerTicking] = useState(false);
   const [currentRotationDeg, setCurrentRotationDeg] = useState(0);
   const [pointerRotation, setPointerRotation] = useState(0);
+  const [isIdle, setIsIdle] = useState(true);
 
   // ✅ Selecionar imagem correta baseado em wheelType
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
+
+  // ✅ Controlar estado idle (quando a roleta não está girando)
+  useEffect(() => {
+    const shouldBeIdle = !spinning && !isAnimatingRef.current && targetAngle === null;
+    setIsIdle(shouldBeIdle);
+  }, [spinning, targetAngle]);
 
   useEffect(() => {
     const updateSize = () => {
@@ -255,6 +262,8 @@ export function CanvasWheel({
           className={cn(
             "relative z-10 transition-shadow duration-300 rounded-full object-cover select-none",
             showGlow && "wheel-glow",
+            isIdle && "wheel-idle wheel-idle-glow",
+            (spinning || isAnimatingRef.current) && "wheel-spinning",
           )}
           style={{
             width: wheelSize,

@@ -172,3 +172,51 @@ html, body {
   animation: shimmer 2s ease-in-out infinite;
   pointer-events: none;
 }
+
+/* ============================================
+   ANIMAÇÃO IDLE DA ROLETA
+   ============================================ */
+
+@keyframes wheel-idle-swing {
+  0% {
+    transform: rotate(-17.5deg);
+  }
+  50% {
+    transform: rotate(17.5deg);
+  }
+  100% {
+    transform: rotate(-17.5deg);
+  }
+}
+
+/* Mobile: Movimento mais sutil */
+@media (max-width: 768px) {
+  @keyframes wheel-idle-swing {
+    0% { transform: rotate(-12deg); }
+    50% { transform: rotate(12deg); }
+    100% { transform: rotate(-12deg); }
+  }
+}
+
+.wheel-idle {
+  animation: wheel-idle-swing 5s ease-in-out infinite;
+}
+
+/* Desabilitar durante o spin */
+.wheel-spinning {
+  animation: none !important;
+}
+
+/* Glow pulsante durante idle */
+@keyframes wheel-idle-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 15px rgba(201, 169, 98, 0.4));
+  }
+  50% {
+    filter: drop-shadow(0 0 30px rgba(201, 169, 98, 0.7));
+  }
+}
+
+.wheel-idle-glow {
+  animation: wheel-idle-glow 3s ease-in-out infinite;
+}
