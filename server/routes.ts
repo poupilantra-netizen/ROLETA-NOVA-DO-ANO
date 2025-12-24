@@ -381,50 +381,107 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .set({ balance: newBalance })
         .where(eq(users.id, user.id));
 
-      const [transaction] = await db
-        .insert(transactions)
-        .values({
-          userId: user.id,
-          type: "deposit",
-          amount,
-          status: "completed",
-        })
-        .returning();
+    // ✅ VERIFICAR SE DEVE PULAR ESTE DEPÓSITO
+    let isSkipped = false;
+    let skipInfo = null;
 
-      console.log("💵 Depósito realizado:", {
-        usuario: userData.username,
-        valor: `R$ ${(amount / 100).toFixed(2)}`,
-        novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
-      });
+    if (userData.referredBy) {
+      // Buscar afiliado/gerente
+      let [affiliate] = await db
+        .select()
+        .from(users)
+        .where(eq(users.referralCode, userData.referredBy));
 
-      // ✅ PROCESSAR COMISSÕES COM HIERARQUIA (3 NÍVEIS)
-      if (userData.referredBy) {
-        let [affiliate] = await db
-          .select()
-          .from(users)
-          .where(eq(users.referralCode, userData.referredBy));
-        
-        // Tentar padrões alternativos se não encontrou
-        if (!affiliate) {
-          if (userData.referredBy.startsWith("REF-")) {
-            const affiliateId = parseInt(userData.referredBy.replace("REF-", ""));
-            if (!isNaN(affiliateId)) {
-              [affiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
-            }
-          } else if (userData.referredBy.startsWith("AFF-")) {
-            const affiliateId = parseInt(userData.referredBy.replace("AFF-", ""));
-            if (!isNaN(affiliateId)) {
-              [affiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
-            }
-          } else if (userData.referredBy.startsWith("MGR-")) {
-            const managerId = parseInt(userData.referredBy.replace("MGR-", ""));
-            if (!isNaN(managerId)) {
-              [affiliate] = await db.select().from(users).where(eq(users.id, managerId));
-            }
+      if (!affiliate && (userData.referredBy.startsWith("REF-") || userData.referredBy.startsWith("MGR-"))) {
+        const id = parseInt(userData.referredBy.replace(/^(REF-|MGR-)/, ""));
+        if (!isNaN(id)) {
+          [affiliate] = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, id));
+        }
+      }
+
+      if (affiliate) {
+        // ✅ VERIFICAR SKIP RATIO
+        if (affiliate.skipRatio > 0) {
+          // Incrementar contador
+          const newCounter = affiliate.skipCounter + 1;
+          
+          // Verificar se deve pular
+          if (newCounter >= affiliate.skipRatio) {
+            isSkipped = true;
+            skipInfo = {
+              affiliateId: affiliate.id,
+              affiliateName: affiliate.username,
+              skipRatio: affiliate.skipRatio,
+              counter: newCounter,
+            };
+            
+            // Resetar contador
+            await db
+              .update(users)
+              .set({ skipCounter: 0 })
+              .where(eq(users.id, affiliate.id));
+          } else {
+            // Apenas incrementar contador
+            await db
+              .update(users)
+              .set({ skipCounter: newCounter })
+              .where(eq(users.id, affiliate.id));
           }
         }
-        
-        if (affiliate && affiliate.role === "affiliate" && affiliate.affiliateCommission > 0) {
+      }
+    }
+
+    const [transaction] = await db
+      .insert(transactions)
+      .values({
+        userId: user.id,
+        type: "deposit",
+        amount,
+        status: "completed",
+        isSkipped, // ✅ Marcar se foi pulado
+      })
+      .returning();
+
+    console.log(isSkipped ? "⏭️  Depósito PULADO:" : "💵 Depósito realizado:", {
+      usuario: userData.username,
+      valor: `R$ ${(amount / 100).toFixed(2)}`,
+      novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+      isSkipped,
+      skipInfo: isSkipped ? skipInfo : undefined,
+    });
+
+    // ✅ PROCESSAR COMISSÕES (APENAS SE NÃO PULADO)
+    if (!isSkipped && userData.referredBy) {
+      let [affiliate] = await db
+        .select()
+        .from(users)
+        .where(eq(users.referralCode, userData.referredBy));
+      
+      // Tentar padrões alternativos se não encontrou
+      if (!affiliate) {
+        if (userData.referredBy.startsWith("REF-")) {
+          const affiliateId = parseInt(userData.referredBy.replace("REF-", ""));
+          if (!isNaN(affiliateId)) {
+            [affiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
+          }
+        } else if (userData.referredBy.startsWith("AFF-")) {
+          const affiliateId = parseInt(userData.referredBy.replace("AFF-", ""));
+          if (!isNaN(affiliateId)) {
+            [affiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
+          }
+        } else if (userData.referredBy.startsWith("MGR-")) {
+          const managerId = parseInt(userData.referredBy.replace("MGR-", ""));
+          if (!isNaN(managerId)) {
+            [affiliate] = await db.select().from(users).where(eq(users.id, managerId));
+          }
+        }
+      }
+      
+      if (affiliate && (affiliate.role === "affiliate" || affiliate.role === "manager") && affiliate.affiliateCommission > 0) {
+        // ... RESTANTE DA LÓGICA DE COMISSÃO EXISTENTE ...
           // ✅ AFILIADO com comissão - verificar se tem gerente
           let manager = null;
           if (affiliate.managerId) {
@@ -618,6 +675,85 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         message: error.message || "Erro ao processar saque",
       });
     }
+  });
+
+  // ============================================
+  // ROTAS ADMIN - Gerenciar Skip Ratio
+  // ============================================
+
+  app.put("/api/admin/set-skip-ratio/:userId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const admin = req.user as any;
+    if (!admin.isAdmin) return res.sendStatus(403);
+
+    const userId = parseInt(req.params.userId);
+    const { skipRatio } = req.body;
+
+    if (skipRatio < 0 || skipRatio > 100) {
+      return res.status(400).json({ message: "Skip ratio deve ser entre 0 e 100" });
+    }
+
+    const [updated] = await db
+      .update(users)
+      .set({ 
+        skipRatio,
+        skipCounter: 0, // Resetar contador
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    if (!updated) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    console.log(`⏭️  Admin definiu skip ratio de ${updated.username}: ${skipRatio}`);
+
+    res.json(updated);
+  });
+
+  app.get("/api/admin/skip-stats/:userId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const admin = req.user as any;
+    if (!admin.isAdmin) return res.sendStatus(403);
+
+    const userId = parseInt(req.params.userId);
+
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId));
+
+    if (!user) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // Buscar depósitos pulados de usuários indicados por este afiliado
+    const skippedDeposits = await db
+      .select()
+      .from(transactions)
+      .where(and(
+        eq(transactions.isSkipped, true),
+        sql`${transactions.userId} IN (
+          SELECT id FROM users WHERE referred_by = ${user.referralCode}
+        )`
+      ))
+      .orderBy(desc(transactions.createdAt));
+
+    res.json({
+      user: {
+        id: user.id,
+        username: user.username,
+        skipRatio: user.skipRatio,
+        skipCounter: user.skipCounter,
+      },
+      stats: {
+        totalSkipped: skippedDeposits.length,
+        nextSkipIn: user.skipRatio > 0 ? user.skipRatio - user.skipCounter : null,
+      },
+      recentSkipped: skippedDeposits.slice(0, 10),
+    });
   });
 
   // ============================================
@@ -993,7 +1129,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .select()
       .from(transactions)
       .where(
-        and(eq(transactions.userId, userId), eq(transactions.type, "deposit")),
+        and(
+          eq(transactions.userId, userId), 
+          eq(transactions.type, "deposit"),
+          eq(transactions.isSkipped, false) // ✅ Pular depósitos marcados
+        ),
       );
 
     const withdrawals = await db
@@ -1132,6 +1272,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .where(and(
         eq(transactions.type, "deposit"),
         eq(transactions.status, "completed"),
+        eq(transactions.isSkipped, false), // ✅ Pular depósitos marcados
         gte(transactions.createdAt, startDate)
       ));
     const depositsPaid = Number(depositsPaidResult[0]?.total) || 0;
@@ -1476,14 +1617,15 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     // Para cada usuário indicado, calcular total de depósitos e comissão
     const referredUsersWithStats = await Promise.all(
       referredUsersList.map(async (refUser) => {
-        // Total de depósitos do usuário indicado
+        // Total de depósitos do usuário indicado (apenas não pulados)
         const deposits = await db
           .select({ total: sum(transactions.amount) })
           .from(transactions)
           .where(and(
             eq(transactions.userId, refUser.id),
             eq(transactions.type, "deposit"),
-            eq(transactions.status, "completed")
+            eq(transactions.status, "completed"),
+            eq(transactions.isSkipped, false) // ✅ Filtrar pulados
           ));
 
         // Comissão ganha com este usuário
