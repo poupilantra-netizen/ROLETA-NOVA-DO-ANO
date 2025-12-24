@@ -962,7 +962,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .from(affiliateCommissions)
       .where(eq(affiliateCommissions.affiliateId, user.id));
 
-    res.json({
+    const responseData = {
       referralCode,
       referralCount: referredUsersList.length,
       totalEarnings: Number(totalCommissions[0]?.total) || 0,
@@ -970,7 +970,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       commissionRate: userData.affiliateCommission,
       isAffiliate,
       referredUsers: referredUsersWithStats,
-    });
+    };
+    // Evitar cache para garantir dados atualizados
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.json(responseData);
   });
 
   app.post(api.affiliate.withdraw.path, async (req, res) => {
