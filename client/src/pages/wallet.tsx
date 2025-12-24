@@ -1,5 +1,5 @@
 import { Layout } from "@/components/layout";
-import { useBalance, useDeposit, useWithdraw, useTransactions } from "@/hooks/use-game";
+import { useBalance, useDeposit, useWithdraw, useTransactions, useDemoReload } from "@/hooks/use-game";
 import { useUser } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { ArrowDownLeft, ArrowUpRight, History, Loader2, AlertCircle } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, History, Loader2, AlertCircle, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const amountSchema = z.object({
   amount: z.coerce.number().min(1, "O valor mínimo é R$ 1,00"),
@@ -23,6 +24,7 @@ export default function WalletPage() {
   
   const { mutate: deposit, isPending: isDepositing } = useDeposit();
   const { mutate: withdraw, isPending: isWithdrawing } = useWithdraw();
+  const { mutate: demoReload, isPending: isReloading } = useDemoReload();
   
   const isDemo = user?.isDemo || false;
 
@@ -57,12 +59,24 @@ export default function WalletPage() {
           <Card className="md:col-span-3 bg-gradient-to-r from-slate-900 to-slate-800 border-white/10 shadow-xl overflow-hidden relative">
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
             <CardHeader>
-              <CardTitle className="text-muted-foreground text-sm font-medium uppercase tracking-wider">Saldo Disponível</CardTitle>
+              <CardTitle className="text-muted-foreground text-sm font-medium uppercase tracking-wider flex items-center gap-2">
+                {isDemo ? "Saldo de Demonstracao" : "Saldo Disponível"}
+                {isDemo && (
+                  <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30" data-testid="badge-demo-balance">
+                    DEMO
+                  </Badge>
+                )}
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-5xl md:text-6xl font-display font-bold text-white drop-shadow-md">
+              <div className="text-5xl md:text-6xl font-display font-bold text-white drop-shadow-md" data-testid="text-balance">
                 R$ {balance}
               </div>
+              {isDemo && (
+                <p className="text-amber-500/80 text-sm mt-2" data-testid="text-demo-balance-info">
+                  Este saldo e ficticio e serve apenas para demonstracao
+                </p>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -77,14 +91,21 @@ export default function WalletPage() {
             </CardHeader>
             <CardContent>
               {isDemo ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center" data-testid="status-demo-deposit-blocked">
-                  <AlertCircle className="w-12 h-12 text-amber-500 mb-4" />
-                  <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30 mb-3" data-testid="badge-demo-deposit">
-                    Conta DEMO
-                  </Badge>
-                  <p className="text-muted-foreground text-sm" data-testid="text-demo-deposit-message">
-                    Contas de demonstracao nao podem fazer depositos.
+                <div className="flex flex-col items-center justify-center py-6 text-center" data-testid="status-demo-reload">
+                  <RefreshCw className="w-10 h-10 text-green-500 mb-4" />
+                  <h3 className="font-semibold text-lg mb-2">Recarregar Saldo Demo</h3>
+                  <p className="text-muted-foreground text-sm mb-4" data-testid="text-demo-reload-info">
+                    Adicione R$ 100,00 ao seu saldo de demonstracao para continuar jogando.
                   </p>
+                  <Button 
+                    onClick={() => demoReload()} 
+                    disabled={isReloading}
+                    className="w-full"
+                    data-testid="button-demo-reload"
+                  >
+                    {isReloading ? <Loader2 className="animate-spin mr-2" /> : <RefreshCw className="w-4 h-4 mr-2" />}
+                    Recarregar R$ 100,00
+                  </Button>
                 </div>
               ) : (
                 <Form {...depositForm}>

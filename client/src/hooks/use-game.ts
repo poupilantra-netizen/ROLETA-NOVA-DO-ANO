@@ -110,6 +110,35 @@ export function useWithdraw() {
   });
 }
 
+export function useDemoReload() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/wallet/demo-reload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Falha ao recarregar saldo demo");
+      }
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
+      toast({ 
+        title: "Saldo Recarregado!", 
+        description: data.message || "R$ 100,00 adicionados ao seu saldo de demonstracao." 
+      });
+    },
+    onError: (error: any) => {
+      toast({ variant: "destructive", title: "Erro", description: error.message });
+    },
+  });
+}
+
 export function useReferralStats() {
   return useQuery({
     queryKey: [api.referral.stats.path],

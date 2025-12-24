@@ -92,7 +92,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(404).json({ message: "Usuário não encontrado" });
       }
 
-      if (userData.balance < betAmount) {
+      // Para usuários DEMO, usar balanceDemo; para normais, usar balance
+      const isDemo = userData.isDemo;
+      const currentBalance = isDemo ? userData.balanceDemo : userData.balance;
+
+      if (currentBalance < betAmount) {
         return res.status(403).json({ message: "Saldo insuficiente" });
       }
 
@@ -100,7 +104,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       // Para usuários DEMO: pesos ajustados para mais ganhos (NADA tem peso reduzido)
       const setoresAtivos = getSetoresComPesosDinamicos(wheelType);
       const pesoTotal = setoresAtivos.reduce((acc, s) => acc + s.peso, 0);
-      const isDemo = userData.isDemo;
       
       console.log(`🎲 Sorteando na roleta ${wheelType.toUpperCase()}${isDemo ? ' (DEMO - mais ganhos)' : ''}:`, {
         pesos: setoresAtivos.map(s => ({ premio: s.premio, peso: s.peso })),
@@ -121,11 +124,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const payout = setorSorteado.valorNumerico; // 0 para todos os prêmios (físicos e NADA)
 
       // Atualizar saldo (debitar aposta + creditar prêmio se for BIG)
-      const newBalance = userData.balance - betAmount + payout;
-      await db
-        .update(users)
-        .set({ balance: newBalance })
-        .where(eq(users.id, user.id));
+      // Para usuários DEMO, atualizar balanceDemo; para normais, atualizar balance
+      const newBalance = currentBalance - betAmount + payout;
+      if (isDemo) {
+        await db
+          .update(users)
+          .set({ balanceDemo: newBalance })
+          .where(eq(users.id, user.id));
+      } else {
+        await db
+          .update(users)
+          .set({ balance: newBalance })
+          .where(eq(users.id, user.id));
+      }
 
       // Registrar spin no histórico
       await db.insert(spins).values({
@@ -188,7 +199,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .from(users)
           .where(eq(users.id, user.id));
 
-        return res.json({ newBalance: userData?.balance || 0 });
+        // Para usuários DEMO, retornar balanceDemo
+        const currentBalance = userData?.isDemo ? userData.balanceDemo : userData?.balance;
+        return res.json({ newBalance: currentBalance || 0 });
       }
 
       // Buscar dados atuais do usuário
@@ -201,17 +214,28 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(404).json({ message: "Usuário não encontrado" });
       }
 
-      // Creditar o prêmio (se houver)
-      const newBalance = userData.balance + payout;
-      await db
-        .update(users)
-        .set({ balance: newBalance })
-        .where(eq(users.id, user.id));
+      // Para usuários DEMO, usar/atualizar balanceDemo; para normais, usar balance
+      const isDemo = userData.isDemo;
+      const currentBalance = isDemo ? userData.balanceDemo : userData.balance;
+      const newBalance = currentBalance + payout;
+
+      if (isDemo) {
+        await db
+          .update(users)
+          .set({ balanceDemo: newBalance })
+          .where(eq(users.id, user.id));
+      } else {
+        await db
+          .update(users)
+          .set({ balance: newBalance })
+          .where(eq(users.id, user.id));
+      }
 
       console.log("💰 Prêmio resgatado:", {
         usuario: userData.username,
         payout: `R$ ${(payout / 100).toFixed(2)}`,
         novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+        isDemo,
       });
 
       res.json({ newBalance });
@@ -240,7 +264,51 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
 
-    res.json({ balance: userData.balance });
+    // Para usuários DEMO, retornar balanceDemo como saldo principal
+    const balance = userData.isDemo ? userData.balanceDemo : userData.balance;
+    res.json({ balance });
+  });
+
+  // Recarga de saldo DEMO (apenas para usuários DEMO)
+  app.post("/api/wallet/demo-reload", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+
+    try {
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+
+      if (!userData) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      if (!userData.isDemo) {
+        return res.status(403).json({ message: "Apenas usuarios DEMO podem recarregar saldo de demonstracao" });
+      }
+
+      // Recarregar com R$ 100,00 de saldo demo
+      const reloadAmount = 10000; // 100 reais em centavos
+      const newBalanceDemo = userData.balanceDemo + reloadAmount;
+
+      await db
+        .update(users)
+        .set({ balanceDemo: newBalanceDemo })
+        .where(eq(users.id, user.id));
+
+      console.log("🎮 Recarga DEMO realizada:", {
+        usuario: userData.username,
+        valor: `R$ ${(reloadAmount / 100).toFixed(2)}`,
+        novoSaldoDemo: `R$ ${(newBalanceDemo / 100).toFixed(2)}`,
+      });
+
+      res.json({ balance: newBalanceDemo, message: "Saldo demo recarregado com sucesso!" });
+    } catch (error: any) {
+      console.error("❌ Erro na recarga DEMO:", error);
+      res.status(400).json({ message: error.message || "Erro ao recarregar saldo demo" });
+    }
   });
 
   app.get(api.wallet.history.path, async (req, res) => {
