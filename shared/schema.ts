@@ -28,6 +28,8 @@ export const users = pgTable("users", {
   isDemo: boolean("is_demo").default(false).notNull(), // usuario demo (ganhos maiores, sem saque/deposito)
   demoMultiplier: integer("demo_multiplier").default(300).notNull(),
   affiliateCommission: integer("affiliate_commission").default(0).notNull(), // % de comissao (ex: 60 = 60%)
+  managerCommission: integer("manager_commission").default(0).notNull(), // % que o gerente ADMINISTRA (ex: 80)
+  managerId: integer("manager_id"), // ID do gerente (se for afiliado sob gerente)
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
   isAdmin: boolean("is_admin").default(false).notNull(),
@@ -75,6 +77,22 @@ export const affiliateCommissions = pgTable("affiliate_commissions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// ✅ TABELA DE COMISSÕES DE GERENTE - rastreia distribuição hierárquica
+export const managerCommissions = pgTable("manager_commissions", {
+  id: serial("id").primaryKey(),
+  managerId: integer("manager_id").notNull(), // ID do gerente
+  affiliateId: integer("affiliate_id").notNull(), // ID do afiliado (sob o gerente)
+  userId: integer("user_id").notNull(), // ID do usuário que depositou
+  depositId: integer("deposit_id").notNull(), // ID da transação
+  depositAmount: integer("deposit_amount").notNull(), // Valor do depósito
+  managerRate: integer("manager_rate").notNull(), // % do gerente (ex: 80)
+  affiliateRate: integer("affiliate_rate").notNull(), // % do afiliado (ex: 50 de 80)
+  managerAmount: integer("manager_amount").notNull(), // Valor para o gerente
+  affiliateAmount: integer("affiliate_amount").notNull(), // Valor para o afiliado
+  adminAmount: integer("admin_amount").notNull(), // Valor que fica com o admin
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // === SCHEMAS ===
 
 export const insertUserSchema = createInsertSchema(users).pick({
@@ -98,6 +116,11 @@ export const insertAffiliateCommissionSchema = createInsertSchema(affiliateCommi
   createdAt: true,
 });
 
+export const insertManagerCommissionSchema = createInsertSchema(managerCommissions).omit({
+  id: true,
+  createdAt: true,
+});
+
 // === TYPES ===
 
 export type User = typeof users.$inferSelect;
@@ -108,6 +131,8 @@ export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type AffiliateCommission = typeof affiliateCommissions.$inferSelect;
 export type InsertAffiliateCommission = z.infer<typeof insertAffiliateCommissionSchema>;
+export type ManagerCommission = typeof managerCommissions.$inferSelect;
+export type InsertManagerCommission = z.infer<typeof insertManagerCommissionSchema>;
 
 // === API CONTRACT TYPES ===
 

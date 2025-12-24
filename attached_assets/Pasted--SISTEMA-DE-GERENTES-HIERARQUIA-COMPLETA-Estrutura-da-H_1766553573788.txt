@@ -1,0 +1,776 @@
+# 👔 SISTEMA DE GERENTES - HIERARQUIA COMPLETA
+
+## 📊 Estrutura da Hierarquia
+
+```
+ADMIN (Principal)
+  ├── Define % do Gerente (ex: 80%)
+  ├── Recebe resto (20% do exemplo)
+  │
+  └── GERENTE
+      ├── Recebe % definido pelo Admin (80%)
+      ├── Define % dos Afiliados (ex: 50%)
+      ├── Link de convite próprio
+      │
+      └── AFILIADO (sob o Gerente)
+          ├── Recebe % definido pelo Gerente (50% de 80% = 40%)
+          ├── Link de convite próprio
+          │
+          └── USUÁRIO FINAL (indicado pelo Afiliado)
+              └── Faz depósito → Distribui comissões
+```
+
+## 💰 Exemplo de Distribuição
+
+**Cenário:**
+- Admin define: Gerente ganha 80%
+- Gerente define: Afiliado ganha 50%
+- Usuário deposita: R$ 100,00
+
+**Distribuição:**
+1. **Admin**: 20% de R$ 100 = R$ 20,00 (fica com o sistema)
+2. **Gerente**: 50% de 80% = 40% de R$ 100 = R$ 40,00
+3. **Afiliado**: 50% de 80% = 40% de R$ 100 = R$ 40,00
+
+---
+
+## 🗄️ MUDANÇAS NO BANCO DE DADOS
+
+### 1. Atualizar Schema
+
+**Arquivo:** `shared/schema.ts`
+
+```typescript
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  role: text("role").default("user").notNull(), // 'user' | 'admin' | 'affiliate' | 'manager'
+  
+  // Saldos
+  balance: integer("balance").default(0).notNull(),
+  balanceRollover: integer("balance_rollover").default(0).notNull(),
+  balanceBonus: integer("balance_bonus").default(0).notNull(),
+  balanceBlocked: integer("balance_blocked").default(0).notNull(),
+  balanceAffiliate: integer("balance_affiliate").default(0).notNull(),
+  balanceDemo: integer("balance_demo").default(0).notNull(),
+  
+  // Configurações
+  isDemo: boolean("is_demo").default(false).notNull(),
+  demoMultiplier: integer("demo_multiplier").default(300).notNull(),
+  
+  // ✅ NOVO: Configurações de Afiliado/Gerente
+  affiliateCommission: integer("affiliate_commission").default(0).notNull(), // % que o afiliado ganha
+  managerCommission: integer("manager_commission").default(0).notNull(), // ✅ NOVO: % que o gerente ADMINISTRA (ex: 80)
+  
+  // Códigos de referência
+  referralCode: text("referral_code").unique(),
+  referredBy: text("referred_by"), // Código de quem indicou
+  
+  // ✅ NOVO: Hierarquia
+  managerId: integer("manager_id"), // ✅ NOVO: ID do gerente (se for afiliado sob gerente)
+  
+  // Flags
+  isAdmin: boolean("is_admin").default(false).notNull(),
+  
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// ✅ NOVA TABELA: Rastrear comissões de gerentes
+export const managerCommissions = pgTable("manager_commissions", {
+  id: serial("id").primaryKey(),
+  managerId: integer("manager_id").notNull(), // ID do gerente
+  affiliateId: integer("affiliate_id").notNull(), // ID do afiliado (sob o gerente)
+  userId: integer("user_id").notNull(), // ID do usuário que depositou
+  depositId: integer("deposit_id").notNull(), // ID da transação
+  depositAmount: integer("deposit_amount").notNull(), // Valor do depósito
+  
+  // Percentuais
+  managerRate: integer("manager_rate").notNull(), // % do gerente (ex: 80)
+  affiliateRate: integer("affiliate_rate").notNull(), // % do afiliado (ex: 50 de 80)
+  
+  // Valores
+  managerAmount: integer("manager_amount").notNull(), // Valor para o gerente
+  affiliateAmount: integer("affiliate_amount").notNull(), // Valor para o afiliado
+  adminAmount: integer("admin_amount").notNull(), // Valor que fica com o admin
+  
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+```
+
+### 2. Migration SQL
+
+```sql
+-- Adicionar campos de gerente
+ALTER TABLE users ADD COLUMN IF NOT EXISTS manager_commission INTEGER DEFAULT 0 NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS manager_id INTEGER;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS demo_multiplier INTEGER DEFAULT 300 NOT NULL;
+
+-- Criar índice para busca rápida
+CREATE INDEX IF NOT EXISTS idx_users_manager_id ON users(manager_id);
+CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+
+-- Criar tabela de comissões de gerentes
+CREATE TABLE IF NOT EXISTS manager_commissions (
+  id SERIAL PRIMARY KEY,
+  manager_id INTEGER NOT NULL,
+  affiliate_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  deposit_id INTEGER NOT NULL,
+  deposit_amount INTEGER NOT NULL,
+  manager_rate INTEGER NOT NULL,
+  affiliate_rate INTEGER NOT NULL,
+  manager_amount INTEGER NOT NULL,
+  affiliate_amount INTEGER NOT NULL,
+  admin_amount INTEGER NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
+
+-- Índices para performance
+CREATE INDEX IF NOT EXISTS idx_manager_commissions_manager ON manager_commissions(manager_id);
+CREATE INDEX IF NOT EXISTS idx_manager_commissions_affiliate ON manager_commissions(affiliate_id);
+```
+
+---
+
+## 🔧 BACKEND - Rotas de Gerente
+
+**Arquivo:** `server/routes.ts`
+
+### 1. Rota: Estatísticas do Gerente
+
+```typescript
+app.get("/api/manager/stats", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const user = req.user as any;
+  
+  // Buscar dados do usuário
+  const [userData] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, user.id));
+
+  if (!userData) {
+    return res.status(404).json({ message: "Usuário não encontrado" });
+  }
+
+  // Verificar se é gerente
+  if (userData.role !== "manager") {
+    return res.status(403).json({ message: "Apenas gerentes têm acesso" });
+  }
+
+  // Buscar afiliados sob este gerente
+  const affiliates = await db
+    .select()
+    .from(users)
+    .where(eq(users.managerId, userData.id));
+
+  // Buscar usuários referidos por cada afiliado
+  const affiliatesWithStats = await Promise.all(
+    affiliates.map(async (affiliate) => {
+      // Usuários indicados pelo afiliado
+      const referredUsers = await db
+        .select({ count: count() })
+        .from(users)
+        .where(eq(users.referredBy, affiliate.referralCode || `REF-${affiliate.id}`));
+
+      // Comissões ganhas pelo afiliado
+      const affiliateEarnings = await db
+        .select({ total: sum(affiliateCommissions.commissionAmount) })
+        .from(affiliateCommissions)
+        .where(eq(affiliateCommissions.affiliateId, affiliate.id));
+
+      return {
+        id: affiliate.id,
+        username: affiliate.username,
+        phone: affiliate.phone,
+        email: affiliate.email,
+        referralCode: affiliate.referralCode,
+        affiliateCommission: affiliate.affiliateCommission,
+        balanceAffiliate: affiliate.balanceAffiliate,
+        referredCount: referredUsers[0]?.count || 0,
+        totalEarnings: Number(affiliateEarnings[0]?.total) || 0,
+        createdAt: affiliate.createdAt,
+      };
+    })
+  );
+
+  // Total de ganhos do gerente
+  const managerEarnings = await db
+    .select({ total: sum(managerCommissions.managerAmount) })
+    .from(managerCommissions)
+    .where(eq(managerCommissions.managerId, userData.id));
+
+  // Total distribuído aos afiliados
+  const affiliateTotalDistributed = await db
+    .select({ total: sum(managerCommissions.affiliateAmount) })
+    .from(managerCommissions)
+    .where(eq(managerCommissions.managerId, userData.id));
+
+  res.json({
+    manager: {
+      id: userData.id,
+      username: userData.username,
+      referralCode: userData.referralCode || `MGR-${userData.id}`,
+      managerCommission: userData.managerCommission, // % que administra
+      balanceAffiliate: userData.balanceAffiliate,
+    },
+    affiliates: affiliatesWithStats,
+    stats: {
+      totalAffiliates: affiliates.length,
+      totalEarnings: Number(managerEarnings[0]?.total) || 0,
+      totalDistributed: Number(affiliateTotalDistributed[0]?.total) || 0,
+    },
+  });
+});
+```
+
+### 2. Rota: Convidar Usuário (gerar link)
+
+```typescript
+app.get("/api/manager/invite-link", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const user = req.user as any;
+
+  const [userData] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, user.id));
+
+  if (!userData || userData.role !== "manager") {
+    return res.status(403).json({ message: "Apenas gerentes têm acesso" });
+  }
+
+  // Gerar código se não existir
+  let referralCode = userData.referralCode;
+  if (!referralCode) {
+    referralCode = `MGR-${userData.id}`;
+    await db
+      .update(users)
+      .set({ referralCode })
+      .where(eq(users.id, userData.id));
+  }
+
+  const inviteLink = `${process.env.APP_URL || 'http://localhost:5000'}/register?ref=${referralCode}`;
+
+  res.json({
+    referralCode,
+    inviteLink,
+  });
+});
+```
+
+### 3. Rota: Promover Usuário a Afiliado
+
+```typescript
+app.post("/api/manager/promote-affiliate/:userId", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const manager = req.user as any;
+  const userId = parseInt(req.params.userId);
+
+  try {
+    const { commission } = req.body; // % que o afiliado vai ganhar
+
+    // Validar comissão
+    if (!commission || commission < 0 || commission > 100) {
+      return res.status(400).json({ message: "Comissão inválida (0-100)" });
+    }
+
+    // Buscar gerente
+    const [managerData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, manager.id));
+
+    if (!managerData || managerData.role !== "manager") {
+      return res.status(403).json({ message: "Apenas gerentes podem promover afiliados" });
+    }
+
+    // Buscar usuário a promover
+    const [userToPromote] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId));
+
+    if (!userToPromote) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // Verificar se foi referido pelo gerente
+    if (userToPromote.referredBy !== (managerData.referralCode || `MGR-${managerData.id}`)) {
+      return res.status(403).json({ 
+        message: "Você só pode promover usuários que você convidou" 
+      });
+    }
+
+    // Gerar código de afiliado
+    const affiliateCode = `AFF-${userId}`;
+
+    // Atualizar usuário
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        role: "affiliate",
+        affiliateCommission: commission,
+        managerId: managerData.id,
+        referralCode: affiliateCode,
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    console.log(`👔 Gerente ${managerData.username} promoveu ${updatedUser.username} a afiliado (${commission}%)`);
+
+    res.json(updatedUser);
+  } catch (error: any) {
+    console.error("❌ Erro ao promover afiliado:", error);
+    res.status(400).json({ message: error.message });
+  }
+});
+```
+
+### 4. Rota: Atualizar Comissão de Afiliado
+
+```typescript
+app.put("/api/manager/update-affiliate-commission/:affiliateId", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const manager = req.user as any;
+  const affiliateId = parseInt(req.params.affiliateId);
+
+  try {
+    const { commission } = req.body;
+
+    if (!commission || commission < 0 || commission > 100) {
+      return res.status(400).json({ message: "Comissão inválida (0-100)" });
+    }
+
+    // Buscar gerente
+    const [managerData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, manager.id));
+
+    if (!managerData || managerData.role !== "manager") {
+      return res.status(403).json({ message: "Apenas gerentes" });
+    }
+
+    // Buscar afiliado
+    const [affiliate] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, affiliateId));
+
+    if (!affiliate) {
+      return res.status(404).json({ message: "Afiliado não encontrado" });
+    }
+
+    // Verificar se é afiliado do gerente
+    if (affiliate.managerId !== managerData.id) {
+      return res.status(403).json({ 
+        message: "Este afiliado não pertence a você" 
+      });
+    }
+
+    // Atualizar
+    const [updated] = await db
+      .update(users)
+      .set({ affiliateCommission: commission })
+      .where(eq(users.id, affiliateId))
+      .returning();
+
+    console.log(`👔 Gerente ${managerData.username} atualizou comissão de ${updated.username} para ${commission}%`);
+
+    res.json(updated);
+  } catch (error: any) {
+    console.error("❌ Erro:", error);
+    res.status(400).json({ message: error.message });
+  }
+});
+```
+
+### 5. Atualizar Lógica de Depósito (com hierarquia)
+
+```typescript
+app.post(api.wallet.deposit.path, async (req, res) => {
+  // ... código existente ...
+
+  // ✅ PROCESSAR COMISSÕES COM HIERARQUIA
+  if (userData.referredBy) {
+    // Buscar afiliado
+    let [affiliate] = await db
+      .select()
+      .from(users)
+      .where(eq(users.referralCode, userData.referredBy));
+
+    if (!affiliate && userData.referredBy.startsWith("REF-")) {
+      const affiliateId = parseInt(userData.referredBy.replace("REF-", ""));
+      if (!isNaN(affiliateId)) {
+        [affiliate] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, affiliateId));
+      }
+    }
+
+    if (affiliate && affiliate.role === "affiliate" && affiliate.affiliateCommission > 0) {
+      // Verificar se afiliado tem gerente
+      let manager = null;
+      if (affiliate.managerId) {
+        [manager] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, affiliate.managerId));
+      }
+
+      if (manager && manager.role === "manager" && manager.managerCommission > 0) {
+        // ✅ TEM GERENTE - Distribuição em 3 níveis
+        
+        const managerRate = manager.managerCommission; // Ex: 80
+        const affiliateRate = affiliate.affiliateCommission; // Ex: 50
+        
+        // Calcular valores
+        const totalForManager = Math.floor(amount * (managerRate / 100)); // 80% = R$ 80
+        const affiliateAmount = Math.floor(totalForManager * (affiliateRate / 100)); // 50% de R$ 80 = R$ 40
+        const managerAmount = totalForManager - affiliateAmount; // R$ 80 - R$ 40 = R$ 40
+        const adminAmount = amount - totalForManager; // R$ 100 - R$ 80 = R$ 20
+        
+        await db.transaction(async (tx) => {
+          // Creditar ao afiliado
+          await tx
+            .update(users)
+            .set({ 
+              balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${affiliateAmount}` 
+            })
+            .where(eq(users.id, affiliate.id));
+
+          // Creditar ao gerente
+          await tx
+            .update(users)
+            .set({ 
+              balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${managerAmount}` 
+            })
+            .where(eq(users.id, manager.id));
+
+          // Registrar comissão do afiliado
+          await tx.insert(affiliateCommissions).values({
+            affiliateId: affiliate.id,
+            referredUserId: userData.id,
+            depositId: transaction.id,
+            depositAmount: amount,
+            commissionRate: affiliateRate,
+            commissionAmount: affiliateAmount,
+          });
+
+          // Registrar comissão do gerente
+          await tx.insert(managerCommissions).values({
+            managerId: manager.id,
+            affiliateId: affiliate.id,
+            userId: userData.id,
+            depositId: transaction.id,
+            depositAmount: amount,
+            managerRate,
+            affiliateRate,
+            managerAmount,
+            affiliateAmount,
+            adminAmount,
+          });
+        });
+
+        console.log("💰 Comissões distribuídas (3 níveis):", {
+          admin: `R$ ${(adminAmount / 100).toFixed(2)} (${100 - managerRate}%)`,
+          gerente: `${manager.username}: R$ ${(managerAmount / 100).toFixed(2)}`,
+          afiliado: `${affiliate.username}: R$ ${(affiliateAmount / 100).toFixed(2)}`,
+        });
+      } else {
+        // ✅ SEM GERENTE - Distribuição normal (2 níveis)
+        const commissionAmount = Math.floor(amount * (affiliate.affiliateCommission / 100));
+        
+        if (commissionAmount > 0) {
+          await db.transaction(async (tx) => {
+            await tx
+              .update(users)
+              .set({ 
+                balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}` 
+              })
+              .where(eq(users.id, affiliate.id));
+
+            await tx.insert(affiliateCommissions).values({
+              affiliateId: affiliate.id,
+              referredUserId: userData.id,
+              depositId: transaction.id,
+              depositAmount: amount,
+              commissionRate: affiliate.affiliateCommission,
+              commissionAmount,
+            });
+          });
+
+          console.log("💰 Comissão afiliado (sem gerente):", {
+            afiliado: affiliate.username,
+            taxa: `${affiliate.affiliateCommission}%`,
+            comissao: `R$ ${(commissionAmount / 100).toFixed(2)}`,
+          });
+        }
+      }
+    }
+  }
+
+  res.status(201).json(transaction);
+});
+```
+
+---
+
+## 🎨 FRONTEND - Painel de Gerente
+
+**Arquivo:** `client/src/pages/ManagerPanel.tsx` (NOVO)
+
+```typescript
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Layout } from "@/components/layout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Copy, UserPlus } from "lucide-react";
+
+export default function ManagerPanel() {
+  const queryClient = useQueryClient();
+  const [selectedAffiliate, setSelectedAffiliate] = useState<number | null>(null);
+  const [newCommission, setNewCommission] = useState(50);
+
+  // Buscar estatísticas
+  const { data: stats, isLoading } = useQuery({
+    queryKey: ["/api/manager/stats"],
+    queryFn: async () => {
+      const res = await fetch("/api/manager/stats");
+      if (!res.ok) throw new Error("Erro ao carregar");
+      return res.json();
+    },
+  });
+
+  // Buscar link de convite
+  const { data: inviteData } = useQuery({
+    queryKey: ["/api/manager/invite-link"],
+    queryFn: async () => {
+      const res = await fetch("/api/manager/invite-link");
+      return res.json();
+    },
+  });
+
+  // Mutation: Promover a afiliado
+  const promoteMutation = useMutation({
+    mutationFn: async ({ userId, commission }: { userId: number; commission: number }) => {
+      const res = await fetch(`/api/manager/promote-affiliate/${userId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commission }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/manager/stats"] });
+    },
+  });
+
+  // Mutation: Atualizar comissão
+  const updateCommissionMutation = useMutation({
+    mutationFn: async ({ affiliateId, commission }: { affiliateId: number; commission: number }) => {
+      const res = await fetch(`/api/manager/update-affiliate-commission/${affiliateId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commission }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/manager/stats"] });
+      setSelectedAffiliate(null);
+    },
+  });
+
+  const copyInviteLink = () => {
+    if (inviteData?.inviteLink) {
+      navigator.clipboard.writeText(inviteData.inviteLink);
+      alert("Link copiado!");
+    }
+  };
+
+  if (isLoading) return <Layout><div>Carregando...</div></Layout>;
+
+  return (
+    <Layout>
+      <div className="container mx-auto p-6">
+        <h1 className="text-3xl font-bold mb-6">Painel de Gerente</h1>
+
+        {/* Estatísticas */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <Card className="p-6">
+            <h3 className="text-sm text-muted-foreground">Total de Afiliados</h3>
+            <p className="text-3xl font-bold">{stats?.stats.totalAffiliates || 0}</p>
+          </Card>
+          <Card className="p-6">
+            <h3 className="text-sm text-muted-foreground">Seus Ganhos</h3>
+            <p className="text-3xl font-bold text-green-600">
+              R$ {((stats?.stats.totalEarnings || 0) / 100).toFixed(2)}
+            </p>
+          </Card>
+          <Card className="p-6">
+            <h3 className="text-sm text-muted-foreground">Distribuído aos Afiliados</h3>
+            <p className="text-3xl font-bold">
+              R$ {((stats?.stats.totalDistributed || 0) / 100).toFixed(2)}
+            </p>
+          </Card>
+        </div>
+
+        {/* Link de Convite */}
+        <Card className="p-6 mb-6">
+          <h2 className="text-xl font-bold mb-4">Link de Convite</h2>
+          <div className="flex gap-2">
+            <Input
+              value={inviteData?.inviteLink || "Carregando..."}
+              readOnly
+              className="flex-1"
+            />
+            <Button onClick={copyInviteLink}>
+              <Copy className="w-4 h-4 mr-2" />
+              Copiar
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground mt-2">
+            Você administra {stats?.manager.managerCommission}% de cada depósito
+          </p>
+        </Card>
+
+        {/* Lista de Afiliados */}
+        <Card className="p-6">
+          <h2 className="text-xl font-bold mb-4">Meus Afiliados</h2>
+          
+          {stats?.affiliates.length === 0 ? (
+            <p className="text-muted-foreground">Nenhum afiliado ainda</p>
+          ) : (
+            <div className="space-y-4">
+              {stats?.affiliates.map((affiliate: any) => (
+                <div key={affiliate.id} className="border rounded-lg p-4">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h3 className="font-bold">{affiliate.username}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {affiliate.phone} | {affiliate.email}
+                      </p>
+                      <p className="text-sm mt-2">
+                        Comissão: <span className="font-bold">{affiliate.affiliateCommission}%</span>
+                      </p>
+                      <p className="text-sm">
+                        Indicados: {affiliate.referredCount} | 
+                        Ganhos: R$ {(affiliate.totalEarnings / 100).toFixed(2)}
+                      </p>
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      {selectedAffiliate === affiliate.id ? (
+                        <div className="flex gap-2">
+                          <Input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={newCommission}
+                            onChange={(e) => setNewCommission(parseInt(e.target.value))}
+                            className="w-20"
+                          />
+                          <Button
+                            size="sm"
+                            onClick={() => updateCommissionMutation.mutate({
+                              affiliateId: affiliate.id,
+                              commission: newCommission,
+                            })}
+                          >
+                            Salvar
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setSelectedAffiliate(null)}
+                          >
+                            Cancelar
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setSelectedAffiliate(affiliate.id);
+                            setNewCommission(affiliate.affiliateCommission);
+                          }}
+                        >
+                          Editar Comissão
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        {/* Usuários Indicados (não promovidos) */}
+        {/* TODO: Adicionar lista de usuários que podem ser promovidos */}
+      </div>
+    </Layout>
+  );
+}
+```
+
+---
+
+## 🎯 ROTAS ADMIN - Gerenciar Gerentes
+
+```typescript
+// Definir % que o gerente administra
+app.put("/api/admin/set-manager-commission/:userId", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const admin = req.user as any;
+  if (!admin.isAdmin) return res.sendStatus(403);
+
+  const userId = parseInt(req.params.userId);
+  const { commission } = req.body;
+
+  if (!commission || commission < 0 || commission > 100) {
+    return res.status(400).json({ message: "Comissão inválida" });
+  }
+
+  const [updated] = await db
+    .update(users)
+    .set({ 
+      role: "manager",
+      managerCommission: commission 
+    })
+    .where(eq(users.id, userId))
+    .returning();
+
+  console.log(`👑 Admin definiu ${updated.username} como gerente (${commission}%)`);
+
+  res.json(updated);
+});
+```
+
+---
+
+## ✅ RESUMO
+
+| Papel | Comissão | Ações |
+|-------|----------|-------|
+| **Admin** | Resto (ex: 20%) | Define % do Gerente |
+| **Gerente** | Ex: 80% (divide) | Convida usuários, Promove afiliados, Define comissão |
+| **Afiliado** | Ex: 50% de 80% = 40% | Convida usuários |
+| **Usuário** | - | Faz depósito |
+
+**Quer que eu crie os arquivos completos?** 🚀
