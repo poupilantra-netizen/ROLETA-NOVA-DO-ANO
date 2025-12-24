@@ -85,25 +85,17 @@ export default function AuthPage() {
       <div className="fixed inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
 
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 safe-area-inset">
-        {/* Logo/Branding */}
-        <div className="text-center mb-6 animate-in fade-in slide-in-from-top-4 duration-700">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-black gold-gradient-text drop-shadow-xl">
-            ROLETA 2026
-          </h1>
-          {isInviteMode ? (
-            <div className="mt-3 flex items-center justify-center gap-2">
-              <Gift className="w-5 h-5 text-yellow-400" />
-              <p className="text-yellow-400 font-semibold text-sm sm:text-base">
-                Convite Especial
-              </p>
-              <Gift className="w-5 h-5 text-yellow-400" />
-            </div>
-          ) : (
+        {/* Logo/Branding - Only show when NOT in invite mode */}
+        {!isInviteMode && (
+          <div className="text-center mb-6 animate-in fade-in slide-in-from-top-4 duration-700">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-black gold-gradient-text drop-shadow-xl">
+              ROLETA 2026
+            </h1>
             <p className="text-muted-foreground text-sm sm:text-base mt-2">
               Sua sorte começa agora
             </p>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Promotional Banner (when coming from referral) */}
         {isInviteMode && (
