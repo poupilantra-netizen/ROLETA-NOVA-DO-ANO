@@ -15,14 +15,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { 
   Users, 
   TrendingUp, 
@@ -33,9 +25,13 @@ import {
   UserPlus,
   Percent,
   DollarSign,
-  Loader2
+  Loader2,
+  Phone,
+  ChevronRight,
+  Share2
 } from "lucide-react";
 import { Link } from "wouter";
+import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
 
 interface ManagerStats {
   manager: {
@@ -144,9 +140,25 @@ export default function ManagerPanel() {
     setCopied(true);
     toast({
       title: "Copiado!",
-      description: "Link de convite copiado para area de transferencia",
+      description: "Link de convite copiado",
     });
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const shareLink = async () => {
+    if (inviteLink?.inviteLink && navigator.share) {
+      try {
+        await navigator.share({
+          title: 'ROLETA 2026 - Convite',
+          text: 'Venha jogar na ROLETA 2026!',
+          url: inviteLink.inviteLink,
+        });
+      } catch (err) {
+        copyToClipboard(inviteLink.inviteLink);
+      }
+    } else if (inviteLink?.inviteLink) {
+      copyToClipboard(inviteLink.inviteLink);
+    }
   };
 
   if (userLoading || statsLoading) {
@@ -183,193 +195,216 @@ export default function ManagerPanel() {
   const formatMoney = (cents: number) => `R$ ${(cents / 100).toFixed(2)}`;
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto p-4 max-w-4xl">
-        <div className="flex items-center gap-4 mb-6">
-          <Link href="/dashboard">
-            <Button variant="ghost" size="icon" data-testid="button-back">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Painel do Gerente</h1>
-            <p className="text-sm text-muted-foreground">
-              Gerencie sua equipe de afiliados
-            </p>
-          </div>
-        </div>
+    <div className="min-h-screen relative">
+      {/* Background */}
+      <div 
+        className="fixed inset-0 md:hidden"
+        style={{
+          backgroundImage: `url(${mobileBg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      />
+      <div className="fixed inset-0 hidden md:block bg-background" />
+      <div className="fixed inset-0 bg-black/70 md:bg-transparent" />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-full bg-primary/10">
-                  <Users className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Afiliados</p>
-                  <p className="text-2xl font-bold" data-testid="text-total-affiliates">
+      <div className="relative z-10 min-h-screen">
+        {/* Header */}
+        <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-md border-b border-white/10 px-4 py-3">
+          <div className="flex items-center gap-3 max-w-4xl mx-auto">
+            <Link href="/dashboard">
+              <Button variant="ghost" size="icon" className="shrink-0" data-testid="button-back">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-lg font-bold text-foreground truncate">Painel do Gerente</h1>
+              <p className="text-xs text-muted-foreground truncate">
+                Codigo: {stats?.manager.referralCode}
+              </p>
+            </div>
+            <Badge variant="secondary" className="shrink-0">
+              {stats?.manager.managerCommission}%
+            </Badge>
+          </div>
+        </header>
+
+        <div className="p-4 pb-24 max-w-4xl mx-auto space-y-4">
+          {/* Stats Grid - 3 columns on mobile */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            <Card className="bg-card/90 backdrop-blur">
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex flex-col items-center text-center">
+                  <div className="p-2 rounded-full bg-primary/10 mb-2">
+                    <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+                  </div>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Afiliados</p>
+                  <p className="text-lg sm:text-2xl font-bold" data-testid="text-total-affiliates">
                     {stats?.stats.totalAffiliates || 0}
                   </p>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-full bg-green-500/10">
-                  <DollarSign className="h-6 w-6 text-green-500" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Meus Ganhos</p>
-                  <p className="text-2xl font-bold text-green-500" data-testid="text-total-earnings">
+            <Card className="bg-card/90 backdrop-blur">
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex flex-col items-center text-center">
+                  <div className="p-2 rounded-full bg-green-500/10 mb-2">
+                    <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-green-500" />
+                  </div>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Ganhos</p>
+                  <p className="text-sm sm:text-xl font-bold text-green-500 truncate w-full" data-testid="text-total-earnings">
                     {formatMoney(stats?.stats.totalEarnings || 0)}
                   </p>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-full bg-blue-500/10">
-                  <TrendingUp className="h-6 w-6 text-blue-500" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Distribuido</p>
-                  <p className="text-2xl font-bold text-blue-500" data-testid="text-total-distributed">
+            <Card className="bg-card/90 backdrop-blur">
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex flex-col items-center text-center">
+                  <div className="p-2 rounded-full bg-blue-500/10 mb-2">
+                    <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-blue-500" />
+                  </div>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Distribuido</p>
+                  <p className="text-sm sm:text-xl font-bold text-blue-500 truncate w-full" data-testid="text-total-distributed">
                     {formatMoney(stats?.stats.totalDistributed || 0)}
                   </p>
                 </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Invite Link Card */}
+          <Card className="bg-card/90 backdrop-blur">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="p-2 rounded-full bg-yellow-500/10">
+                  <LinkIcon className="h-5 w-5 text-yellow-500" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold text-sm">Link de Convite</h3>
+                  <p className="text-xs text-muted-foreground truncate">
+                    Compartilhe para convidar usuarios
+                  </p>
+                </div>
               </div>
+              
+              <div className="flex gap-2">
+                <Input
+                  value={inviteLink?.inviteLink || "Carregando..."}
+                  readOnly
+                  className="font-mono text-xs h-10 bg-background/50"
+                  data-testid="input-invite-link"
+                />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0 h-10 w-10"
+                  onClick={() => inviteLink?.inviteLink && copyToClipboard(inviteLink.inviteLink)}
+                  data-testid="button-copy-link"
+                >
+                  {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                </Button>
+              </div>
+              
+              <Button 
+                className="w-full mt-3 h-11" 
+                variant="casino"
+                onClick={shareLink}
+                data-testid="button-share-link"
+              >
+                <Share2 className="h-4 w-4 mr-2" />
+                Compartilhar Link
+              </Button>
             </CardContent>
           </Card>
-        </div>
 
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <LinkIcon className="h-5 w-5" />
-              Link de Convite
-            </CardTitle>
-            <CardDescription>
-              Compartilhe este link para convidar novos usuarios
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2">
-              <Input
-                value={inviteLink?.inviteLink || "Carregando..."}
-                readOnly
-                className="font-mono text-sm"
-                data-testid="input-invite-link"
-              />
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => inviteLink?.inviteLink && copyToClipboard(inviteLink.inviteLink)}
-                data-testid="button-copy-link"
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              </Button>
-            </div>
-            <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-              <Badge variant="outline">
-                Codigo: {stats?.manager.referralCode}
-              </Badge>
-              <Badge variant="secondary">
-                Comissao: {stats?.manager.managerCommission}%
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-
-        {stats?.potentialAffiliates && stats.potentialAffiliates.length > 0 && (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <UserPlus className="h-5 w-5" />
-                Usuarios Convidados (Nao Promovidos)
-              </CardTitle>
-              <CardDescription>
-                Usuarios que voce convidou e podem ser promovidos a afiliados
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Usuario</TableHead>
-                    <TableHead>Telefone</TableHead>
-                    <TableHead className="text-right">Acao</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {stats.potentialAffiliates.map((potential) => (
-                    <TableRow key={potential.id}>
-                      <TableCell className="font-medium">{potential.username}</TableCell>
-                      <TableCell>{potential.phone}</TableCell>
-                      <TableCell className="text-right">
+          {/* Potential Affiliates - Card List for Mobile */}
+          {stats?.potentialAffiliates && stats.potentialAffiliates.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 px-1">
+                <UserPlus className="h-4 w-4 text-muted-foreground" />
+                <h2 className="text-sm font-semibold text-muted-foreground">
+                  Usuarios Convidados ({stats.potentialAffiliates.length})
+                </h2>
+              </div>
+              
+              <div className="space-y-2">
+                {stats.potentialAffiliates.map((potential) => (
+                  <Card key={potential.id} className="bg-card/90 backdrop-blur">
+                    <CardContent className="p-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                          <span className="text-sm font-bold text-primary">
+                            {potential.username.charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm truncate">{potential.username}</p>
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Phone className="h-3 w-3" />
+                            <span className="truncate">{potential.phone || "Sem telefone"}</span>
+                          </div>
+                        </div>
                         <Button
                           size="sm"
+                          className="shrink-0"
                           onClick={() => {
                             setPromoteCommission(50);
                             setPromoteDialog({ open: true, userId: potential.id, username: potential.username });
                           }}
                           data-testid={`button-promote-${potential.id}`}
                         >
-                          <UserPlus className="h-4 w-4 mr-1" />
-                          Promover
+                          <UserPlus className="h-4 w-4 sm:mr-1" />
+                          <span className="hidden sm:inline">Promover</span>
                         </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5" />
-              Meus Afiliados
-            </CardTitle>
-            <CardDescription>
-              Lista de afiliados sob sua gestao
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          {/* Affiliates List - Card List for Mobile */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 px-1">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              <h2 className="text-sm font-semibold text-muted-foreground">
+                Meus Afiliados ({stats?.affiliates?.length || 0})
+              </h2>
+            </div>
+            
             {stats?.affiliates && stats.affiliates.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Usuario</TableHead>
-                    <TableHead>Comissao</TableHead>
-                    <TableHead>Indicados</TableHead>
-                    <TableHead>Ganhos</TableHead>
-                    <TableHead className="text-right">Acao</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {stats.affiliates.map((affiliate) => (
-                    <TableRow key={affiliate.id}>
-                      <TableCell className="font-medium">{affiliate.username}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{affiliate.affiliateCommission}%</Badge>
-                      </TableCell>
-                      <TableCell>{affiliate.referredCount}</TableCell>
-                      <TableCell className="text-green-500">
-                        {formatMoney(affiliate.totalEarnings)}
-                      </TableCell>
-                      <TableCell className="text-right">
+              <div className="space-y-2">
+                {stats.affiliates.map((affiliate) => (
+                  <Card key={affiliate.id} className="bg-card/90 backdrop-blur">
+                    <CardContent className="p-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center shrink-0">
+                          <span className="text-sm font-bold text-green-500">
+                            {affiliate.username.charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-medium text-sm">{affiliate.username}</p>
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                              {affiliate.affiliateCommission}%
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
+                            <span>{affiliate.referredCount} indicados</span>
+                            <span className="text-green-500 font-medium">
+                              {formatMoney(affiliate.totalEarnings)}
+                            </span>
+                          </div>
+                        </div>
                         <Button
-                          size="sm"
-                          variant="outline"
+                          size="icon"
+                          variant="ghost"
+                          className="shrink-0"
                           onClick={() => {
                             setNewCommission(affiliate.affiliateCommission);
                             setEditDialog({
@@ -381,30 +416,34 @@ export default function ManagerPanel() {
                           }}
                           data-testid={`button-edit-${affiliate.id}`}
                         >
-                          <Percent className="h-4 w-4 mr-1" />
-                          Editar
+                          <ChevronRight className="h-5 w-5" />
                         </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Voce ainda nao tem afiliados.</p>
-                <p className="text-sm">Convide usuarios e promova-os para comecar!</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
+            ) : (
+              <Card className="bg-card/90 backdrop-blur">
+                <CardContent className="py-8">
+                  <div className="text-center text-muted-foreground">
+                    <Users className="h-10 w-10 mx-auto mb-3 opacity-50" />
+                    <p className="text-sm">Voce ainda nao tem afiliados.</p>
+                    <p className="text-xs mt-1">Convide usuarios e promova-os!</p>
+                  </div>
+                </CardContent>
+              </Card>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
+        {/* Promote Dialog */}
         <Dialog open={promoteDialog.open} onOpenChange={(open) => setPromoteDialog({ ...promoteDialog, open })}>
-          <DialogContent>
+          <DialogContent className="max-w-[90vw] sm:max-w-md rounded-lg">
             <DialogHeader>
               <DialogTitle>Promover a Afiliado</DialogTitle>
               <DialogDescription>
-                Defina a porcentagem de comissao que {promoteDialog.username} recebera dos seus depositos.
+                Defina a comissao para {promoteDialog.username}
               </DialogDescription>
             </DialogHeader>
             <div className="py-4">
@@ -415,38 +454,47 @@ export default function ManagerPanel() {
                 max={100}
                 value={promoteCommission}
                 onChange={(e) => setPromoteCommission(parseInt(e.target.value) || 0)}
-                className="mt-1"
+                className="mt-2 h-12 text-lg text-center"
                 data-testid="input-promote-commission"
               />
-              <p className="text-sm text-muted-foreground mt-2">
-                Esta e a porcentagem da sua comissao ({stats?.manager.managerCommission}%) que sera repassada ao afiliado.
+              <p className="text-xs text-muted-foreground mt-2 text-center">
+                Porcentagem da sua comissao ({stats?.manager.managerCommission}%) repassada ao afiliado
               </p>
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setPromoteDialog({ open: false, userId: 0, username: "" })}>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setPromoteDialog({ open: false, userId: 0, username: "" })}
+                className="w-full sm:w-auto"
+              >
                 Cancelar
               </Button>
               <Button
                 onClick={() => promoteMutation.mutate({ userId: promoteDialog.userId, commission: promoteCommission })}
                 disabled={promoteMutation.isPending}
+                className="w-full sm:w-auto"
                 data-testid="button-confirm-promote"
               >
                 {promoteMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  "Promover"
+                  <>
+                    <UserPlus className="h-4 w-4 mr-2" />
+                    Promover
+                  </>
                 )}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
 
+        {/* Edit Commission Dialog */}
         <Dialog open={editDialog.open} onOpenChange={(open) => setEditDialog({ ...editDialog, open })}>
-          <DialogContent>
+          <DialogContent className="max-w-[90vw] sm:max-w-md rounded-lg">
             <DialogHeader>
               <DialogTitle>Editar Comissao</DialogTitle>
               <DialogDescription>
-                Altere a porcentagem de comissao de {editDialog.username}.
+                Alterar comissao de {editDialog.username}
               </DialogDescription>
             </DialogHeader>
             <div className="py-4">
@@ -457,23 +505,34 @@ export default function ManagerPanel() {
                 max={100}
                 value={newCommission}
                 onChange={(e) => setNewCommission(parseInt(e.target.value) || 0)}
-                className="mt-1"
+                className="mt-2 h-12 text-lg text-center"
                 data-testid="input-new-commission"
               />
+              <p className="text-xs text-muted-foreground mt-2 text-center">
+                Atual: {editDialog.currentCommission}%
+              </p>
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setEditDialog({ open: false, affiliateId: 0, username: "", currentCommission: 0 })}>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setEditDialog({ open: false, affiliateId: 0, username: "", currentCommission: 0 })}
+                className="w-full sm:w-auto"
+              >
                 Cancelar
               </Button>
               <Button
                 onClick={() => updateCommissionMutation.mutate({ affiliateId: editDialog.affiliateId, commission: newCommission })}
                 disabled={updateCommissionMutation.isPending}
+                className="w-full sm:w-auto"
                 data-testid="button-confirm-edit"
               >
                 {updateCommissionMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  "Salvar"
+                  <>
+                    <Check className="h-4 w-4 mr-2" />
+                    Salvar
+                  </>
                 )}
               </Button>
             </DialogFooter>
