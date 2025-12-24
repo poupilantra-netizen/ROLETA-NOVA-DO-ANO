@@ -1277,11 +1277,11 @@ function AffiliatesView() {
                         </div>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/20">{affiliate.skipRatio || 0}</Badge>
+                          <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/20">{affiliate.skipRatio ?? 0}</Badge>
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => handleEditSkipRatio(affiliate.id, affiliate.skipRatio || 0)}
+                            onClick={() => handleEditSkipRatio(affiliate.id, affiliate.skipRatio ?? 0)}
                             data-testid={`button-edit-skip-mobile-${affiliate.id}`}
                           >
                             <Edit className="w-4 h-4 mr-1" />
@@ -1397,11 +1397,11 @@ function AffiliatesView() {
                           </div>
                         ) : (
                           <div className="flex items-center gap-2">
-                            <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/20">{affiliate.skipRatio || 0}</Badge>
+                            <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/20">{affiliate.skipRatio ?? 0}</Badge>
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() => handleEditSkipRatio(affiliate.id, affiliate.skipRatio || 0)}
+                              onClick={() => handleEditSkipRatio(affiliate.id, affiliate.skipRatio ?? 0)}
                               data-testid={`button-edit-skip-${affiliate.id}`}
                             >
                               <Edit className="w-4 h-4" />

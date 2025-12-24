@@ -2214,5 +2214,28 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(updated);
   });
 
+  // Rota para definir skip ratio de um afiliado
+  app.put(api.admin.setSkipRatio.path, async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(401);
+    
+    try {
+      const userId = parseInt(req.params.userId);
+      const { skipRatio } = api.admin.setSkipRatio.input.parse(req.body);
+      
+      const [updatedUser] = await db
+        .update(users)
+        .set({ skipRatio })
+        .where(eq(users.id, userId))
+        .returning();
+        
+      if (!updatedUser) return res.status(404).json({ message: "Usuario nao encontrado" });
+      
+      console.log(`⏭️  Admin definiu skip ratio de ${updatedUser.username}: ${skipRatio}`);
+      res.json(updatedUser);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
   return httpServer;
 }
