@@ -4,9 +4,7 @@ import { useUser } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -79,12 +77,12 @@ export default function WalletPage() {
             </CardHeader>
             <CardContent>
               {isDemo ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center">
+                <div className="flex flex-col items-center justify-center py-8 text-center" data-testid="status-demo-deposit-blocked">
                   <AlertCircle className="w-12 h-12 text-amber-500 mb-4" />
-                  <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30 mb-3">
+                  <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30 mb-3" data-testid="badge-demo-deposit">
                     Conta DEMO
                   </Badge>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground text-sm" data-testid="text-demo-deposit-message">
                     Contas de demonstracao nao podem fazer depositos.
                   </p>
                 </div>
@@ -125,12 +123,12 @@ export default function WalletPage() {
             </CardHeader>
             <CardContent>
               {isDemo ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center">
+                <div className="flex flex-col items-center justify-center py-8 text-center" data-testid="status-demo-withdraw-blocked">
                   <AlertCircle className="w-12 h-12 text-amber-500 mb-4" />
-                  <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30 mb-3">
+                  <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30 mb-3" data-testid="badge-demo-withdraw">
                     Conta DEMO
                   </Badge>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground text-sm" data-testid="text-demo-withdraw-message">
                     Contas de demonstracao nao podem fazer saques.
                   </p>
                 </div>
