@@ -1,0 +1,481 @@
+# 🎰 SISTEMA DE CONTROLE DE PESOS - DEMO vs NORMAL
+
+## 📊 Estrutura Atual vs Nova
+
+### ❌ Como está agora:
+- 1 configuração SMALL (para todos)
+- 1 configuração BIG (para todos)
+- `demoMultiplier` ajusta na hora do sorteio
+
+### ✅ Como vai ficar:
+- SMALL - Normal (pesos específicos para usuários normais)
+- SMALL - Demo (pesos específicos para usuários DEMO)
+- BIG - Normal (pesos específicos para usuários normais)
+- BIG - Demo (pesos específicos para usuários DEMO)
+
+---
+
+## 🗄️ MUDANÇAS NO BANCO DE DADOS
+
+### Atualizar tabela `wheel_config`
+
+Adicionar coluna `user_type`:
+
+```sql
+-- Adicionar coluna user_type
+ALTER TABLE wheel_config ADD COLUMN user_type TEXT DEFAULT 'normal' NOT NULL;
+
+-- Criar índice único para evitar duplicatas
+CREATE UNIQUE INDEX IF NOT EXISTS idx_wheel_config_unique 
+ON wheel_config(wheel_type, sector_number, user_type);
+
+-- Duplicar configurações existentes para DEMO
+INSERT INTO wheel_config (wheel_type, sector_number, weight, user_type)
+SELECT wheel_type, sector_number, weight, 'demo'
+FROM wheel_config
+WHERE user_type = 'normal';
+```
+
+---
+
+## 📝 ATUALIZAR SCHEMA
+
+**Arquivo:** `shared/schema.ts`
+
+```typescript
+export const wheelConfig = pgTable("wheel_config", {
+  id: serial("id").primaryKey(),
+  wheelType: text("wheel_type").notNull(), // 'small' | 'big'
+  sectorNumber: integer("sector_number").notNull(), // 1-8
+  weight: integer("weight").notNull().default(0), // peso para sorteio
+  userType: text("user_type").notNull().default("normal"), // ✅ NOVO: 'normal' | 'demo'
+});
+```
+
+---
+
+## 🔧 ATUALIZAR wheel-config.ts
+
+**Arquivo:** `shared/wheel-config.ts`
+
+### 1. Atualizar Pesos Dinâmicos
+
+```typescript
+// ============================================
+// PESOS DINÂMICOS (MEMÓRIA DO SERVIDOR)
+// ============================================
+
+// Separar por tipo de usuário
+let dynamicWeightsSmallNormal: { numero: number; peso: number }[] = SETORES_ROLETA_SMALL.map(s => ({
+  numero: s.numero,
+  peso: s.peso,
+}));
+
+let dynamicWeightsSmallDemo: { numero: number; peso: number }[] = SETORES_ROLETA_SMALL.map(s => ({
+  numero: s.numero,
+  peso: s.peso,
+}));
+
+let dynamicWeightsBigNormal: { numero: number; peso: number }[] = SETORES_ROLETA_BIG.map(s => ({
+  numero: s.numero,
+  peso: s.peso,
+}));
+
+let dynamicWeightsBigDemo: { numero: number; peso: number }[] = SETORES_ROLETA_BIG.map(s => ({
+  numero: s.numero,
+  peso: s.peso,
+}));
+
+/**
+ * Obtém os setores com pesos dinâmicos
+ * @param wheelType Tipo da roleta
+ * @param isDemo Se é usuário DEMO
+ */
+export function getSetoresComPesosDinamicos(
+  wheelType: "small" | "big",
+  isDemo: boolean = false
+): SetorRoleta[] {
+  const baseSetores = wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_SMALL;
+  
+  let dynamicWeights;
+  if (wheelType === "small") {
+    dynamicWeights = isDemo ? dynamicWeightsSmallDemo : dynamicWeightsSmallNormal;
+  } else {
+    dynamicWeights = isDemo ? dynamicWeightsBigDemo : dynamicWeightsBigNormal;
+  }
+  
+  return baseSetores.map(setor => {
+    const dynamicWeight = dynamicWeights.find(w => w.numero === setor.numero);
+    return {
+      ...setor,
+      peso: dynamicWeight?.peso ?? setor.peso,
+    };
+  });
+}
+
+/**
+ * Atualiza os pesos dinâmicos de uma roleta
+ * @param wheelType Tipo da roleta
+ * @param userType Tipo de usuário
+ * @param weights Array de pesos
+ */
+export function atualizarPesosDinamicos(
+  wheelType: "small" | "big",
+  userType: "normal" | "demo",
+  weights: { numero: number; peso: number }[]
+): void {
+  if (wheelType === "small") {
+    if (userType === "demo") {
+      dynamicWeightsSmallDemo = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    } else {
+      dynamicWeightsSmallNormal = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    }
+  } else {
+    if (userType === "demo") {
+      dynamicWeightsBigDemo = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    } else {
+      dynamicWeightsBigNormal = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    }
+  }
+  
+  console.log(`✅ Pesos atualizados para roleta ${wheelType.toUpperCase()} - ${userType.toUpperCase()}:`, weights);
+}
+
+/**
+ * Obtém os pesos dinâmicos atuais
+ */
+export function getPesosDinamicos(
+  wheelType: "small" | "big",
+  userType: "normal" | "demo"
+): { numero: number; peso: number }[] {
+  if (wheelType === "small") {
+    return userType === "demo" ? dynamicWeightsSmallDemo : dynamicWeightsSmallNormal;
+  } else {
+    return userType === "demo" ? dynamicWeightsBigDemo : dynamicWeightsBigNormal;
+  }
+}
+
+/**
+ * Sorteia um prêmio usando pesos dinâmicos
+ * @param wheelType Tipo da roleta
+ * @param isDemo Se é usuário DEMO
+ */
+export function sortearPremioComPesoDinamico(
+  wheelType: "small" | "big",
+  isDemo: boolean = false
+): SetorRoleta {
+  const setores = getSetoresComPesosDinamicos(wheelType, isDemo);
+  const pesoTotal = setores.reduce((acc, setor) => acc + setor.peso, 0);
+  let random = Math.random() * pesoTotal;
+
+  for (const setor of setores) {
+    random -= setor.peso;
+    if (random <= 0) {
+      return setor;
+    }
+  }
+  return setores[0];
+}
+```
+
+### 2. REMOVER função sortearPremioDemo antiga
+
+A função `sortearPremioDemo` não é mais necessária! Agora usamos `sortearPremioComPesoDinamico(wheelType, isDemo)`.
+
+---
+
+## 🔄 ATUALIZAR server/routes.ts
+
+### Carregar pesos do banco (no início)
+
+```typescript
+// ============================================
+// CARREGAR PESOS DO BANCO DE DADOS AO INICIAR
+// ============================================
+try {
+  const dbWeights = await db.select().from(wheelConfig);
+  
+  if (dbWeights.length > 0) {
+    // SMALL - Normal
+    const smallNormal = dbWeights
+      .filter(w => w.wheelType === "small" && w.userType === "normal")
+      .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
+    
+    // SMALL - Demo
+    const smallDemo = dbWeights
+      .filter(w => w.wheelType === "small" && w.userType === "demo")
+      .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
+    
+    // BIG - Normal
+    const bigNormal = dbWeights
+      .filter(w => w.wheelType === "big" && w.userType === "normal")
+      .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
+    
+    // BIG - Demo
+    const bigDemo = dbWeights
+      .filter(w => w.wheelType === "big" && w.userType === "demo")
+      .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
+    
+    if (smallNormal.length > 0) {
+      atualizarPesosDinamicos("small", "normal", smallNormal);
+      console.log("📂 Pesos SMALL-NORMAL carregados");
+    }
+    if (smallDemo.length > 0) {
+      atualizarPesosDinamicos("small", "demo", smallDemo);
+      console.log("📂 Pesos SMALL-DEMO carregados");
+    }
+    if (bigNormal.length > 0) {
+      atualizarPesosDinamicos("big", "normal", bigNormal);
+      console.log("📂 Pesos BIG-NORMAL carregados");
+    }
+    if (bigDemo.length > 0) {
+      atualizarPesosDinamicos("big", "demo", bigDemo);
+      console.log("📂 Pesos BIG-DEMO carregados");
+    }
+  }
+} catch (error) {
+  console.error("⚠️ Erro ao carregar pesos do banco:", error);
+}
+```
+
+### Atualizar rota de spin
+
+```typescript
+app.post(api.wheel.spin.path, async (req, res) => {
+  // ... código existente ...
+  
+  const isDemo = userData.isDemo;
+  
+  // ✅ Sortear usando pesos corretos (DEMO ou NORMAL)
+  const setorSorteado: SetorRoleta = sortearPremioComPesoDinamico(wheelType, isDemo);
+  
+  // ... resto do código ...
+});
+```
+
+### Atualizar rota de configuração
+
+```typescript
+// GET: Buscar configuração
+app.get(api.admin.wheelConfig.path, async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  const user = req.user as any;
+  if (!user.isAdmin) return res.sendStatus(403);
+
+  const dbWeights = await db.select().from(wheelConfig);
+  
+  // Mesclar com setores base
+  const config = {
+    small: {
+      normal: getSetoresByType("small").map(s => {
+        const dbWeight = dbWeights.find(
+          w => w.wheelType === "small" && w.sectorNumber === s.numero && w.userType === "normal"
+        );
+        return {
+          numero: s.numero,
+          premio: s.premio,
+          valorNumerico: s.valorNumerico,
+          peso: dbWeight?.weight ?? s.peso,
+        };
+      }),
+      demo: getSetoresByType("small").map(s => {
+        const dbWeight = dbWeights.find(
+          w => w.wheelType === "small" && w.sectorNumber === s.numero && w.userType === "demo"
+        );
+        return {
+          numero: s.numero,
+          premio: s.premio,
+          valorNumerico: s.valorNumerico,
+          peso: dbWeight?.weight ?? s.peso,
+        };
+      }),
+    },
+    big: {
+      normal: getSetoresByType("big").map(s => {
+        const dbWeight = dbWeights.find(
+          w => w.wheelType === "big" && w.sectorNumber === s.numero && w.userType === "normal"
+        );
+        return {
+          numero: s.numero,
+          premio: s.premio,
+          valorNumerico: s.valorNumerico,
+          peso: dbWeight?.weight ?? s.peso,
+        };
+      }),
+      demo: getSetoresByType("big").map(s => {
+        const dbWeight = dbWeights.find(
+          w => w.wheelType === "big" && w.sectorNumber === s.numero && w.userType === "demo"
+        );
+        return {
+          numero: s.numero,
+          premio: s.premio,
+          valorNumerico: s.valorNumerico,
+          peso: dbWeight?.weight ?? s.peso,
+        };
+      }),
+    },
+  };
+
+  res.json(config);
+});
+
+// PUT: Atualizar configuração
+app.put(api.admin.updateWheelConfig.path, async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  const user = req.user as any;
+  if (!user.isAdmin) return res.sendStatus(403);
+
+  try {
+    const { wheelType, userType, weights } = req.body;
+    
+    // Validar
+    if (!["small", "big"].includes(wheelType)) {
+      return res.status(400).json({ message: "wheelType inválido" });
+    }
+    if (!["normal", "demo"].includes(userType)) {
+      return res.status(400).json({ message: "userType inválido" });
+    }
+    
+    // Atualizar memória
+    atualizarPesosDinamicos(wheelType, userType, weights);
+    
+    // Salvar no banco
+    for (const w of weights) {
+      const existing = await db.select().from(wheelConfig)
+        .where(and(
+          eq(wheelConfig.wheelType, wheelType),
+          eq(wheelConfig.sectorNumber, w.numero),
+          eq(wheelConfig.userType, userType)
+        ));
+      
+      if (existing.length > 0) {
+        await db.update(wheelConfig)
+          .set({ weight: w.peso })
+          .where(and(
+            eq(wheelConfig.wheelType, wheelType),
+            eq(wheelConfig.sectorNumber, w.numero),
+            eq(wheelConfig.userType, userType)
+          ));
+      } else {
+        await db.insert(wheelConfig).values({
+          wheelType,
+          sectorNumber: w.numero,
+          weight: w.peso,
+          userType,
+        });
+      }
+    }
+    
+    console.log(`🎰 Admin atualizou ${wheelType.toUpperCase()}-${userType.toUpperCase()}`);
+    
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error("❌ Erro:", error);
+    res.status(400).json({ message: error.message });
+  }
+});
+```
+
+---
+
+## 🎨 ATUALIZAR FRONTEND (Admin)
+
+**Arquivo:** `client/src/pages/Admin.tsx` (ou onde está o painel)
+
+### Adicionar Tabs para Normal/Demo
+
+```typescript
+const [wheelType, setWheelType] = useState<"small" | "big">("small");
+const [userType, setUserType] = useState<"normal" | "demo">("normal");
+
+// Buscar configuração
+const { data: config } = useQuery({
+  queryKey: ["/api/admin/wheel-config"],
+});
+
+// Mutation para salvar
+const saveMutation = useMutation({
+  mutationFn: async (data: { wheelType: string; userType: string; weights: any[] }) => {
+    const res = await fetch("/api/admin/wheel-config", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+});
+
+// UI
+<div>
+  {/* Tabs Roleta */}
+  <div className="flex gap-2 mb-4">
+    <Button onClick={() => setWheelType("small")}>ROLETA SMALL</Button>
+    <Button onClick={() => setWheelType("big")}>ROLETA BIG</Button>
+  </div>
+  
+  {/* Tabs Tipo de Conta */}
+  <div className="flex gap-2 mb-4">
+    <Button onClick={() => setUserType("normal")}>Conta Normal</Button>
+    <Button onClick={() => setUserType("demo")}>Conta DEMO</Button>
+  </div>
+  
+  {/* Tabela de Pesos */}
+  <table>
+    <thead>
+      <tr>
+        <th>Setor</th>
+        <th>Prêmio</th>
+        <th>Valor</th>
+        <th>Peso</th>
+        <th>Chance</th>
+      </tr>
+    </thead>
+    <tbody>
+      {config?.[wheelType]?.[userType]?.map((setor) => (
+        <tr key={setor.numero}>
+          <td>{setor.numero}</td>
+          <td>{setor.premio}</td>
+          <td>R$ {(setor.valorNumerico / 100).toFixed(2)}</td>
+          <td>
+            <input
+              type="number"
+              value={setor.peso}
+              onChange={(e) => handlePesoChange(setor.numero, parseInt(e.target.value))}
+            />
+          </td>
+          <td>{calcularChance(setor.peso)}%</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  
+  <Button onClick={handleSave}>SALVAR ALTERAÇÕES</Button>
+</div>
+```
+
+---
+
+## ✅ RESUMO DAS MUDANÇAS
+
+| Arquivo | Mudança |
+|---------|---------|
+| `shared/schema.ts` | Adicionar campo `userType` |
+| `shared/wheel-config.ts` | 4 arrays de pesos separados |
+| `server/routes.ts` | Carregar/salvar 4 configurações |
+| Frontend Admin | Tabs para Normal/Demo |
+
+---
+
+## 🧪 TESTE
+
+1. Login como admin
+2. Ir em "Chances da Roleta"
+3. Selecionar SMALL → Normal → Ajustar pesos
+4. Selecionar SMALL → Demo → Ajustar pesos (NADA baixo, prêmios altos)
+5. Salvar
+6. Testar com conta normal (deve seguir pesos Normal)
+7. Testar com conta DEMO (deve seguir pesos Demo)
+
+---
+
+**Quer que eu crie os arquivos completos já editados?** 🚀
