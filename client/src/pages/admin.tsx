@@ -346,7 +346,7 @@ function DashboardView() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard
           title="Total de Usuarios"
           value={stats?.totalUsers || 0}
@@ -373,7 +373,7 @@ function DashboardView() {
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard
           title="Saques Gerados"
           value={formatCurrency(stats?.withdrawalsGenerated || 0)}
@@ -400,7 +400,7 @@ function DashboardView() {
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard
           title="Total de Afiliados"
           value={stats?.totalAffiliates || 0}
@@ -490,11 +490,11 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                 <TableRow key={user.id} className="border-border/50" data-testid={`row-user-${user.id}`}>
                   <TableCell className="font-mono text-xs">{user.id}</TableCell>
                   <TableCell className="font-medium">{user.username}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{user.email || "-"}</TableCell>
+                  <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{user.email || "-"}</TableCell>
                   <TableCell className="font-mono">
                     {formatCurrency(user.balance)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <div className="flex items-center gap-1 flex-wrap">
                       <Badge variant={user.isAdmin ? "default" : user.role === 'affiliate' ? "outline" : "secondary"}>
                         {user.isAdmin ? "Admin" : user.role === 'affiliate' ? "Afiliado" : user.role === 'manager' ? "Gerente" : "Usuario"}
@@ -506,7 +506,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
+                  <TableCell className="hidden lg:table-cell text-muted-foreground text-sm">
                     {new Date(user.createdAt).toLocaleDateString("pt-BR")}
                   </TableCell>
                   <TableCell>
@@ -1056,90 +1056,92 @@ function AffiliatesView() {
       <h2 className="text-xl font-semibold">Afiliados</h2>
 
       <Card className="border-border/50">
-        <ScrollArea className="h-[500px]">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border/50">
-                <TableHead>ID</TableHead>
-                <TableHead>Usuario</TableHead>
-                <TableHead>Telefone</TableHead>
-                <TableHead>Codigo</TableHead>
-                <TableHead>Comissao</TableHead>
-                <TableHead>Saldo Afiliado</TableHead>
-                <TableHead>Indicados</TableHead>
-                <TableHead>Ganhos Totais</TableHead>
-                <TableHead>Desde</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {affiliates?.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                    Nenhum afiliado encontrado. Para adicionar um afiliado, va em Usuarios e edite o usuario para mudar a funcao para "Afiliado".
-                  </TableCell>
+        <div className="overflow-x-auto">
+          <ScrollArea className="h-[500px]">
+            <Table className="min-w-[800px]">
+              <TableHeader>
+                <TableRow className="border-border/50">
+                  <TableHead>ID</TableHead>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead className="hidden sm:table-cell">Telefone</TableHead>
+                  <TableHead className="hidden sm:table-cell">Codigo</TableHead>
+                  <TableHead>Comissao</TableHead>
+                  <TableHead>Saldo Afiliado</TableHead>
+                  <TableHead className="hidden md:table-cell">Indicados</TableHead>
+                  <TableHead>Ganhos Totais</TableHead>
+                  <TableHead className="hidden lg:table-cell">Desde</TableHead>
                 </TableRow>
-              ) : (
-                affiliates?.map((affiliate: any) => (
-                  <TableRow key={affiliate.id} className="border-border/50" data-testid={`row-affiliate-${affiliate.id}`}>
-                    <TableCell className="font-mono text-xs">{affiliate.id}</TableCell>
-                    <TableCell className="font-medium">{affiliate.username}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{affiliate.phone || "-"}</TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {affiliate.referralCode || "-"}
-                    </TableCell>
-                    <TableCell>
-                      {editingId === affiliate.id ? (
-                        <div className="flex items-center gap-1">
-                          <Input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={commissionValue}
-                            onChange={(e) => setCommissionValue(e.target.value)}
-                            className="w-16 h-8"
-                            data-testid={`input-commission-${affiliate.id}`}
-                          />
-                          <span className="text-sm">%</span>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleSaveCommission(affiliate.id)}
-                            disabled={setCommission.isPending}
-                            data-testid={`button-save-commission-${affiliate.id}`}
-                          >
-                            <Save className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline">{affiliate.affiliateCommission || 0}%</Badge>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleEditCommission(affiliate.id, affiliate.affiliateCommission || 0)}
-                            data-testid={`button-edit-commission-${affiliate.id}`}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-mono text-blue-500">
-                      {formatCurrency(affiliate.balanceAffiliate || 0)}
-                    </TableCell>
-                    <TableCell>{affiliate.referralCount}</TableCell>
-                    <TableCell className="font-mono text-green-500">
-                      {formatCurrency(affiliate.earnings)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
-                      {new Date(affiliate.createdAt).toLocaleDateString("pt-BR")}
+              </TableHeader>
+              <TableBody>
+                {affiliates?.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                      Nenhum afiliado encontrado. Para adicionar um afiliado, va em Usuarios e edite o usuario para mudar a funcao para "Afiliado".
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </ScrollArea>
+                ) : (
+                  affiliates?.map((affiliate: any) => (
+                    <TableRow key={affiliate.id} className="border-border/50" data-testid={`row-affiliate-${affiliate.id}`}>
+                      <TableCell className="font-mono text-xs">{affiliate.id}</TableCell>
+                      <TableCell className="font-medium">{affiliate.username}</TableCell>
+                      <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{affiliate.phone || "-"}</TableCell>
+                      <TableCell className="hidden sm:table-cell font-mono text-xs">
+                        {affiliate.referralCode || "-"}
+                      </TableCell>
+                      <TableCell>
+                        {editingId === affiliate.id ? (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={commissionValue}
+                              onChange={(e) => setCommissionValue(e.target.value)}
+                              className="w-16 h-8"
+                              data-testid={`input-commission-${affiliate.id}`}
+                            />
+                            <span className="text-sm">%</span>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleSaveCommission(affiliate.id)}
+                              disabled={setCommission.isPending}
+                              data-testid={`button-save-commission-${affiliate.id}`}
+                            >
+                              <Save className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline">{affiliate.affiliateCommission || 0}%</Badge>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleEditCommission(affiliate.id, affiliate.affiliateCommission || 0)}
+                              data-testid={`button-edit-commission-${affiliate.id}`}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="font-mono text-blue-500">
+                        {formatCurrency(affiliate.balanceAffiliate || 0)}
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">{affiliate.referralCount}</TableCell>
+                      <TableCell className="font-mono text-green-500">
+                        {formatCurrency(affiliate.earnings)}
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell text-muted-foreground text-sm">
+                        {new Date(affiliate.createdAt).toLocaleDateString("pt-BR")}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </ScrollArea>
+        </div>
       </Card>
     </div>
   );
@@ -1228,7 +1230,7 @@ function DepositsView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="border-border/50">
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Total</p>
@@ -1256,81 +1258,83 @@ function DepositsView() {
       </div>
 
       <Card className="border-border/50">
-        <ScrollArea className="h-[400px]">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border/50">
-                <TableHead>ID</TableHead>
-                <TableHead>Usuario</TableHead>
-                <TableHead>Valor</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Data</TableHead>
-                <TableHead>Acoes</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {deposits.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    Nenhum deposito encontrado.
-                  </TableCell>
+        <div className="overflow-x-auto">
+          <ScrollArea className="h-[400px]">
+            <Table className="min-w-[600px]">
+              <TableHeader>
+                <TableRow className="border-border/50">
+                  <TableHead>ID</TableHead>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead>Valor</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden md:table-cell">Data</TableHead>
+                  <TableHead>Acoes</TableHead>
                 </TableRow>
-              ) : (
-                deposits.map((tx) => (
-                  <TableRow key={tx.id} className="border-border/50" data-testid={`row-deposit-${tx.id}`}>
-                    <TableCell className="font-mono text-xs">{tx.id}</TableCell>
-                    <TableCell className="font-medium">{tx.username}</TableCell>
-                    <TableCell className="font-mono text-green-500">
-                      {formatCurrency(tx.amount)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          tx.status === "completed"
-                            ? "default"
-                            : tx.status === "pending"
-                            ? "secondary"
-                            : "destructive"
-                        }
-                      >
-                        {tx.status === "completed"
-                          ? "Aprovado"
-                          : tx.status === "pending"
-                          ? "Pendente"
-                          : "Rejeitado"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
-                      {new Date(tx.createdAt).toLocaleDateString("pt-BR")}
-                    </TableCell>
-                    <TableCell>
-                      {tx.status === "pending" && (
-                        <div className="flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleApproveDeposit(tx.id)}
-                            data-testid={`button-approve-deposit-${tx.id}`}
-                          >
-                            <CheckCircle className="w-4 h-4 text-green-500" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRejectDeposit(tx.id)}
-                            data-testid={`button-reject-deposit-${tx.id}`}
-                          >
-                            <XCircle className="w-4 h-4 text-red-500" />
-                          </Button>
-                        </div>
-                      )}
+              </TableHeader>
+              <TableBody>
+                {deposits.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                      Nenhum deposito encontrado.
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </ScrollArea>
+                ) : (
+                  deposits.map((tx) => (
+                    <TableRow key={tx.id} className="border-border/50" data-testid={`row-deposit-${tx.id}`}>
+                      <TableCell className="font-mono text-xs">{tx.id}</TableCell>
+                      <TableCell className="font-medium">{tx.username}</TableCell>
+                      <TableCell className="font-mono text-green-500">
+                        {formatCurrency(tx.amount)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            tx.status === "completed"
+                              ? "default"
+                              : tx.status === "pending"
+                              ? "secondary"
+                              : "destructive"
+                          }
+                        >
+                          {tx.status === "completed"
+                            ? "Aprovado"
+                            : tx.status === "pending"
+                            ? "Pendente"
+                            : "Rejeitado"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
+                        {new Date(tx.createdAt).toLocaleDateString("pt-BR")}
+                      </TableCell>
+                      <TableCell>
+                        {tx.status === "pending" && (
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleApproveDeposit(tx.id)}
+                              data-testid={`button-approve-deposit-${tx.id}`}
+                            >
+                              <CheckCircle className="w-4 h-4 text-green-500" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRejectDeposit(tx.id)}
+                              data-testid={`button-reject-deposit-${tx.id}`}
+                            >
+                              <XCircle className="w-4 h-4 text-red-500" />
+                            </Button>
+                          </div>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </ScrollArea>
+        </div>
       </Card>
     </div>
   );
@@ -1362,69 +1366,71 @@ function WithdrawalsView() {
             <h3 className="font-semibold mb-4 text-primary">
               Saques Pendentes ({pendingWithdrawals.length})
             </h3>
-            <Table>
-              <TableHeader>
-                <TableRow className="border-border/50">
-                  <TableHead>ID</TableHead>
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Origem</TableHead>
-                  <TableHead>Valor</TableHead>
-                  <TableHead>Data</TableHead>
-                  <TableHead className="text-right">Acoes</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pendingWithdrawals.map((w: any) => (
-                  <TableRow key={w.id} className="border-border/50" data-testid={`row-pending-withdrawal-${w.id}`}>
-                    <TableCell className="font-mono text-xs">{w.id}</TableCell>
-                    <TableCell className="font-medium">{w.username}</TableCell>
-                    <TableCell>
-                      <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
-                        {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-red-500">
-                      {formatCurrency(w.amount)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
-                      {new Date(w.createdAt).toLocaleDateString("pt-BR")}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-green-500/50 text-green-500"
-                          onClick={() => approve(w.id)}
-                          disabled={isApproving || isRejecting}
-                          data-testid={`button-approve-${w.id}`}
-                        >
-                          {isApproving ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <CheckCircle className="w-4 h-4" />
-                          )}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-red-500/50 text-red-500"
-                          onClick={() => reject(w.id)}
-                          disabled={isApproving || isRejecting}
-                          data-testid={`button-reject-${w.id}`}
-                        >
-                          {isRejecting ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <XCircle className="w-4 h-4" />
-                          )}
-                        </Button>
-                      </div>
-                    </TableCell>
+            <div className="overflow-x-auto">
+              <Table className="min-w-[600px]">
+                <TableHeader>
+                  <TableRow className="border-border/50">
+                    <TableHead>ID</TableHead>
+                    <TableHead>Usuario</TableHead>
+                    <TableHead className="hidden sm:table-cell">Origem</TableHead>
+                    <TableHead>Valor</TableHead>
+                    <TableHead className="hidden md:table-cell">Data</TableHead>
+                    <TableHead className="text-right">Acoes</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {pendingWithdrawals.map((w: any) => (
+                    <TableRow key={w.id} className="border-border/50" data-testid={`row-pending-withdrawal-${w.id}`}>
+                      <TableCell className="font-mono text-xs">{w.id}</TableCell>
+                      <TableCell className="font-medium">{w.username}</TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
+                          {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono text-red-500">
+                        {formatCurrency(w.amount)}
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
+                        {new Date(w.createdAt).toLocaleDateString("pt-BR")}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-green-500/50 text-green-500"
+                            onClick={() => approve(w.id)}
+                            disabled={isApproving || isRejecting}
+                            data-testid={`button-approve-${w.id}`}
+                          >
+                            {isApproving ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <CheckCircle className="w-4 h-4" />
+                            )}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-red-500/50 text-red-500"
+                            onClick={() => reject(w.id)}
+                            disabled={isApproving || isRejecting}
+                            data-testid={`button-reject-${w.id}`}
+                          >
+                            {isRejecting ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <XCircle className="w-4 h-4" />
+                            )}
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -1432,64 +1438,66 @@ function WithdrawalsView() {
       <Card className="border-border/50">
         <CardContent className="p-4">
           <h3 className="font-semibold mb-4">Historico de Saques</h3>
-          <ScrollArea className="h-[400px]">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-border/50">
-                  <TableHead>ID</TableHead>
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Origem</TableHead>
-                  <TableHead>Valor</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Data</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {withdrawals.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                      Nenhum saque encontrado.
-                    </TableCell>
+          <div className="overflow-x-auto">
+            <ScrollArea className="h-[400px]">
+              <Table className="min-w-[600px]">
+                <TableHeader>
+                  <TableRow className="border-border/50">
+                    <TableHead>ID</TableHead>
+                    <TableHead>Usuario</TableHead>
+                    <TableHead className="hidden sm:table-cell">Origem</TableHead>
+                    <TableHead>Valor</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="hidden md:table-cell">Data</TableHead>
                   </TableRow>
-                ) : (
-                  withdrawals.map((tx) => (
-                    <TableRow key={tx.id} className="border-border/50" data-testid={`row-withdrawal-${tx.id}`}>
-                      <TableCell className="font-mono text-xs">{tx.id}</TableCell>
-                      <TableCell className="font-medium">{tx.username}</TableCell>
-                      <TableCell>
-                        <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
-                          {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-mono text-red-500">
-                        {formatCurrency(tx.amount)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            tx.status === "completed"
-                              ? "default"
-                              : tx.status === "pending"
-                              ? "secondary"
-                              : "destructive"
-                          }
-                        >
-                          {tx.status === "completed"
-                            ? "Aprovado"
-                            : tx.status === "pending"
-                            ? "Pendente"
-                            : "Rejeitado"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
-                        {new Date(tx.createdAt).toLocaleDateString("pt-BR")}
+                </TableHeader>
+                <TableBody>
+                  {withdrawals.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        Nenhum saque encontrado.
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </ScrollArea>
+                  ) : (
+                    withdrawals.map((tx) => (
+                      <TableRow key={tx.id} className="border-border/50" data-testid={`row-withdrawal-${tx.id}`}>
+                        <TableCell className="font-mono text-xs">{tx.id}</TableCell>
+                        <TableCell className="font-medium">{tx.username}</TableCell>
+                        <TableCell className="hidden sm:table-cell">
+                          <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
+                            {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-mono text-red-500">
+                          {formatCurrency(tx.amount)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              tx.status === "completed"
+                                ? "default"
+                                : tx.status === "pending"
+                                ? "secondary"
+                                : "destructive"
+                            }
+                          >
+                            {tx.status === "completed"
+                              ? "Aprovado"
+                              : tx.status === "pending"
+                              ? "Pendente"
+                              : "Rejeitado"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
+                          {new Date(tx.createdAt).toLocaleDateString("pt-BR")}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </ScrollArea>
+          </div>
         </CardContent>
       </Card>
     </div>
@@ -1516,7 +1524,7 @@ function CommissionsView() {
     <div className="space-y-6">
       <h2 className="text-xl font-semibold">Comissoes de Afiliados</h2>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="border-border/50">
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Total de Afiliados</p>
@@ -1546,52 +1554,54 @@ function CommissionsView() {
       </div>
 
       <Card className="border-border/50">
-        <ScrollArea className="h-[400px]">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border/50">
-                <TableHead>ID</TableHead>
-                <TableHead>Afiliado</TableHead>
-                <TableHead>Indicados</TableHead>
-                <TableHead>Comissao %</TableHead>
-                <TableHead>Total Ganho</TableHead>
-                <TableHead>Saldo Disponivel</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {!affiliates || affiliates.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    Nenhum afiliado encontrado.
-                  </TableCell>
+        <div className="overflow-x-auto">
+          <ScrollArea className="h-[400px]">
+            <Table className="min-w-[600px]">
+              <TableHeader>
+                <TableRow className="border-border/50">
+                  <TableHead>ID</TableHead>
+                  <TableHead>Afiliado</TableHead>
+                  <TableHead className="hidden sm:table-cell">Indicados</TableHead>
+                  <TableHead>Comissao %</TableHead>
+                  <TableHead>Total Ganho</TableHead>
+                  <TableHead className="hidden md:table-cell">Saldo Disponivel</TableHead>
                 </TableRow>
-              ) : (
-                affiliates.map((affiliate) => (
-                  <TableRow 
-                    key={affiliate.id} 
-                    className="border-border/50" 
-                    data-testid={`row-affiliate-commission-${affiliate.id}`}
-                  >
-                    <TableCell className="font-mono text-xs">{affiliate.id}</TableCell>
-                    <TableCell className="font-medium">{affiliate.username}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{affiliate.referralCount}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{affiliate.affiliateCommission || 0}%</Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-green-500">
-                      {formatCurrency(affiliate.earnings || 0)}
-                    </TableCell>
-                    <TableCell className="font-mono text-blue-500">
-                      {formatCurrency(affiliate.balanceAffiliate || 0)}
+              </TableHeader>
+              <TableBody>
+                {!affiliates || affiliates.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                      Nenhum afiliado encontrado.
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </ScrollArea>
+                ) : (
+                  affiliates.map((affiliate) => (
+                    <TableRow 
+                      key={affiliate.id} 
+                      className="border-border/50" 
+                      data-testid={`row-affiliate-commission-${affiliate.id}`}
+                    >
+                      <TableCell className="font-mono text-xs">{affiliate.id}</TableCell>
+                      <TableCell className="font-medium">{affiliate.username}</TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <Badge variant="secondary">{affiliate.referralCount}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{affiliate.affiliateCommission || 0}%</Badge>
+                      </TableCell>
+                      <TableCell className="font-mono text-green-500">
+                        {formatCurrency(affiliate.earnings || 0)}
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell font-mono text-blue-500">
+                        {formatCurrency(affiliate.balanceAffiliate || 0)}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </ScrollArea>
+        </div>
       </Card>
     </div>
   );
@@ -1738,43 +1748,45 @@ function WheelConfigView() {
               {activeUserType === "demo" && " (Configuracao para usuarios de teste)"}
             </p>
           </div>
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border/50">
-                <TableHead>Setor</TableHead>
-                <TableHead>Premio</TableHead>
-                <TableHead>Valor</TableHead>
-                <TableHead>Peso</TableHead>
-                <TableHead>Chance</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {config?.map((item) => (
-                <TableRow key={item.numero} className="border-border/50" data-testid={`row-prize-${item.numero}`}>
-                  <TableCell className="font-mono">{item.numero}</TableCell>
-                  <TableCell className="font-medium">{item.premio}</TableCell>
-                  <TableCell className="font-mono text-green-500">
-                    {formatCurrency(item.valorNumerico)}
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      type="number"
-                      min="0"
-                      value={localWeights[item.numero] ?? item.peso}
-                      onChange={(e) => handleWeightChange(item.numero, e.target.value)}
-                      className="w-24"
-                      data-testid={`input-weight-${item.numero}`}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">
-                      {getPercentage(localWeights[item.numero] ?? item.peso)}%
-                    </Badge>
-                  </TableCell>
+          <div className="overflow-x-auto">
+            <Table className="min-w-[500px]">
+              <TableHeader>
+                <TableRow className="border-border/50">
+                  <TableHead className="hidden sm:table-cell">Setor</TableHead>
+                  <TableHead>Premio</TableHead>
+                  <TableHead>Valor</TableHead>
+                  <TableHead>Peso</TableHead>
+                  <TableHead>Chance</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {config?.map((item) => (
+                  <TableRow key={item.numero} className="border-border/50" data-testid={`row-prize-${item.numero}`}>
+                    <TableCell className="hidden sm:table-cell font-mono">{item.numero}</TableCell>
+                    <TableCell className="font-medium">{item.premio}</TableCell>
+                    <TableCell className="font-mono text-green-500">
+                      {formatCurrency(item.valorNumerico)}
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={localWeights[item.numero] ?? item.peso}
+                        onChange={(e) => handleWeightChange(item.numero, e.target.value)}
+                        className="w-24"
+                        data-testid={`input-weight-${item.numero}`}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">
+                        {getPercentage(localWeights[item.numero] ?? item.peso)}%
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 
@@ -1886,82 +1898,84 @@ function ManagersView() {
       </div>
 
       <Card className="border-border/50">
-        <ScrollArea className="h-[500px]">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border/50">
-                <TableHead>ID</TableHead>
-                <TableHead>Usuario</TableHead>
-                <TableHead>Telefone</TableHead>
-                <TableHead>Codigo</TableHead>
-                <TableHead>Comissao</TableHead>
-                <TableHead>Afiliados</TableHead>
-                <TableHead>Ganhos</TableHead>
-                <TableHead>Acoes</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {managers?.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                    Nenhum gerente cadastrado. Clique em "Adicionar Gerente" para promover um usuario.
-                  </TableCell>
+        <div className="overflow-x-auto">
+          <ScrollArea className="h-[500px]">
+            <Table className="min-w-[700px]">
+              <TableHeader>
+                <TableRow className="border-border/50">
+                  <TableHead>ID</TableHead>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead className="hidden sm:table-cell">Telefone</TableHead>
+                  <TableHead className="hidden sm:table-cell">Codigo</TableHead>
+                  <TableHead>Comissao</TableHead>
+                  <TableHead className="hidden md:table-cell">Afiliados</TableHead>
+                  <TableHead>Ganhos</TableHead>
+                  <TableHead>Acoes</TableHead>
                 </TableRow>
-              ) : (
-                managers?.map((manager: any) => (
-                  <TableRow key={manager.id} className="border-border/50" data-testid={`row-manager-${manager.id}`}>
-                    <TableCell className="font-mono text-xs">{manager.id}</TableCell>
-                    <TableCell className="font-medium">{manager.username}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{manager.phone || "-"}</TableCell>
-                    <TableCell className="font-mono text-xs">{manager.referralCode || "-"}</TableCell>
-                    <TableCell>
-                      {editingId === manager.id ? (
-                        <div className="flex items-center gap-1">
-                          <Input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={commissionValue}
-                            onChange={(e) => setCommissionValue(e.target.value)}
-                            className="w-16 h-8"
-                            data-testid={`input-manager-commission-${manager.id}`}
-                          />
-                          <span className="text-sm">%</span>
-                          <Button size="sm" variant="ghost" onClick={() => handleUpdateCommission(manager.id)}>
-                            <Save className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline">{manager.managerCommission || 0}%</Badge>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setEditingId(manager.id);
-                              setCommissionValue((manager.managerCommission || 0).toString());
-                            }}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>{manager.affiliateCount || 0}</TableCell>
-                    <TableCell className="font-mono text-green-500">
-                      {formatCurrency(manager.totalEarnings || 0)}
-                    </TableCell>
-                    <TableCell>
-                      <Button size="sm" variant="destructive" onClick={() => handleDemote(manager.id)}>
-                        Rebaixar
-                      </Button>
+              </TableHeader>
+              <TableBody>
+                {managers?.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                      Nenhum gerente cadastrado. Clique em "Adicionar Gerente" para promover um usuario.
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </ScrollArea>
+                ) : (
+                  managers?.map((manager: any) => (
+                    <TableRow key={manager.id} className="border-border/50" data-testid={`row-manager-${manager.id}`}>
+                      <TableCell className="font-mono text-xs">{manager.id}</TableCell>
+                      <TableCell className="font-medium">{manager.username}</TableCell>
+                      <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{manager.phone || "-"}</TableCell>
+                      <TableCell className="hidden sm:table-cell font-mono text-xs">{manager.referralCode || "-"}</TableCell>
+                      <TableCell>
+                        {editingId === manager.id ? (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={commissionValue}
+                              onChange={(e) => setCommissionValue(e.target.value)}
+                              className="w-16 h-8"
+                              data-testid={`input-manager-commission-${manager.id}`}
+                            />
+                            <span className="text-sm">%</span>
+                            <Button size="sm" variant="ghost" onClick={() => handleUpdateCommission(manager.id)}>
+                              <Save className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline">{manager.managerCommission || 0}%</Badge>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setEditingId(manager.id);
+                                setCommissionValue((manager.managerCommission || 0).toString());
+                              }}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">{manager.affiliateCount || 0}</TableCell>
+                      <TableCell className="font-mono text-green-500">
+                        {formatCurrency(manager.totalEarnings || 0)}
+                      </TableCell>
+                      <TableCell>
+                        <Button size="sm" variant="destructive" onClick={() => handleDemote(manager.id)}>
+                          Rebaixar
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </ScrollArea>
+        </div>
       </Card>
 
       <Dialog open={promoteDialog.open} onOpenChange={(open) => setPromoteDialog({ ...promoteDialog, open })}>
