@@ -341,27 +341,56 @@ export function CanvasWheel({
           draggable="false"
         />
         
+        {/* Borda externa sólida para esconder imperfeições */}
+        <div
+          className="absolute z-12 rounded-full pointer-events-none"
+          style={{
+            width: wheelSize + 12,
+            height: wheelSize + 12,
+            background: `linear-gradient(135deg, 
+              #2a1f0a 0%, 
+              #4a3510 25%, 
+              #2a1f0a 50%, 
+              #4a3510 75%, 
+              #2a1f0a 100%
+            )`,
+            border: '3px solid #c9a962',
+            boxShadow: `
+              inset 0 2px 4px rgba(255, 215, 0, 0.3),
+              inset 0 -2px 4px rgba(0, 0, 0, 0.5),
+              0 0 15px rgba(0, 0, 0, 0.8)
+            `,
+          }}
+        />
+        
         {/* Borda decorativa girando anti-horário */}
         <div
           className="absolute z-15 rounded-full pointer-events-none wheel-border-spin"
           style={{
-            width: wheelSize + 8,
-            height: wheelSize + 8,
+            width: wheelSize + 16,
+            height: wheelSize + 16,
             background: `conic-gradient(
               from 0deg,
               transparent 0deg,
-              rgba(255, 215, 0, 0.6) 30deg,
+              rgba(255, 215, 0, 0.7) 20deg,
+              rgba(255, 255, 255, 0.3) 40deg,
               transparent 60deg,
-              transparent 120deg,
-              rgba(255, 215, 0, 0.4) 150deg,
-              transparent 180deg,
-              transparent 240deg,
+              transparent 90deg,
+              rgba(255, 215, 0, 0.5) 110deg,
+              transparent 130deg,
+              transparent 160deg,
+              rgba(255, 215, 0, 0.6) 180deg,
+              rgba(255, 255, 255, 0.2) 200deg,
+              transparent 220deg,
+              transparent 250deg,
               rgba(255, 215, 0, 0.5) 270deg,
-              transparent 300deg,
+              transparent 290deg,
+              transparent 320deg,
+              rgba(255, 215, 0, 0.4) 340deg,
               transparent 360deg
             )`,
-            mask: `radial-gradient(circle, transparent ${wheelSize / 2 - 2}px, black ${wheelSize / 2 - 2}px, black ${wheelSize / 2 + 4}px, transparent ${wheelSize / 2 + 4}px)`,
-            WebkitMask: `radial-gradient(circle, transparent ${wheelSize / 2 - 2}px, black ${wheelSize / 2 - 2}px, black ${wheelSize / 2 + 4}px, transparent ${wheelSize / 2 + 4}px)`,
+            mask: `radial-gradient(circle, transparent ${wheelSize / 2 + 2}px, black ${wheelSize / 2 + 2}px, black ${wheelSize / 2 + 8}px, transparent ${wheelSize / 2 + 8}px)`,
+            WebkitMask: `radial-gradient(circle, transparent ${wheelSize / 2 + 2}px, black ${wheelSize / 2 + 2}px, black ${wheelSize / 2 + 8}px, transparent ${wheelSize / 2 + 8}px)`,
           }}
         />
       </div>
