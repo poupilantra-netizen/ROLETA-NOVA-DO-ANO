@@ -291,6 +291,64 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
       });
 
+      // Creditar comissão ao afiliado se o usuário foi indicado
+      if (userData.referredBy) {
+        // referredBy armazena o código de indicação (ex: REF-2 ou código customizado)
+        // Primeiro busca por código exato, depois tenta padrão derivado REF-ID
+        let [referrer] = await db
+          .select()
+          .from(users)
+          .where(eq(users.referralCode, userData.referredBy));
+        
+        // Se não encontrou por código, tenta por padrão derivado (REF-123)
+        if (!referrer && userData.referredBy.startsWith("REF-")) {
+          const affiliateId = parseInt(userData.referredBy.replace("REF-", ""));
+          if (!isNaN(affiliateId)) {
+            [referrer] = await db
+              .select()
+              .from(users)
+              .where(eq(users.id, affiliateId));
+          }
+        }
+        
+        if (referrer && referrer.role === "affiliate" && referrer.affiliateCommission && referrer.affiliateCommission > 0) {
+          const commissionAmount = Math.floor(amount * (referrer.affiliateCommission / 100));
+          
+          if (commissionAmount > 0) {
+            try {
+              // Usar transação para garantir atomicidade
+              await db.transaction(async (tx) => {
+                // Creditar no saldo de afiliado (incremento atômico via SQL para evitar race condition)
+                await tx
+                  .update(users)
+                  .set({ balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}` })
+                  .where(eq(users.id, referrer.id));
+
+                // Registrar a comissão
+                await tx
+                  .insert(affiliateCommissions)
+                  .values({
+                    affiliateId: referrer.id,
+                    referredUserId: userData.id,
+                    depositId: transaction.id,
+                    depositAmount: amount,
+                    commissionRate: referrer.affiliateCommission,
+                    commissionAmount,
+                  });
+              });
+
+              console.log("💰 Comissão de afiliado creditada:", {
+                afiliado: referrer.username,
+                taxa: `${referrer.affiliateCommission}%`,
+                comissao: `R$ ${(commissionAmount / 100).toFixed(2)}`,
+              });
+            } catch (commissionError) {
+              console.error("⚠️ Erro ao creditar comissão (depósito OK):", commissionError);
+            }
+          }
+        }
+      }
+
       res.status(201).json(transaction);
     } catch (error: any) {
       console.error("❌ Erro no depósito:", error);
@@ -596,6 +654,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     try {
       const updateData = api.admin.updateUser.input.parse(req.body);
+
+      // Se promovendo para afiliado e não tem referralCode, gerar um
+      if (updateData.role === "affiliate") {
+        const [currentUser] = await db.select().from(users).where(eq(users.id, userId));
+        if (currentUser && !currentUser.referralCode) {
+          (updateData as any).referralCode = `REF-${userId}`;
+        }
+      }
 
       // Se atualizar senha, fazer hash
       if (updateData.password && updateData.password.trim() !== "") {
