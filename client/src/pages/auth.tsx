@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLogin, useRegister } from "@/hooks/use-auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertUserSchema } from "@shared/schema";
 import { z } from "zod";
+import { useSearch } from "wouter";
 import {
   Card,
   CardContent,
@@ -25,7 +26,11 @@ const loginSchema = z.object({
 });
 
 export default function AuthPage() {
-  const [activeTab, setActiveTab] = useState("login");
+  const searchString = useSearch();
+  const urlParams = new URLSearchParams(searchString);
+  const refCode = urlParams.get("ref");
+  
+  const [activeTab, setActiveTab] = useState(refCode ? "register" : "login");
   const { mutate: login, isPending: isLoginPending } = useLogin();
   const { mutate: register, isPending: isRegisterPending } = useRegister();
 
@@ -36,7 +41,7 @@ export default function AuthPage() {
 
   const registerForm = useForm<z.infer<typeof insertUserSchema>>({
     resolver: zodResolver(insertUserSchema),
-    defaultValues: { username: "", password: "", phone: "", referredBy: "" },
+    defaultValues: { username: "", password: "", phone: "", referredBy: refCode || "" },
   });
 
   function onLogin(data: z.infer<typeof loginSchema>) {

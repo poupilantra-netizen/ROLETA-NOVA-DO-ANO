@@ -1824,7 +1824,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const protocol = req.headers["x-forwarded-proto"] || req.protocol || "https";
     const host = req.headers["x-forwarded-host"] || req.headers.host || req.hostname;
     const baseUrl = `${protocol}://${host}`;
-    const inviteLink = `${baseUrl}/register?ref=${referralCode}`;
+    const inviteLink = `${baseUrl}/auth?ref=${referralCode}`;
 
     res.json({
       referralCode,
