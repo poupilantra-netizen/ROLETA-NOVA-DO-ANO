@@ -329,7 +329,7 @@ export default function Dashboard() {
 
       {/* Action Buttons - Mobile only, positioned above footer, only if logged in */}
       {user && (
-        <div className="lg:hidden fixed bottom-20 right-3 z-20 flex flex-col gap-2">
+        <div className="lg:hidden fixed bottom-20 left-3 z-20 flex flex-col gap-2">
           {/* Deposit Button */}
           <Link href="/wallet">
             <Button
