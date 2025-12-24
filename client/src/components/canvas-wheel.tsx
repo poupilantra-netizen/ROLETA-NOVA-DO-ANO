@@ -169,28 +169,53 @@ export function CanvasWheel({
       cancelAnimationFrame(animationRef.current);
     }
 
-    // Iniciar a animação (animate já foi definida acima)
+    // ✅ Efeito "Near Miss" - vai 40° além e depois volta
+    const overshootDeg = 40;
+    const overshootRad = (overshootDeg * Math.PI) / 180;
+    const overshootTarget = finalRotation + overshootRad;
+    
+    // Fases da animação:
+    // Fase 1 (0-80%): Spin principal até o overshoot
+    // Fase 2 (80-100%): Volta do overshoot para o prêmio
+    const mainSpinDuration = 4500; // 4.5s para o spin principal
+    const bounceBackDuration = 800; // 0.8s para voltar
+    const totalDuration = mainSpinDuration + bounceBackDuration;
+
+    // Iniciar a animação com efeito near miss
     const startAnimation = (timestamp: number) => {
       if (!isAnimatingRef.current) return;
 
       const elapsed = timestamp - animationStartRef.current;
-      const duration = 5000;
-      const progress = Math.min(elapsed / duration, 1);
-      const easedProgress = easeOutCubic(progress);
+      const progress = Math.min(elapsed / totalDuration, 1);
 
-      const startRot = animationStartRotationRef.current;
-      const targetRot = targetRotationRef.current;
-      const current = startRot + (targetRot - startRot) * easedProgress;
+      let currentRotation: number;
+      
+      if (elapsed < mainSpinDuration) {
+        // Fase 1: Spin principal até o overshoot
+        const phase1Progress = elapsed / mainSpinDuration;
+        const easedProgress = easeOutCubic(phase1Progress);
+        const startRot = animationStartRotationRef.current;
+        currentRotation = startRot + (overshootTarget - startRot) * easedProgress;
+      } else {
+        // Fase 2: Volta suave do overshoot para o prêmio real
+        const phase2Elapsed = elapsed - mainSpinDuration;
+        const phase2Progress = Math.min(phase2Elapsed / bounceBackDuration, 1);
+        // Easing suave para a volta (ease-in-out)
+        const easedBounce = phase2Progress < 0.5 
+          ? 2 * phase2Progress * phase2Progress 
+          : 1 - Math.pow(-2 * phase2Progress + 2, 2) / 2;
+        currentRotation = overshootTarget - (overshootRad * easedBounce);
+      }
 
-      currentRotationRef.current = current;
-      updateWheelRotation(current);
+      currentRotationRef.current = currentRotation;
+      updateWheelRotation(currentRotation);
 
       if (progress < 1) {
         animationRef.current = requestAnimationFrame(startAnimation);
       } else {
         isAnimatingRef.current = false;
-        currentRotationRef.current = targetRot;
-        updateWheelRotation(targetRot);
+        currentRotationRef.current = finalRotation;
+        updateWheelRotation(finalRotation);
 
         setPointerTicking(false);
         setPointerRotation(0);
