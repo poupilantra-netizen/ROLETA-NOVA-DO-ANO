@@ -34,7 +34,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   },
   {
     numero: 3,
-    premio: "Tablet",
+    premio: "Esmalte de unha",
     valorNumerico: 0,
     anguloInicio: 45,
     anguloFim: 90,
@@ -66,7 +66,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   },
   {
     numero: 7,
-    premio: "Notebook",
+    premio: "Fone de ouvido",
     valorNumerico: 0,
     anguloInicio: 225,
     anguloFim: 270,

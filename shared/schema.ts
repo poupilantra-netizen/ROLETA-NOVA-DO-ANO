@@ -103,11 +103,11 @@ export type DashboardStats = {
 export type PrizeLabel =
   | "NADA"
   | "iPhone"
-  | "Tablet"
+  | "Esmalte de unha"
   | "Geladeira"
   | "TV Smart"
   | "PlayStation"
-  | "Notebook"
+  | "Fone de ouvido"
   | "Bicicleta";
 
 // Status de transação
@@ -129,11 +129,11 @@ export function isValidPrize(prize: string): prize is PrizeLabel {
   const validPrizes: PrizeLabel[] = [
     "NADA",
     "iPhone",
-    "Tablet",
+    "Esmalte de unha",
     "Geladeira",
     "TV Smart",
     "PlayStation",
-    "Notebook",
+    "Fone de ouvido",
     "Bicicleta",
   ];
   return validPrizes.includes(prize as PrizeLabel);
@@ -159,11 +159,11 @@ export function formatCurrency(cents: number): string {
 export const PRIZE_LABELS: PrizeLabel[] = [
   "NADA",
   "iPhone",
-  "Tablet",
+  "Esmalte de unha",
   "Geladeira",
   "TV Smart",
   "PlayStation",
-  "Notebook",
+  "Fone de ouvido",
   "Bicicleta",
 ];
 
