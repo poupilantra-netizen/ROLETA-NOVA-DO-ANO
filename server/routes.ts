@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "./db";
-import { users, transactions, spins, wheelConfig, affiliateCommissions } from "@shared/schema";
+import { users, transactions, spins, wheelConfig, affiliateCommissions, managerCommissions } from "@shared/schema";
 import { eq, desc, sql, and, count, sum, gte, gt, or } from "drizzle-orm";
 import { api } from "@shared/routes";
 import {
@@ -1598,6 +1598,369 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       wheelType,
       probabilidades,
     });
+  });
+
+  // ============================================
+  // ROTAS DE GERENTE
+  // ============================================
+
+  // Estatísticas do Gerente
+  app.get("/api/manager/stats", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id));
+
+    if (!userData) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    if (userData.role !== "manager") {
+      return res.status(403).json({ message: "Apenas gerentes têm acesso" });
+    }
+
+    // Buscar afiliados sob este gerente
+    const affiliates = await db
+      .select()
+      .from(users)
+      .where(eq(users.managerId, userData.id));
+
+    // Buscar estatísticas de cada afiliado
+    const affiliatesWithStats = await Promise.all(
+      affiliates.map(async (affiliate) => {
+        const referredUsers = await db
+          .select({ count: count() })
+          .from(users)
+          .where(eq(users.referredBy, affiliate.referralCode || `REF-${affiliate.id}`));
+
+        const affiliateEarnings = await db
+          .select({ total: sum(affiliateCommissions.commissionAmount) })
+          .from(affiliateCommissions)
+          .where(eq(affiliateCommissions.affiliateId, affiliate.id));
+
+        return {
+          id: affiliate.id,
+          username: affiliate.username,
+          phone: affiliate.phone,
+          email: affiliate.email,
+          referralCode: affiliate.referralCode,
+          affiliateCommission: affiliate.affiliateCommission,
+          balanceAffiliate: affiliate.balanceAffiliate,
+          referredCount: Number(referredUsers[0]?.count) || 0,
+          totalEarnings: Number(affiliateEarnings[0]?.total) || 0,
+          createdAt: affiliate.createdAt,
+        };
+      })
+    );
+
+    // Total de ganhos do gerente
+    const managerEarnings = await db
+      .select({ total: sum(managerCommissions.managerAmount) })
+      .from(managerCommissions)
+      .where(eq(managerCommissions.managerId, userData.id));
+
+    // Total distribuído aos afiliados
+    const affiliateTotalDistributed = await db
+      .select({ total: sum(managerCommissions.affiliateAmount) })
+      .from(managerCommissions)
+      .where(eq(managerCommissions.managerId, userData.id));
+
+    // Usuários indicados diretamente pelo gerente (não promovidos ainda)
+    const referralCode = userData.referralCode || `MGR-${userData.id}`;
+    const potentialAffiliates = await db
+      .select()
+      .from(users)
+      .where(
+        and(
+          eq(users.referredBy, referralCode),
+          eq(users.role, "user")
+        )
+      );
+
+    res.json({
+      manager: {
+        id: userData.id,
+        username: userData.username,
+        referralCode: userData.referralCode || `MGR-${userData.id}`,
+        managerCommission: userData.managerCommission,
+        balanceAffiliate: userData.balanceAffiliate,
+      },
+      affiliates: affiliatesWithStats,
+      potentialAffiliates: potentialAffiliates.map(u => ({
+        id: u.id,
+        username: u.username,
+        phone: u.phone,
+        email: u.email,
+        createdAt: u.createdAt,
+      })),
+      stats: {
+        totalAffiliates: affiliates.length,
+        totalEarnings: Number(managerEarnings[0]?.total) || 0,
+        totalDistributed: Number(affiliateTotalDistributed[0]?.total) || 0,
+      },
+    });
+  });
+
+  // Link de convite do Gerente
+  app.get("/api/manager/invite-link", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id));
+
+    if (!userData || userData.role !== "manager") {
+      return res.status(403).json({ message: "Apenas gerentes têm acesso" });
+    }
+
+    let referralCode = userData.referralCode;
+    if (!referralCode) {
+      referralCode = `MGR-${userData.id}`;
+      await db
+        .update(users)
+        .set({ referralCode })
+        .where(eq(users.id, userData.id));
+    }
+
+    const baseUrl = process.env.APP_URL || process.env.REPLIT_URL || "http://localhost:5000";
+    const inviteLink = `${baseUrl}/register?ref=${referralCode}`;
+
+    res.json({
+      referralCode,
+      inviteLink,
+    });
+  });
+
+  // Promover usuário a afiliado (gerente)
+  app.post("/api/manager/promote-affiliate/:userId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const manager = req.user as any;
+    const userId = parseInt(req.params.userId);
+
+    try {
+      const { commission } = req.body;
+
+      if (commission === undefined || commission < 0 || commission > 100) {
+        return res.status(400).json({ message: "Comissão inválida (0-100)" });
+      }
+
+      const [managerData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, manager.id));
+
+      if (!managerData || managerData.role !== "manager") {
+        return res.status(403).json({ message: "Apenas gerentes podem promover afiliados" });
+      }
+
+      const [userToPromote] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId));
+
+      if (!userToPromote) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      const managerRefCode = managerData.referralCode || `MGR-${managerData.id}`;
+      if (userToPromote.referredBy !== managerRefCode) {
+        return res.status(403).json({
+          message: "Você só pode promover usuários que você convidou"
+        });
+      }
+
+      const affiliateCode = `AFF-${userId}`;
+
+      const [updatedUser] = await db
+        .update(users)
+        .set({
+          role: "affiliate",
+          affiliateCommission: commission,
+          managerId: managerData.id,
+          referralCode: affiliateCode,
+        })
+        .where(eq(users.id, userId))
+        .returning();
+
+      console.log(`👔 Gerente ${managerData.username} promoveu ${updatedUser.username} a afiliado (${commission}%)`);
+
+      res.json(updatedUser);
+    } catch (error: any) {
+      console.error("❌ Erro ao promover afiliado:", error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Atualizar comissão de afiliado (gerente)
+  app.put("/api/manager/update-affiliate-commission/:affiliateId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const manager = req.user as any;
+    const affiliateId = parseInt(req.params.affiliateId);
+
+    try {
+      const { commission } = req.body;
+
+      if (commission === undefined || commission < 0 || commission > 100) {
+        return res.status(400).json({ message: "Comissão inválida (0-100)" });
+      }
+
+      const [managerData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, manager.id));
+
+      if (!managerData || managerData.role !== "manager") {
+        return res.status(403).json({ message: "Apenas gerentes" });
+      }
+
+      const [affiliate] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, affiliateId));
+
+      if (!affiliate) {
+        return res.status(404).json({ message: "Afiliado não encontrado" });
+      }
+
+      if (affiliate.managerId !== managerData.id) {
+        return res.status(403).json({
+          message: "Este afiliado não pertence a você"
+        });
+      }
+
+      const [updated] = await db
+        .update(users)
+        .set({ affiliateCommission: commission })
+        .where(eq(users.id, affiliateId))
+        .returning();
+
+      console.log(`👔 Gerente ${managerData.username} atualizou comissão de ${updated.username} para ${commission}%`);
+
+      res.json(updated);
+    } catch (error: any) {
+      console.error("❌ Erro:", error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // ============================================
+  // ROTAS ADMIN - GERENCIAMENTO DE GERENTES
+  // ============================================
+
+  // Promover usuário a gerente (admin)
+  app.put("/api/admin/set-manager-commission/:userId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const admin = req.user as any;
+    if (!admin.isAdmin) return res.sendStatus(403);
+
+    const userId = parseInt(req.params.userId);
+    const { commission } = req.body;
+
+    if (commission === undefined || commission < 0 || commission > 100) {
+      return res.status(400).json({ message: "Comissão inválida (0-100)" });
+    }
+
+    // Gerar código de referência do gerente
+    const managerCode = `MGR-${userId}`;
+
+    const [updated] = await db
+      .update(users)
+      .set({
+        role: "manager",
+        managerCommission: commission,
+        referralCode: managerCode,
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    if (!updated) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    console.log(`👑 Admin definiu ${updated.username} como gerente (${commission}%)`);
+
+    res.json(updated);
+  });
+
+  // Listar todos os gerentes (admin)
+  app.get("/api/admin/managers", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const admin = req.user as any;
+    if (!admin.isAdmin) return res.sendStatus(403);
+
+    const managers = await db
+      .select()
+      .from(users)
+      .where(eq(users.role, "manager"))
+      .orderBy(desc(users.createdAt));
+
+    // Buscar estatísticas de cada gerente
+    const managersWithStats = await Promise.all(
+      managers.map(async (manager) => {
+        const affiliateCount = await db
+          .select({ count: count() })
+          .from(users)
+          .where(eq(users.managerId, manager.id));
+
+        const earnings = await db
+          .select({ total: sum(managerCommissions.managerAmount) })
+          .from(managerCommissions)
+          .where(eq(managerCommissions.managerId, manager.id));
+
+        return {
+          id: manager.id,
+          username: manager.username,
+          phone: manager.phone,
+          email: manager.email,
+          referralCode: manager.referralCode,
+          managerCommission: manager.managerCommission,
+          balanceAffiliate: manager.balanceAffiliate,
+          affiliateCount: Number(affiliateCount[0]?.count) || 0,
+          totalEarnings: Number(earnings[0]?.total) || 0,
+          createdAt: manager.createdAt,
+        };
+      })
+    );
+
+    res.json(managersWithStats);
+  });
+
+  // Rebaixar gerente para usuário normal (admin)
+  app.put("/api/admin/demote-manager/:userId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const admin = req.user as any;
+    if (!admin.isAdmin) return res.sendStatus(403);
+
+    const userId = parseInt(req.params.userId);
+
+    const [updated] = await db
+      .update(users)
+      .set({
+        role: "user",
+        managerCommission: 0,
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    if (!updated) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    console.log(`👑 Admin rebaixou ${updated.username} de gerente para usuário`);
+
+    res.json(updated);
   });
 
   return httpServer;
