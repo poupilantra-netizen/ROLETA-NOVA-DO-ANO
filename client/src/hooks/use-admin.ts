@@ -177,3 +177,28 @@ export function useUpdateWheelConfig() {
     },
   });
 }
+
+export function useSetAffiliateCommission() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ id, commission }: { id: number; commission: number }) => {
+      const url = buildUrl(api.admin.setAffiliateCommission.path, { id });
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ commission }),
+      });
+      if (!res.ok) throw new Error("Failed to set commission");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.admin.affiliates.path] });
+      toast({ title: "Sucesso", description: "Comissao definida com sucesso." });
+    },
+    onError: () => {
+      toast({ title: "Erro", description: "Falha ao definir comissao.", variant: "destructive" });
+    },
+  });
+}

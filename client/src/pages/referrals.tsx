@@ -1,21 +1,48 @@
+import { useState } from "react";
 import { Layout } from "@/components/layout";
-import { useReferralStats } from "@/hooks/use-game";
+import { useAffiliateStats, useAffiliateWithdraw } from "@/hooks/use-game";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Copy, Users, DollarSign, Loader2 } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Copy, Users, DollarSign, Loader2, Wallet, ArrowUpFromLine, Percent } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+function formatCurrency(cents: number): string {
+  return `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
+}
+
 export default function ReferralsPage() {
-  const { data: stats, isLoading } = useReferralStats();
+  const { data: stats, isLoading } = useAffiliateStats();
+  const affiliateWithdraw = useAffiliateWithdraw();
   const { toast } = useToast();
+  
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [pixKey, setPixKey] = useState("");
 
   const referralLink = stats ? `${window.location.origin}/auth?ref=${stats.referralCode}` : "";
 
   const copyToClipboard = () => {
     if (!referralLink) return;
     navigator.clipboard.writeText(referralLink);
-    toast({ title: "Copiado!", description: "Link de indicação copiado." });
+    toast({ title: "Copiado!", description: "Link de indicacao copiado." });
+  };
+
+  const handleWithdraw = () => {
+    const amount = Math.round(parseFloat(withdrawAmount) * 100);
+    if (amount <= 0) {
+      toast({ variant: "destructive", title: "Erro", description: "Valor invalido" });
+      return;
+    }
+    if (!pixKey.trim()) {
+      toast({ variant: "destructive", title: "Erro", description: "Informe a chave PIX" });
+      return;
+    }
+    affiliateWithdraw.mutate({ amount, pixKey });
+    setWithdrawAmount("");
+    setPixKey("");
   };
 
   if (isLoading) {
@@ -28,41 +55,122 @@ export default function ReferralsPage() {
     );
   }
 
+  const isAffiliate = stats?.isAffiliate || false;
+
   return (
     <Layout>
       <div className="max-w-4xl mx-auto space-y-8">
         <div className="text-center space-y-2">
           <h1 className="text-3xl md:text-4xl gold-gradient-text drop-shadow-lg">
-            Programa de Indicação
+            Indique e Ganhe
           </h1>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Convide amigos e ganhe R$ 5,00 para cada amigo que se cadastrar e fizer o primeiro depósito!
+            {isAffiliate 
+              ? `Voce e um afiliado! Ganhe ${stats?.commissionRate || 0}% de cada deposito dos seus indicados.`
+              : "Convide amigos e ganhe R$ 5,00 para cada amigo que se cadastrar e fizer o primeiro deposito!"}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {isAffiliate && (
+          <Card className="bg-gradient-to-r from-blue-900/30 to-purple-900/30 border-blue-500/30">
+            <CardHeader className="flex flex-row items-center justify-between gap-4">
+              <div>
+                <CardTitle className="text-blue-400 flex items-center gap-2">
+                  <Wallet className="h-5 w-5" />
+                  Saldo Afiliado
+                </CardTitle>
+                <CardDescription>Saldo disponivel para saque</CardDescription>
+              </div>
+              <div className="text-right">
+                <div className="text-3xl font-bold text-blue-400" data-testid="text-affiliate-balance">
+                  {formatCurrency(stats?.balanceAffiliate || 0)}
+                </div>
+                <Badge variant="outline" className="mt-1">
+                  <Percent className="h-3 w-3 mr-1" />
+                  {stats?.commissionRate || 0}% por deposito
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label>Valor do Saque (R$)</Label>
+                  <Input
+                    type="number"
+                    placeholder="0,00"
+                    value={withdrawAmount}
+                    onChange={(e) => setWithdrawAmount(e.target.value)}
+                    data-testid="input-affiliate-withdraw-amount"
+                  />
+                </div>
+                <div>
+                  <Label>Chave PIX</Label>
+                  <Input
+                    placeholder="CPF, email, telefone ou chave aleatoria"
+                    value={pixKey}
+                    onChange={(e) => setPixKey(e.target.value)}
+                    data-testid="input-affiliate-pix-key"
+                  />
+                </div>
+              </div>
+              <Button
+                onClick={handleWithdraw}
+                disabled={affiliateWithdraw.isPending || !withdrawAmount || !pixKey}
+                className="w-full"
+                data-testid="button-affiliate-withdraw"
+              >
+                {affiliateWithdraw.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  <ArrowUpFromLine className="h-4 w-4 mr-2" />
+                )}
+                Solicitar Saque
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Card className="bg-card/50 border-white/10">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Total de Indicados
               </CardTitle>
               <Users className="h-4 w-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-bold text-white">{stats?.referralCount || 0}</div>
+              <div className="text-4xl font-bold text-white" data-testid="text-referral-count">
+                {stats?.referralCount || 0}
+              </div>
             </CardContent>
           </Card>
           <Card className="bg-card/50 border-white/10">
-             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 Ganhos Totais
               </CardTitle>
               <DollarSign className="h-4 w-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-bold text-green-400">
-                R$ {stats ? (stats.totalEarnings / 100).toFixed(2) : "0.00"}
+              <div className="text-4xl font-bold text-green-400" data-testid="text-total-earnings">
+                {formatCurrency(stats?.totalEarnings || 0)}
               </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-card/50 border-white/10">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Sua Comissao
+              </CardTitle>
+              <Percent className="h-4 w-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-4xl font-bold text-white">
+                {isAffiliate ? `${stats?.commissionRate || 0}%` : "R$ 5,00"}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {isAffiliate ? "por deposito" : "por cadastro"}
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -77,13 +185,51 @@ export default function ReferralsPage() {
               value={referralLink} 
               readOnly 
               className="font-mono bg-background/50 border-primary/20 text-primary" 
+              data-testid="input-referral-link"
             />
-            <Button onClick={copyToClipboard} variant="secondary">
+            <Button onClick={copyToClipboard} variant="secondary" data-testid="button-copy-link">
               <Copy className="w-4 h-4 mr-2" />
               Copiar
             </Button>
           </CardContent>
         </Card>
+
+        {(stats?.referredUsers?.length || 0) > 0 && (
+          <Card className="bg-card border-border/50">
+            <CardHeader>
+              <CardTitle>Usuarios Indicados</CardTitle>
+              <CardDescription>Veja os usuarios que voce indicou</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-border/50">
+                    <TableHead>Usuario</TableHead>
+                    <TableHead>Data Cadastro</TableHead>
+                    <TableHead>Depositos</TableHead>
+                    <TableHead>Sua Comissao</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {stats?.referredUsers?.map((user) => (
+                    <TableRow key={user.id} className="border-border/50" data-testid={`row-referred-${user.id}`}>
+                      <TableCell className="font-medium">{user.username}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {new Date(user.createdAt).toLocaleDateString("pt-BR")}
+                      </TableCell>
+                      <TableCell className="font-mono">
+                        {formatCurrency(user.totalDeposits)}
+                      </TableCell>
+                      <TableCell className="font-mono text-green-500">
+                        {formatCurrency(user.commissionEarned)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </Layout>
   );

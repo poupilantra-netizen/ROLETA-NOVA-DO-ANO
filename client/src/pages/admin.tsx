@@ -14,6 +14,7 @@ import {
   useUpdateUser,
   useWheelConfig,
   useUpdateWheelConfig,
+  useSetAffiliateCommission,
 } from "@/hooks/use-admin";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -843,6 +844,22 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
 
 function AffiliatesView() {
   const { data: affiliates, isLoading } = useAdminAffiliates();
+  const setCommission = useSetAffiliateCommission();
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [commissionValue, setCommissionValue] = useState<string>("");
+
+  const handleEditCommission = (id: number, currentCommission: number) => {
+    setEditingId(id);
+    setCommissionValue(currentCommission.toString());
+  };
+
+  const handleSaveCommission = (id: number) => {
+    const value = parseInt(commissionValue) || 0;
+    if (value >= 0 && value <= 100) {
+      setCommission.mutate({ id, commission: value });
+      setEditingId(null);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -863,26 +880,70 @@ function AffiliatesView() {
               <TableRow className="border-border/50">
                 <TableHead>ID</TableHead>
                 <TableHead>Usuario</TableHead>
+                <TableHead>Telefone</TableHead>
                 <TableHead>Codigo</TableHead>
+                <TableHead>Comissao</TableHead>
+                <TableHead>Saldo Afiliado</TableHead>
                 <TableHead>Indicados</TableHead>
-                <TableHead>Ganhos</TableHead>
+                <TableHead>Ganhos Totais</TableHead>
                 <TableHead>Desde</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {affiliates?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    Nenhum afiliado encontrado.
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    Nenhum afiliado encontrado. Para adicionar um afiliado, va em Usuarios e edite o usuario para mudar a funcao para "Afiliado".
                   </TableCell>
                 </TableRow>
               ) : (
-                affiliates?.map((affiliate) => (
+                affiliates?.map((affiliate: any) => (
                   <TableRow key={affiliate.id} className="border-border/50" data-testid={`row-affiliate-${affiliate.id}`}>
                     <TableCell className="font-mono text-xs">{affiliate.id}</TableCell>
                     <TableCell className="font-medium">{affiliate.username}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{affiliate.phone || "-"}</TableCell>
                     <TableCell className="font-mono text-xs">
-                      {affiliate.referralCode}
+                      {affiliate.referralCode || "-"}
+                    </TableCell>
+                    <TableCell>
+                      {editingId === affiliate.id ? (
+                        <div className="flex items-center gap-1">
+                          <Input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={commissionValue}
+                            onChange={(e) => setCommissionValue(e.target.value)}
+                            className="w-16 h-8"
+                            data-testid={`input-commission-${affiliate.id}`}
+                          />
+                          <span className="text-sm">%</span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleSaveCommission(affiliate.id)}
+                            disabled={setCommission.isPending}
+                            data-testid={`button-save-commission-${affiliate.id}`}
+                          >
+                            <Save className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">{affiliate.affiliateCommission || 0}%</Badge>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleEditCommission(affiliate.id, affiliate.affiliateCommission || 0)}
+                            data-testid={`button-edit-commission-${affiliate.id}`}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-mono text-blue-500">
+                      {formatCurrency(affiliate.balanceAffiliate || 0)}
                     </TableCell>
                     <TableCell>{affiliate.referralCount}</TableCell>
                     <TableCell className="font-mono text-green-500">

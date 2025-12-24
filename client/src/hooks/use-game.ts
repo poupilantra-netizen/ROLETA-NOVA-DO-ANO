@@ -121,6 +121,45 @@ export function useReferralStats() {
   });
 }
 
+export function useAffiliateStats() {
+  return useQuery({
+    queryKey: [api.affiliate.stats.path],
+    queryFn: async () => {
+      const res = await fetch(api.affiliate.stats.path);
+      if (!res.ok) throw new Error("Failed to fetch affiliate stats");
+      return api.affiliate.stats.responses[200].parse(await res.json());
+    },
+  });
+}
+
+export function useAffiliateWithdraw() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ amount, pixKey }: { amount: number; pixKey: string }) => {
+      const res = await fetch(api.affiliate.withdraw.path, {
+        method: api.affiliate.withdraw.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount, pixKey }),
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Falha ao processar saque");
+      }
+      return api.affiliate.withdraw.responses[201].parse(await res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.affiliate.stats.path] });
+      queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
+      toast({ title: "Saque Solicitado", description: "Aguardando aprovacao do admin." });
+    },
+    onError: (error: any) => {
+      toast({ variant: "destructive", title: "Erro", description: error.message });
+    },
+  });
+}
+
 export function useClaimPrize() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
