@@ -27,7 +27,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 2,
     premio: "iPhone",
-    valorNumerico: 0,
+    valorNumerico: 700000,
     anguloInicio: 0,
     anguloFim: 45,
     peso: 0,
@@ -35,7 +35,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 3,
     premio: "Esmalte de unha",
-    valorNumerico: 0,
+    valorNumerico: 300,
     anguloInicio: 45,
     anguloFim: 90,
     peso: 0,
@@ -43,7 +43,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 4,
     premio: "Geladeira",
-    valorNumerico: 0,
+    valorNumerico: 300000,
     anguloInicio: 90,
     anguloFim: 135,
     peso: 0,
@@ -51,7 +51,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 5,
     premio: "TV Smart",
-    valorNumerico: 0,
+    valorNumerico: 250000,
     anguloInicio: 135,
     anguloFim: 180,
     peso: 0,
@@ -59,7 +59,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 6,
     premio: "PlayStation",
-    valorNumerico: 0,
+    valorNumerico: 400000,
     anguloInicio: 180,
     anguloFim: 225,
     peso: 0,
@@ -67,7 +67,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 7,
     premio: "Fone de ouvido",
-    valorNumerico: 0,
+    valorNumerico: 1000,
     anguloInicio: 225,
     anguloFim: 270,
     peso: 0,
@@ -75,7 +75,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 8,
     premio: "Bicicleta",
-    valorNumerico: 0,
+    valorNumerico: 120000,
     anguloInicio: 270,
     anguloFim: 315,
     peso: 0,
