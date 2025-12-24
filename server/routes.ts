@@ -1399,6 +1399,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           referralCode: affiliate.referralCode,
           affiliateCommission: affiliate.affiliateCommission,
           balanceAffiliate: affiliate.balanceAffiliate,
+          skipRatio: affiliate.skipRatio,
           referralCount: referredUsers[0]?.count || 0,
           earnings: Number(commissions[0]?.total) || 0,
           createdAt: affiliate.createdAt.toISOString(),

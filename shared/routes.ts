@@ -198,6 +198,7 @@ export const api = {
             balanceAffiliate: z.number().nullable(),
             referralCount: z.number(),
             earnings: z.number(),
+            skipRatio: z.number().nullable(),
             createdAt: z.string(),
           }),
         ),
