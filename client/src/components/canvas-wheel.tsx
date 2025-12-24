@@ -40,13 +40,13 @@ export function CanvasWheel({
       const width = window.innerWidth;
       const height = window.innerHeight;
       if (width >= 1280) {
-        setWheelSize(Math.min(620, height - 220));
+        setWheelSize(Math.min(680, height - 200));
       } else if (width >= 1024) {
-        setWheelSize(Math.min(550, height - 200));
+        setWheelSize(Math.min(600, height - 180));
       } else if (width >= 768) {
-        setWheelSize(480);
+        setWheelSize(520);
       } else {
-        setWheelSize(Math.min(360, width - 24));
+        setWheelSize(Math.min(380, width - 20));
       }
     };
     updateSize();
