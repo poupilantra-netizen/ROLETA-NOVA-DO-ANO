@@ -964,9 +964,53 @@ function AffiliatesView() {
 }
 
 function DepositsView() {
-  const { data: transactions, isLoading } = useAdminTransactions();
+  const { data: transactions, isLoading, refetch } = useAdminTransactions();
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [search, setSearch] = useState("");
+  const { toast } = useToast();
 
-  const deposits = transactions?.filter((t) => t.type === "deposit") || [];
+  const allDeposits = transactions?.filter((t) => t.type === "deposit") || [];
+  
+  const deposits = allDeposits.filter((tx) => {
+    const matchesStatus = statusFilter === "all" || tx.status === statusFilter;
+    const matchesSearch = search === "" || 
+      tx.username.toLowerCase().includes(search.toLowerCase()) ||
+      tx.id.toString().includes(search);
+    return matchesStatus && matchesSearch;
+  });
+
+  const pendingCount = allDeposits.filter(t => t.status === "pending").length;
+  const approvedCount = allDeposits.filter(t => t.status === "completed").length;
+  const rejectedCount = allDeposits.filter(t => t.status === "rejected").length;
+  const totalApproved = allDeposits.filter(t => t.status === "completed").reduce((sum, t) => sum + t.amount, 0);
+
+  const handleApproveDeposit = async (txId: number) => {
+    try {
+      const res = await fetch(`/api/admin/deposits/${txId}/approve`, { method: "POST" });
+      if (res.ok) {
+        toast({ title: "Deposito aprovado com sucesso!" });
+        refetch();
+      } else {
+        toast({ title: "Erro ao aprovar deposito", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Erro ao aprovar deposito", variant: "destructive" });
+    }
+  };
+
+  const handleRejectDeposit = async (txId: number) => {
+    try {
+      const res = await fetch(`/api/admin/deposits/${txId}/reject`, { method: "POST" });
+      if (res.ok) {
+        toast({ title: "Deposito rejeitado!" });
+        refetch();
+      } else {
+        toast({ title: "Erro ao rejeitar deposito", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Erro ao rejeitar deposito", variant: "destructive" });
+    }
+  };
 
   if (isLoading) {
     return (
@@ -978,10 +1022,59 @@ function DepositsView() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-semibold">Depositos</h2>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <h2 className="text-xl font-semibold">Depositos</h2>
+        <div className="flex items-center gap-2">
+          <Input
+            placeholder="Buscar por usuario ou ID..."
+            className="max-w-xs"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            data-testid="input-search-deposits"
+          />
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[150px]" data-testid="select-status-filter">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="pending">Pendentes</SelectItem>
+              <SelectItem value="completed">Aprovados</SelectItem>
+              <SelectItem value="rejected">Rejeitados</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card className="border-border/50">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Total</p>
+            <p className="text-2xl font-bold">{allDeposits.length}</p>
+          </CardContent>
+        </Card>
+        <Card className="border-yellow-500/30 bg-yellow-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-yellow-500">Pendentes</p>
+            <p className="text-2xl font-bold text-yellow-500">{pendingCount}</p>
+          </CardContent>
+        </Card>
+        <Card className="border-green-500/30 bg-green-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-green-500">Aprovados</p>
+            <p className="text-2xl font-bold text-green-500">{approvedCount}</p>
+          </CardContent>
+        </Card>
+        <Card className="border-green-500/30 bg-green-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-green-500">Valor Total</p>
+            <p className="text-xl font-bold text-green-500 font-mono">{formatCurrency(totalApproved)}</p>
+          </CardContent>
+        </Card>
+      </div>
 
       <Card className="border-border/50">
-        <ScrollArea className="h-[500px]">
+        <ScrollArea className="h-[400px]">
           <Table>
             <TableHeader>
               <TableRow className="border-border/50">
@@ -990,12 +1083,13 @@ function DepositsView() {
                 <TableHead>Valor</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Data</TableHead>
+                <TableHead>Acoes</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {deposits.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                     Nenhum deposito encontrado.
                   </TableCell>
                 </TableRow>
@@ -1026,6 +1120,28 @@ function DepositsView() {
                     </TableCell>
                     <TableCell className="text-muted-foreground text-sm">
                       {new Date(tx.createdAt).toLocaleDateString("pt-BR")}
+                    </TableCell>
+                    <TableCell>
+                      {tx.status === "pending" && (
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleApproveDeposit(tx.id)}
+                            data-testid={`button-approve-deposit-${tx.id}`}
+                          >
+                            <CheckCircle className="w-4 h-4 text-green-500" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleRejectDeposit(tx.id)}
+                            data-testid={`button-reject-deposit-${tx.id}`}
+                          >
+                            <XCircle className="w-4 h-4 text-red-500" />
+                          </Button>
+                        </div>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))
@@ -1199,11 +1315,14 @@ function WithdrawalsView() {
 }
 
 function CommissionsView() {
-  const { data: transactions, isLoading } = useAdminTransactions();
+  const { data: affiliates, isLoading: affiliatesLoading } = useAdminAffiliates();
+  const [selectedAffiliate, setSelectedAffiliate] = useState<number | null>(null);
 
-  const commissions = transactions?.filter((t) => t.type === "referral_bonus") || [];
+  const totalCommissions = affiliates?.reduce((sum, a) => sum + (a.earnings || 0), 0) || 0;
+  const totalAffiliates = affiliates?.length || 0;
+  const totalReferrals = affiliates?.reduce((sum, a) => sum + (a.referralCount || 0), 0) || 0;
 
-  if (isLoading) {
+  if (affiliatesLoading) {
     return (
       <div className="flex justify-center items-center h-64">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -1213,40 +1332,77 @@ function CommissionsView() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-semibold">Comissoes</h2>
+      <h2 className="text-xl font-semibold">Comissoes de Afiliados</h2>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card className="border-border/50">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Total de Afiliados</p>
+            <p className="text-2xl font-bold">{totalAffiliates}</p>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Total de Indicados</p>
+            <p className="text-2xl font-bold">{totalReferrals}</p>
+          </CardContent>
+        </Card>
+        <Card className="border-green-500/30 bg-green-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-green-500">Comissoes Geradas</p>
+            <p className="text-xl font-bold text-green-500 font-mono">{formatCurrency(totalCommissions)}</p>
+          </CardContent>
+        </Card>
+        <Card className="border-blue-500/30 bg-blue-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-blue-500">Saldo Total Afiliados</p>
+            <p className="text-xl font-bold text-blue-500 font-mono">
+              {formatCurrency(affiliates?.reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0) || 0)}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
 
       <Card className="border-border/50">
-        <ScrollArea className="h-[500px]">
+        <ScrollArea className="h-[400px]">
           <Table>
             <TableHeader>
               <TableRow className="border-border/50">
                 <TableHead>ID</TableHead>
                 <TableHead>Afiliado</TableHead>
-                <TableHead>Valor</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Data</TableHead>
+                <TableHead>Indicados</TableHead>
+                <TableHead>Comissao %</TableHead>
+                <TableHead>Total Ganho</TableHead>
+                <TableHead>Saldo Disponivel</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {commissions.length === 0 ? (
+              {!affiliates || affiliates.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    Nenhuma comissao encontrada.
+                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    Nenhum afiliado encontrado.
                   </TableCell>
                 </TableRow>
               ) : (
-                commissions.map((tx) => (
-                  <TableRow key={tx.id} className="border-border/50" data-testid={`row-commission-${tx.id}`}>
-                    <TableCell className="font-mono text-xs">{tx.id}</TableCell>
-                    <TableCell className="font-medium">{tx.username}</TableCell>
-                    <TableCell className="font-mono text-green-500">
-                      {formatCurrency(tx.amount)}
+                affiliates.map((affiliate) => (
+                  <TableRow 
+                    key={affiliate.id} 
+                    className="border-border/50" 
+                    data-testid={`row-affiliate-commission-${affiliate.id}`}
+                  >
+                    <TableCell className="font-mono text-xs">{affiliate.id}</TableCell>
+                    <TableCell className="font-medium">{affiliate.username}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{affiliate.referralCount}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="default">Pago</Badge>
+                      <Badge variant="outline">{affiliate.affiliateCommission || 0}%</Badge>
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
-                      {new Date(tx.createdAt).toLocaleDateString("pt-BR")}
+                    <TableCell className="font-mono text-green-500">
+                      {formatCurrency(affiliate.earnings || 0)}
+                    </TableCell>
+                    <TableCell className="font-mono text-blue-500">
+                      {formatCurrency(affiliate.balanceAffiliate || 0)}
                     </TableCell>
                   </TableRow>
                 ))
@@ -1424,11 +1580,50 @@ function WheelConfigView() {
 }
 
 function PlaceholderView({ title }: { title: string }) {
+  const getDescription = (t: string) => {
+    switch (t) {
+      case "Gerentes":
+        return "Gerencie usuarios com permissoes especiais para acessar areas restritas.";
+      case "Categorias":
+        return "Organize as raspadinhas em categorias para facilitar a navegacao.";
+      case "Raspadinhas":
+        return "Crie e gerencie diferentes tipos de raspadinhas com premios personalizados.";
+      case "Bonus":
+        return "Configure bonus de boas-vindas e promocoes especiais para usuarios.";
+      case "Baus de Afiliados":
+        return "Crie recompensas especiais para afiliados que atingem metas.";
+      case "Funil Demo":
+        return "Configure a experiencia de demonstracao para novos usuarios.";
+      case "Entregas":
+        return "Acompanhe entregas de premios fisicos ganhos pelos usuarios.";
+      case "Historico":
+        return "Visualize logs de acoes e eventos importantes do sistema.";
+      case "Banners":
+        return "Gerencie banners promocionais exibidos na plataforma.";
+      case "Stories":
+        return "Configure stories interativos para engajar usuarios.";
+      default:
+        return "Esta funcionalidade sera disponibilizada em breve.";
+    }
+  };
+
   return (
-    <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
-      <FolderOpen className="h-12 w-12 mb-4" />
+    <div className="space-y-6">
       <h2 className="text-xl font-semibold">{title}</h2>
-      <p className="text-sm mt-2">Esta secao esta em desenvolvimento.</p>
+      <Card className="border-border/50">
+        <CardContent className="p-8">
+          <div className="flex flex-col items-center justify-center text-center">
+            <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
+              <FolderOpen className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h3 className="text-lg font-medium mb-2">{title}</h3>
+            <p className="text-sm text-muted-foreground max-w-md mb-4">
+              {getDescription(title)}
+            </p>
+            <Badge variant="secondary">Em breve</Badge>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

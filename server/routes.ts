@@ -589,6 +589,132 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({ ...transaction, status: "rejected" });
   });
 
+  // Aprovar depósito
+  app.post("/api/admin/deposits/:id/approve", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    const transactionId = parseInt(req.params.id);
+
+    const [transaction] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.id, transactionId));
+
+    if (!transaction) {
+      return res.status(404).json({ message: "Transação não encontrada" });
+    }
+
+    if (transaction.type !== "deposit") {
+      return res.status(400).json({ message: "Transação não é um depósito" });
+    }
+
+    if (transaction.status !== "pending") {
+      return res.status(400).json({ message: "Apenas depósitos pendentes podem ser aprovados" });
+    }
+
+    // Atualizar status para aprovado
+    await db
+      .update(transactions)
+      .set({ status: "completed" })
+      .where(eq(transactions.id, transactionId));
+
+    // Adicionar saldo ao usuário
+    await db
+      .update(users)
+      .set({
+        balance: sql`${users.balance} + ${transaction.amount}`,
+      })
+      .where(eq(users.id, transaction.userId));
+
+    // Processar comissão de afiliado se aplicável
+    const [depositUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, transaction.userId));
+
+    if (depositUser?.referredBy) {
+      const [affiliate] = await db
+        .select()
+        .from(users)
+        .where(eq(users.referralCode, depositUser.referredBy));
+
+      if (affiliate && affiliate.role === "affiliate" && affiliate.affiliateCommission) {
+        const commissionAmount = Math.floor(transaction.amount * (affiliate.affiliateCommission / 100));
+        
+        if (commissionAmount > 0) {
+          await db.transaction(async (tx) => {
+            await tx
+              .update(users)
+              .set({
+                balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
+              })
+              .where(eq(users.id, affiliate.id));
+
+            await tx.insert(affiliateCommissions).values({
+              affiliateId: affiliate.id,
+              referredUserId: depositUser.id,
+              depositId: transaction.id,
+              depositAmount: transaction.amount,
+              commissionRate: affiliate.affiliateCommission,
+              commissionAmount,
+            });
+          });
+        }
+      }
+    }
+
+    console.log("✅ Depósito aprovado:", {
+      transactionId,
+      userId: transaction.userId,
+      valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
+    });
+
+    res.json({ ...transaction, status: "completed" });
+  });
+
+  // Rejeitar depósito
+  app.post("/api/admin/deposits/:id/reject", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    const transactionId = parseInt(req.params.id);
+
+    const [transaction] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.id, transactionId));
+
+    if (!transaction) {
+      return res.status(404).json({ message: "Transação não encontrada" });
+    }
+
+    if (transaction.type !== "deposit") {
+      return res.status(400).json({ message: "Transação não é um depósito" });
+    }
+
+    if (transaction.status !== "pending") {
+      return res.status(400).json({ message: "Apenas depósitos pendentes podem ser rejeitados" });
+    }
+
+    await db
+      .update(transactions)
+      .set({ status: "rejected" })
+      .where(eq(transactions.id, transactionId));
+
+    console.log("❌ Depósito rejeitado:", {
+      transactionId,
+      userId: transaction.userId,
+      valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
+    });
+
+    res.json({ ...transaction, status: "rejected" });
+  });
+
   app.get(api.admin.userDetails.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
