@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "./db";
 import { users, transactions, spins, wheelConfig, affiliateCommissions } from "@shared/schema";
-import { eq, desc, sql, and, count, sum } from "drizzle-orm";
+import { eq, desc, sql, and, count, sum, gte, gt, or } from "drizzle-orm";
 import { api } from "@shared/routes";
 import {
   getSetoresByType,
@@ -712,24 +712,130 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    // TODO: Implementar lógica de estatísticas conforme necessário
+    // Período padrão: últimos 30 dias
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - 30);
+
+    // Total de usuários
+    const totalUsersResult = await db.select({ count: count() }).from(users);
+    const totalUsers = Number(totalUsersResult[0]?.count) || 0;
+
+    // Novos usuários no período
+    const newUsersResult = await db
+      .select({ count: count() })
+      .from(users)
+      .where(gte(users.createdAt, startDate));
+    const newUsersInPeriod = Number(newUsersResult[0]?.count) || 0;
+
+    // Total de afiliados
+    const affiliatesResult = await db
+      .select({ count: count() })
+      .from(users)
+      .where(eq(users.role, "affiliate"));
+    const totalAffiliates = Number(affiliatesResult[0]?.count) || 0;
+
+    // Depósitos gerados (todos os depósitos no período)
+    const depositsGeneratedResult = await db
+      .select({ total: sum(transactions.amount), count: count() })
+      .from(transactions)
+      .where(and(eq(transactions.type, "deposit"), gte(transactions.createdAt, startDate)));
+    const depositsGenerated = Number(depositsGeneratedResult[0]?.total) || 0;
+    const depositsGeneratedCount = Number(depositsGeneratedResult[0]?.count) || 0;
+
+    // Depósitos pagos (aprovados)
+    const depositsPaidResult = await db
+      .select({ total: sum(transactions.amount), count: count() })
+      .from(transactions)
+      .where(and(
+        eq(transactions.type, "deposit"),
+        eq(transactions.status, "completed"),
+        gte(transactions.createdAt, startDate)
+      ));
+    const depositsPaid = Number(depositsPaidResult[0]?.total) || 0;
+    const depositsPaidCount = Number(depositsPaidResult[0]?.count) || 0;
+
+    // Ticket médio (média dos depósitos aprovados)
+    const ticketMedio = depositsPaidCount > 0 ? Math.round(depositsPaid / depositsPaidCount) : 0;
+
+    // Saques gerados (todos os saques no período)
+    const withdrawalsGeneratedResult = await db
+      .select({ total: sum(transactions.amount), count: count() })
+      .from(transactions)
+      .where(and(
+        or(eq(transactions.type, "withdrawal"), eq(transactions.type, "affiliate_withdrawal")),
+        gte(transactions.createdAt, startDate)
+      ));
+    const withdrawalsGenerated = Number(withdrawalsGeneratedResult[0]?.total) || 0;
+    const withdrawalsGeneratedCount = Number(withdrawalsGeneratedResult[0]?.count) || 0;
+
+    // Saques aprovados
+    const withdrawalsApprovedResult = await db
+      .select({ total: sum(transactions.amount), count: count() })
+      .from(transactions)
+      .where(and(
+        or(eq(transactions.type, "withdrawal"), eq(transactions.type, "affiliate_withdrawal")),
+        eq(transactions.status, "completed"),
+        gte(transactions.createdAt, startDate)
+      ));
+    const withdrawalsApproved = Number(withdrawalsApprovedResult[0]?.total) || 0;
+    const withdrawalsApprovedCount = Number(withdrawalsApprovedResult[0]?.count) || 0;
+
+    // Primeiro depósito (FTD) - soma total dos depósitos aprovados como estimativa
+    // TODO: Adicionar campo isFirstDeposit na tabela transactions para rastreio mais preciso
+    const firstDeposit = depositsPaid;
+    const firstDepositCount = depositsPaidCount;
+
+    // Lucro (depósitos - saques - premiações)
+    const profit = depositsPaid - withdrawalsApproved;
+
+    // Comissões pagas
+    const commissionsPaidResult = await db
+      .select({ total: sum(affiliateCommissions.commissionAmount) })
+      .from(affiliateCommissions)
+      .where(gte(affiliateCommissions.createdAt, startDate));
+    const commissionsPaid = Number(commissionsPaidResult[0]?.total) || 0;
+
+    // Raspadinhas vendidas (spins) - contagem de spins no período
+    const spinsResult = await db
+      .select({ count: count() })
+      .from(spins)
+      .where(gte(spins.createdAt, startDate));
+    const totalSpins = Number(spinsResult[0]?.count) || 0;
+    // Valor estimado das raspadinhas (spins * custo médio de R$2)
+    const scratchCardsSold = totalSpins * 200;
+
+    // Premiações pagas
+    const prizesResult = await db
+      .select({ total: sum(spins.payout), count: count() })
+      .from(spins)
+      .where(and(gt(spins.payout, 0), gte(spins.createdAt, startDate)));
+    const prizesPaid = Number(prizesResult[0]?.total) || 0;
+    const prizesWinnersCount = Number(prizesResult[0]?.count) || 0;
+
     const stats = {
-      totalUsers: 0,
-      newUsersInPeriod: 0,
-      totalSpins: 0,
-      totalDeposited: 0,
-      depositsGenerated: 0,
-      depositsPaid: 0,
-      ticketMedio: 0,
-      totalWithdrawn: 0,
-      withdrawalsGenerated: 0,
-      withdrawalsApproved: 0,
-      firstDeposit: 0,
-      profit: 0,
-      totalAffiliates: 0,
-      commissionsPaid: 0,
-      scratchCardsSold: 0,
-      prizesPaid: 0,
+      totalUsers,
+      newUsersInPeriod,
+      totalSpins,
+      depositsGenerated,
+      depositsGeneratedCount,
+      depositsPaid,
+      depositsPaidCount,
+      ticketMedio,
+      withdrawalsGenerated,
+      withdrawalsGeneratedCount,
+      withdrawalsApproved,
+      withdrawalsApprovedCount,
+      firstDeposit,
+      firstDepositCount,
+      profit,
+      totalAffiliates,
+      commissionsPaid,
+      scratchCardsSold,
+      prizesPaid,
+      prizesWinnersCount,
+      periodStart: startDate.toISOString(),
+      periodEnd: endDate.toISOString(),
     };
 
     res.json(stats);

@@ -189,7 +189,7 @@ function DashboardView() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Calendar className="h-4 w-4" />
-          <span>Periodo: 30/11/2025 ate 21/12/2025</span>
+          <span>Periodo: {stats?.periodStart ? new Date(stats.periodStart).toLocaleDateString("pt-BR") : "--"} ate {stats?.periodEnd ? new Date(stats.periodEnd).toLocaleDateString("pt-BR") : "--"}</span>
         </div>
         <Button variant="outline" size="sm" data-testid="button-filter-period">
           <Filter className="h-4 w-4 mr-2" />
@@ -207,13 +207,13 @@ function DashboardView() {
         <StatCard
           title="Depositos Gerados"
           value={formatCurrency(stats?.depositsGenerated || 0)}
-          subtitle="0 solicitacoes no periodo"
+          subtitle={`${stats?.depositsGeneratedCount || 0} solicitacoes no periodo`}
           icon={ArrowDownToLine}
         />
         <StatCard
           title="Depositos Pagos"
           value={formatCurrency(stats?.depositsPaid || 0)}
-          subtitle="0 transacoes no periodo"
+          subtitle={`${stats?.depositsPaidCount || 0} transacoes no periodo`}
           icon={CheckCircle}
         />
         <StatCard
@@ -228,19 +228,19 @@ function DashboardView() {
         <StatCard
           title="Saques Gerados"
           value={formatCurrency(stats?.withdrawalsGenerated || 0)}
-          subtitle="0 solicitacoes no periodo"
+          subtitle={`${stats?.withdrawalsGeneratedCount || 0} solicitacoes no periodo`}
           icon={ArrowUpFromLine}
         />
         <StatCard
           title="Saques Aprovados"
           value={formatCurrency(stats?.withdrawalsApproved || 0)}
-          subtitle="0 transacoes no periodo"
+          subtitle={`${stats?.withdrawalsApprovedCount || 0} transacoes no periodo`}
           icon={CheckCircle}
         />
         <StatCard
           title="Primeiro Deposito (FTD)"
           value={formatCurrency(stats?.firstDeposit || 0)}
-          subtitle="0 novos depositantes no periodo"
+          subtitle={`${stats?.firstDepositCount || 0} novos depositantes no periodo`}
           icon={Users}
         />
         <StatCard
@@ -261,7 +261,7 @@ function DashboardView() {
         <StatCard
           title="Comissoes Pagas"
           value={formatCurrency(stats?.commissionsPaid || 0)}
-          subtitle={`CPA: R$ 0,00 | RevShare: R$ 0,00`}
+          subtitle="Total no periodo"
           icon={Percent}
         />
         <StatCard
@@ -273,7 +273,7 @@ function DashboardView() {
         <StatCard
           title="Premiacoes Pagas"
           value={formatCurrency(stats?.prizesPaid || 0)}
-          subtitle="0 ganhadores no periodo"
+          subtitle={`${stats?.prizesWinnersCount || 0} ganhadores no periodo`}
           icon={Gift}
         />
       </div>
