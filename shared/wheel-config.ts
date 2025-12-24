@@ -230,6 +230,77 @@ export function sortearPremioComPeso(
 }
 
 // ============================================
+// PESOS DINÂMICOS (MEMÓRIA DO SERVIDOR)
+// ============================================
+
+let dynamicWeightsSmall: { numero: number; peso: number }[] = SETORES_ROLETA_SMALL.map(s => ({
+  numero: s.numero,
+  peso: s.peso,
+}));
+
+let dynamicWeightsBig: { numero: number; peso: number }[] = SETORES_ROLETA_BIG.map(s => ({
+  numero: s.numero,
+  peso: s.peso,
+}));
+
+/**
+ * Obtém os setores com pesos dinâmicos
+ */
+export function getSetoresComPesosDinamicos(wheelType: "small" | "big"): SetorRoleta[] {
+  const baseSetores = wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_SMALL;
+  const dynamicWeights = wheelType === "big" ? dynamicWeightsBig : dynamicWeightsSmall;
+  
+  return baseSetores.map(setor => {
+    const dynamicWeight = dynamicWeights.find(w => w.numero === setor.numero);
+    return {
+      ...setor,
+      peso: dynamicWeight?.peso ?? setor.peso,
+    };
+  });
+}
+
+/**
+ * Atualiza os pesos dinâmicos de uma roleta
+ */
+export function atualizarPesosDinamicos(
+  wheelType: "small" | "big",
+  weights: { numero: number; peso: number }[]
+): void {
+  if (wheelType === "small") {
+    dynamicWeightsSmall = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+  } else {
+    dynamicWeightsBig = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+  }
+  console.log(`✅ Pesos atualizados para roleta ${wheelType.toUpperCase()}:`, weights);
+}
+
+/**
+ * Obtém os pesos dinâmicos atuais
+ */
+export function getPesosDinamicos(wheelType: "small" | "big"): { numero: number; peso: number }[] {
+  return wheelType === "big" ? dynamicWeightsBig : dynamicWeightsSmall;
+}
+
+/**
+ * Sorteia um prêmio usando pesos dinâmicos
+ */
+export function sortearPremioComPesoDinamico(
+  wheelType: "small" | "big" = "small",
+): SetorRoleta {
+  const setores = getSetoresComPesosDinamicos(wheelType);
+  const pesoTotal = setores.reduce((acc, setor) => acc + setor.peso, 0);
+  let random = Math.random() * pesoTotal;
+
+  for (const setor of setores) {
+    random -= setor.peso;
+    if (random <= 0) {
+      return setor;
+    }
+  }
+  return setores[0]; // Fallback
+}
+
+// ============================================
 // ARRAYS PARA COMPATIBILIDADE
 // ============================================
 

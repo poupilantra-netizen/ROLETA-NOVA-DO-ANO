@@ -136,3 +136,44 @@ export function useUpdateUser() {
     },
   });
 }
+
+export function useWheelConfig() {
+  return useQuery({
+    queryKey: [api.admin.wheelConfig.path],
+    queryFn: async () => {
+      const res = await fetch(api.admin.wheelConfig.path);
+      if (!res.ok) throw new Error("Failed to fetch wheel config");
+      return res.json() as Promise<{
+        small: { numero: number; premio: string; valorNumerico: number; peso: number }[];
+        big: { numero: number; premio: string; valorNumerico: number; peso: number }[];
+      }>;
+    },
+  });
+}
+
+export function useUpdateWheelConfig() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ wheelType, weights }: { 
+      wheelType: "small" | "big"; 
+      weights: { numero: number; peso: number }[] 
+    }) => {
+      const res = await fetch(api.admin.updateWheelConfig.path, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wheelType, weights }),
+      });
+      if (!res.ok) throw new Error("Failed to update wheel config");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.admin.wheelConfig.path] });
+      toast({ title: "Sucesso", description: "Chances atualizadas com sucesso." });
+    },
+    onError: () => {
+      toast({ title: "Erro", description: "Falha ao atualizar chances.", variant: "destructive" });
+    },
+  });
+}

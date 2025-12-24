@@ -8,7 +8,9 @@ import { api } from "@shared/routes";
 import {
   getSetoresByType,
   calcularAnguloMedioSetor,
-  sortearPremioComPeso,
+  sortearPremioComPesoDinamico,
+  getSetoresComPesosDinamicos,
+  atualizarPesosDinamicos,
   validarConfiguracao,
   type SetorRoleta,
 } from "@shared/wheel-config";
@@ -66,8 +68,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
         return res.status(403).json({ message: "Saldo insuficiente" });
       }
 
-      // ✅ Sortear prêmio usando o tipo de roleta correto
-      const setorSorteado: SetorRoleta = sortearPremioComPeso(wheelType);
+      // ✅ Sortear prêmio usando pesos dinâmicos
+      const setorSorteado: SetorRoleta = sortearPremioComPesoDinamico(wheelType);
 
       // ✅ Calcular ângulo CENTRAL do setor
       const targetAngle = calcularAnguloMedioSetor(setorSorteado);
@@ -693,6 +695,52 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
     // TODO: Implementar lógica de afiliados
     res.json([]);
+  });
+
+  // ============================================
+  // ROTAS: Configuração de Chances da Roleta
+  // ============================================
+  app.get(api.admin.wheelConfig.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    const smallSetores = getSetoresComPesosDinamicos("small").map(s => ({
+      numero: s.numero,
+      premio: s.premio,
+      valorNumerico: s.valorNumerico,
+      peso: s.peso,
+    }));
+
+    const bigSetores = getSetoresComPesosDinamicos("big").map(s => ({
+      numero: s.numero,
+      premio: s.premio,
+      valorNumerico: s.valorNumerico,
+      peso: s.peso,
+    }));
+
+    res.json({ small: smallSetores, big: bigSetores });
+  });
+
+  app.put(api.admin.updateWheelConfig.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    try {
+      const { wheelType, weights } = api.admin.updateWheelConfig.input.parse(req.body);
+      
+      atualizarPesosDinamicos(wheelType, weights);
+      
+      console.log(`🎰 Admin ${user.username} atualizou chances da roleta ${wheelType.toUpperCase()}`);
+      
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("❌ Erro ao atualizar chances:", error);
+      res.status(400).json({ message: error.message || "Erro ao atualizar chances" });
+    }
   });
 
   return httpServer;

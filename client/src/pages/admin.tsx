@@ -12,6 +12,8 @@ import {
   useRejectWithdrawal,
   useUserDetails,
   useUpdateUser,
+  useWheelConfig,
+  useUpdateWheelConfig,
 } from "@/hooks/use-admin";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -51,6 +53,8 @@ import {
   ArrowLeft,
   Edit,
   Save,
+  Settings,
+  Dices,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -73,7 +77,8 @@ type AdminSection =
   | "entregas"
   | "historico"
   | "banners"
-  | "stories";
+  | "stories"
+  | "chances";
 
 interface NavItem {
   id: AdminSection;
@@ -120,6 +125,12 @@ const navGroups: NavGroup[] = [
     items: [
       { id: "banners", label: "Banners", icon: ImageIcon },
       { id: "stories", label: "Stories", icon: BookOpen },
+    ],
+  },
+  {
+    title: "Configuracoes",
+    items: [
+      { id: "chances", label: "Chances da Roleta", icon: Dices },
     ],
   },
 ];
@@ -1175,6 +1186,170 @@ function CommissionsView() {
   );
 }
 
+function WheelConfigView() {
+  const { data: wheelConfig, isLoading, isError, error } = useWheelConfig();
+  const updateConfig = useUpdateWheelConfig();
+  const [activeWheel, setActiveWheel] = useState<"small" | "big">("small");
+  const [localWeights, setLocalWeights] = useState<Record<number, number>>({});
+  const [hasChanges, setHasChanges] = useState(false);
+
+  useEffect(() => {
+    if (wheelConfig) {
+      const config = activeWheel === "small" ? wheelConfig.small : wheelConfig.big;
+      if (config && Array.isArray(config)) {
+        const weights: Record<number, number> = {};
+        config.forEach(item => {
+          weights[item.numero] = item.peso;
+        });
+        setLocalWeights(weights);
+        setHasChanges(false);
+      }
+    }
+  }, [wheelConfig, activeWheel]);
+
+  const handleWeightChange = (numero: number, value: string) => {
+    const peso = parseInt(value) || 0;
+    setLocalWeights(prev => ({ ...prev, [numero]: peso }));
+    setHasChanges(true);
+  };
+
+  const handleSave = () => {
+    const weights = Object.entries(localWeights).map(([numero, peso]) => ({
+      numero: parseInt(numero),
+      peso,
+    }));
+    updateConfig.mutate({ wheelType: activeWheel, weights });
+    setHasChanges(false);
+  };
+
+  const totalWeight = Object.values(localWeights).reduce((acc, w) => acc + w, 0);
+  const getPercentage = (peso: number) => totalWeight > 0 ? ((peso / totalWeight) * 100).toFixed(2) : "0.00";
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
+        <XCircle className="h-12 w-12 mb-4 text-destructive" />
+        <h2 className="text-xl font-semibold">Erro ao carregar configuracao</h2>
+        <p className="text-sm mt-2">{error?.message || "Tente novamente mais tarde."}</p>
+      </div>
+    );
+  }
+
+  if (!wheelConfig) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
+        <FolderOpen className="h-12 w-12 mb-4" />
+        <h2 className="text-xl font-semibold">Nenhuma configuracao encontrada</h2>
+      </div>
+    );
+  }
+
+  const config = activeWheel === "small" ? wheelConfig.small : wheelConfig.big;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-2">
+          <Button
+            variant={activeWheel === "small" ? "default" : "outline"}
+            onClick={() => setActiveWheel("small")}
+            data-testid="button-wheel-small"
+          >
+            Roleta SMALL
+          </Button>
+          <Button
+            variant={activeWheel === "big" ? "default" : "outline"}
+            onClick={() => setActiveWheel("big")}
+            data-testid="button-wheel-big"
+          >
+            Roleta BIG
+          </Button>
+        </div>
+        <Button
+          onClick={handleSave}
+          disabled={!hasChanges || updateConfig.isPending}
+          data-testid="button-save-weights"
+        >
+          {updateConfig.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+          Salvar Alteracoes
+        </Button>
+      </div>
+
+      <Card>
+        <CardContent className="p-0">
+          <div className="p-4 border-b border-border/50">
+            <h3 className="font-semibold">
+              {activeWheel === "small" ? "Premios Fisicos (SMALL)" : "Premios em Dinheiro (BIG)"}
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Ajuste os pesos para controlar a chance de cada premio. Maior peso = maior chance.
+            </p>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border/50">
+                <TableHead>Setor</TableHead>
+                <TableHead>Premio</TableHead>
+                <TableHead>Valor</TableHead>
+                <TableHead>Peso</TableHead>
+                <TableHead>Chance</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {config?.map((item) => (
+                <TableRow key={item.numero} className="border-border/50" data-testid={`row-prize-${item.numero}`}>
+                  <TableCell className="font-mono">{item.numero}</TableCell>
+                  <TableCell className="font-medium">{item.premio}</TableCell>
+                  <TableCell className="font-mono text-green-500">
+                    {formatCurrency(item.valorNumerico)}
+                  </TableCell>
+                  <TableCell>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={localWeights[item.numero] ?? item.peso}
+                      onChange={(e) => handleWeightChange(item.numero, e.target.value)}
+                      className="w-24"
+                      data-testid={`input-weight-${item.numero}`}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">
+                      {getPercentage(localWeights[item.numero] ?? item.peso)}%
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium">Peso Total</p>
+              <p className="text-2xl font-bold font-mono">{totalWeight}</p>
+            </div>
+            <div className="text-sm text-muted-foreground">
+              A chance de cada premio e calculada como: (peso do premio / peso total) * 100%
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 function PlaceholderView({ title }: { title: string }) {
   return (
     <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
@@ -1252,6 +1427,8 @@ export default function AdminPage() {
         return <PlaceholderView title="Banners" />;
       case "stories":
         return <PlaceholderView title="Stories" />;
+      case "chances":
+        return <WheelConfigView />;
       default:
         return <DashboardView />;
     }

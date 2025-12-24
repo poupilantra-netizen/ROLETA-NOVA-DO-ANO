@@ -272,6 +272,40 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    wheelConfig: {
+      method: "GET" as const,
+      path: "/api/admin/wheel-config",
+      responses: {
+        200: z.object({
+          small: z.array(z.object({
+            numero: z.number(),
+            premio: z.string(),
+            valorNumerico: z.number(),
+            peso: z.number(),
+          })),
+          big: z.array(z.object({
+            numero: z.number(),
+            premio: z.string(),
+            valorNumerico: z.number(),
+            peso: z.number(),
+          })),
+        }),
+      },
+    },
+    updateWheelConfig: {
+      method: "PUT" as const,
+      path: "/api/admin/wheel-config",
+      input: z.object({
+        wheelType: z.enum(["small", "big"]),
+        weights: z.array(z.object({
+          numero: z.number(),
+          peso: z.number(),
+        })),
+      }),
+      responses: {
+        200: z.object({ success: z.boolean() }),
+      },
+    },
   },
 };
 
