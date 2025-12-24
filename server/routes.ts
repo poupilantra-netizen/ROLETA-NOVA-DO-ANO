@@ -1443,5 +1443,104 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     })));
   });
 
+  // ============================================
+  // ROTAS: Controle de Usuários DEMO (Admin)
+  // ============================================
+
+  // Alternar modo DEMO de um usuário
+  app.post("/api/admin/toggle-demo/:userId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+    
+    const userId = parseInt(req.params.userId);
+    const { isDemo, demoMultiplier } = req.body;
+    
+    const [updatedUser] = await db
+      .update(users)
+      .set({ 
+        isDemo: isDemo ?? false,
+        demoMultiplier: demoMultiplier ?? 300,
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    
+    if (!updatedUser) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+    
+    console.log("🎮 Modo DEMO atualizado:", {
+      userId,
+      username: updatedUser.username,
+      isDemo: updatedUser.isDemo,
+      multiplicador: `${(updatedUser.demoMultiplier / 100).toFixed(1)}x`,
+    });
+    
+    res.json(updatedUser);
+  });
+
+  // Atualizar multiplicador DEMO
+  app.post("/api/admin/update-demo-multiplier/:userId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+    
+    const userId = parseInt(req.params.userId);
+    const { multiplier } = req.body;
+    
+    if (!multiplier || multiplier < 100 || multiplier > 1000) {
+      return res.status(400).json({ 
+        message: "Multiplicador inválido (100-1000)" 
+      });
+    }
+    
+    const [updatedUser] = await db
+      .update(users)
+      .set({ demoMultiplier: multiplier })
+      .where(eq(users.id, userId))
+      .returning();
+    
+    if (!updatedUser) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+    
+    res.json(updatedUser);
+  });
+
+  // Ver probabilidades ajustadas para um usuário DEMO
+  app.get("/api/admin/demo-probabilities/:userId/:wheelType", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+    
+    const userId = parseInt(req.params.userId);
+    const wheelType = req.params.wheelType as "small" | "big";
+    
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId));
+    
+    if (!userData) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+    
+    const probabilidades = calcularProbabilidadesDemo(wheelType, userData.demoMultiplier || 300);
+    
+    res.json({
+      usuario: {
+        id: userData.id,
+        username: userData.username,
+        isDemo: userData.isDemo,
+        multiplicador: userData.demoMultiplier,
+      },
+      wheelType,
+      probabilidades,
+    });
+  });
+
   return httpServer;
 }
