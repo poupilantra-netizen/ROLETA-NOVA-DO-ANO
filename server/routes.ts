@@ -1448,7 +1448,24 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     const isAffiliate = userData.role === "affiliate";
-    const referralCode = userData.referralCode || `REF-${userData.id}`;
+    
+    // Gerar e salvar referralCode se não existir
+    let referralCode = userData.referralCode;
+    if (!referralCode) {
+      // Gerar código único baseado no role
+      if (userData.role === "affiliate") {
+        referralCode = `AFF-${userData.id}`;
+      } else if (userData.role === "manager") {
+        referralCode = `MGR-${userData.id}`;
+      } else {
+        referralCode = `REF-${userData.id}`;
+      }
+      // Salvar no banco
+      await db
+        .update(users)
+        .set({ referralCode })
+        .where(eq(users.id, userData.id));
+    }
 
     // Buscar usuários indicados
     const referredUsersList = await db
@@ -1678,8 +1695,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
     
-    const probabilidades = calcularProbabilidadesDemo(wheelType, userData.demoMultiplier || 300);
-    
     res.json({
       usuario: {
         id: userData.id,
@@ -1688,7 +1703,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         multiplicador: userData.demoMultiplier,
       },
       wheelType,
-      probabilidades,
+      message: "Probabilidades calculadas com base nos pesos configurados",
     });
   });
 
