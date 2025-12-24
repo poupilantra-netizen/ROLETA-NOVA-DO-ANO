@@ -33,6 +33,7 @@ export function CanvasWheel({
   const [pointerRotation, setPointerRotation] = useState(0);
   const [isIdle, setIsIdle] = useState(true);
   const [idleRotation, setIdleRotation] = useState(0);
+  const [animationComplete, setAnimationComplete] = useState(false);
   const idleAnimationRef = useRef<number | null>(null);
 
   // ✅ Selecionar imagem correta baseado em wheelType
@@ -42,7 +43,7 @@ export function CanvasWheel({
   useEffect(() => {
     const shouldBeIdle = !spinning && !isAnimatingRef.current && targetAngle === null;
     setIsIdle(shouldBeIdle);
-  }, [spinning, targetAngle]);
+  }, [spinning, targetAngle, animationComplete]);
 
   // ✅ Animação Idle - Movimento suave quando parado
   useEffect(() => {
@@ -195,6 +196,9 @@ export function CanvasWheel({
         setPointerRotation(0);
         setShowGlow(true);
         setTimeout(() => setShowGlow(false), 1500);
+        
+        // ✅ Forçar atualização do estado idle quando animação termina
+        setAnimationComplete(prev => !prev);
       }
     };
 
