@@ -20,7 +20,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Loader2, Gift, UserPlus, Sparkles } from "lucide-react";
 import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
 import desktopBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766473556548.jpg";
-import bonusBanner from "@assets/gemini-image-2_BONIFICAÇÃO_EXCLUSIVA_Button_text_FAÇA_O_DEPOSI_1766556502934.jpg";
+import bonusBanner from "@assets/gemini-image-2_BONIFICAÇÃO_EXCLUSIVA_Button_text_FAÇA_O_DEPOSI_1766559335988.jpg";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -85,36 +85,32 @@ export default function AuthPage() {
       <div className="fixed inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
 
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 safe-area-inset">
-        {/* Logo/Branding - Only show when NOT in invite mode */}
-        {!isInviteMode && (
-          <div className="text-center mb-6 animate-in fade-in slide-in-from-top-4 duration-700">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-black gold-gradient-text drop-shadow-xl">
-              ROLETA 2026
-            </h1>
-            <p className="text-muted-foreground text-sm sm:text-base mt-2">
-              Sua sorte começa agora
-            </p>
-          </div>
-        )}
+        {/* Logo/Branding */}
+        <div className="text-center mb-4 animate-in fade-in slide-in-from-top-4 duration-700">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-black gold-gradient-text drop-shadow-xl">
+            ROLETA 2026
+          </h1>
+          <p className="text-muted-foreground text-sm sm:text-base mt-2">
+            Sua sorte começa agora
+          </p>
+        </div>
 
-        {/* Layout container for invite mode - side by side on desktop */}
-        <div className={`w-full ${isInviteMode ? 'max-w-4xl flex flex-col md:flex-row items-center md:items-start justify-center gap-4 md:gap-8' : 'max-w-sm'}`}>
+        {/* Layout container - side by side on desktop */}
+        <div className="w-full max-w-4xl flex flex-col md:flex-row items-center md:items-start justify-center gap-4 md:gap-8">
           
-          {/* Promotional Banner (when coming from referral) */}
-          {isInviteMode && (
-            <div className="w-full max-w-xs sm:max-w-sm md:max-w-md md:flex-1 animate-in fade-in slide-in-from-left-4 duration-500 delay-100">
-              <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
-                <img 
-                  src={bonusBanner} 
-                  alt="Bonificação Exclusiva" 
-                  className="w-full h-auto object-contain"
-                />
-              </div>
+          {/* Promotional Banner - Always visible */}
+          <div className="w-full max-w-xs sm:max-w-sm md:max-w-md md:flex-1 animate-in fade-in slide-in-from-left-4 duration-500 delay-100">
+            <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
+              <img 
+                src={bonusBanner} 
+                alt="Bonificação Exclusiva" 
+                className="w-full h-auto object-contain"
+              />
             </div>
-          )}
+          </div>
 
           {/* Main Card */}
-          <Card className={`w-full border-white/10 bg-card/95 backdrop-blur-md shadow-2xl animate-in fade-in ${isInviteMode ? 'slide-in-from-right-4 max-w-xs sm:max-w-sm md:max-w-md md:flex-1' : 'zoom-in-95 max-w-sm'} duration-500 delay-200`}>
+          <Card className="w-full border-white/10 bg-card/95 backdrop-blur-md shadow-2xl animate-in fade-in slide-in-from-right-4 max-w-xs sm:max-w-sm md:max-w-md md:flex-1 duration-500 delay-200">
           <CardContent className="pt-5 pb-5 px-4 sm:px-6">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-5 h-11">
