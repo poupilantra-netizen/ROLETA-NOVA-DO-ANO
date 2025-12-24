@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type InsertUser } from "@shared/routes";
 import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 
 export function useUser() {
   return useQuery({
