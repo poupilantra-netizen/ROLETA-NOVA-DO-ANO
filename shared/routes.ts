@@ -186,7 +186,10 @@ export const api = {
           z.object({
             id: z.number(),
             username: z.string(),
+            phone: z.string().nullable(),
             referralCode: z.string().nullable(),
+            affiliateCommission: z.number().nullable(),
+            balanceAffiliate: z.number().nullable(),
             referralCount: z.number(),
             earnings: z.number(),
             createdAt: z.string(),
