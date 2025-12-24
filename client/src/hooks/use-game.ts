@@ -141,7 +141,6 @@ export function useClaimPrize() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
       queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
-      toast({ title: "Prize Claimed", description: "Prize added to your balance." });
     },
     onError: (error) => {
       toast({ variant: "destructive", title: "Error claiming prize", description: error.message });
