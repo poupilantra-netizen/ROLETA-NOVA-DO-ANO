@@ -451,26 +451,112 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-xl font-semibold">Usuarios</h2>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="text-lg sm:text-xl font-semibold">Usuarios</h2>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <Input
-            placeholder="Buscar usuario..."
-            className="max-w-xs"
+            placeholder="Buscar..."
+            className="flex-1 sm:w-48 md:w-64"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             data-testid="input-search-users"
           />
-          <Button onClick={() => setShowCreateDialog(true)} data-testid="button-create-user">
-            <Users className="w-4 h-4 mr-2" />
-            Novo Usuario
+          <Button onClick={() => setShowCreateDialog(true)} data-testid="button-create-user" size="sm" className="whitespace-nowrap">
+            <Users className="w-4 h-4 sm:mr-2" />
+            <span className="hidden sm:inline">Novo Usuario</span>
           </Button>
         </div>
       </div>
 
       <CreateUserDialog open={showCreateDialog} onOpenChange={setShowCreateDialog} />
 
-      <Card className="border-border/50">
+      {/* Mobile: Cards Layout */}
+      <div className="md:hidden space-y-3">
+        <ScrollArea className="h-[calc(100vh-280px)]">
+          <div className="space-y-3 pr-2">
+            {filteredUsers?.map((user) => (
+              <Card key={user.id} className="border-border/50 p-4" data-testid={`card-user-${user.id}`}>
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar className="h-10 w-10 flex-shrink-0">
+                      <AvatarFallback className="bg-primary/20 text-primary">
+                        {user.username.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{user.username}</p>
+                      <p className="text-xs text-muted-foreground">ID: {user.id}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <Badge variant={user.isAdmin ? "default" : user.role === 'affiliate' ? "outline" : "secondary"} className="text-xs">
+                      {user.isAdmin ? "Admin" : user.role === 'affiliate' ? "Afiliado" : user.role === 'manager' ? "Gerente" : "Usuario"}
+                    </Badge>
+                    {user.isDemo && (
+                      <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30 text-xs">
+                        DEMO
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-2 text-sm mb-3">
+                  <div className="bg-muted/30 rounded p-2">
+                    <p className="text-xs text-muted-foreground">Saldo</p>
+                    <p className="font-mono font-semibold text-green-500">{formatCurrency(user.balance)}</p>
+                  </div>
+                  <div className="bg-muted/30 rounded p-2">
+                    <p className="text-xs text-muted-foreground">Cadastro</p>
+                    <p className="font-medium">{new Date(user.createdAt).toLocaleDateString("pt-BR")}</p>
+                  </div>
+                </div>
+                
+                {(user.email || user.phone) && (
+                  <div className="text-xs text-muted-foreground mb-3 space-y-1">
+                    {user.email && <p className="truncate">Email: {user.email}</p>}
+                    {user.phone && <p>Tel: {user.phone}</p>}
+                  </div>
+                )}
+                
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => onSelectUser(user.id)}
+                    data-testid={`button-view-user-mobile-${user.id}`}
+                  >
+                    <Eye className="w-4 h-4 mr-1" />
+                    Ver Detalhes
+                  </Button>
+                  <Button
+                    variant="default"
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => {
+                      onSelectUser(user.id);
+                      setTimeout(() => {
+                        const editBtn = document.querySelector('[data-testid="button-edit-user"]') as HTMLButtonElement;
+                        editBtn?.click();
+                      }, 100);
+                    }}
+                    data-testid={`button-edit-user-mobile-${user.id}`}
+                  >
+                    <Edit className="w-4 h-4 mr-1" />
+                    Editar
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </ScrollArea>
+        <p className="text-xs text-muted-foreground text-center">
+          {filteredUsers?.length || 0} usuarios encontrados
+        </p>
+      </div>
+
+      {/* Desktop: Table Layout */}
+      <Card className="border-border/50 hidden md:block">
         <div className="overflow-x-auto">
           <ScrollArea className="h-[500px]">
             <Table className="min-w-[800px]">
@@ -478,10 +564,10 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                 <TableRow className="border-border/50">
                   <TableHead>ID</TableHead>
                   <TableHead>Usuario</TableHead>
-                  <TableHead className="hidden md:table-cell">Email</TableHead>
+                  <TableHead>Email</TableHead>
                   <TableHead>Saldo</TableHead>
-                  <TableHead className="hidden sm:table-cell">Funcao</TableHead>
-                  <TableHead className="hidden lg:table-cell">Data Cadastro</TableHead>
+                  <TableHead>Funcao</TableHead>
+                  <TableHead>Data Cadastro</TableHead>
                   <TableHead>Acoes</TableHead>
                 </TableRow>
               </TableHeader>
@@ -490,11 +576,11 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                 <TableRow key={user.id} className="border-border/50" data-testid={`row-user-${user.id}`}>
                   <TableCell className="font-mono text-xs">{user.id}</TableCell>
                   <TableCell className="font-medium">{user.username}</TableCell>
-                  <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{user.email || "-"}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{user.email || "-"}</TableCell>
                   <TableCell className="font-mono">
                     {formatCurrency(user.balance)}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">
+                  <TableCell>
                     <div className="flex items-center gap-1 flex-wrap">
                       <Badge variant={user.isAdmin ? "default" : user.role === 'affiliate' ? "outline" : "secondary"}>
                         {user.isAdmin ? "Admin" : user.role === 'affiliate' ? "Afiliado" : user.role === 'manager' ? "Gerente" : "Usuario"}
@@ -506,7 +592,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell text-muted-foreground text-sm">
+                  <TableCell className="text-muted-foreground text-sm">
                     {new Date(user.createdAt).toLocaleDateString("pt-BR")}
                   </TableCell>
                   <TableCell>
