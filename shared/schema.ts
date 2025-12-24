@@ -25,6 +25,7 @@ export const users = pgTable("users", {
   balanceBlocked: integer("balance_blocked").default(0).notNull(), // saldo bloqueado
   balanceAffiliate: integer("balance_affiliate").default(0).notNull(), // saldo afiliado
   balanceDemo: integer("balance_demo").default(0).notNull(), // saldo demo
+  affiliateCommission: integer("affiliate_commission").default(0).notNull(), // % de comissao (ex: 60 = 60%)
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
   isAdmin: boolean("is_admin").default(false).notNull(),
@@ -59,6 +60,18 @@ export const wheelConfig = pgTable("wheel_config", {
   weight: integer("weight").notNull().default(0), // peso para sorteio
 });
 
+// ✅ TABELA DE COMISSÕES DE AFILIADO - rastreia ganhos por depósitos de indicados
+export const affiliateCommissions = pgTable("affiliate_commissions", {
+  id: serial("id").primaryKey(),
+  affiliateId: integer("affiliate_id").notNull(), // ID do afiliado que ganha
+  referredUserId: integer("referred_user_id").notNull(), // ID do usuario que depositou
+  depositId: integer("deposit_id").notNull(), // ID da transacao de deposito
+  depositAmount: integer("deposit_amount").notNull(), // valor do deposito em centavos
+  commissionRate: integer("commission_rate").notNull(), // taxa de comissao (ex: 60 = 60%)
+  commissionAmount: integer("commission_amount").notNull(), // valor da comissao em centavos
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // === SCHEMAS ===
 
 export const insertUserSchema = createInsertSchema(users).pick({
@@ -77,6 +90,11 @@ export const insertTransactionSchema = createInsertSchema(transactions).pick({
   amount: true,
 });
 
+export const insertAffiliateCommissionSchema = createInsertSchema(affiliateCommissions).omit({
+  id: true,
+  createdAt: true,
+});
+
 // === TYPES ===
 
 export type User = typeof users.$inferSelect;
@@ -85,6 +103,8 @@ export type Spin = typeof spins.$inferSelect;
 export type InsertSpin = z.infer<typeof insertSpinSchema>;
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
+export type AffiliateCommission = typeof affiliateCommissions.$inferSelect;
+export type InsertAffiliateCommission = z.infer<typeof insertAffiliateCommissionSchema>;
 
 // === API CONTRACT TYPES ===
 
