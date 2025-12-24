@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import Confetti from "react-confetti";
 import { useWindowSize } from "@/hooks/use-window-size";
-import { Trophy, Loader2, Frown } from "lucide-react";
+import { Trophy, Loader2, Frown, Wallet, ArrowDownToLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { useForm } from "react-hook-form";
@@ -327,16 +327,33 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {/* Deposit Button - Mobile only, positioned above footer, only if logged in */}
+      {/* Action Buttons - Mobile only, positioned above footer, only if logged in */}
       {user && (
-        <Link href="/wallet" className="lg:hidden fixed bottom-49 right-2 z-20">
-          <img
-            src="/deposit-button.png"
-            alt="Depositar"
-            className="h-12 w-auto cursor-pointer hover:scale-105 transition-transform drop-shadow-lg"
-            data-testid="button-deposit-mobile"
-          />
-        </Link>
+        <div className="lg:hidden fixed bottom-20 right-3 z-20 flex flex-col gap-2">
+          {/* Deposit Button */}
+          <Link href="/wallet">
+            <Button
+              variant="casino"
+              className="h-11 px-4 font-bold text-sm rounded-xl shadow-lg shadow-yellow-500/30"
+              data-testid="button-deposit-mobile"
+            >
+              <Wallet className="w-4 h-4 mr-1.5" />
+              Depositar
+            </Button>
+          </Link>
+          
+          {/* Withdraw Button */}
+          <Link href="/wallet?tab=withdraw">
+            <Button
+              variant="outline"
+              className="h-11 px-4 font-bold text-sm rounded-xl border-green-500/50 text-green-400 bg-black/60 backdrop-blur-sm shadow-lg"
+              data-testid="button-withdraw-mobile"
+            >
+              <ArrowDownToLine className="w-4 h-4 mr-1.5" />
+              Sacar
+            </Button>
+          </Link>
+        </div>
       )}
 
       {/* Mobile Layout: Compact and centered */}

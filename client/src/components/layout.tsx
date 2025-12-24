@@ -7,7 +7,8 @@ import {
   Users, 
   ShieldCheck, 
   LogOut, 
-  DollarSign
+  DollarSign,
+  ArrowDownToLine
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -88,9 +89,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <Button 
                     variant="casino" 
                     className="h-10 px-5 font-bold"
+                    data-testid="button-deposit-desktop"
                   >
                     <Wallet className="w-4 h-4 mr-2" />
                     Depositar
+                  </Button>
+                </Link>
+
+                {/* Withdraw Button */}
+                <Link href="/wallet?tab=withdraw">
+                  <Button 
+                    variant="outline" 
+                    className="h-10 px-5 font-bold border-green-500/50 text-green-400 hover:bg-green-500/10 hover:text-green-300"
+                    data-testid="button-withdraw-desktop"
+                  >
+                    <ArrowDownToLine className="w-4 h-4 mr-2" />
+                    Sacar
                   </Button>
                 </Link>
 
