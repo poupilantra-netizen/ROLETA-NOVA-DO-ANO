@@ -32,6 +32,8 @@ export function CanvasWheel({
   const [currentRotationDeg, setCurrentRotationDeg] = useState(0);
   const [pointerRotation, setPointerRotation] = useState(0);
   const [isIdle, setIsIdle] = useState(true);
+  const [idleRotation, setIdleRotation] = useState(0);
+  const idleAnimationRef = useRef<number | null>(null);
 
   // ✅ Selecionar imagem correta baseado em wheelType
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
@@ -41,6 +43,43 @@ export function CanvasWheel({
     const shouldBeIdle = !spinning && !isAnimatingRef.current && targetAngle === null;
     setIsIdle(shouldBeIdle);
   }, [spinning, targetAngle]);
+
+  // ✅ Animação Idle - Movimento suave quando parado
+  useEffect(() => {
+    if (!isIdle) {
+      if (idleAnimationRef.current) {
+        cancelAnimationFrame(idleAnimationRef.current);
+        idleAnimationRef.current = null;
+      }
+      setIdleRotation(0);
+      return;
+    }
+
+    let startTime: number | null = null;
+    
+    const animate = (timestamp: number) => {
+      if (!startTime) startTime = timestamp;
+      const elapsed = timestamp - startTime;
+      
+      // Ciclo de 5 segundos (5000ms)
+      const progress = (elapsed % 5000) / 5000;
+      
+      // Movimento suave de -17.5° a +17.5° (total 35°)
+      const angle = Math.sin(progress * Math.PI * 2) * 17.5;
+      
+      setIdleRotation(angle);
+      
+      idleAnimationRef.current = requestAnimationFrame(animate);
+    };
+    
+    idleAnimationRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      if (idleAnimationRef.current) {
+        cancelAnimationFrame(idleAnimationRef.current);
+      }
+    };
+  }, [isIdle]);
 
   useEffect(() => {
     const updateSize = () => {
@@ -262,13 +301,12 @@ export function CanvasWheel({
           className={cn(
             "relative z-10 transition-shadow duration-300 rounded-full object-cover select-none",
             showGlow && "wheel-glow",
-            isIdle && "wheel-idle wheel-idle-glow",
-            (spinning || isAnimatingRef.current) && "wheel-spinning",
+            isIdle && "wheel-idle-glow",
           )}
           style={{
             width: wheelSize,
             height: wheelSize,
-            transform: `rotate(${currentRotationDeg}deg)`,
+            transform: `rotate(${currentRotationDeg + idleRotation}deg)`,
             overflow: "hidden",
           }}
           draggable="false"

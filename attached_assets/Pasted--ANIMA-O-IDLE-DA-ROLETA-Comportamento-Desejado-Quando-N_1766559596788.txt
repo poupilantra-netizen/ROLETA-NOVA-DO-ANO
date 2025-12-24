@@ -1,0 +1,434 @@
+# 🎡 ANIMAÇÃO IDLE DA ROLETA
+
+## 🎯 Comportamento Desejado
+
+- Quando **NÃO está girando**: Movimento suave ±35° (ida e volta)
+- Quando **está girando**: Animação normal do spin
+- Transição suave entre estados
+
+---
+
+## 📝 IMPLEMENTAÇÃO
+
+### Opção 1: CSS Animation (Mais Performático) ✅
+
+**Arquivo:** `client/src/index.css` ou `client/src/App.css`
+
+Adicionar estas animações:
+
+```css
+/* Animação Idle - Movimento suave de balanço */
+@keyframes wheel-idle {
+  0% {
+    transform: rotate(-17.5deg);
+  }
+  50% {
+    transform: rotate(17.5deg);
+  }
+  100% {
+    transform: rotate(-17.5deg);
+  }
+}
+
+/* Aplicar quando a roleta não está girando */
+.wheel-idle {
+  animation: wheel-idle 6s ease-in-out infinite;
+}
+
+/* Desabilitar quando está girando */
+.wheel-spinning {
+  animation: none !important;
+}
+
+/* Animação de glow quando idle (opcional) */
+@keyframes wheel-glow-idle {
+  0%, 100% {
+    filter: drop-shadow(0 0 10px rgba(201, 169, 98, 0.3));
+  }
+  50% {
+    filter: drop-shadow(0 0 20px rgba(201, 169, 98, 0.5));
+  }
+}
+
+.wheel-idle-glow {
+  animation: wheel-glow-idle 4s ease-in-out infinite;
+}
+```
+
+---
+
+### Opção 2: JavaScript/React (Mais Controle)
+
+**Arquivo:** `client/src/components/canvas-wheel.tsx`
+
+#### 1. Adicionar state para animação idle
+
+```typescript
+const [idleRotation, setIdleRotation] = useState(0);
+const idleAnimationRef = useRef<number | null>(null);
+```
+
+#### 2. Criar função de animação idle
+
+```typescript
+// ============================================
+// ANIMAÇÃO IDLE - Movimento suave quando parado
+// ============================================
+const startIdleAnimation = useCallback(() => {
+  let startTime: number | null = null;
+  
+  const animate = (timestamp: number) => {
+    if (!startTime) startTime = timestamp;
+    const elapsed = timestamp - startTime;
+    
+    // Ciclo de 6 segundos (6000ms)
+    const progress = (elapsed % 6000) / 6000;
+    
+    // Movimento suave de -17.5° a +17.5° (total 35°)
+    // Usando sine para movimento suave
+    const angle = Math.sin(progress * Math.PI * 2) * 17.5;
+    
+    setIdleRotation(angle);
+    
+    idleAnimationRef.current = requestAnimationFrame(animate);
+  };
+  
+  idleAnimationRef.current = requestAnimationFrame(animate);
+}, []);
+
+const stopIdleAnimation = useCallback(() => {
+  if (idleAnimationRef.current) {
+    cancelAnimationFrame(idleAnimationRef.current);
+    idleAnimationRef.current = null;
+  }
+  setIdleRotation(0);
+}, []);
+```
+
+#### 3. Controlar quando iniciar/parar
+
+```typescript
+// Iniciar idle quando não está girando
+useEffect(() => {
+  if (!spinning && !isAnimatingRef.current && targetAngle === null) {
+    startIdleAnimation();
+  } else {
+    stopIdleAnimation();
+  }
+  
+  return () => stopIdleAnimation();
+}, [spinning, targetAngle, startIdleAnimation, stopIdleAnimation]);
+```
+
+#### 4. Aplicar rotação na imagem
+
+```typescript
+// Na renderização da imagem da roleta
+<img
+  src={wheelImage}
+  alt="Prize Wheel"
+  className={cn(
+    "relative z-10 transition-shadow duration-300 rounded-full object-cover select-none",
+    showGlow && "wheel-glow",
+  )}
+  style={{
+    width: wheelSize,
+    height: wheelSize,
+    // ✅ Combinar rotação do spin + idle
+    transform: `rotate(${currentRotationDeg + idleRotation}deg)`,
+    overflow: "hidden",
+  }}
+  draggable="false"
+/>
+```
+
+---
+
+## 🎨 SOLUÇÃO HÍBRIDA (Recomendada)
+
+Combinar CSS para performance + React para controle:
+
+**Arquivo:** `client/src/components/canvas-wheel.tsx`
+
+### Código Completo:
+
+```typescript
+// State
+const [isIdle, setIsIdle] = useState(true);
+
+// Controlar estado idle
+useEffect(() => {
+  const shouldBeIdle = !spinning && !isAnimatingRef.current && targetAngle === null;
+  setIsIdle(shouldBeIdle);
+}, [spinning, targetAngle]);
+
+// Na renderização
+<img
+  src={wheelImage}
+  alt="Prize Wheel"
+  className={cn(
+    "relative z-10 transition-shadow duration-300 rounded-full object-cover select-none",
+    showGlow && "wheel-glow",
+    isIdle && "wheel-idle", // ✅ Adiciona classe quando idle
+    (spinning || isAnimatingRef.current) && "wheel-spinning", // Remove idle quando girando
+  )}
+  style={{
+    width: wheelSize,
+    height: wheelSize,
+    transform: `rotate(${currentRotationDeg}deg)`,
+    overflow: "hidden",
+  }}
+  draggable="false"
+/>
+```
+
+**CSS (adicionar no `index.css`):**
+
+```css
+/* ============================================
+   ANIMAÇÃO IDLE DA ROLETA
+   ============================================ */
+
+@keyframes wheel-idle-swing {
+  0% {
+    transform: rotate(-17.5deg);
+  }
+  50% {
+    transform: rotate(17.5deg);
+  }
+  100% {
+    transform: rotate(-17.5deg);
+  }
+}
+
+.wheel-idle {
+  animation: wheel-idle-swing 6s ease-in-out infinite;
+}
+
+/* Desabilitar durante o spin */
+.wheel-spinning {
+  animation: none !important;
+}
+
+/* Transição suave ao entrar/sair do idle */
+.wheel-idle {
+  transition: transform 0.3s ease-out;
+}
+```
+
+---
+
+## ⚙️ CONFIGURAÇÕES AJUSTÁVEIS
+
+### Velocidade da Animação
+
+```css
+/* Mais rápido (4 segundos) */
+.wheel-idle {
+  animation: wheel-idle-swing 4s ease-in-out infinite;
+}
+
+/* Mais lento (8 segundos) */
+.wheel-idle {
+  animation: wheel-idle-swing 8s ease-in-out infinite;
+}
+```
+
+### Amplitude do Movimento
+
+```css
+/* Menos movimento (±20°) */
+@keyframes wheel-idle-swing {
+  0% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+  100% { transform: rotate(-10deg); }
+}
+
+/* Mais movimento (±50°) */
+@keyframes wheel-idle-swing {
+  0% { transform: rotate(-25deg); }
+  50% { transform: rotate(25deg); }
+  100% { transform: rotate(-25deg); }
+}
+```
+
+### Efeito de Easing (Suavidade)
+
+```css
+/* Movimento mais suave */
+.wheel-idle {
+  animation: wheel-idle-swing 6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+/* Movimento mais "bouncy" */
+.wheel-idle {
+  animation: wheel-idle-swing 6s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+}
+```
+
+---
+
+## 🌟 EXTRAS OPCIONAIS
+
+### 1. Glow Pulsante durante Idle
+
+```css
+@keyframes wheel-idle-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 15px rgba(201, 169, 98, 0.4));
+  }
+  50% {
+    filter: drop-shadow(0 0 30px rgba(201, 169, 98, 0.7));
+  }
+}
+
+.wheel-idle-glow {
+  animation: 
+    wheel-idle-swing 6s ease-in-out infinite,
+    wheel-idle-glow 3s ease-in-out infinite;
+}
+```
+
+### 2. Texto "Clique para Girar" Piscante
+
+```tsx
+{isIdle && (
+  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+    <div className="bg-black/70 text-white px-6 py-3 rounded-full animate-pulse">
+      <span className="text-lg font-bold">👆 Clique para Girar</span>
+    </div>
+  </div>
+)}
+```
+
+### 3. Partículas Flutuantes (Avançado)
+
+```css
+@keyframes particles-float {
+  0%, 100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-20px);
+  }
+}
+
+.wheel-particles {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.wheel-particles::before,
+.wheel-particles::after {
+  content: '✨';
+  position: absolute;
+  font-size: 24px;
+  animation: particles-float 3s ease-in-out infinite;
+}
+
+.wheel-particles::before {
+  top: 20%;
+  left: 10%;
+  animation-delay: 0s;
+}
+
+.wheel-particles::after {
+  top: 30%;
+  right: 15%;
+  animation-delay: 1.5s;
+}
+```
+
+---
+
+## 📱 RESPONSIVIDADE
+
+```css
+/* Mobile: Movimento mais sutil */
+@media (max-width: 768px) {
+  @keyframes wheel-idle-swing {
+    0% { transform: rotate(-10deg); }
+    50% { transform: rotate(10deg); }
+    100% { transform: rotate(-10deg); }
+  }
+  
+  .wheel-idle {
+    animation: wheel-idle-swing 5s ease-in-out infinite;
+  }
+}
+
+/* Desktop: Movimento mais amplo */
+@media (min-width: 769px) {
+  @keyframes wheel-idle-swing {
+    0% { transform: rotate(-17.5deg); }
+    50% { transform: rotate(17.5deg); }
+    100% { transform: rotate(-17.5deg); }
+  }
+}
+```
+
+---
+
+## ✅ IMPLEMENTAÇÃO FINAL RECOMENDADA
+
+### 1. No CSS (`index.css`):
+
+```css
+@keyframes wheel-idle-swing {
+  0% { transform: rotate(-17.5deg); }
+  50% { transform: rotate(17.5deg); }
+  100% { transform: rotate(-17.5deg); }
+}
+
+.wheel-idle {
+  animation: wheel-idle-swing 6s ease-in-out infinite;
+}
+
+.wheel-spinning {
+  animation: none !important;
+}
+```
+
+### 2. No componente (`canvas-wheel.tsx`):
+
+```typescript
+// State
+const [isIdle, setIsIdle] = useState(true);
+
+// Effect
+useEffect(() => {
+  setIsIdle(!spinning && !isAnimatingRef.current && targetAngle === null);
+}, [spinning, targetAngle]);
+
+// Render
+<img
+  src={wheelImage}
+  className={cn(
+    "relative z-10 rounded-full",
+    isIdle && "wheel-idle",
+    (spinning || isAnimatingRef.current) && "wheel-spinning"
+  )}
+  style={{
+    width: wheelSize,
+    height: wheelSize,
+    transform: `rotate(${currentRotationDeg}deg)`,
+  }}
+/>
+```
+
+---
+
+## 🎬 RESULTADO
+
+✅ Roleta balança suavemente ±17.5° (total 35°)
+✅ Ciclo de 6 segundos
+✅ Para automaticamente ao girar
+✅ Retoma quando para
+✅ Transição suave
+✅ Performance otimizada (GPU-accelerated)
+
+**Está pronto para implementar!** 🎡✨
