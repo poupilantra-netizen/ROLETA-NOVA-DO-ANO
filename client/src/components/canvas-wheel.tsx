@@ -340,6 +340,30 @@ export function CanvasWheel({
           }}
           draggable="false"
         />
+        
+        {/* Borda decorativa girando anti-horário */}
+        <div
+          className="absolute z-15 rounded-full pointer-events-none wheel-border-spin"
+          style={{
+            width: wheelSize + 8,
+            height: wheelSize + 8,
+            background: `conic-gradient(
+              from 0deg,
+              transparent 0deg,
+              rgba(255, 215, 0, 0.6) 30deg,
+              transparent 60deg,
+              transparent 120deg,
+              rgba(255, 215, 0, 0.4) 150deg,
+              transparent 180deg,
+              transparent 240deg,
+              rgba(255, 215, 0, 0.5) 270deg,
+              transparent 300deg,
+              transparent 360deg
+            )`,
+            mask: `radial-gradient(circle, transparent ${wheelSize / 2 - 2}px, black ${wheelSize / 2 - 2}px, black ${wheelSize / 2 + 4}px, transparent ${wheelSize / 2 + 4}px)`,
+            WebkitMask: `radial-gradient(circle, transparent ${wheelSize / 2 - 2}px, black ${wheelSize / 2 - 2}px, black ${wheelSize / 2 + 4}px, transparent ${wheelSize / 2 + 4}px)`,
+          }}
+        />
       </div>
     </div>
   );

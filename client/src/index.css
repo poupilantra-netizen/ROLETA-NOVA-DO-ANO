@@ -220,3 +220,17 @@ html, body {
 .wheel-idle-glow {
   animation: wheel-idle-glow 3s ease-in-out infinite;
 }
+
+/* Borda decorativa girando anti-horário */
+@keyframes wheel-border-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.wheel-border-spin {
+  animation: wheel-border-spin 8s linear infinite;
+}
