@@ -20,6 +20,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Loader2, Gift, UserPlus, Sparkles } from "lucide-react";
 import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
 import desktopBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766473556548.jpg";
+import bonusBanner from "@assets/gemini-image-2_BONIFICAÇÃO_EXCLUSIVA_Button_text_FAÇA_O_DEPOSI_1766556502934.jpg";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -104,18 +105,15 @@ export default function AuthPage() {
           )}
         </div>
 
-        {/* Invite Banner (when coming from referral) */}
+        {/* Promotional Banner (when coming from referral) */}
         {isInviteMode && (
-          <div className="w-full max-w-sm mb-4 animate-in fade-in slide-in-from-top-2 duration-500 delay-100">
-            <div className="bg-gradient-to-r from-yellow-500/20 via-yellow-400/30 to-yellow-500/20 border border-yellow-500/40 rounded-lg p-3 text-center">
-              <div className="flex items-center justify-center gap-2 mb-1">
-                <Sparkles className="w-4 h-4 text-yellow-400" />
-                <span className="text-yellow-400 font-bold text-sm">Você foi convidado!</span>
-                <Sparkles className="w-4 h-4 text-yellow-400" />
-              </div>
-              <p className="text-white/80 text-xs">
-                Crie sua conta e comece a jogar agora
-              </p>
+          <div className="w-full max-w-xs sm:max-w-sm md:max-w-md mb-4 animate-in fade-in zoom-in-95 duration-500 delay-100">
+            <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
+              <img 
+                src={bonusBanner} 
+                alt="Bonificação Exclusiva" 
+                className="w-full h-auto object-contain"
+              />
             </div>
           </div>
         )}
