@@ -306,6 +306,52 @@ export const api = {
         200: z.object({ success: z.boolean() }),
       },
     },
+    setAffiliateCommission: {
+      method: "PUT" as const,
+      path: "/api/admin/affiliates/:id/commission",
+      input: z.object({
+        commission: z.number().min(0).max(100),
+      }),
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+  affiliate: {
+    stats: {
+      method: "GET" as const,
+      path: "/api/affiliate/stats",
+      responses: {
+        200: z.object({
+          referralCode: z.string(),
+          referralCount: z.number(),
+          totalEarnings: z.number(),
+          balanceAffiliate: z.number(),
+          commissionRate: z.number(),
+          isAffiliate: z.boolean(),
+          referredUsers: z.array(z.object({
+            id: z.number(),
+            username: z.string(),
+            createdAt: z.string(),
+            totalDeposits: z.number(),
+            commissionEarned: z.number(),
+          })),
+        }),
+      },
+    },
+    withdraw: {
+      method: "POST" as const,
+      path: "/api/affiliate/withdraw",
+      input: z.object({
+        amount: z.number(),
+        pixKey: z.string(),
+      }),
+      responses: {
+        201: z.custom<typeof transactions.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
   },
 };
 

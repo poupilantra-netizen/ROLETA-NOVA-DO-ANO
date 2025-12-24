@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "./db";
-import { users, transactions, spins, wheelConfig } from "@shared/schema";
+import { users, transactions, spins, wheelConfig, affiliateCommissions } from "@shared/schema";
 import { eq, desc, sql, and, count, sum } from "drizzle-orm";
 import { api } from "@shared/routes";
 import {
@@ -11,7 +11,6 @@ import {
   sortearPremioComPesoDinamico,
   getSetoresComPesosDinamicos,
   atualizarPesosDinamicos,
-  validarConfiguracao,
   type SetorRoleta,
 } from "@shared/wheel-config";
 
@@ -212,59 +211,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         message: error.message || "Erro ao resgatar prêmio",
       });
     }
-  });
-
-  // ============================================
-  // ROTA DE DEBUG: Testar Sincronização
-  // ============================================
-  app.get("/api/wheel/test-sync", async (req, res) => {
-    const resultado = SETORES_ROLETA.map((setor) => ({
-      numero: setor.numero,
-      premio: setor.premio,
-      peso: setor.peso,
-      probabilidade: `${((setor.peso / 82) * 100).toFixed(1)}%`,
-      anguloInicio: setor.anguloInicio,
-      anguloFim: setor.anguloFim,
-      anguloCentral: calcularAnguloMedioSetor(setor),
-    }));
-
-    res.json({
-      success: true,
-      message: "✅ Configuração da roleta sincronizada",
-      totalPeso: 82,
-      setores: resultado,
-    });
-  });
-
-  // ============================================
-  // ROTA DE DEBUG: Simular Spin Específico
-  // ============================================
-  app.get("/api/wheel/debug-spin/:numero", async (req, res) => {
-    const numero = parseInt(req.params.numero);
-    const setor = SETORES_ROLETA.find((s) => s.numero === numero);
-
-    if (!setor) {
-      return res.status(404).json({
-        error: "Número inválido. Use 1-8.",
-      });
-    }
-
-    const targetAngle = calcularAnguloMedioSetor(setor);
-
-    res.json({
-      debug: true,
-      numero: setor.numero,
-      premio: setor.premio,
-      targetAngle,
-      peso: setor.peso,
-      probabilidade: `${((setor.peso / 82) * 100).toFixed(1)}%`,
-      setor: {
-        inicio: setor.anguloInicio,
-        fim: setor.anguloFim,
-        centro: targetAngle,
-      },
-      instrucao: `A roleta deve girar e parar com "${setor.premio}" no pointer (topo)`,
-    });
   });
 
   // ============================================
@@ -727,8 +673,74 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    // TODO: Implementar lógica de afiliados
-    res.json([]);
+    // Buscar todos usuários com role = 'affiliate'
+    const affiliates = await db
+      .select()
+      .from(users)
+      .where(eq(users.role, "affiliate"))
+      .orderBy(desc(users.createdAt));
+
+    // Para cada afiliado, calcular referralCount e earnings
+    const affiliatesWithStats = await Promise.all(
+      affiliates.map(async (affiliate) => {
+        // Contar usuários indicados
+        const referredUsers = await db
+          .select({ count: count() })
+          .from(users)
+          .where(eq(users.referredBy, affiliate.referralCode || `REF-${affiliate.id}`));
+
+        // Somar comissões ganhas
+        const commissions = await db
+          .select({ total: sum(affiliateCommissions.commissionAmount) })
+          .from(affiliateCommissions)
+          .where(eq(affiliateCommissions.affiliateId, affiliate.id));
+
+        return {
+          id: affiliate.id,
+          username: affiliate.username,
+          phone: affiliate.phone,
+          referralCode: affiliate.referralCode,
+          affiliateCommission: affiliate.affiliateCommission,
+          balanceAffiliate: affiliate.balanceAffiliate,
+          referralCount: referredUsers[0]?.count || 0,
+          earnings: Number(commissions[0]?.total) || 0,
+          createdAt: affiliate.createdAt.toISOString(),
+        };
+      })
+    );
+
+    res.json(affiliatesWithStats);
+  });
+
+  // Definir comissão do afiliado
+  app.put(api.admin.setAffiliateCommission.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    const affiliateId = parseInt(req.params.id);
+
+    try {
+      const { commission } = api.admin.setAffiliateCommission.input.parse(req.body);
+
+      const [updatedUser] = await db
+        .update(users)
+        .set({ affiliateCommission: commission })
+        .where(eq(users.id, affiliateId))
+        .returning();
+
+      if (!updatedUser) {
+        return res.status(404).json({ message: "Afiliado não encontrado" });
+      }
+
+      console.log(`🎯 Comissão do afiliado ${updatedUser.username} definida para ${commission}%`);
+
+      res.json(updatedUser);
+    } catch (error: any) {
+      console.error("❌ Erro ao definir comissão:", error);
+      res.status(400).json({ message: error.message || "Erro ao definir comissão" });
+    }
   });
 
   // ============================================
@@ -813,6 +825,142 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     } catch (error: any) {
       console.error("❌ Erro ao atualizar chances:", error);
       res.status(400).json({ message: error.message || "Erro ao atualizar chances" });
+    }
+  });
+
+  // ============================================
+  // ROTAS: Afiliados (para o próprio afiliado)
+  // ============================================
+  
+  app.get(api.affiliate.stats.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+
+    // Buscar dados atualizados do usuário
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id));
+
+    if (!userData) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    const isAffiliate = userData.role === "affiliate";
+    const referralCode = userData.referralCode || `REF-${userData.id}`;
+
+    // Buscar usuários indicados
+    const referredUsersList = await db
+      .select()
+      .from(users)
+      .where(eq(users.referredBy, referralCode));
+
+    // Para cada usuário indicado, calcular total de depósitos e comissão
+    const referredUsersWithStats = await Promise.all(
+      referredUsersList.map(async (refUser) => {
+        // Total de depósitos do usuário indicado
+        const deposits = await db
+          .select({ total: sum(transactions.amount) })
+          .from(transactions)
+          .where(and(
+            eq(transactions.userId, refUser.id),
+            eq(transactions.type, "deposit"),
+            eq(transactions.status, "completed")
+          ));
+
+        // Comissão ganha com este usuário
+        const commissions = await db
+          .select({ total: sum(affiliateCommissions.commissionAmount) })
+          .from(affiliateCommissions)
+          .where(and(
+            eq(affiliateCommissions.affiliateId, user.id),
+            eq(affiliateCommissions.referredUserId, refUser.id)
+          ));
+
+        return {
+          id: refUser.id,
+          username: refUser.username,
+          createdAt: refUser.createdAt.toISOString(),
+          totalDeposits: Number(deposits[0]?.total) || 0,
+          commissionEarned: Number(commissions[0]?.total) || 0,
+        };
+      })
+    );
+
+    // Total de ganhos do afiliado
+    const totalCommissions = await db
+      .select({ total: sum(affiliateCommissions.commissionAmount) })
+      .from(affiliateCommissions)
+      .where(eq(affiliateCommissions.affiliateId, user.id));
+
+    res.json({
+      referralCode,
+      referralCount: referredUsersList.length,
+      totalEarnings: Number(totalCommissions[0]?.total) || 0,
+      balanceAffiliate: userData.balanceAffiliate,
+      commissionRate: userData.affiliateCommission,
+      isAffiliate,
+      referredUsers: referredUsersWithStats,
+    });
+  });
+
+  app.post(api.affiliate.withdraw.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+
+    try {
+      const { amount, pixKey } = api.affiliate.withdraw.input.parse(req.body);
+
+      // Buscar dados atualizados do usuário
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+
+      if (!userData) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      // Verificar se é afiliado
+      if (userData.role !== "affiliate") {
+        return res.status(403).json({ message: "Apenas afiliados podem sacar saldo de afiliado" });
+      }
+
+      // Verificar saldo
+      if (userData.balanceAffiliate < amount) {
+        return res.status(400).json({ message: "Saldo de afiliado insuficiente" });
+      }
+
+      // Deduzir do saldo afiliado
+      await db
+        .update(users)
+        .set({ balanceAffiliate: userData.balanceAffiliate - amount })
+        .where(eq(users.id, user.id));
+
+      // Criar transação de saque de afiliado
+      const [transaction] = await db
+        .insert(transactions)
+        .values({
+          userId: user.id,
+          type: "affiliate_withdrawal",
+          amount,
+          status: "pending",
+          pixKey,
+        })
+        .returning();
+
+      console.log("💸 Saque de afiliado solicitado:", {
+        usuario: userData.username,
+        valor: `R$ ${(amount / 100).toFixed(2)}`,
+        pixKey,
+      });
+
+      res.status(201).json(transaction);
+    } catch (error: any) {
+      console.error("❌ Erro no saque de afiliado:", error);
+      res.status(400).json({ message: error.message || "Erro ao processar saque" });
     }
   });
 
