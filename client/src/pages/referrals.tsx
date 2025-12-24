@@ -253,7 +253,41 @@ export default function ReferralsPage() {
                 </p>
               ) : (
                 <ScrollArea className="h-[300px]">
-                  <Table>
+                  <div className="space-y-3 md:hidden">
+                    {withdrawals?.map((w) => (
+                      <div 
+                        key={w.id} 
+                        className="p-3 rounded-md bg-muted/30 border border-border/50"
+                        data-testid={`card-affiliate-withdrawal-${w.id}`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="font-mono text-red-500 font-medium">
+                            {formatCurrency(w.amount)}
+                          </span>
+                          <Badge
+                            variant={
+                              w.status === "completed"
+                                ? "default"
+                                : w.status === "pending"
+                                ? "secondary"
+                                : "destructive"
+                            }
+                          >
+                            {w.status === "completed"
+                              ? "Aprovado"
+                              : w.status === "pending"
+                              ? "Pendente"
+                              : "Rejeitado"}
+                          </Badge>
+                        </div>
+                        <div className="text-xs text-muted-foreground space-y-1">
+                          <div className="truncate">PIX: {w.pixKey || "-"}</div>
+                          <div>{new Date(w.createdAt).toLocaleDateString("pt-BR")}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <Table className="hidden md:table">
                     <TableHeader>
                       <TableRow className="border-border/50">
                         <TableHead>Valor</TableHead>
