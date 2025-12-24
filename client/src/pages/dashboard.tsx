@@ -292,9 +292,9 @@ export default function Dashboard() {
         }}
       />
 
-      {/* Auth Buttons - Login and Register (Mobile only) */}
+      {/* Auth Buttons - Login and Register (Mobile only) - Bottom positioned */}
       <div
-        className="lg:hidden fixed top-[52px] sm:top-[58px] left-2 sm:left-3 z-[60] flex gap-2"
+        className="lg:hidden fixed bottom-14 sm:bottom-16 left-2 sm:left-3 z-[60] flex gap-2"
         style={{ visibility: user ? "hidden" : "visible" }}
       >
         {/* Login Button */}
