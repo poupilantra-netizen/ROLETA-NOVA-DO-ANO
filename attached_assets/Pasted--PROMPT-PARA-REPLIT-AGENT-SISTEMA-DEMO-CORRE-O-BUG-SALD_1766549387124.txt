@@ -1,0 +1,541 @@
+# 🎮 PROMPT PARA REPLIT AGENT - SISTEMA DEMO + CORREÇÃO BUG SALDO
+
+## 🐛 BUGS A CORRIGIR
+
+### Bug 1: Saldo Subindo Duas Vezes
+**Problema**: Ao girar a roleta, o saldo sobe imediatamente E sobe novamente ao fechar o modal.
+
+**Causa**: A lógica está creditando o prêmio no momento do spin E no claim.
+
+**Solução**: 
+- No **spin**: Apenas DEBITAR a aposta
+- No **claimPrize**: Apenas CREDITAR o prêmio (se houver)
+
+### Bug 2: Usuários DEMO não têm chances aumentadas
+**Problema**: Campo `isDemo` existe mas não está sendo usado no sorteio.
+
+**Solução**: Implementar lógica de sorteio diferenciada para usuários DEMO.
+
+---
+
+## ✅ TAREFAS A EXECUTAR
+
+### 1. Adicionar Campo `demoMultiplier` no Schema
+
+**Arquivo**: `shared/schema.ts`
+
+Na tabela `users`, adicionar após o campo `isDemo`:
+
+```typescript
+export const users = pgTable("users", {
+  // ... campos existentes ...
+  isDemo: boolean("is_demo").default(false).notNull(),
+  demoMultiplier: integer("demo_multiplier").default(300).notNull(), // ✅ NOVO: 300 = 3x mais chances
+  affiliateCommission: integer("affiliate_commission").default(0).notNull(),
+  // ... resto dos campos ...
+});
+```
+
+**Migration SQL** (executar no banco):
+```sql
+ALTER TABLE users ADD COLUMN demo_multiplier INTEGER DEFAULT 300 NOT NULL;
+```
+
+---
+
+### 2. Adicionar Funções DEMO no `wheel-config.ts`
+
+**Arquivo**: `shared/wheel-config.ts`
+
+Adicionar estas funções ao final do arquivo:
+
+```typescript
+/**
+ * Sorteia um prêmio para usuários DEMO com chances aumentadas
+ * @param wheelType Tipo da roleta
+ * @param multiplicador Multiplicador de chances (100 = normal, 300 = 3x, etc)
+ * @returns Setor sorteado
+ */
+export function sortearPremioDemo(
+  wheelType: "small" | "big",
+  multiplicador: number = 300
+): SetorRoleta {
+  const setoresBase = getSetoresComPesosDinamicos(wheelType);
+  
+  // Ajustar pesos para DEMO
+  const setoresDemo = setoresBase.map(setor => {
+    if (setor.premio === "NADA") {
+      // Reduz NADA: quanto maior o multiplicador, menor o peso de NADA
+      const fatorReducao = 100 / multiplicador; // Ex: 300 → 0.33
+      return { ...setor, peso: Math.max(1, Math.floor(setor.peso * fatorReducao)) };
+    } else if (setor.peso > 0) {
+      // Aumenta prêmios existentes
+      const fatorAumento = multiplicador / 100; // Ex: 300 → 3x
+      return { ...setor, peso: Math.ceil(setor.peso * fatorAumento) };
+    } else {
+      // Ativa prêmios com peso 0
+      const fatorAumento = multiplicador / 100;
+      return { ...setor, peso: Math.max(10, Math.ceil(15 * fatorAumento)) };
+    }
+  });
+
+  const pesoTotal = setoresDemo.reduce((acc, setor) => acc + setor.peso, 0);
+  let random = Math.random() * pesoTotal;
+
+  for (const setor of setoresDemo) {
+    random -= setor.peso;
+    if (random <= 0) {
+      return setoresBase.find(s => s.numero === setor.numero) || setor;
+    }
+  }
+  
+  return setoresBase[0];
+}
+
+/**
+ * Calcula probabilidades ajustadas para DEMO
+ */
+export function calcularProbabilidadesDemo(
+  wheelType: "small" | "big",
+  multiplicador: number = 300
+): { premio: string; pesoOriginal: number; peso: number; probabilidadeOriginal: number; probabilidade: number }[] {
+  const setoresBase = getSetoresComPesosDinamicos(wheelType);
+  const pesoTotalOriginal = setoresBase.reduce((acc, s) => acc + s.peso, 0);
+  
+  const setoresDemo = setoresBase.map(setor => {
+    if (setor.premio === "NADA") {
+      const fatorReducao = 100 / multiplicador;
+      return { ...setor, peso: Math.max(1, Math.floor(setor.peso * fatorReducao)) };
+    } else if (setor.peso > 0) {
+      const fatorAumento = multiplicador / 100;
+      return { ...setor, peso: Math.ceil(setor.peso * fatorAumento) };
+    } else {
+      const fatorAumento = multiplicador / 100;
+      return { ...setor, peso: Math.max(10, Math.ceil(15 * fatorAumento)) };
+    }
+  });
+  
+  const pesoTotalDemo = setoresDemo.reduce((acc, s) => acc + s.peso, 0);
+  
+  return setoresBase.map((setor, index) => {
+    const setorDemo = setoresDemo[index];
+    return {
+      premio: setor.premio,
+      pesoOriginal: setor.peso,
+      probabilidadeOriginal: pesoTotalOriginal > 0 ? (setor.peso / pesoTotalOriginal) * 100 : 0,
+      peso: setorDemo.peso,
+      probabilidade: pesoTotalDemo > 0 ? (setorDemo.peso / pesoTotalDemo) * 100 : 0,
+    };
+  });
+}
+```
+
+---
+
+### 3. Corrigir Backend - `server/routes.ts`
+
+**IMPORTANTE**: Fazer as seguintes alterações na rota `/api/wheel/spin`:
+
+```typescript
+app.post(api.wheel.spin.path, async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const user = req.user as any;
+
+  try {
+    const { wheelType, betAmount } = api.wheel.spin.input.parse(req.body);
+
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id));
+
+    if (!userData) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    if (userData.balance < betAmount) {
+      return res.status(403).json({ message: "Saldo insuficiente" });
+    }
+
+    // ✅ NOVO: Sortear com lógica DEMO ou NORMAL
+    let setorSorteado: SetorRoleta;
+    
+    if (userData.isDemo) {
+      // Usuário DEMO: usar multiplicador
+      setorSorteado = sortearPremioDemo(wheelType, userData.demoMultiplier || 300);
+      console.log("🎮 Spin DEMO:", {
+        usuario: userData.username,
+        multiplicador: `${(userData.demoMultiplier / 100).toFixed(1)}x`,
+      });
+    } else {
+      // Usuário NORMAL
+      setorSorteado = sortearPremioComPesoDinamico(wheelType);
+    }
+
+    const targetAngle = calcularAnguloMedioSetor(setorSorteado);
+    const prizeLabel = setorSorteado.premio;
+    const payout = setorSorteado.valorNumerico;
+
+    // ✅ CORREÇÃO: Apenas DEBITAR aposta (não creditar ainda!)
+    const newBalance = userData.balance - betAmount;
+    
+    await db
+      .update(users)
+      .set({ balance: newBalance })
+      .where(eq(users.id, user.id));
+
+    // Registrar spin
+    await db.insert(spins).values({
+      userId: user.id,
+      wheelType,
+      prizeLabel,
+      payout,
+    });
+
+    // Log
+    const isNada = prizeLabel === "NADA";
+    const prefix = userData.isDemo ? "🎮" : (isNada ? "❌" : "💰");
+    
+    console.log(`${prefix} Spin:`, {
+      usuario: userData.username,
+      isDemo: userData.isDemo,
+      premio: prizeLabel,
+      payout: `R$ ${(payout / 100).toFixed(2)}`,
+      novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+    });
+
+    // ✅ Retornar SEM creditar (será feito no claim)
+    res.json({
+      prizeLabel,
+      payout,
+      targetAngle,
+      newBalance, // Saldo já debitado
+      numero: setorSorteado.numero,
+    });
+  } catch (error: any) {
+    console.error("❌ Erro no spin:", error);
+    res.status(400).json({
+      message: error.message || "Erro ao girar roleta",
+    });
+  }
+});
+```
+
+**E na rota `/api/wheel/claimPrize`**:
+
+```typescript
+app.post(api.wheel.claimPrize.path, async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const user = req.user as any;
+
+  try {
+    const { payout } = api.wheel.claimPrize.input.parse(req.body);
+
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id));
+
+    if (!userData) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // ✅ CORREÇÃO: Apenas creditar se houver payout
+    if (payout > 0) {
+      const newBalance = userData.balance + payout;
+      
+      await db
+        .update(users)
+        .set({ balance: newBalance })
+        .where(eq(users.id, user.id));
+
+      console.log("💰 Prêmio creditado:", {
+        usuario: userData.username,
+        payout: `R$ ${(payout / 100).toFixed(2)}`,
+        novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+      });
+
+      return res.json({ newBalance });
+    }
+
+    // Se payout = 0, apenas retorna saldo atual
+    res.json({ newBalance: userData.balance });
+  } catch (error: any) {
+    console.error("❌ Erro ao resgatar prêmio:", error);
+    res.status(400).json({
+      message: error.message || "Erro ao resgatar prêmio",
+    });
+  }
+});
+```
+
+---
+
+### 4. Adicionar Rotas Admin para Controlar DEMO
+
+**Arquivo**: `server/routes.ts`
+
+Adicionar estas rotas ao final do arquivo:
+
+```typescript
+// ============================================
+// ROTAS: Controle de Usuários DEMO (Admin)
+// ============================================
+
+// Listar todos usuários com configurações DEMO
+app.get("/api/admin/demo-users", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  
+  const user = req.user as any;
+  if (!user.isAdmin) return res.sendStatus(403);
+  
+  const allUsers = await db
+    .select({
+      id: users.id,
+      username: users.username,
+      isDemo: users.isDemo,
+      demoMultiplier: users.demoMultiplier,
+      balance: users.balance,
+      createdAt: users.createdAt,
+    })
+    .from(users)
+    .orderBy(desc(users.createdAt));
+  
+  res.json(allUsers);
+});
+
+// Alternar modo DEMO de um usuário
+app.post("/api/admin/toggle-demo/:userId", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  
+  const user = req.user as any;
+  if (!user.isAdmin) return res.sendStatus(403);
+  
+  const userId = parseInt(req.params.userId);
+  const { isDemo, demoMultiplier } = req.body;
+  
+  const [updatedUser] = await db
+    .update(users)
+    .set({ 
+      isDemo: isDemo ?? false,
+      demoMultiplier: demoMultiplier ?? 300,
+    })
+    .where(eq(users.id, userId))
+    .returning();
+  
+  if (!updatedUser) {
+    return res.status(404).json({ message: "Usuário não encontrado" });
+  }
+  
+  console.log("🎮 Modo DEMO atualizado:", {
+    userId,
+    username: updatedUser.username,
+    isDemo: updatedUser.isDemo,
+    multiplicador: `${(updatedUser.demoMultiplier / 100).toFixed(1)}x`,
+  });
+  
+  res.json(updatedUser);
+});
+
+// Atualizar multiplicador DEMO
+app.post("/api/admin/update-demo-multiplier/:userId", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  
+  const user = req.user as any;
+  if (!user.isAdmin) return res.sendStatus(403);
+  
+  const userId = parseInt(req.params.userId);
+  const { multiplier } = req.body;
+  
+  if (!multiplier || multiplier < 100 || multiplier > 1000) {
+    return res.status(400).json({ 
+      message: "Multiplicador inválido (100-1000)" 
+    });
+  }
+  
+  const [updatedUser] = await db
+    .update(users)
+    .set({ demoMultiplier: multiplier })
+    .where(eq(users.id, userId))
+    .returning();
+  
+  if (!updatedUser) {
+    return res.status(404).json({ message: "Usuário não encontrado" });
+  }
+  
+  res.json(updatedUser);
+});
+
+// Ver probabilidades ajustadas para um usuário DEMO
+app.get("/api/admin/demo-probabilities/:userId/:wheelType", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  
+  const user = req.user as any;
+  if (!user.isAdmin) return res.sendStatus(403);
+  
+  const userId = parseInt(req.params.userId);
+  const wheelType = req.params.wheelType as "small" | "big";
+  
+  const [userData] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId));
+  
+  if (!userData) {
+    return res.status(404).json({ message: "Usuário não encontrado" });
+  }
+  
+  const probabilidades = calcularProbabilidadesDemo(wheelType, userData.demoMultiplier || 300);
+  
+  res.json({
+    usuario: {
+      id: userData.id,
+      username: userData.username,
+      isDemo: userData.isDemo,
+      multiplicador: userData.demoMultiplier,
+    },
+    wheelType,
+    probabilidades,
+  });
+});
+```
+
+---
+
+### 5. Atualizar `shared/routes.ts` (Schemas API)
+
+**Arquivo**: `shared/routes.ts`
+
+Adicionar schemas para as novas rotas admin:
+
+```typescript
+// No objeto api.admin, adicionar:
+export const api = {
+  // ... rotas existentes ...
+  admin: {
+    // ... rotas admin existentes ...
+    
+    // ✅ NOVO: Rotas DEMO
+    demoUsers: {
+      path: "/api/admin/demo-users",
+      method: "GET",
+    },
+    toggleDemo: {
+      path: "/api/admin/toggle-demo/:userId",
+      method: "POST",
+      input: z.object({
+        isDemo: z.boolean(),
+        demoMultiplier: z.number().min(100).max(1000).optional(),
+      }),
+    },
+    updateDemoMultiplier: {
+      path: "/api/admin/update-demo-multiplier/:userId",
+      method: "POST",
+      input: z.object({
+        multiplier: z.number().min(100).max(1000),
+      }),
+    },
+    demoProbabilities: {
+      path: "/api/admin/demo-probabilities/:userId/:wheelType",
+      method: "GET",
+    },
+  },
+};
+```
+
+---
+
+## 🧪 TESTES A FAZER
+
+### Teste 1: Verificar Bug do Saldo Corrigido
+
+1. Login com usuário normal
+2. Verificar saldo inicial (ex: R$ 100,00)
+3. Apostar R$ 5,00
+4. **Verificar**: Saldo deve ir para R$ 95,00 imediatamente
+5. Aguardar roleta parar
+6. Fechar modal
+7. **Verificar**: 
+   - Se ganhou NADA: Saldo continua R$ 95,00 ✅
+   - Se ganhou R$ 3: Saldo vai para R$ 98,00 ✅
+   - Saldo **NÃO** deve subir duas vezes ✅
+
+### Teste 2: Usuário DEMO
+
+1. No painel admin, marcar um usuário como DEMO (multiplicador 300)
+2. Login com esse usuário
+3. Fazer 20 spins
+4. **Verificar**: Usuário deve ganhar prêmios com muito mais frequência
+5. Comparar com usuário normal fazendo 20 spins
+
+### Teste 3: Ajustar Multiplicador
+
+1. No painel admin, ajustar multiplicador para 500 (5x)
+2. Login com usuário DEMO
+3. Fazer 10 spins
+4. **Verificar**: Chances ainda maiores de ganhar
+
+### Teste 4: Ver Probabilidades
+
+1. No painel admin, clicar para ver probabilidades de um usuário DEMO
+2. **Verificar**: 
+   - Mostrar probabilidade original
+   - Mostrar probabilidade ajustada com multiplicador
+
+---
+
+## 📊 EXEMPLO DE PROBABILIDADES DEMO
+
+**Roleta SMALL - Usuário Normal (sem DEMO)**:
+- NADA: 100%
+- iPhone: 0%
+- Outros: 0%
+
+**Roleta SMALL - Usuário DEMO (multiplicador 300 = 3x)**:
+- NADA: 33% (reduzido)
+- iPhone: peso ativado
+- Esmalte: peso ativado
+- Outros: todos ativados
+
+**Roleta BIG - Usuário Normal**:
+- R$ 0,50: 40%
+- R$ 3: 20%
+- R$ 6: 15%
+- Etc.
+
+**Roleta BIG - Usuário DEMO (multiplicador 300 = 3x)**:
+- R$ 0,50: 13% (reduzido)
+- R$ 3: 60% (aumentado)
+- R$ 6: 45% (aumentado)
+- Etc.
+
+---
+
+## ✅ CHECKLIST DE IMPLEMENTAÇÃO
+
+- [ ] Executar migration SQL (adicionar `demo_multiplier`)
+- [ ] Adicionar `demoMultiplier` no schema
+- [ ] Adicionar funções `sortearPremioDemo()` e `calcularProbabilidadesDemo()` no wheel-config
+- [ ] Corrigir lógica do spin (não creditar na hora)
+- [ ] Corrigir `claimPrize` (apenas creditar no claim)
+- [ ] Adicionar rotas admin de controle DEMO
+- [ ] Adicionar schemas no routes.ts
+- [ ] Testar com usuário normal (bug corrigido)
+- [ ] Testar com usuário DEMO (chances aumentadas)
+- [ ] Verificar painel admin funcionando
+
+---
+
+## 💡 DICAS
+
+- Multiplicador **100** = chances normais (1x)
+- Multiplicador **200** = dobro de chances (2x)
+- Multiplicador **300** = triplo de chances (3x) ← **PADRÃO**
+- Multiplicador **500** = 5x mais chances
+- Multiplicador **1000** = 10x mais chances (quase sempre ganha!)
+
+---
+
+**IMPLEMENTAR TODAS AS MUDANÇAS E TESTAR!** 🚀🎮
