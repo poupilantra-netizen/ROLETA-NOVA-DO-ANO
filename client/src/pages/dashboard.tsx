@@ -46,6 +46,18 @@ export default function Dashboard() {
   const { mutate: login, isPending: isLoginPending } = useLogin();
   const [activeWheel, setActiveWheel] = useState<"small" | "big">("small");
   const [betAmount, setBetAmount] = useState(500); // Default: R$ 5
+
+  useEffect(() => {
+    if (activeWheel === "small") {
+      if (betAmount !== 500 && betAmount !== 1000) {
+        setBetAmount(500);
+      }
+    } else {
+      if (betAmount !== 300 && betAmount !== 500) {
+        setBetAmount(300);
+      }
+    }
+  }, [activeWheel]);
   const [isSpinning, setIsSpinning] = useState(false);
   const [prizeResult, setPrizeResult] = useState<{
     label: string;
