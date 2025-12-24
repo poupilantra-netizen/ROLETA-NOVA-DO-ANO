@@ -31,24 +31,47 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // ============================================
   // CARREGAR PESOS DO BANCO DE DADOS AO INICIAR
+  // Separados por userType: normal e demo
   // ============================================
   try {
     const dbWeights = await db.select().from(wheelConfig);
+    
     if (dbWeights.length > 0) {
-      const smallWeights = dbWeights
-        .filter(w => w.wheelType === "small")
-        .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
-      const bigWeights = dbWeights
-        .filter(w => w.wheelType === "big")
+      // SMALL - Normal
+      const smallNormal = dbWeights
+        .filter(w => w.wheelType === "small" && (w.userType === "normal" || !w.userType))
         .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
       
-      if (smallWeights.length > 0) {
-        atualizarPesosDinamicos("small", smallWeights);
-        console.log("📂 Pesos SMALL carregados do banco de dados");
+      // SMALL - Demo
+      const smallDemo = dbWeights
+        .filter(w => w.wheelType === "small" && w.userType === "demo")
+        .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
+      
+      // BIG - Normal
+      const bigNormal = dbWeights
+        .filter(w => w.wheelType === "big" && (w.userType === "normal" || !w.userType))
+        .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
+      
+      // BIG - Demo
+      const bigDemo = dbWeights
+        .filter(w => w.wheelType === "big" && w.userType === "demo")
+        .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
+      
+      if (smallNormal.length > 0) {
+        atualizarPesosDinamicos("small", "normal", smallNormal);
+        console.log("📂 Pesos SMALL-NORMAL carregados");
       }
-      if (bigWeights.length > 0) {
-        atualizarPesosDinamicos("big", bigWeights);
-        console.log("📂 Pesos BIG carregados do banco de dados");
+      if (smallDemo.length > 0) {
+        atualizarPesosDinamicos("small", "demo", smallDemo);
+        console.log("📂 Pesos SMALL-DEMO carregados");
+      }
+      if (bigNormal.length > 0) {
+        atualizarPesosDinamicos("big", "normal", bigNormal);
+        console.log("📂 Pesos BIG-NORMAL carregados");
+      }
+      if (bigDemo.length > 0) {
+        atualizarPesosDinamicos("big", "demo", bigDemo);
+        console.log("📂 Pesos BIG-DEMO carregados");
       }
     } else {
       console.log("📂 Nenhum peso personalizado no banco. Usando valores padrão.");
