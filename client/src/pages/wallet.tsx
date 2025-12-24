@@ -55,33 +55,42 @@ export default function WalletPage() {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="md:col-span-3 bg-gradient-to-r from-slate-900 to-slate-800 border-white/10 shadow-xl overflow-hidden relative">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-            <CardHeader>
-              <CardTitle className="text-muted-foreground text-sm font-medium uppercase tracking-wider flex items-center gap-2">
-                {isDemo ? "Saldo de Demonstracao" : "Saldo Disponível"}
-                {isDemo && (
-                  <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30" data-testid="badge-demo-balance">
-                    DEMO
-                  </Badge>
-                )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-5xl md:text-6xl font-display font-bold text-white drop-shadow-md" data-testid="text-balance">
-                R$ {balance}
-              </div>
-              {isDemo && (
-                <p className="text-amber-500/80 text-sm mt-2" data-testid="text-demo-balance-info">
-                  Este saldo e ficticio e serve apenas para demonstracao
+        {/* Banner de Depósito */}
+        <div className="relative rounded-xl overflow-hidden shadow-2xl border border-primary/30">
+          <img 
+            src="/attached_assets/gemini-image-2_Create_a_high-conversion_premium_deposit_page_b_1766560775769.jpg"
+            alt="Deposite Agora"
+            className="w-full h-auto object-cover"
+          />
+          {/* Overlay com saldo */}
+          <div className="absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur-sm rounded-lg p-4 border border-primary/30">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                  {isDemo ? "Saldo Demo" : "Seu Saldo"}
+                  {isDemo && (
+                    <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30" data-testid="badge-demo-balance">
+                      DEMO
+                    </Badge>
+                  )}
                 </p>
-              )}
-            </CardContent>
-          </Card>
+                <div className="text-2xl md:text-3xl font-display font-bold text-white" data-testid="text-balance">
+                  R$ {balance}
+                </div>
+              </div>
+              <Button 
+                size="lg" 
+                className="bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-black font-bold shadow-lg"
+                onClick={() => document.getElementById('deposit-section')?.scrollIntoView({ behavior: 'smooth' })}
+                data-testid="button-banner-deposit"
+              >
+                DEPOSITAR AGORA
+              </Button>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div id="deposit-section" className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <Card className="border-white/10 bg-card/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
