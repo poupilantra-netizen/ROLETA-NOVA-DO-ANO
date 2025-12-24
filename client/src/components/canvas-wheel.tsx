@@ -175,10 +175,10 @@ export function CanvasWheel({
     const overshootTarget = finalRotation + overshootRad;
     
     // Fases da animação:
-    // Fase 1 (0-80%): Spin principal até o overshoot
-    // Fase 2 (80-100%): Volta do overshoot para o prêmio
+    // Fase 1: Spin principal até o overshoot
+    // Fase 2: Volta lenta e dramática do overshoot para o prêmio
     const mainSpinDuration = 4500; // 4.5s para o spin principal
-    const bounceBackDuration = 800; // 0.8s para voltar
+    const bounceBackDuration = 1800; // 1.8s para voltar lentamente (mais dramático)
     const totalDuration = mainSpinDuration + bounceBackDuration;
 
     // Iniciar a animação com efeito near miss
