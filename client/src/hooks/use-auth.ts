@@ -37,8 +37,8 @@ export function useLogin() {
     },
     onSuccess: (user) => {
       queryClient.setQueryData([api.auth.me.path], user);
-      toast({ title: "Welcome back!", description: "Successfully logged in." });
-      setLocation("/dashboard");
+      toast({ title: "Bem-vindo!", description: "Login realizado com sucesso." });
+      setLocation("/wallet");
     },
     onError: (error) => {
       toast({
@@ -74,8 +74,8 @@ export function useRegister() {
     },
     onSuccess: (user) => {
       queryClient.setQueryData([api.auth.me.path], user);
-      toast({ title: "Account created!", description: "Welcome to Roleta 2026." });
-      setLocation("/dashboard");
+      toast({ title: "Conta criada!", description: "Bem-vindo ao Roleta 2026." });
+      setLocation("/wallet");
     },
     onError: (error) => {
       toast({
