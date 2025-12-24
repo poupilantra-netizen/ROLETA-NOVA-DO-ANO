@@ -11,6 +11,7 @@ import Dashboard from "@/pages/dashboard";
 import WalletPage from "@/pages/wallet";
 import ReferralsPage from "@/pages/referrals";
 import AdminPage from "@/pages/admin";
+import ManagerPage from "@/pages/manager";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ component: Component, adminOnly = false }: { component: React.ComponentType, adminOnly?: boolean }) {
@@ -59,6 +60,10 @@ function Router() {
       
       <Route path="/admin">
         <ProtectedRoute component={AdminPage} adminOnly />
+      </Route>
+
+      <Route path="/manager">
+        <ProtectedRoute component={ManagerPage} />
       </Route>
 
       <Route path="/">

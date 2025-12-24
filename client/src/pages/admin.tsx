@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import React from "react";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { useUser, useLogout } from "@/hooks/use-auth";
 import {
   useAdminStats,
@@ -1792,11 +1793,238 @@ function WheelConfigView() {
   );
 }
 
+function ManagersView() {
+  const { toast } = useToast();
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [commissionValue, setCommissionValue] = useState<string>("");
+  const [promoteDialog, setPromoteDialog] = useState<{ open: boolean; userId: number; username: string }>({ open: false, userId: 0, username: "" });
+  const [promoteCommission, setPromoteCommission] = useState(80);
+  
+  const { data: users } = useAdminUsers();
+  const { data: managers, isLoading, refetch } = useQuery<any[]>({
+    queryKey: ["/api/admin/managers"],
+  });
+
+  const handleSetManager = async (userId: number, commission: number) => {
+    try {
+      const res = await fetch(`/api/admin/set-manager-commission/${userId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commission }),
+      });
+      if (res.ok) {
+        toast({ title: "Sucesso", description: "Gerente definido com sucesso!" });
+        refetch();
+        setPromoteDialog({ open: false, userId: 0, username: "" });
+      } else {
+        const error = await res.json();
+        toast({ title: "Erro", description: error.message, variant: "destructive" });
+      }
+    } catch (e: any) {
+      toast({ title: "Erro", description: e.message, variant: "destructive" });
+    }
+  };
+
+  const handleUpdateCommission = async (managerId: number) => {
+    const value = parseInt(commissionValue) || 0;
+    if (value >= 0 && value <= 100) {
+      try {
+        const res = await fetch(`/api/admin/set-manager-commission/${managerId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ commission: value }),
+        });
+        if (res.ok) {
+          toast({ title: "Sucesso", description: "Comissao atualizada!" });
+          refetch();
+          setEditingId(null);
+        }
+      } catch (e: any) {
+        toast({ title: "Erro", description: e.message, variant: "destructive" });
+      }
+    }
+  };
+
+  const handleDemote = async (userId: number) => {
+    try {
+      const res = await fetch(`/api/admin/demote-manager/${userId}`, { method: "PUT" });
+      if (res.ok) {
+        toast({ title: "Sucesso", description: "Gerente rebaixado para usuario." });
+        refetch();
+      }
+    } catch (e: any) {
+      toast({ title: "Erro", description: e.message, variant: "destructive" });
+    }
+  };
+
+  const nonManagerUsers = users?.filter((u: any) => u.role !== "manager" && u.role !== "affiliate" && !u.isAdmin) || [];
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <h2 className="text-xl font-semibold">Gerentes</h2>
+        <Button
+          onClick={() => {
+            setPromoteCommission(80);
+            setPromoteDialog({ open: true, userId: 0, username: "" });
+          }}
+          data-testid="button-add-manager"
+        >
+          <UserCog className="w-4 h-4 mr-2" />
+          Adicionar Gerente
+        </Button>
+      </div>
+
+      <Card className="border-border/50">
+        <ScrollArea className="h-[500px]">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border/50">
+                <TableHead>ID</TableHead>
+                <TableHead>Usuario</TableHead>
+                <TableHead>Telefone</TableHead>
+                <TableHead>Codigo</TableHead>
+                <TableHead>Comissao</TableHead>
+                <TableHead>Afiliados</TableHead>
+                <TableHead>Ganhos</TableHead>
+                <TableHead>Acoes</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {managers?.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    Nenhum gerente cadastrado. Clique em "Adicionar Gerente" para promover um usuario.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                managers?.map((manager: any) => (
+                  <TableRow key={manager.id} className="border-border/50" data-testid={`row-manager-${manager.id}`}>
+                    <TableCell className="font-mono text-xs">{manager.id}</TableCell>
+                    <TableCell className="font-medium">{manager.username}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{manager.phone || "-"}</TableCell>
+                    <TableCell className="font-mono text-xs">{manager.referralCode || "-"}</TableCell>
+                    <TableCell>
+                      {editingId === manager.id ? (
+                        <div className="flex items-center gap-1">
+                          <Input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={commissionValue}
+                            onChange={(e) => setCommissionValue(e.target.value)}
+                            className="w-16 h-8"
+                            data-testid={`input-manager-commission-${manager.id}`}
+                          />
+                          <span className="text-sm">%</span>
+                          <Button size="sm" variant="ghost" onClick={() => handleUpdateCommission(manager.id)}>
+                            <Save className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">{manager.managerCommission || 0}%</Badge>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setEditingId(manager.id);
+                              setCommissionValue((manager.managerCommission || 0).toString());
+                            }}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell>{manager.affiliateCount || 0}</TableCell>
+                    <TableCell className="font-mono text-green-500">
+                      {formatCurrency(manager.totalEarnings || 0)}
+                    </TableCell>
+                    <TableCell>
+                      <Button size="sm" variant="destructive" onClick={() => handleDemote(manager.id)}>
+                        Rebaixar
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </ScrollArea>
+      </Card>
+
+      <Dialog open={promoteDialog.open} onOpenChange={(open) => setPromoteDialog({ ...promoteDialog, open })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Adicionar Gerente</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label>Selecionar Usuario</Label>
+              <Select
+                value={promoteDialog.userId.toString()}
+                onValueChange={(val) => {
+                  const u = nonManagerUsers.find((usr: any) => usr.id.toString() === val);
+                  setPromoteDialog({ ...promoteDialog, userId: parseInt(val), username: u?.username || "" });
+                }}
+              >
+                <SelectTrigger data-testid="select-user-manager">
+                  <SelectValue placeholder="Selecione um usuario" />
+                </SelectTrigger>
+                <SelectContent>
+                  {nonManagerUsers.map((u: any) => (
+                    <SelectItem key={u.id} value={u.id.toString()}>
+                      {u.username} ({u.phone || "sem telefone"})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Comissao do Gerente (%)</Label>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={promoteCommission}
+                onChange={(e) => setPromoteCommission(parseInt(e.target.value) || 0)}
+                data-testid="input-new-manager-commission"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Esta e a porcentagem total que o gerente administra. Ele pode redistribuir aos seus afiliados.
+              </p>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setPromoteDialog({ open: false, userId: 0, username: "" })}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => promoteDialog.userId && handleSetManager(promoteDialog.userId, promoteCommission)}
+              disabled={!promoteDialog.userId}
+              data-testid="button-confirm-manager"
+            >
+              Definir como Gerente
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 function PlaceholderView({ title }: { title: string }) {
   const getDescription = (t: string) => {
     switch (t) {
-      case "Gerentes":
-        return "Gerencie usuarios com permissoes especiais para acessar areas restritas.";
       case "Categorias":
         return "Organize as raspadinhas em categorias para facilitar a navegacao.";
       case "Raspadinhas":
@@ -1889,7 +2117,7 @@ export default function AdminPage() {
       case "comissoes":
         return <CommissionsView />;
       case "gerentes":
-        return <PlaceholderView title="Gerentes" />;
+        return <ManagersView />;
       case "categorias":
         return <PlaceholderView title="Categorias" />;
       case "raspadinhas":
