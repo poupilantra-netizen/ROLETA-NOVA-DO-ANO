@@ -78,7 +78,7 @@ export default function Dashboard() {
 
   const registerForm = useForm<z.infer<typeof insertUserSchema>>({
     resolver: zodResolver(insertUserSchema),
-    defaultValues: { username: "", password: "", referredBy: "" },
+    defaultValues: { username: "", password: "", phone: "", referredBy: "" },
   });
 
   const loginForm = useForm<
@@ -720,6 +720,28 @@ export default function Dashboard() {
                               placeholder="••••••••"
                               {...field}
                               className="bg-white/25 border-white/50 border-2 text-white placeholder:text-white/70 focus:bg-white/35 h-12 text-base font-bold"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={registerForm.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-white font-black text-base block mb-2">
+                            Telefone (WhatsApp)
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              type="tel"
+                              placeholder="(11) 99999-9999"
+                              {...field}
+                              value={field.value || ""}
+                              className="bg-white/25 border-white/50 border-2 text-white placeholder:text-white/70 focus:bg-white/35 h-12 text-base font-bold"
+                              data-testid="input-phone-modal"
                             />
                           </FormControl>
                           <FormMessage />

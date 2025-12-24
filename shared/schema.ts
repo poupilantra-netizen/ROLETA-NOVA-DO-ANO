@@ -64,6 +64,7 @@ export const wheelConfig = pgTable("wheel_config", {
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
+  phone: true,
   referredBy: true,
 });
 

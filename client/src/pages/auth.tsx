@@ -36,7 +36,7 @@ export default function AuthPage() {
 
   const registerForm = useForm<z.infer<typeof insertUserSchema>>({
     resolver: zodResolver(insertUserSchema),
-    defaultValues: { username: "", password: "", referredBy: "" },
+    defaultValues: { username: "", password: "", phone: "", referredBy: "" },
   });
 
   function onLogin(data: z.infer<typeof loginSchema>) {
@@ -130,6 +130,26 @@ export default function AuthPage() {
                           <FormLabel>Senha forte</FormLabel>
                           <FormControl>
                             <Input type="password" placeholder="••••••••" {...field} className="bg-background/50" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={registerForm.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Telefone (WhatsApp)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="tel" 
+                              placeholder="(11) 99999-9999" 
+                              {...field} 
+                              value={field.value || ''} 
+                              className="bg-background/50" 
+                              data-testid="input-phone"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
