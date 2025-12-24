@@ -301,26 +301,31 @@ export function sortearPremioComPesoDinamico(
 }
 
 /**
- * Sorteia um prêmio para usuários DEMO com MUITO mais chances de ganhar
- * - Reduz peso de NADA drasticamente (apenas 10% do original)
- * - Ativa TODOS os prêmios com peso mínimo de 15 para DEMO
- * - Prêmios que já tem peso recebem bonus de 3x
+ * Sorteia um prêmio para usuários DEMO com chances aumentadas
+ * @param wheelType Tipo da roleta
+ * @param multiplicador Multiplicador de chances (100 = normal, 300 = 3x, etc)
+ * @returns Setor sorteado
  */
 export function sortearPremioDemo(
   wheelType: "small" | "big",
-  setoresBase: SetorRoleta[]
+  multiplicador: number = 300
 ): SetorRoleta {
-  // Ajustar pesos para DEMO: MUITO mais chances de ganhar
+  const setoresBase = getSetoresComPesosDinamicos(wheelType);
+  
+  // Ajustar pesos para DEMO baseado no multiplicador
   const setoresDemo = setoresBase.map(setor => {
     if (setor.premio === "NADA") {
-      // Reduz NADA para apenas 10% do peso original
-      return { ...setor, peso: Math.max(1, Math.floor(setor.peso * 0.1)) };
+      // Reduz NADA: quanto maior o multiplicador, menor o peso de NADA
+      const fatorReducao = 100 / multiplicador; // Ex: 300 → 0.33
+      return { ...setor, peso: Math.max(1, Math.floor(setor.peso * fatorReducao)) };
     } else if (setor.peso > 0) {
-      // Prêmios ativos: aumenta em 3x
-      return { ...setor, peso: setor.peso * 3 };
+      // Aumenta prêmios existentes
+      const fatorAumento = multiplicador / 100; // Ex: 300 → 3x
+      return { ...setor, peso: Math.ceil(setor.peso * fatorAumento) };
     } else {
-      // Prêmios inativos (peso 0): ativa com peso 15 para DEMO
-      return { ...setor, peso: 15 };
+      // Ativa prêmios com peso 0 para DEMO
+      const fatorAumento = multiplicador / 100;
+      return { ...setor, peso: Math.max(10, Math.ceil(15 * fatorAumento)) };
     }
   });
 
@@ -335,6 +340,43 @@ export function sortearPremioDemo(
     }
   }
   return setoresBase[0]; // Fallback
+}
+
+/**
+ * Calcula probabilidades ajustadas para DEMO
+ */
+export function calcularProbabilidadesDemo(
+  wheelType: "small" | "big",
+  multiplicador: number = 300
+): { premio: string; pesoOriginal: number; peso: number; probabilidadeOriginal: number; probabilidade: number }[] {
+  const setoresBase = getSetoresComPesosDinamicos(wheelType);
+  const pesoTotalOriginal = setoresBase.reduce((acc, s) => acc + s.peso, 0);
+  
+  const setoresDemo = setoresBase.map(setor => {
+    if (setor.premio === "NADA") {
+      const fatorReducao = 100 / multiplicador;
+      return { ...setor, peso: Math.max(1, Math.floor(setor.peso * fatorReducao)) };
+    } else if (setor.peso > 0) {
+      const fatorAumento = multiplicador / 100;
+      return { ...setor, peso: Math.ceil(setor.peso * fatorAumento) };
+    } else {
+      const fatorAumento = multiplicador / 100;
+      return { ...setor, peso: Math.max(10, Math.ceil(15 * fatorAumento)) };
+    }
+  });
+  
+  const pesoTotalDemo = setoresDemo.reduce((acc, s) => acc + s.peso, 0);
+  
+  return setoresBase.map((setor, index) => {
+    const setorDemo = setoresDemo[index];
+    return {
+      premio: setor.premio,
+      pesoOriginal: setor.peso,
+      probabilidadeOriginal: pesoTotalOriginal > 0 ? (setor.peso / pesoTotalOriginal) * 100 : 0,
+      peso: setorDemo.peso,
+      probabilidade: pesoTotalDemo > 0 ? (setorDemo.peso / pesoTotalDemo) * 100 : 0,
+    };
+  });
 }
 
 // ============================================

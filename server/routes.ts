@@ -10,6 +10,7 @@ import {
   calcularAnguloMedioSetor,
   sortearPremioComPesoDinamico,
   sortearPremioDemo,
+  calcularProbabilidadesDemo,
   getSetoresComPesosDinamicos,
   atualizarPesosDinamicos,
   type SetorRoleta,
@@ -111,11 +112,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         isDemo,
       });
       
-      // Usuários DEMO: usar sortearPremioDemo que favorece ganhos
+      // Usuários DEMO: usar sortearPremioDemo com multiplicador
       // Usuários normais: usar sorteio normal
+      const demoMultiplier = userData.demoMultiplier || 300;
       const setorSorteado: SetorRoleta = isDemo 
-        ? sortearPremioDemo(wheelType, setoresAtivos)
+        ? sortearPremioDemo(wheelType, demoMultiplier)
         : sortearPremioComPesoDinamico(wheelType);
+      
+      if (isDemo) {
+        console.log("🎮 Spin DEMO:", {
+          usuario: userData.username,
+          multiplicador: `${(demoMultiplier / 100).toFixed(1)}x`,
+        });
+      }
 
       // ✅ Calcular ângulo CENTRAL do setor
       const targetAngle = calcularAnguloMedioSetor(setorSorteado);
@@ -123,9 +132,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const prizeLabel = setorSorteado.premio;
       const payout = setorSorteado.valorNumerico; // 0 para todos os prêmios (físicos e NADA)
 
-      // Atualizar saldo (debitar aposta + creditar prêmio se for BIG)
+      // Atualizar saldo (debitar aposta)
       // Para usuários DEMO, atualizar balanceDemo; para normais, atualizar balance
-      const newBalance = currentBalance - betAmount, userData.demoMultiplier || 300;
+      const newBalance = currentBalance - betAmount;
       if (isDemo) {
         await db
           .update(users)
