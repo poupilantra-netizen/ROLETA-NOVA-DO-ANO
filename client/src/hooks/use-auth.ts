@@ -37,7 +37,6 @@ export function useLogin() {
     },
     onSuccess: (user) => {
       queryClient.setQueryData([api.auth.me.path], user);
-      toast({ title: "Bem-vindo!", description: "Login realizado com sucesso." });
       
       if (user.isAdmin) {
         setLocation("/admin");
@@ -81,7 +80,6 @@ export function useRegister() {
     },
     onSuccess: (user) => {
       queryClient.setQueryData([api.auth.me.path], user);
-      toast({ title: "Conta criada!", description: "Bem-vindo ao Roleta 2026." });
       setLocation("/wallet");
     },
     onError: (error) => {
