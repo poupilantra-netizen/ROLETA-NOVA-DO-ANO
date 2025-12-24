@@ -173,7 +173,7 @@ export default function Dashboard() {
       )}
 
       {/* Desktop Layout: Wheel centered with controls below */}
-      <div className="hidden lg:flex flex-col items-center justify-center min-h-[calc(100vh-4rem)] relative z-16 px-4 py-8">
+      <div className="hidden lg:flex flex-col items-center justify-start min-h-[calc(100vh-4rem)] relative z-16 px-4 pt-2 pb-4">
         {/* Wheel Selector - Top */}
         <div className="flex gap-4 mb-6 z-30">
           <Button
@@ -357,7 +357,7 @@ export default function Dashboard() {
       )}
 
       {/* Mobile Layout: Compact and centered */}
-      <div className="lg:hidden flex flex-col items-center justify-center h-[calc(100vh-7rem)] relative z-10 px-4">
+      <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100vh-7rem)] relative z-10 px-4 pt-2">
         {/* Wheel Selector - Mobile */}
         <div className="flex gap-2 w-full max-w-[280px] mb-3">
           <Button
