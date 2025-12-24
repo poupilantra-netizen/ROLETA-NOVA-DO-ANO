@@ -63,6 +63,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <span className="text-sm text-muted-foreground">Saldo:</span>
               <span className="text-lg font-bold text-primary font-mono">R$ {balance.toFixed(2)}</span>
             </div>
+            {user && (
+              <Link href="/wallet">
+                <Button variant="casino" size="default" className="h-10">
+                  <Wallet className="w-4 h-4 mr-2" />
+                  Depositar
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
       </header>

@@ -173,16 +173,16 @@ export default function Dashboard() {
       )}
 
       {/* Desktop Layout: Wheel centered with controls below */}
-      <div className="hidden lg:flex flex-col items-center justify-center h-[calc(100vh-4rem)] relative z-16 px-4">
+      <div className="hidden lg:flex flex-col items-center justify-center min-h-[calc(100vh-4rem)] relative z-16 px-4 py-8">
         {/* Wheel Selector - Top */}
-        <div className="flex gap-3 mb-4">
+        <div className="flex gap-4 mb-6 z-30">
           <Button
             data-testid="button-wheel-small"
             onClick={() => setActiveWheel("small")}
-            className={`h-11 px-8 text-base font-bold rounded-xl transition-all ${
+            className={`h-12 px-10 text-lg font-bold rounded-xl transition-all shadow-lg ${
               activeWheel === "small"
-                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] shadow-lg shadow-yellow-500/20"
-                : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
+                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] shadow-yellow-500/30"
+                : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"
             }`}
           >
             Roleta Prêmios
@@ -190,10 +190,10 @@ export default function Dashboard() {
           <Button
             data-testid="button-wheel-big"
             onClick={() => setActiveWheel("big")}
-            className={`h-11 px-8 text-base font-bold rounded-xl transition-all ${
+            className={`h-12 px-10 text-lg font-bold rounded-xl transition-all shadow-lg ${
               activeWheel === "big"
-                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] shadow-lg shadow-yellow-500/20"
-                : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
+                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] shadow-yellow-500/30"
+                : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"
             }`}
           >
             Roleta Dinheiro
@@ -215,23 +215,23 @@ export default function Dashboard() {
         )}
 
         {/* Controls Below Wheel */}
-        <div className="flex flex-col items-center gap-4 mt-4 w-full max-w-md">
+        <div className="flex flex-col items-center gap-5 mt-6 w-full max-w-lg z-30">
           {/* Bet Selection */}
-          <div className="flex items-center gap-4 bg-[#1a365d]/80 backdrop-blur-sm rounded-xl border border-[#C9A962]/20 px-6 py-3">
-            <span className="text-sm text-white/70 font-medium">Aposta:</span>
-            <div className="flex gap-2">
+          <div className="flex items-center gap-5 bg-[#1a365d]/90 backdrop-blur-md rounded-xl border-2 border-[#C9A962]/30 px-8 py-4 shadow-xl">
+            <span className="text-base text-white/90 font-bold">Aposta:</span>
+            <div className="flex gap-3">
               {activeWheel === "small" ? (
                 <>
                   <Button
                     data-testid="button-bet-500"
-                    className={`h-10 px-6 text-sm font-bold rounded-lg transition-all ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border border-[#C9A962]/30 text-white/80"}`}
+                    className={`h-11 px-8 text-base font-bold rounded-lg transition-all shadow-md ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"}`}
                     onClick={() => setBetAmount(500)}
                   >
                     R$ 5
                   </Button>
                   <Button
                     data-testid="button-bet-1000"
-                    className={`h-10 px-6 text-sm font-bold rounded-lg transition-all ${betAmount === 1000 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border border-[#C9A962]/30 text-white/80"}`}
+                    className={`h-11 px-8 text-base font-bold rounded-lg transition-all shadow-md ${betAmount === 1000 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"}`}
                     onClick={() => setBetAmount(1000)}
                   >
                     R$ 10
@@ -241,14 +241,14 @@ export default function Dashboard() {
                 <>
                   <Button
                     data-testid="button-bet-300"
-                    className={`h-10 px-6 text-sm font-bold rounded-lg transition-all ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border border-[#C9A962]/30 text-white/80"}`}
+                    className={`h-11 px-8 text-base font-bold rounded-lg transition-all shadow-md ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"}`}
                     onClick={() => setBetAmount(300)}
                   >
                     R$ 3
                   </Button>
                   <Button
                     data-testid="button-bet-500-big"
-                    className={`h-10 px-6 text-sm font-bold rounded-lg transition-all ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border border-[#C9A962]/30 text-white/80"}`}
+                    className={`h-11 px-8 text-base font-bold rounded-lg transition-all shadow-md ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"}`}
                     onClick={() => setBetAmount(500)}
                   >
                     R$ 5
@@ -261,7 +261,7 @@ export default function Dashboard() {
           {/* Spin Button */}
           <Button
             size="lg"
-            className="w-full max-w-xs h-14 text-xl font-black tracking-wide bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] border-2 border-[#A67C00] shadow-lg shadow-yellow-500/30"
+            className="w-full max-w-md h-16 text-2xl font-black tracking-wide bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] border-2 border-[#A67C00] shadow-xl shadow-yellow-500/40"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
