@@ -46,9 +46,9 @@ export function registerRoutes(httpServer: Server, app: Express) {
           return res.status(400).json({ message: "Aposta deve ser R$ 5 ou R$ 10" });
         }
       } else {
-        // Dinheiro: apenas R$ 0,50, R$ 3 ou R$ 5
-        if (betAmount !== 50 && betAmount !== 300 && betAmount !== 500) {
-          return res.status(400).json({ message: "Aposta deve ser R$ 0,50, R$ 3 ou R$ 5" });
+        // Dinheiro: apenas R$ 3 ou R$ 5
+        if (betAmount !== 300 && betAmount !== 500) {
+          return res.status(400).json({ message: "Aposta deve ser R$ 3 ou R$ 5" });
         }
       }
 

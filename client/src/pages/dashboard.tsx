@@ -224,13 +224,6 @@ export default function Dashboard() {
             ) : (
               <>
                 <Button
-                  data-testid="button-bet-50"
-                  className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 50 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
-                  onClick={() => setBetAmount(50)}
-                >
-                  R$ 0,50
-                </Button>
-                <Button
                   data-testid="button-bet-300"
                   className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(300)}
@@ -440,13 +433,6 @@ export default function Dashboard() {
               </>
             ) : (
               <>
-                <Button
-                  data-testid="button-bet-50-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 50 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
-                  onClick={() => setBetAmount(50)}
-                >
-                  R$ 0,50
-                </Button>
                 <Button
                   data-testid="button-bet-300-mobile"
                   className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
