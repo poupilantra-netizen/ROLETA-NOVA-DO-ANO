@@ -28,7 +28,12 @@ import {
   Loader2,
   Phone,
   ChevronRight,
-  Share2
+  Share2,
+  Wallet,
+  ArrowUpFromLine,
+  Clock,
+  CheckCircle,
+  XCircle
 } from "lucide-react";
 import { Link } from "wouter";
 import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
@@ -80,6 +85,8 @@ export default function ManagerPanel() {
   const [promoteCommission, setPromoteCommission] = useState(50);
   const [editDialog, setEditDialog] = useState<{ open: boolean; affiliateId: number; username: string; currentCommission: number }>({ open: false, affiliateId: 0, username: "", currentCommission: 0 });
   const [newCommission, setNewCommission] = useState(50);
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawDialog, setWithdrawDialog] = useState(false);
 
   const { data: stats, isLoading: statsLoading } = useQuery<ManagerStats>({
     queryKey: ["/api/manager/stats"],
@@ -89,6 +96,35 @@ export default function ManagerPanel() {
   const { data: inviteLink } = useQuery<InviteLinkData>({
     queryKey: ["/api/manager/invite-link"],
     enabled: !!user && user.role === "manager",
+  });
+
+  const { data: withdrawals, refetch: refetchWithdrawals } = useQuery<any[]>({
+    queryKey: ["/api/affiliate/withdrawals"],
+    enabled: !!user && user.role === "manager",
+  });
+
+  const withdrawMutation = useMutation({
+    mutationFn: async (amount: number) => {
+      const response = await apiRequest("POST", "/api/affiliate/withdraw", { amount });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Sucesso",
+        description: "Solicitacao de saque enviada!",
+      });
+      setWithdrawDialog(false);
+      setWithdrawAmount("");
+      queryClient.invalidateQueries({ queryKey: ["/api/manager/stats"] });
+      refetchWithdrawals();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro",
+        description: error.message || "Erro ao solicitar saque",
+        variant: "destructive",
+      });
+    },
   });
 
   const promoteMutation = useMutation({
@@ -320,6 +356,64 @@ export default function ManagerPanel() {
             </CardContent>
           </Card>
 
+          {/* Withdrawal Card */}
+          <Card className="bg-card/90 backdrop-blur">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-full bg-green-500/10">
+                    <Wallet className="h-5 w-5 text-green-500" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-sm">Saldo Disponivel</h3>
+                    <p className="text-lg font-bold text-green-500" data-testid="text-balance-affiliate">
+                      {formatMoney(stats?.manager.balanceAffiliate || 0)}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="casino"
+                  size="sm"
+                  onClick={() => setWithdrawDialog(true)}
+                  disabled={(stats?.manager.balanceAffiliate || 0) < 1000}
+                  data-testid="button-open-withdraw"
+                >
+                  <ArrowUpFromLine className="h-4 w-4 mr-1" />
+                  Sacar
+                </Button>
+              </div>
+
+              {/* Withdrawal History */}
+              {withdrawals && withdrawals.length > 0 && (
+                <div className="border-t border-border/50 pt-3 mt-3">
+                  <p className="text-xs text-muted-foreground mb-2">Ultimos saques:</p>
+                  <div className="space-y-2 max-h-32 overflow-y-auto">
+                    {withdrawals.slice(0, 5).map((w: any) => (
+                      <div key={w.id} className="flex items-center justify-between text-xs bg-muted/30 rounded p-2">
+                        <div className="flex items-center gap-2">
+                          {w.status === "pending" && <Clock className="h-3 w-3 text-yellow-500" />}
+                          {w.status === "completed" && <CheckCircle className="h-3 w-3 text-green-500" />}
+                          {w.status === "rejected" && <XCircle className="h-3 w-3 text-red-500" />}
+                          <span className="font-mono">{formatMoney(w.amount)}</span>
+                        </div>
+                        <Badge 
+                          variant="secondary" 
+                          className={`text-[10px] ${
+                            w.status === "pending" ? "bg-yellow-500/20 text-yellow-500" :
+                            w.status === "completed" ? "bg-green-500/20 text-green-500" :
+                            "bg-red-500/20 text-red-500"
+                          }`}
+                        >
+                          {w.status === "pending" ? "Pendente" : w.status === "completed" ? "Aprovado" : "Rejeitado"}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Potential Affiliates - Card List for Mobile */}
           {stats?.potentialAffiliates && stats.potentialAffiliates.length > 0 && (
             <div className="space-y-2">
@@ -532,6 +626,66 @@ export default function ManagerPanel() {
                   <>
                     <Check className="h-4 w-4 mr-2" />
                     Salvar
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Withdraw Dialog */}
+        <Dialog open={withdrawDialog} onOpenChange={setWithdrawDialog}>
+          <DialogContent className="max-w-[90vw] sm:max-w-md rounded-lg">
+            <DialogHeader>
+              <DialogTitle>Solicitar Saque</DialogTitle>
+              <DialogDescription>
+                Saldo disponivel: {formatMoney(stats?.manager.balanceAffiliate || 0)}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <label className="text-sm font-medium">Valor do Saque (R$)</label>
+              <Input
+                type="number"
+                min={10}
+                step={0.01}
+                placeholder="0,00"
+                value={withdrawAmount}
+                onChange={(e) => setWithdrawAmount(e.target.value)}
+                className="mt-2 h-12 text-lg text-center"
+                data-testid="input-withdraw-amount"
+              />
+              <p className="text-xs text-muted-foreground mt-2 text-center">
+                Minimo: R$ 10,00
+              </p>
+            </div>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setWithdrawDialog(false);
+                  setWithdrawAmount("");
+                }}
+                className="w-full sm:w-auto"
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => {
+                  const amountCents = Math.round(parseFloat(withdrawAmount) * 100);
+                  if (amountCents >= 1000) {
+                    withdrawMutation.mutate(amountCents);
+                  }
+                }}
+                disabled={withdrawMutation.isPending || !withdrawAmount || parseFloat(withdrawAmount) < 10}
+                className="w-full sm:w-auto"
+                data-testid="button-confirm-withdraw"
+              >
+                {withdrawMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <ArrowUpFromLine className="h-4 w-4 mr-2" />
+                    Solicitar Saque
                   </>
                 )}
               </Button>
