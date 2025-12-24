@@ -15,6 +15,7 @@ import {
   useWheelConfig,
   useUpdateWheelConfig,
   useSetAffiliateCommission,
+  useCreateUser,
 } from "@/hooks/use-admin";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -67,6 +68,19 @@ type AdminSection =
   | "usuarios"
   | "afiliados"
   | "gerentes"
+  | "depositos"
+  | "saques"
+  | "comissoes"
+  | "categorias"
+  | "raspadinhas"
+  | "bonus"
+  | "baus"
+  | "funil"
+  | "entregas"
+  | "historico"
+  | "banners"
+  | "stories"
+  | "chances";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -199,20 +213,6 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
     </Dialog>
   );
 }
-
-  | "depositos"
-  | "saques"
-  | "comissoes"
-  | "categorias"
-  | "raspadinhas"
-  | "bonus"
-  | "baus"
-  | "funil"
-  | "entregas"
-  | "historico"
-  | "banners"
-  | "stories"
-  | "chances";
 
 interface NavItem {
   id: AdminSection;
