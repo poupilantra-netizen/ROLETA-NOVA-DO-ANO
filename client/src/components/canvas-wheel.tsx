@@ -45,6 +45,18 @@ export function CanvasWheel({
     setIsIdle(shouldBeIdle);
   }, [spinning, targetAngle, animationComplete]);
 
+  // ✅ Forçar retorno ao idle quando targetAngle volta a ser null (modal fechou)
+  useEffect(() => {
+    if (targetAngle === null && !spinning) {
+      // Pequeno delay para garantir que a animação terminou
+      const timer = setTimeout(() => {
+        isAnimatingRef.current = false;
+        setIsIdle(true);
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [targetAngle, spinning]);
+
   // ✅ Animação Idle - Movimento suave quando parado
   useEffect(() => {
     if (!isIdle) {
