@@ -168,16 +168,20 @@ export function useUpdateUser() {
   });
 }
 
+type SetorConfig = { numero: number; premio: string; valorNumerico: number; peso: number };
+
+export type WheelConfigResponse = {
+  small: { normal: SetorConfig[]; demo: SetorConfig[] };
+  big: { normal: SetorConfig[]; demo: SetorConfig[] };
+};
+
 export function useWheelConfig() {
   return useQuery({
     queryKey: [api.admin.wheelConfig.path],
     queryFn: async () => {
       const res = await fetch(api.admin.wheelConfig.path);
       if (!res.ok) throw new Error("Failed to fetch wheel config");
-      return res.json() as Promise<{
-        small: { numero: number; premio: string; valorNumerico: number; peso: number }[];
-        big: { numero: number; premio: string; valorNumerico: number; peso: number }[];
-      }>;
+      return res.json() as Promise<WheelConfigResponse>;
     },
   });
 }
@@ -187,14 +191,15 @@ export function useUpdateWheelConfig() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ wheelType, weights }: { 
-      wheelType: "small" | "big"; 
+    mutationFn: async ({ wheelType, userType, weights }: { 
+      wheelType: "small" | "big";
+      userType: "normal" | "demo";
       weights: { numero: number; peso: number }[] 
     }) => {
       const res = await fetch(api.admin.updateWheelConfig.path, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ wheelType, weights }),
+        body: JSON.stringify({ wheelType, userType, weights }),
       });
       if (!res.ok) throw new Error("Failed to update wheel config");
       return res.json();

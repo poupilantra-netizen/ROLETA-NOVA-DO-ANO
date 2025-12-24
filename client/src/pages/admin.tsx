@@ -1598,12 +1598,14 @@ function WheelConfigView() {
   const { data: wheelConfig, isLoading, isError, error } = useWheelConfig();
   const updateConfig = useUpdateWheelConfig();
   const [activeWheel, setActiveWheel] = useState<"small" | "big">("small");
+  const [activeUserType, setActiveUserType] = useState<"normal" | "demo">("normal");
   const [localWeights, setLocalWeights] = useState<Record<number, number>>({});
   const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
     if (wheelConfig) {
-      const config = activeWheel === "small" ? wheelConfig.small : wheelConfig.big;
+      const wheelData = activeWheel === "small" ? wheelConfig.small : wheelConfig.big;
+      const config = wheelData?.[activeUserType];
       if (config && Array.isArray(config)) {
         const weights: Record<number, number> = {};
         config.forEach(item => {
@@ -1613,7 +1615,7 @@ function WheelConfigView() {
         setHasChanges(false);
       }
     }
-  }, [wheelConfig, activeWheel]);
+  }, [wheelConfig, activeWheel, activeUserType]);
 
   const handleWeightChange = (numero: number, value: string) => {
     const peso = parseInt(value) || 0;
@@ -1626,7 +1628,7 @@ function WheelConfigView() {
       numero: parseInt(numero),
       peso,
     }));
-    updateConfig.mutate({ wheelType: activeWheel, weights });
+    updateConfig.mutate({ wheelType: activeWheel, userType: activeUserType, weights });
     setHasChanges(false);
   };
 
@@ -1660,45 +1662,77 @@ function WheelConfigView() {
     );
   }
 
-  const config = activeWheel === "small" ? wheelConfig.small : wheelConfig.big;
+  const wheelData = activeWheel === "small" ? wheelConfig.small : wheelConfig.big;
+  const config = wheelData?.[activeUserType];
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Button
+              variant={activeWheel === "small" ? "default" : "outline"}
+              onClick={() => setActiveWheel("small")}
+              data-testid="button-wheel-small"
+            >
+              Roleta SMALL
+            </Button>
+            <Button
+              variant={activeWheel === "big" ? "default" : "outline"}
+              onClick={() => setActiveWheel("big")}
+              data-testid="button-wheel-big"
+            >
+              Roleta BIG
+            </Button>
+          </div>
           <Button
-            variant={activeWheel === "small" ? "default" : "outline"}
-            onClick={() => setActiveWheel("small")}
-            data-testid="button-wheel-small"
+            onClick={handleSave}
+            disabled={!hasChanges || updateConfig.isPending}
+            data-testid="button-save-weights"
           >
-            Roleta SMALL
-          </Button>
-          <Button
-            variant={activeWheel === "big" ? "default" : "outline"}
-            onClick={() => setActiveWheel("big")}
-            data-testid="button-wheel-big"
-          >
-            Roleta BIG
+            {updateConfig.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+            Salvar Alteracoes
           </Button>
         </div>
-        <Button
-          onClick={handleSave}
-          disabled={!hasChanges || updateConfig.isPending}
-          data-testid="button-save-weights"
-        >
-          {updateConfig.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-          Salvar Alteracoes
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant={activeUserType === "normal" ? "default" : "outline"}
+            onClick={() => setActiveUserType("normal")}
+            data-testid="button-usertype-normal"
+          >
+            Conta NORMAL
+          </Button>
+          <Button
+            size="sm"
+            variant={activeUserType === "demo" ? "default" : "outline"}
+            onClick={() => setActiveUserType("demo")}
+            data-testid="button-usertype-demo"
+            className={activeUserType === "demo" ? "bg-yellow-600 hover:bg-yellow-700" : ""}
+          >
+            Conta DEMO
+          </Button>
+          {activeUserType === "demo" && (
+            <Badge variant="secondary" className="ml-2">
+              Usuarios de teste
+            </Badge>
+          )}
+        </div>
       </div>
 
       <Card>
         <CardContent className="p-0">
           <div className="p-4 border-b border-border/50">
             <h3 className="font-semibold">
-              {activeWheel === "small" ? "Premios Fisicos (SMALL)" : "Premios em Dinheiro (BIG)"}
+              {activeWheel === "small" ? "Premios Fisicos (SMALL)" : "Premios em Dinheiro (BIG)"} 
+              {" - "}
+              <span className={activeUserType === "demo" ? "text-yellow-500" : "text-green-500"}>
+                {activeUserType === "demo" ? "DEMO" : "NORMAL"}
+              </span>
             </h3>
             <p className="text-sm text-muted-foreground mt-1">
               Ajuste os pesos para controlar a chance de cada premio. Maior peso = maior chance.
+              {activeUserType === "demo" && " (Configuracao para usuarios de teste)"}
             </p>
           </div>
           <Table>
