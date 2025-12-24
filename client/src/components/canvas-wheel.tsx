@@ -37,7 +37,16 @@ export function CanvasWheel({
 
   useEffect(() => {
     const updateSize = () => {
-      setWheelSize(window.innerWidth >= 768 ? 500 : 320);
+      const width = window.innerWidth;
+      if (width >= 1280) {
+        setWheelSize(450);
+      } else if (width >= 1024) {
+        setWheelSize(380);
+      } else if (width >= 768) {
+        setWheelSize(400);
+      } else {
+        setWheelSize(Math.min(320, width - 40));
+      }
     };
     updateSize();
     window.addEventListener("resize", updateSize);

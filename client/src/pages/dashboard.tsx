@@ -173,9 +173,9 @@ export default function Dashboard() {
       )}
 
       {/* Desktop Layout: Side by side */}
-      <div className="hidden lg:flex items-center justify-center gap-16 h-[calc(100vh-8rem)] relative z-16">
+      <div className="hidden lg:flex items-center justify-center gap-8 xl:gap-16 h-[calc(100vh-8rem)] relative z-16 px-4 xl:px-8">
         {/* Control Panel - Left Side */}
-        <div className="flex flex-col gap-2 items-center w-[380px]">
+        <div className="flex flex-col gap-2 items-center w-[320px] xl:w-[380px] shrink-0">
           {/* Title */}
           <div className="text-center mb-4">
             <h2 className="text-2xl font-bold text-[#C9A962] mb-1">
