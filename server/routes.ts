@@ -9,10 +9,9 @@ import {
   getSetoresByType,
   calcularAnguloMedioSetor,
   sortearPremioComPesoDinamico,
-  sortearPremioDemo,
-  calcularProbabilidadesDemo,
   getSetoresComPesosDinamicos,
   atualizarPesosDinamicos,
+  getPesosDinamicos,
   type SetorRoleta,
 } from "@shared/wheel-config";
 
@@ -124,29 +123,21 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(403).json({ message: "Saldo insuficiente" });
       }
 
-      // ✅ Sortear prêmio usando pesos dinâmicos
-      // Para usuários DEMO: pesos ajustados para mais ganhos (NADA tem peso reduzido)
-      const setoresAtivos = getSetoresComPesosDinamicos(wheelType);
+      // ✅ Sortear prêmio usando pesos dinâmicos separados por tipo de conta
+      // DEMO usa pesos de DEMO, NORMAL usa pesos de NORMAL
+      const setoresAtivos = getSetoresComPesosDinamicos(wheelType, isDemo);
       const pesoTotal = setoresAtivos.reduce((acc, s) => acc + s.peso, 0);
       
-      console.log(`🎲 Sorteando na roleta ${wheelType.toUpperCase()}${isDemo ? ' (DEMO - mais ganhos)' : ''}:`, {
+      console.log(`🎲 Sorteando na roleta ${wheelType.toUpperCase()} (${isDemo ? 'DEMO' : 'NORMAL'}):`, {
         pesos: setoresAtivos.map(s => ({ premio: s.premio, peso: s.peso })),
         pesoTotal,
-        isDemo,
       });
       
-      // Usuários DEMO: usar sortearPremioDemo com multiplicador
-      // Usuários normais: usar sorteio normal
-      const demoMultiplier = userData.demoMultiplier || 300;
-      const setorSorteado: SetorRoleta = isDemo 
-        ? sortearPremioDemo(wheelType, demoMultiplier)
-        : sortearPremioComPesoDinamico(wheelType);
+      // ✅ Usa sortearPremioComPesoDinamico com isDemo para pegar pesos corretos
+      const setorSorteado: SetorRoleta = sortearPremioComPesoDinamico(wheelType, isDemo);
       
       if (isDemo) {
-        console.log("🎮 Spin DEMO:", {
-          usuario: userData.username,
-          multiplicador: `${(demoMultiplier / 100).toFixed(1)}x`,
-        });
+        console.log("🎮 Spin DEMO:", { usuario: userData.username });
       }
 
       // ✅ Calcular ângulo CENTRAL do setor
@@ -1218,7 +1209,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // ============================================
   // ROTAS: Configuração de Chances da Roleta
-  // ✅ AGORA SALVA E CARREGA DO BANCO DE DADOS
+  // ✅ SEPARADO POR userType: normal e demo
   // ============================================
   app.get(api.admin.wheelConfig.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
@@ -1229,28 +1220,61 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     // Carregar pesos do banco de dados
     const dbWeights = await db.select().from(wheelConfig);
     
-    // Mesclar pesos do banco com setores base
-    const smallSetores = getSetoresByType("small").map(s => {
-      const dbWeight = dbWeights.find(w => w.wheelType === "small" && w.sectorNumber === s.numero);
-      return {
-        numero: s.numero,
-        premio: s.premio,
-        valorNumerico: s.valorNumerico,
-        peso: dbWeight?.weight ?? s.peso,
-      };
-    });
+    // Mesclar pesos do banco com setores base - separados por userType
+    const config = {
+      small: {
+        normal: getSetoresByType("small").map(s => {
+          const dbWeight = dbWeights.find(
+            w => w.wheelType === "small" && w.sectorNumber === s.numero && 
+                (w.userType === "normal" || !w.userType)
+          );
+          return {
+            numero: s.numero,
+            premio: s.premio,
+            valorNumerico: s.valorNumerico,
+            peso: dbWeight?.weight ?? s.peso,
+          };
+        }),
+        demo: getSetoresByType("small").map(s => {
+          const dbWeight = dbWeights.find(
+            w => w.wheelType === "small" && w.sectorNumber === s.numero && w.userType === "demo"
+          );
+          return {
+            numero: s.numero,
+            premio: s.premio,
+            valorNumerico: s.valorNumerico,
+            peso: dbWeight?.weight ?? s.peso,
+          };
+        }),
+      },
+      big: {
+        normal: getSetoresByType("big").map(s => {
+          const dbWeight = dbWeights.find(
+            w => w.wheelType === "big" && w.sectorNumber === s.numero && 
+                (w.userType === "normal" || !w.userType)
+          );
+          return {
+            numero: s.numero,
+            premio: s.premio,
+            valorNumerico: s.valorNumerico,
+            peso: dbWeight?.weight ?? s.peso,
+          };
+        }),
+        demo: getSetoresByType("big").map(s => {
+          const dbWeight = dbWeights.find(
+            w => w.wheelType === "big" && w.sectorNumber === s.numero && w.userType === "demo"
+          );
+          return {
+            numero: s.numero,
+            premio: s.premio,
+            valorNumerico: s.valorNumerico,
+            peso: dbWeight?.weight ?? s.peso,
+          };
+        }),
+      },
+    };
 
-    const bigSetores = getSetoresByType("big").map(s => {
-      const dbWeight = dbWeights.find(w => w.wheelType === "big" && w.sectorNumber === s.numero);
-      return {
-        numero: s.numero,
-        premio: s.premio,
-        valorNumerico: s.valorNumerico,
-        peso: dbWeight?.weight ?? s.peso,
-      };
-    });
-
-    res.json({ small: smallSetores, big: bigSetores });
+    res.json(config);
   });
 
   app.put(api.admin.updateWheelConfig.path, async (req, res) => {
@@ -1260,10 +1284,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!user.isAdmin) return res.sendStatus(403);
 
     try {
-      const { wheelType, weights } = api.admin.updateWheelConfig.input.parse(req.body);
+      const { wheelType, userType, weights } = req.body;
+      
+      // Validar
+      if (!["small", "big"].includes(wheelType)) {
+        return res.status(400).json({ message: "wheelType inválido" });
+      }
+      if (!["normal", "demo"].includes(userType)) {
+        return res.status(400).json({ message: "userType inválido" });
+      }
       
       // Atualizar memória (para uso imediato)
-      atualizarPesosDinamicos(wheelType, weights);
+      atualizarPesosDinamicos(wheelType, userType, weights);
       
       // Salvar no banco de dados (para persistência)
       for (const w of weights) {
@@ -1271,7 +1303,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         const existing = await db.select().from(wheelConfig)
           .where(and(
             eq(wheelConfig.wheelType, wheelType),
-            eq(wheelConfig.sectorNumber, w.numero)
+            eq(wheelConfig.sectorNumber, w.numero),
+            eq(wheelConfig.userType, userType)
           ));
         
         if (existing.length > 0) {
@@ -1280,7 +1313,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             .set({ weight: w.peso })
             .where(and(
               eq(wheelConfig.wheelType, wheelType),
-              eq(wheelConfig.sectorNumber, w.numero)
+              eq(wheelConfig.sectorNumber, w.numero),
+              eq(wheelConfig.userType, userType)
             ));
         } else {
           // Inserir
@@ -1288,11 +1322,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             wheelType,
             sectorNumber: w.numero,
             weight: w.peso,
+            userType,
           });
         }
       }
       
-      console.log(`🎰 Admin ${user.username} atualizou chances da roleta ${wheelType.toUpperCase()} (salvo no banco)`);
+      console.log(`🎰 Admin ${user.username} atualizou ${wheelType.toUpperCase()}-${userType.toUpperCase()}`);
       
       res.json({ success: true });
     } catch (error: any) {
