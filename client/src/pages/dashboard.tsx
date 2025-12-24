@@ -172,52 +172,9 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Desktop Layout: Wheel on left, controls on right */}
+      {/* Desktop Layout: Controls on left, wheel on right */}
       <div className="hidden lg:flex items-center justify-center min-h-[calc(100vh-4rem)] relative z-16 px-8 py-4 gap-8 xl:gap-12">
-        {/* Left Side - Wheel */}
-        <div className="flex flex-col items-center">
-          {/* Wheel Selector - Above wheel */}
-          <div className="flex gap-3 mb-4 z-30">
-            <Button
-              data-testid="button-wheel-small"
-              onClick={() => setActiveWheel("small")}
-              className={`h-11 px-8 text-base font-bold rounded-xl transition-all ${
-                activeWheel === "small"
-                  ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
-                  : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d] shadow-lg"
-              }`}
-            >
-              Roleta Prêmios
-            </Button>
-            <Button
-              data-testid="button-wheel-big"
-              onClick={() => setActiveWheel("big")}
-              className={`h-11 px-8 text-base font-bold rounded-xl transition-all ${
-                activeWheel === "big"
-                  ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
-                  : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d] shadow-lg"
-              }`}
-            >
-              Roleta Dinheiro
-            </Button>
-          </div>
-
-          {/* Wheel - Only renders on desktop */}
-          {isDesktop && (
-            <div className="relative flex items-center justify-center">
-              <CanvasWheel
-                items={items}
-                onSpin={handleSpin}
-                spinning={isSpinning || (!!prizeResult && !showWinModal)}
-                targetAngle={prizeResult?.angle ?? null}
-                wheelType={activeWheel}
-                isActive={true}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Right Side - Controls */}
+        {/* Left Side - Controls */}
         <div className="flex flex-col items-center gap-6 z-30">
           {/* Bet Selection */}
           <div className="flex flex-col items-center gap-4 bg-[#1a365d]/90 backdrop-blur-md rounded-xl border-2 border-[#C9A962]/30 px-8 py-6 shadow-xl">
@@ -272,6 +229,49 @@ export default function Dashboard() {
               ? "GIRANDO..."
               : "GIRAR AGORA"}
           </Button>
+        </div>
+
+        {/* Right Side - Wheel */}
+        <div className="flex flex-col items-center">
+          {/* Wheel Selector - Above wheel */}
+          <div className="flex gap-3 mb-4 z-30">
+            <Button
+              data-testid="button-wheel-small"
+              onClick={() => setActiveWheel("small")}
+              className={`h-11 px-8 text-base font-bold rounded-xl transition-all ${
+                activeWheel === "small"
+                  ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
+                  : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d] shadow-lg"
+              }`}
+            >
+              Roleta Prêmios
+            </Button>
+            <Button
+              data-testid="button-wheel-big"
+              onClick={() => setActiveWheel("big")}
+              className={`h-11 px-8 text-base font-bold rounded-xl transition-all ${
+                activeWheel === "big"
+                  ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
+                  : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d] shadow-lg"
+              }`}
+            >
+              Roleta Dinheiro
+            </Button>
+          </div>
+
+          {/* Wheel - Only renders on desktop */}
+          {isDesktop && (
+            <div className="relative flex items-center justify-center">
+              <CanvasWheel
+                items={items}
+                onSpin={handleSpin}
+                spinning={isSpinning || (!!prizeResult && !showWinModal)}
+                targetAngle={prizeResult?.angle ?? null}
+                wheelType={activeWheel}
+                isActive={true}
+              />
+            </div>
+          )}
         </div>
       </div>
 
