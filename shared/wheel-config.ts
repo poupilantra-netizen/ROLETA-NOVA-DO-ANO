@@ -22,7 +22,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 315,
     anguloFim: 360,
-    peso: 50,
+    peso: 100,
   },
   {
     numero: 2,
@@ -30,7 +30,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 0,
     anguloFim: 45,
-    peso: 1,
+    peso: 0,
   },
   {
     numero: 3,
@@ -38,7 +38,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 45,
     anguloFim: 90,
-    peso: 5,
+    peso: 0,
   },
   {
     numero: 4,
@@ -46,7 +46,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 90,
     anguloFim: 135,
-    peso: 3,
+    peso: 0,
   },
   {
     numero: 5,
@@ -54,7 +54,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 135,
     anguloFim: 180,
-    peso: 8,
+    peso: 0,
   },
   {
     numero: 6,
@@ -62,7 +62,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 180,
     anguloFim: 225,
-    peso: 2,
+    peso: 0,
   },
   {
     numero: 7,
@@ -70,7 +70,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 225,
     anguloFim: 270,
-    peso: 3,
+    peso: 0,
   },
   {
     numero: 8,
@@ -78,7 +78,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 270,
     anguloFim: 315,
-    peso: 10,
+    peso: 0,
   },
 ];
 

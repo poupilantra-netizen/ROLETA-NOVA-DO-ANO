@@ -39,6 +39,11 @@ export function registerRoutes(httpServer: Server, app: Express) {
     try {
       const { wheelType, betAmount } = api.wheel.spin.input.parse(req.body);
 
+      // Validar bet amount: apenas 5 reais (500) ou 10 reais (1000)
+      if (betAmount !== 500 && betAmount !== 1000) {
+        return res.status(400).json({ message: "Aposta deve ser R$ 5 ou R$ 10" });
+      }
+
       // Validar saldo
       const [userData] = await db
         .select()
