@@ -97,21 +97,24 @@ export default function AuthPage() {
           </div>
         )}
 
-        {/* Promotional Banner (when coming from referral) */}
-        {isInviteMode && (
-          <div className="w-full max-w-xs sm:max-w-sm md:max-w-md mb-4 animate-in fade-in zoom-in-95 duration-500 delay-100">
-            <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
-              <img 
-                src={bonusBanner} 
-                alt="Bonificação Exclusiva" 
-                className="w-full h-auto object-contain"
-              />
+        {/* Layout container for invite mode - side by side on desktop */}
+        <div className={`w-full ${isInviteMode ? 'max-w-4xl flex flex-col md:flex-row items-center md:items-start justify-center gap-4 md:gap-8' : 'max-w-sm'}`}>
+          
+          {/* Promotional Banner (when coming from referral) */}
+          {isInviteMode && (
+            <div className="w-full max-w-xs sm:max-w-sm md:max-w-md md:flex-1 animate-in fade-in slide-in-from-left-4 duration-500 delay-100">
+              <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
+                <img 
+                  src={bonusBanner} 
+                  alt="Bonificação Exclusiva" 
+                  className="w-full h-auto object-contain"
+                />
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Main Card */}
-        <Card className="w-full max-w-sm border-white/10 bg-card/95 backdrop-blur-md shadow-2xl animate-in fade-in zoom-in-95 duration-500 delay-200">
+          {/* Main Card */}
+          <Card className={`w-full border-white/10 bg-card/95 backdrop-blur-md shadow-2xl animate-in fade-in ${isInviteMode ? 'slide-in-from-right-4 max-w-xs sm:max-w-sm md:max-w-md md:flex-1' : 'zoom-in-95 max-w-sm'} duration-500 delay-200`}>
           <CardContent className="pt-5 pb-5 px-4 sm:px-6">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-5 h-11">
@@ -287,7 +290,8 @@ export default function AuthPage() {
               </TabsContent>
             </Tabs>
           </CardContent>
-        </Card>
+          </Card>
+        </div>
 
         {/* Footer text */}
         <p className="text-white/40 text-xs text-center mt-6 px-4">
