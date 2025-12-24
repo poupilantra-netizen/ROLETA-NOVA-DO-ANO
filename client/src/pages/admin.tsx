@@ -1392,19 +1392,19 @@ function DepositsView() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h2 className="text-xl font-semibold">Depositos</h2>
-        <div className="flex items-center gap-2">
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="text-lg sm:text-xl font-semibold">Depositos</h2>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
           <Input
-            placeholder="Buscar por usuario ou ID..."
-            className="max-w-xs"
+            placeholder="Buscar..."
+            className="flex-1 sm:w-40 md:w-48"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             data-testid="input-search-deposits"
           />
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[150px]" data-testid="select-status-filter">
+            <SelectTrigger className="w-full sm:w-[130px]" data-testid="select-status-filter">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -1417,34 +1417,94 @@ function DepositsView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
         <Card className="border-border/50">
-          <CardContent className="p-4">
+          <CardContent className="p-3 md:p-4">
             <p className="text-xs text-muted-foreground">Total</p>
-            <p className="text-2xl font-bold">{allDeposits.length}</p>
+            <p className="text-xl md:text-2xl font-bold">{allDeposits.length}</p>
           </CardContent>
         </Card>
         <Card className="border-yellow-500/30 bg-yellow-500/5">
-          <CardContent className="p-4">
+          <CardContent className="p-3 md:p-4">
             <p className="text-xs text-yellow-500">Pendentes</p>
-            <p className="text-2xl font-bold text-yellow-500">{pendingCount}</p>
+            <p className="text-xl md:text-2xl font-bold text-yellow-500">{pendingCount}</p>
           </CardContent>
         </Card>
         <Card className="border-green-500/30 bg-green-500/5">
-          <CardContent className="p-4">
+          <CardContent className="p-3 md:p-4">
             <p className="text-xs text-green-500">Aprovados</p>
-            <p className="text-2xl font-bold text-green-500">{approvedCount}</p>
+            <p className="text-xl md:text-2xl font-bold text-green-500">{approvedCount}</p>
           </CardContent>
         </Card>
         <Card className="border-green-500/30 bg-green-500/5">
-          <CardContent className="p-4">
+          <CardContent className="p-3 md:p-4">
             <p className="text-xs text-green-500">Valor Total</p>
-            <p className="text-xl font-bold text-green-500 font-mono">{formatCurrency(totalApproved)}</p>
+            <p className="text-lg md:text-xl font-bold text-green-500 font-mono">{formatCurrency(totalApproved)}</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="border-border/50">
+      {/* Mobile: Cards Layout */}
+      <div className="md:hidden space-y-3">
+        <ScrollArea className="h-[calc(100vh-380px)]">
+          <div className="space-y-3 pr-2">
+            {deposits.length === 0 ? (
+              <p className="text-center py-8 text-muted-foreground">Nenhum deposito encontrado.</p>
+            ) : (
+              deposits.map((tx) => (
+                <Card key={tx.id} className="border-border/50 p-3" data-testid={`card-deposit-${tx.id}`}>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{tx.username}</p>
+                      <p className="text-xs text-muted-foreground">ID: {tx.id}</p>
+                    </div>
+                    <Badge
+                      variant={
+                        tx.status === "completed" ? "default" : tx.status === "pending" ? "secondary" : "destructive"
+                      }
+                      className="text-xs flex-shrink-0"
+                    >
+                      {tx.status === "completed" ? "Aprovado" : tx.status === "pending" ? "Pendente" : "Rejeitado"}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-mono text-lg font-bold text-green-500">{formatCurrency(tx.amount)}</p>
+                      <p className="text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleDateString("pt-BR")}</p>
+                    </div>
+                    {tx.status === "pending" && (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-green-500/50 text-green-500"
+                          onClick={() => handleApproveDeposit(tx.id)}
+                          data-testid={`button-approve-deposit-mobile-${tx.id}`}
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-red-500/50 text-red-500"
+                          onClick={() => handleRejectDeposit(tx.id)}
+                          data-testid={`button-reject-deposit-mobile-${tx.id}`}
+                        >
+                          <XCircle className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
+        </ScrollArea>
+        <p className="text-xs text-muted-foreground text-center">{deposits.length} depositos encontrados</p>
+      </div>
+
+      {/* Desktop: Table Layout */}
+      <Card className="border-border/50 hidden md:block">
         <div className="overflow-x-auto">
           <ScrollArea className="h-[400px]">
             <Table className="min-w-[600px]">
@@ -1454,7 +1514,7 @@ function DepositsView() {
                   <TableHead>Usuario</TableHead>
                   <TableHead>Valor</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="hidden md:table-cell">Data</TableHead>
+                  <TableHead>Data</TableHead>
                   <TableHead>Acoes</TableHead>
                 </TableRow>
               </TableHeader>
@@ -1490,7 +1550,7 @@ function DepositsView() {
                             : "Rejeitado"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
+                      <TableCell className="text-muted-foreground text-sm">
                         {new Date(tx.createdAt).toLocaleDateString("pt-BR")}
                       </TableCell>
                       <TableCell>
@@ -1544,24 +1604,72 @@ function WithdrawalsView() {
   }
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-xl font-semibold">Saques</h2>
+    <div className="space-y-4 md:space-y-6">
+      <h2 className="text-lg sm:text-xl font-semibold">Saques</h2>
 
+      {/* Pending Withdrawals Section */}
       {pendingWithdrawals && pendingWithdrawals.length > 0 && (
         <Card className="border-primary/50 bg-primary/5">
-          <CardContent className="p-4">
-            <h3 className="font-semibold mb-4 text-primary">
+          <CardContent className="p-3 md:p-4">
+            <h3 className="font-semibold mb-3 md:mb-4 text-primary text-sm md:text-base">
               Saques Pendentes ({pendingWithdrawals.length})
             </h3>
-            <div className="overflow-x-auto">
+            
+            {/* Mobile: Cards Layout for Pending */}
+            <div className="md:hidden space-y-3">
+              {pendingWithdrawals.map((w: any) => (
+                <Card key={w.id} className="border-border/50 bg-background/50 p-3" data-testid={`card-pending-withdrawal-${w.id}`}>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{w.username}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-xs text-muted-foreground">ID: {w.id}</span>
+                        <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"} className="text-xs">
+                          {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                        </Badge>
+                      </div>
+                    </div>
+                    <p className="font-mono text-lg font-bold text-red-500 flex-shrink-0">{formatCurrency(w.amount)}</p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mt-3">
+                    <p className="text-xs text-muted-foreground">{new Date(w.createdAt).toLocaleDateString("pt-BR")}</p>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-green-500/50 text-green-500"
+                        onClick={() => approve(w.id)}
+                        disabled={isApproving || isRejecting}
+                        data-testid={`button-approve-mobile-${w.id}`}
+                      >
+                        {isApproving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-red-500/50 text-red-500"
+                        onClick={() => reject(w.id)}
+                        disabled={isApproving || isRejecting}
+                        data-testid={`button-reject-mobile-${w.id}`}
+                      >
+                        {isRejecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+
+            {/* Desktop: Table Layout for Pending */}
+            <div className="hidden md:block overflow-x-auto">
               <Table className="min-w-[600px]">
                 <TableHeader>
                   <TableRow className="border-border/50">
                     <TableHead>ID</TableHead>
                     <TableHead>Usuario</TableHead>
-                    <TableHead className="hidden sm:table-cell">Origem</TableHead>
+                    <TableHead>Origem</TableHead>
                     <TableHead>Valor</TableHead>
-                    <TableHead className="hidden md:table-cell">Data</TableHead>
+                    <TableHead>Data</TableHead>
                     <TableHead className="text-right">Acoes</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1570,7 +1678,7 @@ function WithdrawalsView() {
                     <TableRow key={w.id} className="border-border/50" data-testid={`row-pending-withdrawal-${w.id}`}>
                       <TableCell className="font-mono text-xs">{w.id}</TableCell>
                       <TableCell className="font-medium">{w.username}</TableCell>
-                      <TableCell className="hidden sm:table-cell">
+                      <TableCell>
                         <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
                           {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                         </Badge>
@@ -1578,7 +1686,7 @@ function WithdrawalsView() {
                       <TableCell className="font-mono text-red-500">
                         {formatCurrency(w.amount)}
                       </TableCell>
-                      <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
+                      <TableCell className="text-muted-foreground text-sm">
                         {new Date(w.createdAt).toLocaleDateString("pt-BR")}
                       </TableCell>
                       <TableCell className="text-right">
@@ -1591,11 +1699,7 @@ function WithdrawalsView() {
                             disabled={isApproving || isRejecting}
                             data-testid={`button-approve-${w.id}`}
                           >
-                            {isApproving ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <CheckCircle className="w-4 h-4" />
-                            )}
+                            {isApproving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                           </Button>
                           <Button
                             size="sm"
@@ -1605,11 +1709,7 @@ function WithdrawalsView() {
                             disabled={isApproving || isRejecting}
                             data-testid={`button-reject-${w.id}`}
                           >
-                            {isRejecting ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <XCircle className="w-4 h-4" />
-                            )}
+                            {isRejecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
                           </Button>
                         </div>
                       </TableCell>
@@ -1622,20 +1722,61 @@ function WithdrawalsView() {
         </Card>
       )}
 
+      {/* Withdrawal History Section */}
       <Card className="border-border/50">
-        <CardContent className="p-4">
-          <h3 className="font-semibold mb-4">Historico de Saques</h3>
-          <div className="overflow-x-auto">
+        <CardContent className="p-3 md:p-4">
+          <h3 className="font-semibold mb-3 md:mb-4 text-sm md:text-base">Historico de Saques</h3>
+          
+          {/* Mobile: Cards Layout for History */}
+          <div className="md:hidden">
+            <ScrollArea className="h-[calc(100vh-400px)]">
+              <div className="space-y-3 pr-2">
+                {withdrawals.length === 0 ? (
+                  <p className="text-center py-8 text-muted-foreground">Nenhum saque encontrado.</p>
+                ) : (
+                  withdrawals.map((tx) => (
+                    <Card key={tx.id} className="border-border/50 p-3" data-testid={`card-withdrawal-${tx.id}`}>
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate">{tx.username}</p>
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
+                            <span className="text-xs text-muted-foreground">ID: {tx.id}</span>
+                            <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"} className="text-xs">
+                              {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                            </Badge>
+                          </div>
+                        </div>
+                        <Badge
+                          variant={tx.status === "completed" ? "default" : tx.status === "pending" ? "secondary" : "destructive"}
+                          className="text-xs flex-shrink-0"
+                        >
+                          {tx.status === "completed" ? "Aprovado" : tx.status === "pending" ? "Pendente" : "Rejeitado"}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 mt-2">
+                        <p className="text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleDateString("pt-BR")}</p>
+                        <p className="font-mono text-lg font-bold text-red-500">{formatCurrency(tx.amount)}</p>
+                      </div>
+                    </Card>
+                  ))
+                )}
+              </div>
+            </ScrollArea>
+            <p className="text-xs text-muted-foreground text-center mt-3">{withdrawals.length} saques encontrados</p>
+          </div>
+
+          {/* Desktop: Table Layout for History */}
+          <div className="hidden md:block overflow-x-auto">
             <ScrollArea className="h-[400px]">
               <Table className="min-w-[600px]">
                 <TableHeader>
                   <TableRow className="border-border/50">
                     <TableHead>ID</TableHead>
                     <TableHead>Usuario</TableHead>
-                    <TableHead className="hidden sm:table-cell">Origem</TableHead>
+                    <TableHead>Origem</TableHead>
                     <TableHead>Valor</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="hidden md:table-cell">Data</TableHead>
+                    <TableHead>Data</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1650,7 +1791,7 @@ function WithdrawalsView() {
                       <TableRow key={tx.id} className="border-border/50" data-testid={`row-withdrawal-${tx.id}`}>
                         <TableCell className="font-mono text-xs">{tx.id}</TableCell>
                         <TableCell className="font-medium">{tx.username}</TableCell>
-                        <TableCell className="hidden sm:table-cell">
+                        <TableCell>
                           <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
                             {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                           </Badge>
@@ -1660,22 +1801,12 @@ function WithdrawalsView() {
                         </TableCell>
                         <TableCell>
                           <Badge
-                            variant={
-                              tx.status === "completed"
-                                ? "default"
-                                : tx.status === "pending"
-                                ? "secondary"
-                                : "destructive"
-                            }
+                            variant={tx.status === "completed" ? "default" : tx.status === "pending" ? "secondary" : "destructive"}
                           >
-                            {tx.status === "completed"
-                              ? "Aprovado"
-                              : tx.status === "pending"
-                              ? "Pendente"
-                              : "Rejeitado"}
+                            {tx.status === "completed" ? "Aprovado" : tx.status === "pending" ? "Pendente" : "Rejeitado"}
                           </Badge>
                         </TableCell>
-                        <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
+                        <TableCell className="text-muted-foreground text-sm">
                           {new Date(tx.createdAt).toLocaleDateString("pt-BR")}
                         </TableCell>
                       </TableRow>
