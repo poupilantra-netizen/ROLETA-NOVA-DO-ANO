@@ -45,7 +45,7 @@ export default function Dashboard() {
   const { mutate: register, isPending: isRegisterPending } = useRegister();
   const { mutate: login, isPending: isLoginPending } = useLogin();
   const [activeWheel, setActiveWheel] = useState<"small" | "big">("small");
-  const [betAmount, setBetAmount] = useState(500); // Default: R$ 5,00
+  const [betAmount, setBetAmount] = useState(50); // Default: R$ 0,50
   const [isSpinning, setIsSpinning] = useState(false);
   const [prizeResult, setPrizeResult] = useState<{
     label: string;
@@ -205,18 +205,25 @@ export default function Dashboard() {
           {/* Bet Selection */}
           <div className="flex gap-2 w-full">
             <Button
+              data-testid="button-bet-50"
+              className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 50 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+              onClick={() => setBetAmount(50)}
+            >
+              R$ 0,50
+            </Button>
+            <Button
+              data-testid="button-bet-300"
+              className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+              onClick={() => setBetAmount(300)}
+            >
+              R$ 3
+            </Button>
+            <Button
               data-testid="button-bet-500"
               className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
               onClick={() => setBetAmount(500)}
             >
               R$ 5
-            </Button>
-            <Button
-              data-testid="button-bet-1000"
-              className={`flex-1 h-11 text-base font-bold rounded-lg transition-all ${betAmount === 1000 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
-              onClick={() => setBetAmount(1000)}
-            >
-              R$ 10
             </Button>
           </div>
 
@@ -394,18 +401,25 @@ export default function Dashboard() {
           {/* Bet Selection - Inline */}
           <div className="flex gap-2">
             <Button
+              data-testid="button-bet-50-mobile"
+              className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 50 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+              onClick={() => setBetAmount(50)}
+            >
+              R$ 0,50
+            </Button>
+            <Button
+              data-testid="button-bet-300-mobile"
+              className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+              onClick={() => setBetAmount(300)}
+            >
+              R$ 3
+            </Button>
+            <Button
               data-testid="button-bet-500-mobile"
               className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
               onClick={() => setBetAmount(500)}
             >
               R$ 5
-            </Button>
-            <Button
-              data-testid="button-bet-1000-mobile"
-              className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 1000 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
-              onClick={() => setBetAmount(1000)}
-            >
-              R$ 10
             </Button>
           </div>
 
