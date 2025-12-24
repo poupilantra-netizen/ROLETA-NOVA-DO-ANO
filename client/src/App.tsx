@@ -43,7 +43,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/auth">
-        {user ? <Dashboard /> : <Dashboard />}
+        {user ? <Redirect to="/dashboard" /> : <AuthPage />}
       </Route>
       
       <Route path="/dashboard">
