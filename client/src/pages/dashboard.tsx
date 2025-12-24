@@ -294,7 +294,7 @@ export default function Dashboard() {
 
       {/* Auth Buttons - Login and Register (Mobile only) */}
       <div
-        className="lg:hidden fixed top-14 left-4 z-[60] flex gap-3"
+        className="lg:hidden fixed top-[52px] sm:top-[58px] left-2 sm:left-3 z-[60] flex gap-2"
         style={{ visibility: user ? "hidden" : "visible" }}
       >
         {/* Login Button */}
@@ -305,7 +305,7 @@ export default function Dashboard() {
           }}
           data-testid="button-login-corner"
           variant="casino"
-          className="h-12 px-6 font-black text-base rounded-xl hover:scale-105 active:scale-95 transition-all duration-200 drop-shadow-xl"
+          className="h-9 sm:h-10 px-4 sm:px-5 font-bold text-xs sm:text-sm rounded-lg hover:scale-105 active:scale-95 transition-all duration-200 shadow-lg"
         >
           LOGIN
         </Button>
@@ -317,27 +317,27 @@ export default function Dashboard() {
             setAuthMode("signup");
           }}
           data-testid="button-register-mobile"
-          className="hover:scale-105 active:scale-95 transition-all duration-200 drop-shadow-xl"
+          className="hover:scale-105 active:scale-95 transition-all duration-200"
         >
           <img
             src={registerButtonImg}
             alt="Cadastre-se"
-            className="h-12 w-auto"
+            className="h-9 sm:h-10 w-auto"
           />
         </button>
       </div>
 
       {/* Action Buttons - Mobile only, positioned above footer, only if logged in */}
       {user && (
-        <div className="lg:hidden fixed bottom-20 left-3 z-20 flex flex-col gap-2">
+        <div className="lg:hidden fixed bottom-14 sm:bottom-16 left-2 sm:left-3 z-20 flex flex-col gap-1.5 sm:gap-2">
           {/* Deposit Button */}
           <Link href="/wallet">
             <Button
               variant="casino"
-              className="h-11 px-4 font-bold text-sm rounded-xl shadow-lg shadow-yellow-500/30"
+              className="h-9 sm:h-10 px-3 sm:px-4 font-bold text-xs sm:text-sm rounded-lg shadow-lg shadow-yellow-500/20"
               data-testid="button-deposit-mobile"
             >
-              <Wallet className="w-4 h-4 mr-1.5" />
+              <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" />
               Depositar
             </Button>
           </Link>
@@ -346,10 +346,10 @@ export default function Dashboard() {
           <Link href="/wallet?tab=withdraw">
             <Button
               variant="outline"
-              className="h-11 px-4 font-bold text-sm rounded-xl border-green-500/50 text-green-400 bg-black/60 backdrop-blur-sm shadow-lg"
+              className="h-9 sm:h-10 px-3 sm:px-4 font-bold text-xs sm:text-sm rounded-lg border-green-500/50 text-green-400 bg-black/70 backdrop-blur-sm shadow-lg"
               data-testid="button-withdraw-mobile"
             >
-              <ArrowDownToLine className="w-4 h-4 mr-1.5" />
+              <ArrowDownToLine className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" />
               Sacar
             </Button>
           </Link>
@@ -357,13 +357,13 @@ export default function Dashboard() {
       )}
 
       {/* Mobile Layout: Compact and centered */}
-      <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100vh-7rem)] relative z-10 px-4 pt-4">
+      <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100vh-6.5rem)] sm:h-[calc(100vh-7rem)] relative z-10 px-2 sm:px-4 pt-2 sm:pt-4">
         {/* Wheel Selector - Mobile */}
-        <div className="flex gap-2 w-full max-w-[300px] mb-3">
+        <div className="flex gap-1.5 sm:gap-2 w-full max-w-[260px] sm:max-w-[300px] mb-2 sm:mb-3">
           <Button
             data-testid="button-wheel-small-mobile"
             onClick={() => setActiveWheel("small")}
-            className={`flex-1 h-10 text-sm font-bold rounded-lg transition-all ${
+            className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg transition-all ${
               activeWheel === "small"
                 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
                 : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
@@ -374,7 +374,7 @@ export default function Dashboard() {
           <Button
             data-testid="button-wheel-big-mobile"
             onClick={() => setActiveWheel("big")}
-            className={`flex-1 h-10 text-sm font-bold rounded-lg transition-all ${
+            className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg transition-all ${
               activeWheel === "big"
                 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
                 : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
@@ -399,21 +399,21 @@ export default function Dashboard() {
         )}
 
         {/* Bottom Controls - Compact, close to wheel */}
-        <div className="w-full max-w-[280px] mt-2 space-y-2">
+        <div className="w-full max-w-[240px] sm:max-w-[280px] mt-1 sm:mt-2 space-y-1.5 sm:space-y-2">
           {/* Bet Selection - Mobile */}
-          <div className="flex gap-2">
+          <div className="flex gap-1.5 sm:gap-2">
             {activeWheel === "small" ? (
               <>
                 <Button
                   data-testid="button-bet-500-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
                 </Button>
                 <Button
                   data-testid="button-bet-1000-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 1000 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg ${betAmount === 1000 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(1000)}
                 >
                   R$ 10
@@ -423,14 +423,14 @@ export default function Dashboard() {
               <>
                 <Button
                   data-testid="button-bet-300-mobile"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(300)}
                 >
                   R$ 3
                 </Button>
                 <Button
                   data-testid="button-bet-500-mobile-big"
-                  className={`flex-1 h-10 text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
@@ -441,7 +441,7 @@ export default function Dashboard() {
 
           {/* Spin Button */}
           <Button
-            className="w-full h-12 text-lg font-black bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl border-2 border-[#A67C00] btn-glow-spin"
+            className="w-full h-10 sm:h-12 text-base sm:text-lg font-black bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-lg sm:rounded-xl border-2 border-[#A67C00] btn-glow-spin"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
