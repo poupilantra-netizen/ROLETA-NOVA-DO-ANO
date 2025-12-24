@@ -259,6 +259,22 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    createUser: {
+      method: "POST" as const,
+      path: "/api/admin/users",
+      input: z.object({
+        username: z.string(),
+        password: z.string(),
+        email: z.string().optional(),
+        phone: z.string().optional(),
+        role: z.enum(["user", "admin", "affiliate", "manager"]).optional(),
+        balance: z.number().optional(),
+      }),
+      responses: {
+        201: z.custom<typeof users.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
     updateUser: {
       method: "PUT" as const,
       path: "/api/admin/users/:id",

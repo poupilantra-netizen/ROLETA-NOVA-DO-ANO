@@ -715,6 +715,58 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({ ...transaction, status: "rejected" });
   });
 
+  app.post(api.admin.createUser.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    try {
+      const userData = api.admin.createUser.input.parse(req.body);
+
+      // Hash password
+      const { scrypt, randomBytes } = await import("crypto");
+      const { promisify } = await import("util");
+      const scryptAsync = promisify(scrypt);
+      const salt = randomBytes(16).toString("hex");
+      const buf = (await scryptAsync(userData.password, salt, 64)) as Buffer;
+      const hashedPassword = `${buf.toString("hex")}.${salt}`;
+
+      // Generate referral code for affiliates
+      let referralCode = null;
+      if (userData.role === "affiliate") {
+        referralCode = `REF-${Date.now()}`;
+      }
+
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          username: userData.username,
+          password: hashedPassword,
+          email: userData.email || null,
+          phone: userData.phone || null,
+          role: userData.role || "user",
+          balance: userData.balance || 0,
+          referralCode,
+          isAdmin: userData.role === "admin",
+        })
+        .returning();
+
+      console.log("✅ Usuario criado pelo admin:", {
+        admin: user.username,
+        newUser: newUser.username,
+        role: newUser.role,
+      });
+
+      res.status(201).json(newUser);
+    } catch (error: any) {
+      console.error("❌ Erro ao criar usuario:", error);
+      res.status(400).json({
+        message: error.message || "Erro ao criar usuario",
+      });
+    }
+  });
+
   app.get(api.admin.userDetails.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 

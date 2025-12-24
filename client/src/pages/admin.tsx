@@ -67,6 +67,139 @@ type AdminSection =
   | "usuarios"
   | "afiliados"
   | "gerentes"
+
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const createUser = useCreateUser();
+  const { toast } = useToast();
+  const [formData, setFormData] = useState({
+    username: "",
+    password: "",
+    email: "",
+    phone: "",
+    role: "user",
+    balance: 0,
+  });
+
+  const handleSubmit = () => {
+    if (!formData.username || !formData.password) {
+      toast({
+        title: "Erro",
+        description: "Nome de usuario e senha sao obrigatorios.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createUser.mutate(formData, {
+      onSuccess: () => {
+        onOpenChange(false);
+        setFormData({
+          username: "",
+          password: "",
+          email: "",
+          phone: "",
+          role: "user",
+          balance: 0,
+        });
+      },
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Criar Novo Usuario</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div>
+            <Label>Nome de Usuario *</Label>
+            <Input
+              value={formData.username}
+              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+              placeholder="usuario123"
+              data-testid="input-create-username"
+            />
+          </div>
+          <div>
+            <Label>Senha *</Label>
+            <Input
+              type="password"
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              placeholder="••••••••"
+              data-testid="input-create-password"
+            />
+          </div>
+          <div>
+            <Label>Email</Label>
+            <Input
+              type="email"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              placeholder="usuario@exemplo.com"
+              data-testid="input-create-email"
+            />
+          </div>
+          <div>
+            <Label>Telefone</Label>
+            <Input
+              value={formData.phone}
+              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              placeholder="(11) 99999-9999"
+              data-testid="input-create-phone"
+            />
+          </div>
+          <div>
+            <Label>Funcao</Label>
+            <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
+              <SelectTrigger data-testid="select-create-role">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="user">Usuario</SelectItem>
+                <SelectItem value="admin">Administrador</SelectItem>
+                <SelectItem value="affiliate">Afiliado</SelectItem>
+                <SelectItem value="manager">Gerente</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Saldo Inicial (R$)</Label>
+            <Input
+              type="number"
+              value={(formData.balance / 100).toFixed(2)}
+              onChange={(e) => setFormData({ ...formData, balance: Math.round(parseFloat(e.target.value || "0") * 100) })}
+              placeholder="0.00"
+              data-testid="input-create-balance"
+            />
+          </div>
+          <div className="flex gap-2 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              className="flex-1"
+              data-testid="button-cancel-create"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={createUser.isPending}
+              className="flex-1"
+              data-testid="button-submit-create"
+            >
+              {createUser.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : "Criar Usuario"}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
   | "depositos"
   | "saques"
   | "comissoes"
@@ -284,6 +417,7 @@ function DashboardView() {
 function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void }) {
   const { data: users, isLoading } = useAdminUsers();
   const [search, setSearch] = useState("");
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
 
   const filteredUsers = users?.filter(u => 
     u.username.toLowerCase().includes(search.toLowerCase()) ||
@@ -303,14 +437,22 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-xl font-semibold">Usuarios</h2>
-        <Input
-          placeholder="Buscar usuario..."
-          className="max-w-xs"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          data-testid="input-search-users"
-        />
+        <div className="flex items-center gap-2">
+          <Input
+            placeholder="Buscar usuario..."
+            className="max-w-xs"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            data-testid="input-search-users"
+          />
+          <Button onClick={() => setShowCreateDialog(true)} data-testid="button-create-user">
+            <Users className="w-4 h-4 mr-2" />
+            Novo Usuario
+          </Button>
+        </div>
       </div>
+
+      <CreateUserDialog open={showCreateDialog} onOpenChange={setShowCreateDialog} />
 
       <Card className="border-border/50">
         <ScrollArea className="h-[500px]">

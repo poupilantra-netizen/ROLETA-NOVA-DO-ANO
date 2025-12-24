@@ -111,6 +111,37 @@ export function useUserDetails(userId: number | null) {
   });
 }
 
+export function useCreateUser() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (data: {
+      username: string;
+      password: string;
+      email?: string;
+      phone?: string;
+      role?: string;
+      balance?: number;
+    }) => {
+      const res = await fetch(api.admin.createUser.path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Failed to create user");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.admin.users.path] });
+      toast({ title: "Sucesso", description: "Usuario criado com sucesso." });
+    },
+    onError: () => {
+      toast({ title: "Erro", description: "Falha ao criar usuario.", variant: "destructive" });
+    },
+  });
+}
+
 export function useUpdateUser() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
