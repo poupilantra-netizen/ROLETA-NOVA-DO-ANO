@@ -38,10 +38,11 @@ export function CanvasWheel({
   useEffect(() => {
     const updateSize = () => {
       const width = window.innerWidth;
+      const height = window.innerHeight;
       if (width >= 1280) {
-        setWheelSize(450);
+        setWheelSize(Math.min(550, height - 280));
       } else if (width >= 1024) {
-        setWheelSize(380);
+        setWheelSize(Math.min(480, height - 260));
       } else if (width >= 768) {
         setWheelSize(400);
       } else {
