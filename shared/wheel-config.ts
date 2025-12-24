@@ -301,26 +301,27 @@ export function sortearPremioComPesoDinamico(
 }
 
 /**
- * Sorteia um prêmio para usuários DEMO com mais chances de ganhar
- * - Reduz peso de NADA em 70% (mais ganhos)
- * - Aumenta peso de prêmios que JÁ TEM peso > 0 em 2x
- * - NÃO ativa prêmios com peso 0 (mantém prêmios físicos desativados)
+ * Sorteia um prêmio para usuários DEMO com MUITO mais chances de ganhar
+ * - Reduz peso de NADA drasticamente (apenas 10% do original)
+ * - Ativa TODOS os prêmios com peso mínimo de 15 para DEMO
+ * - Prêmios que já tem peso recebem bonus de 3x
  */
 export function sortearPremioDemo(
   wheelType: "small" | "big",
   setoresBase: SetorRoleta[]
 ): SetorRoleta {
-  // Ajustar pesos para DEMO: mais chances de ganhar prêmios ativos
+  // Ajustar pesos para DEMO: MUITO mais chances de ganhar
   const setoresDemo = setoresBase.map(setor => {
     if (setor.premio === "NADA") {
-      // Reduz NADA para 30% do peso original (mais ganhos)
-      return { ...setor, peso: Math.max(1, Math.floor(setor.peso * 0.3)) };
+      // Reduz NADA para apenas 10% do peso original
+      return { ...setor, peso: Math.max(1, Math.floor(setor.peso * 0.1)) };
     } else if (setor.peso > 0) {
-      // Apenas aumenta prêmios que JÁ TEM peso > 0 (não ativa inativos)
-      return { ...setor, peso: setor.peso * 2 };
+      // Prêmios ativos: aumenta em 3x
+      return { ...setor, peso: setor.peso * 3 };
+    } else {
+      // Prêmios inativos (peso 0): ativa com peso 15 para DEMO
+      return { ...setor, peso: 15 };
     }
-    // Mantém peso 0 para prêmios desativados
-    return setor;
   });
 
   const pesoTotal = setoresDemo.reduce((acc, setor) => acc + setor.peso, 0);
