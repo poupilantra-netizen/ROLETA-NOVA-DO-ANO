@@ -83,7 +83,8 @@ type AdminSection =
   | "historico"
   | "banners"
   | "stories"
-  | "chances";
+  | "chances"
+  | "gateway";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -282,6 +283,7 @@ const navGroups: NavGroup[] = [
     title: "Configuracoes",
     items: [
       { id: "chances", label: "Chances da Roleta", icon: Dices },
+      { id: "gateway", label: "Gateway Pagamento", icon: Wallet },
     ],
   },
 ];
@@ -2556,6 +2558,204 @@ function ManagersView() {
   );
 }
 
+function PaymentGatewayView() {
+  const { toast } = useToast();
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
+  const [splitUsername, setSplitUsername] = useState("ezelpix");
+  const [splitPercentage, setSplitPercentage] = useState(12);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+
+  const { data: config, isLoading, refetch } = useQuery({
+    queryKey: ["/api/admin/payment-gateway"],
+  });
+
+  useEffect(() => {
+    if (config) {
+      setClientId(config.clientId || "");
+      setSplitUsername(config.splitUsername || "ezelpix");
+      setSplitPercentage(config.splitPercentage || 12);
+    }
+  }, [config]);
+
+  const handleSave = async () => {
+    if (!clientId || !clientSecret) {
+      toast({
+        title: "Erro",
+        description: "Client ID e Client Secret sao obrigatorios",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const res = await fetch("/api/admin/payment-gateway", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId, clientSecret, splitUsername, splitPercentage }),
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Erro ao salvar");
+      }
+      toast({
+        title: "Sucesso",
+        description: "Gateway atualizado com sucesso",
+      });
+      setClientSecret("");
+      refetch();
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleTest = async () => {
+    setIsTesting(true);
+    setTestResult(null);
+    try {
+      const res = await fetch("/api/admin/payment-gateway/test", {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await res.json();
+      setTestResult(data);
+    } catch (error: any) {
+      setTestResult({ success: false, message: error.message });
+    } finally {
+      setIsTesting(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-semibold">Gateway de Pagamento</h2>
+      
+      <Card className="border-border/50">
+        <CardContent className="p-6 space-y-4">
+          <div className="flex items-center gap-2 mb-4">
+            <Wallet className="h-5 w-5 text-green-500" />
+            <span className="font-medium">BSPay - Configuracao PIX</span>
+            {config?.isActive && (
+              <Badge variant="default" className="bg-green-500/20 text-green-400 ml-2">Ativo</Badge>
+            )}
+          </div>
+
+          <div className="grid gap-4">
+            <div>
+              <Label htmlFor="clientId">Client ID *</Label>
+              <Input
+                id="clientId"
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                placeholder="seu_client_id"
+                data-testid="input-gateway-client-id"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="clientSecret">Client Secret *</Label>
+              <Input
+                id="clientSecret"
+                type="password"
+                value={clientSecret}
+                onChange={(e) => setClientSecret(e.target.value)}
+                placeholder="seu_client_secret"
+                data-testid="input-gateway-client-secret"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Deixe em branco para manter o atual
+              </p>
+            </div>
+
+            <Separator />
+
+            <div>
+              <Label htmlFor="splitUsername">Conta Split (Username)</Label>
+              <Input
+                id="splitUsername"
+                value={splitUsername}
+                onChange={(e) => setSplitUsername(e.target.value)}
+                placeholder="ezelpix"
+                data-testid="input-gateway-split-username"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Conta que recebe parte do split automaticamente
+              </p>
+            </div>
+
+            <div>
+              <Label htmlFor="splitPercentage">Split Percentage (%)</Label>
+              <Input
+                id="splitPercentage"
+                type="number"
+                min={0}
+                max={100}
+                value={splitPercentage}
+                onChange={(e) => setSplitPercentage(parseInt(e.target.value) || 0)}
+                data-testid="input-gateway-split-percentage"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Porcentagem que vai para a conta split
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-2 pt-4">
+            <Button
+              onClick={handleSave}
+              disabled={isSaving}
+              className="flex-1"
+              data-testid="button-save-gateway"
+            >
+              {isSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+              Salvar Configuracao
+            </Button>
+
+            <Button
+              onClick={handleTest}
+              disabled={isTesting}
+              variant="outline"
+              data-testid="button-test-gateway"
+            >
+              {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Testar Conexao"}
+            </Button>
+          </div>
+
+          {testResult && (
+            <div className={cn(
+              "p-4 rounded-lg flex items-center gap-2",
+              testResult.success 
+                ? "bg-green-500/10 text-green-400 border border-green-500/20"
+                : "bg-red-500/10 text-red-400 border border-red-500/20"
+            )}>
+              {testResult.success ? <CheckCircle className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
+              {testResult.message}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 function PlaceholderView({ title }: { title: string }) {
   const getDescription = (t: string) => {
     switch (t) {
@@ -2672,6 +2872,8 @@ export default function AdminPage() {
         return <PlaceholderView title="Stories" />;
       case "chances":
         return <WheelConfigView />;
+      case "gateway":
+        return <PaymentGatewayView />;
       default:
         return <DashboardView />;
     }
