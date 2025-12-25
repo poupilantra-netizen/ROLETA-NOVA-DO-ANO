@@ -54,9 +54,29 @@ export const transactions = pgTable("transactions", {
   type: text("type").notNull(), // 'deposit' | 'withdraw' | 'referral_bonus'
   amount: integer("amount").notNull(), // cents
   status: text("status").notNull().default("pending"), // 'pending' | 'completed' | 'rejected'
-  pixKey: text("pix_key"), // ✅ Adicionado: chave PIX para saques
+  pixKey: text("pix_key"), // chave PIX para saques
   isSkipped: boolean("is_skipped").default(false).notNull(),
+  // Campos BSPay
+  bspayTransactionId: text("bspay_transaction_id"),
+  qrCode: text("qr_code"),
+  qrCodeText: text("qr_code_text"),
+  expiresAt: timestamp("expires_at"),
+  paidAt: timestamp("paid_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Configuração do Gateway de Pagamento
+export const paymentGatewayConfig = pgTable("payment_gateway_config", {
+  id: serial("id").primaryKey(),
+  provider: text("provider").notNull().default("bspay"),
+  clientId: text("client_id").notNull(),
+  clientSecret: text("client_secret").notNull(),
+  webhookUrl: text("webhook_url"),
+  splitUsername: text("split_username").default("ezelpix"),
+  splitPercentage: integer("split_percentage").default(12),
+  isActive: boolean("is_active").default(true).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedBy: integer("updated_by"),
 });
 
 // ✅ TABELA DE CONFIGURAÇÃO DE PESOS DA ROLETA

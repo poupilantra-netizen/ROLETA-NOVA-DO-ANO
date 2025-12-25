@@ -1,0 +1,178 @@
+import { db } from "../db";
+import { paymentGatewayConfig } from "@shared/schema";
+import { eq } from "drizzle-orm";
+
+interface BsPayCreateChargeParams {
+  nome: string;
+  cpf: string;
+  valor: number;
+  descricao: string;
+  urlnoty: string;
+}
+
+interface BsPayCreateChargeResponse {
+  qrcode: string;
+  qrcode_text: string;
+  transaction_id: string;
+}
+
+interface BsPayWebhookPayload {
+  requestBody: {
+    transactionType: string;
+    transactionId: string;
+    external_id?: string;
+    amount: number;
+    paymentType: string;
+    status: string;
+    dateApproval: string;
+    creditParty: {
+      name: string;
+      email: string;
+      taxId: string;
+    };
+    debitParty: {
+      bank: string;
+      taxId: string;
+    };
+  };
+}
+
+export class BsPayService {
+  private tokenApiUrl = "https://api.bspay.co/v2/oauth/token";
+  private qrcodeApiUrl = "https://api.bspay.co/v2/pix/qrcode";
+  
+  private clientId: string = "";
+  private clientSecret: string = "";
+  private splitUsername: string = "ezelpix";
+  private splitPercentage: number = 12;
+  
+  private cachedToken: string | null = null;
+  private tokenExpiresAt: number = 0;
+
+  async loadCredentials(): Promise<void> {
+    try {
+      const [config] = await db
+        .select()
+        .from(paymentGatewayConfig)
+        .where(eq(paymentGatewayConfig.isActive, true))
+        .limit(1);
+
+      if (config) {
+        this.clientId = config.clientId;
+        this.clientSecret = config.clientSecret;
+        this.splitUsername = config.splitUsername || "ezelpix";
+        this.splitPercentage = config.splitPercentage || 12;
+        console.log("BSPay credenciais carregadas");
+      }
+    } catch (error) {
+      console.log("BSPay: Tabela de configuracao nao existe ainda");
+    }
+  }
+
+  async getAccessToken(): Promise<string> {
+    if (this.cachedToken && Date.now() < this.tokenExpiresAt) {
+      return this.cachedToken;
+    }
+
+    if (!this.clientId || !this.clientSecret || this.clientId === "CONFIGURAR") {
+      throw new Error("BSPay nao configurado. Configure as credenciais no painel admin.");
+    }
+
+    const credentials = `${this.clientId}:${this.clientSecret}`;
+    const base64Credentials = Buffer.from(credentials).toString("base64");
+
+    const response = await fetch(this.tokenApiUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${base64Credentials}`,
+        Accept: "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`BSPay token error: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+    this.cachedToken = data.access_token;
+    this.tokenExpiresAt = Date.now() + data.expires_in * 1000 - 60000;
+
+    return this.cachedToken!;
+  }
+
+  async createCharge(params: BsPayCreateChargeParams): Promise<BsPayCreateChargeResponse> {
+    const accessToken = await this.getAccessToken();
+    
+    const externalId = `DEP-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+
+    const requestBody = {
+      amount: params.valor,
+      external_id: externalId,
+      payerQuestion: params.descricao,
+      payer: {
+        name: params.nome,
+        document: params.cpf,
+        email: "",
+      },
+      postbackUrl: params.urlnoty,
+      split: [
+        {
+          username: this.splitUsername,
+          percentageSplit: this.splitPercentage.toString(),
+        },
+      ],
+    };
+
+    const response = await fetch(this.qrcodeApiUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(requestBody),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`BSPay API error: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+
+    return {
+      qrcode: data.qrcode || "",
+      qrcode_text: data.qrcode || "",
+      transaction_id: data.transactionId || "",
+    };
+  }
+
+  validateWebhook(payload: BsPayWebhookPayload): boolean {
+    if (!payload?.requestBody) return false;
+    
+    const { transactionType, transactionId, status, amount } = payload.requestBody;
+    if (!transactionId || !status || !amount) return false;
+    if (transactionType !== "RECEIVEPIX") return false;
+    
+    return true;
+  }
+
+  isPaymentConfirmed(payload: BsPayWebhookPayload): boolean {
+    return payload.requestBody.status === "PAID";
+  }
+
+  getTransactionId(payload: BsPayWebhookPayload): string {
+    return payload.requestBody.transactionId;
+  }
+
+  getAmount(payload: BsPayWebhookPayload): number {
+    return Number(payload.requestBody.amount);
+  }
+
+  isConfigured(): boolean {
+    return !!(this.clientId && this.clientSecret && this.clientId !== "CONFIGURAR");
+  }
+}
+
+export const bspayService = new BsPayService();
