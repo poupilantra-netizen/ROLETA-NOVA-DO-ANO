@@ -2567,9 +2567,25 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     try {
       const { clientId, clientSecret, splitUsername, splitPercentage } = req.body;
 
-      if (!clientId || !clientSecret) {
+      if (!clientId) {
         return res.status(400).json({ 
-          message: "Client ID e Client Secret sao obrigatorios" 
+          message: "Client ID e obrigatorio" 
+        });
+      }
+
+      // Buscar configuracao atual para reutilizar clientSecret se nao fornecido
+      const [currentConfig] = await db
+        .select()
+        .from(paymentGatewayConfig)
+        .where(eq(paymentGatewayConfig.isActive, true))
+        .limit(1);
+
+      // Se nao forneceu clientSecret, usar o existente (se houver)
+      const finalClientSecret = clientSecret || currentConfig?.clientSecret;
+      
+      if (!finalClientSecret) {
+        return res.status(400).json({ 
+          message: "Client Secret e obrigatorio na primeira configuracao" 
         });
       }
 
@@ -2585,7 +2601,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .values({
           provider: "bspay",
           clientId,
-          clientSecret,
+          clientSecret: finalClientSecret,
           splitUsername: splitUsername || "ezelpix",
           splitPercentage: splitPercentage || 12,
           isActive: true,

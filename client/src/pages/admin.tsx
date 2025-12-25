@@ -2568,7 +2568,13 @@ function PaymentGatewayView() {
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
-  const { data: config, isLoading, refetch } = useQuery({
+  const { data: config, isLoading, refetch } = useQuery<{
+    clientId?: string;
+    clientSecret?: string;
+    splitUsername?: string;
+    splitPercentage?: number;
+    isActive?: boolean;
+  }>({
     queryKey: ["/api/admin/payment-gateway"],
   });
 
@@ -2581,10 +2587,20 @@ function PaymentGatewayView() {
   }, [config]);
 
   const handleSave = async () => {
-    if (!clientId || !clientSecret) {
+    if (!clientId) {
       toast({
         title: "Erro",
-        description: "Client ID e Client Secret sao obrigatorios",
+        description: "Client ID e obrigatorio",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Client secret e obrigatorio apenas na primeira configuracao
+    if (!clientSecret && !config?.isActive) {
+      toast({
+        title: "Erro",
+        description: "Client Secret e obrigatorio na primeira configuracao",
         variant: "destructive",
       });
       return;

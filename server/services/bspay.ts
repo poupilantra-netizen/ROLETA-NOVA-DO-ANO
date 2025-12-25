@@ -140,11 +140,15 @@ export class BsPayService {
     }
 
     const data = await response.json();
+    
+    console.log("BSPay createCharge response:", JSON.stringify(data, null, 2));
 
+    // BSPay retorna o codigo PIX no campo 'qrcode' (e a copia-cola pode estar no mesmo ou em 'qrcode_text')
+    // Retornamos o codigo PIX e o transactionId do BSPay
     return {
-      qrcode: data.qrcode || "",
-      qrcode_text: data.qrcode || "",
-      transaction_id: data.transactionId || "",
+      qrcode: data.qrcode || data.qr_code || "", // codigo PIX (copia e cola)
+      qrcode_text: data.qrcode || data.qr_code || data.qrcode_text || "", // mesmo codigo para copia-cola
+      transaction_id: data.transactionId || data.transaction_id || externalId, // usar externalId como fallback
     };
   }
 

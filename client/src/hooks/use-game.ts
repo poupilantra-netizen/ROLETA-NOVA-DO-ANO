@@ -82,6 +82,62 @@ export function useDeposit() {
   });
 }
 
+export function usePixDeposit() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (amount: number): Promise<{
+      transactionId: number;
+      qrCode: string;
+      qrCodeText: string;
+      amount: number;
+      expiresAt: string;
+    }> => {
+      const res = await fetch("/api/deposits/create-pix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Falha ao gerar QR Code");
+      }
+      return res.json();
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: error.message || "Falha ao gerar QR Code",
+      });
+    },
+  });
+}
+
+export function useCheckDepositStatus(transactionId: number | null) {
+  return useQuery({
+    queryKey: ["/api/deposits", transactionId, "status"],
+    queryFn: async () => {
+      if (!transactionId) return null;
+      const res = await fetch(`/api/deposits/${transactionId}/status`, {
+        credentials: "include",
+      });
+      if (!res.ok) return null;
+      return res.json() as Promise<{
+        id: number;
+        amount: number;
+        status: string;
+        expiresAt: string;
+        paidAt: string | null;
+      }>;
+    },
+    enabled: !!transactionId,
+    refetchInterval: transactionId ? 3000 : false, // Poll every 3 seconds
+  });
+}
+
 export function useWithdraw() {
   const queryClient = useQueryClient();
   const { toast } = useToast();

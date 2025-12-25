@@ -1,5 +1,6 @@
+import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout";
-import { useBalance, useDeposit, useWithdraw, useTransactions, useDemoReload } from "@/hooks/use-game";
+import { useBalance, useDeposit, useWithdraw, useTransactions, useDemoReload, usePixDeposit, useCheckDepositStatus } from "@/hooks/use-game";
 import { useUser } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { ArrowDownLeft, ArrowUpRight, History, Loader2, AlertCircle, RefreshCw } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, History, Loader2, AlertCircle, RefreshCw, Copy, Check, QrCode, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import depositBannerImg from "@assets/download_1766560876251.jpg";
 
 const amountSchema = z.object({
@@ -22,10 +26,36 @@ export default function WalletPage() {
   const { data: user } = useUser();
   const { data: balanceData } = useBalance();
   const { data: transactions, isLoading: isLoadingHistory } = useTransactions();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   
-  const { mutate: deposit, isPending: isDepositing } = useDeposit();
   const { mutate: withdraw, isPending: isWithdrawing } = useWithdraw();
   const { mutate: demoReload, isPending: isReloading } = useDemoReload();
+  const { mutate: createPixDeposit, isPending: isCreatingPix } = usePixDeposit();
+  
+  const [pixDialog, setPixDialog] = useState<{
+    open: boolean;
+    transactionId: number | null;
+    qrCode: string;
+    qrCodeText: string;
+    amount: number;
+    expiresAt: string;
+  }>({ open: false, transactionId: null, qrCode: "", qrCodeText: "", amount: 0, expiresAt: "" });
+  const [copied, setCopied] = useState(false);
+
+  const { data: depositStatus } = useCheckDepositStatus(pixDialog.transactionId);
+
+  useEffect(() => {
+    if (depositStatus?.status === "completed" && pixDialog.open) {
+      toast({
+        title: "Pagamento Confirmado",
+        description: `R$ ${(depositStatus.amount / 100).toFixed(2)} creditado na sua conta!`,
+      });
+      setPixDialog({ open: false, transactionId: null, qrCode: "", qrCodeText: "", amount: 0, expiresAt: "" });
+      queryClient.invalidateQueries({ queryKey: ["/api/wallet/balance"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/wallet/history"] });
+    }
+  }, [depositStatus?.status, pixDialog.open]);
   
   const isDemo = user?.isDemo || false;
 
@@ -40,15 +70,32 @@ export default function WalletPage() {
   });
 
   const onDeposit = (data: z.infer<typeof amountSchema>) => {
-    // Convert to cents
-    deposit(Math.round(data.amount * 100));
-    depositForm.reset();
+    const amountCents = Math.round(data.amount * 100);
+    createPixDeposit(amountCents, {
+      onSuccess: (result) => {
+        setPixDialog({
+          open: true,
+          transactionId: result.transactionId,
+          qrCode: result.qrCode,
+          qrCodeText: result.qrCodeText,
+          amount: result.amount,
+          expiresAt: result.expiresAt,
+        });
+        depositForm.reset();
+      },
+    });
   };
 
   const onWithdraw = (data: z.infer<typeof amountSchema>) => {
-    // Convert to cents
     withdraw(Math.round(data.amount * 100));
     withdrawForm.reset();
+  };
+
+  const handleCopyPix = () => {
+    navigator.clipboard.writeText(pixDialog.qrCodeText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    toast({ title: "Copiado!", description: "Codigo PIX copiado para area de transferencia" });
   };
 
   const balance = balanceData ? (balanceData.balance / 100).toFixed(2) : "0.00";
@@ -110,8 +157,9 @@ export default function WalletPage() {
                     <div className="bg-muted/50 p-3 rounded-md text-xs text-muted-foreground">
                       Simulação: Depósitos via PIX são processados instantaneamente.
                     </div>
-                    <Button type="submit" className="w-full" variant="default" disabled={isDepositing}>
-                      {isDepositing ? <Loader2 className="animate-spin mr-2" /> : "Gerar QR Code PIX"}
+                    <Button type="submit" className="w-full" variant="default" disabled={isCreatingPix}>
+                      {isCreatingPix ? <Loader2 className="animate-spin mr-2" /> : <QrCode className="w-4 h-4 mr-2" />}
+                      Gerar QR Code PIX
                     </Button>
                   </form>
                 </Form>
@@ -229,6 +277,90 @@ export default function WalletPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* PIX QR Code Dialog */}
+      <Dialog open={pixDialog.open} onOpenChange={(open) => !open && setPixDialog({ ...pixDialog, open: false })}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <QrCode className="h-5 w-5 text-green-500" />
+              Pagamento PIX
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center space-y-4">
+            <div className="text-center">
+              <p className="text-2xl font-bold text-green-500">
+                R$ {(pixDialog.amount / 100).toFixed(2)}
+              </p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Escaneie o QR Code ou copie o codigo PIX
+              </p>
+            </div>
+
+            {pixDialog.qrCodeText && (
+              <div className="w-full space-y-4">
+                {/* QR Code visual area */}
+                <div className="bg-white p-4 rounded-lg flex items-center justify-center">
+                  <div className="text-center">
+                    <QrCode className="w-32 h-32 text-gray-800 mx-auto" />
+                    <p className="text-gray-600 text-xs mt-2">Use o codigo abaixo</p>
+                  </div>
+                </div>
+                
+                {/* PIX Copia e Cola */}
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground text-center">PIX Copia e Cola:</p>
+                  <div className="bg-muted/30 p-3 rounded-lg max-h-24 overflow-auto">
+                    <p className="font-mono text-xs break-all text-center" data-testid="text-pix-code">
+                      {pixDialog.qrCodeText}
+                    </p>
+                  </div>
+                  <Button 
+                    className="w-full" 
+                    onClick={handleCopyPix}
+                    data-testid="button-copy-pix"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="h-4 w-4 mr-2 text-green-500" />
+                        Copiado!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4 mr-2" />
+                        Copiar Codigo PIX
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Clock className="h-4 w-4" />
+              <span>Aguardando pagamento...</span>
+              {depositStatus?.status === "pending" && (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              )}
+            </div>
+
+            {pixDialog.expiresAt && (
+              <p className="text-xs text-muted-foreground">
+                Expira em: {new Date(pixDialog.expiresAt).toLocaleTimeString()}
+              </p>
+            )}
+
+            <Button 
+              variant="outline" 
+              className="w-full" 
+              onClick={() => setPixDialog({ ...pixDialog, open: false })}
+              data-testid="button-close-pix-dialog"
+            >
+              Fechar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
