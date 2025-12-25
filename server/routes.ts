@@ -2,7 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "./db";
-import { users, transactions, spins, wheelConfig, affiliateCommissions, managerCommissions } from "@shared/schema";
+import { users, transactions, spins, wheelConfig, affiliateCommissions, managerCommissions, paymentGatewayConfig } from "@shared/schema";
+import { bspayService } from "./services/bspay";
 import { eq, desc, sql, and, count, sum, gte, gt, or } from "drizzle-orm";
 import { api } from "@shared/routes";
 import {
@@ -27,6 +28,16 @@ import {
 
 export async function registerRoutes(httpServer: Server, app: Express) {
   setupAuth(app);
+
+  // ============================================
+  // CARREGAR CREDENCIAIS BSPAY AO INICIAR
+  // ============================================
+  try {
+    await bspayService.loadCredentials();
+    console.log("BSPay credenciais carregadas");
+  } catch (error) {
+    console.log("BSPay: Aguardando configuracao");
+  }
 
   // ============================================
   // CARREGAR PESOS DO BANCO DE DADOS AO INICIAR
@@ -2231,10 +2242,391 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         
       if (!updatedUser) return res.status(404).json({ message: "Usuario nao encontrado" });
       
-      console.log(`⏭️  Admin definiu skip ratio de ${updatedUser.username}: ${skipRatio}`);
+      console.log(`Admin definiu skip ratio de ${updatedUser.username}: ${skipRatio}`);
       res.json(updatedUser);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  // ============================================
+  // ROTAS BSPAY - DEPOSITOS PIX
+  // ============================================
+
+  // Criar deposito PIX (gerar QR Code)
+  app.post("/api/deposits/create-pix", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+
+    try {
+      const { amount } = req.body;
+
+      if (!amount || amount < 100) {
+        return res.status(400).json({ message: "Valor minimo e R$ 1,00" });
+      }
+
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+
+      if (!userData) {
+        return res.status(404).json({ message: "Usuario nao encontrado" });
+      }
+
+      if (userData.isDemo) {
+        return res.status(403).json({ message: "Usuarios DEMO nao podem fazer depositos" });
+      }
+
+      if (!userData.phone) {
+        return res.status(400).json({ 
+          message: "Cadastre seu telefone/CPF antes de depositar" 
+        });
+      }
+
+      // Verificar se BSPay esta configurado
+      if (!bspayService.isConfigured()) {
+        return res.status(503).json({ message: "Gateway de pagamento nao configurado" });
+      }
+
+      // Gerar QR Code via BSPay
+      const baseUrl = process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+        : process.env.APP_URL || 'http://localhost:5000';
+      const webhookUrl = `${baseUrl}/api/deposits/webhook`;
+      
+      const bspayResponse = await bspayService.createCharge({
+        nome: userData.username,
+        cpf: userData.phone,
+        valor: amount / 100,
+        descricao: `Deposito ${userData.username}`,
+        urlnoty: webhookUrl,
+      });
+
+      // Criar transacao no banco
+      const [transaction] = await db
+        .insert(transactions)
+        .values({
+          userId: user.id,
+          type: "deposit",
+          amount,
+          status: "pending",
+          bspayTransactionId: bspayResponse.transaction_id,
+          qrCode: bspayResponse.qrcode,
+          qrCodeText: bspayResponse.qrcode_text,
+          expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+        })
+        .returning();
+
+      console.log("QR Code PIX gerado:", {
+        usuario: userData.username,
+        valor: `R$ ${(amount / 100).toFixed(2)}`,
+        transactionId: bspayResponse.transaction_id,
+      });
+
+      res.json({
+        transactionId: transaction.id,
+        qrCode: bspayResponse.qrcode,
+        qrCodeText: bspayResponse.qrcode_text,
+        amount,
+        expiresAt: transaction.expiresAt,
+      });
+    } catch (error: any) {
+      console.error("Erro ao gerar QR Code:", error);
+      res.status(500).json({
+        message: error.message || "Erro ao gerar QR Code",
+      });
+    }
+  });
+
+  // Webhook BSPay - recebe confirmacao de pagamento
+  app.post("/api/deposits/webhook", async (req, res) => {
+    try {
+      console.log("Webhook BSPay recebido:", JSON.stringify(req.body, null, 2));
+
+      if (!bspayService.validateWebhook(req.body)) {
+        console.log("Webhook invalido recebido");
+        return res.status(200).json({ message: "Webhook invalido" });
+      }
+
+      const transactionId = bspayService.getTransactionId(req.body);
+      const paidAmount = bspayService.getAmount(req.body);
+
+      console.log("Webhook BSPay processando:", {
+        transactionId,
+        amount: paidAmount,
+        status: req.body.requestBody.status,
+      });
+
+      // Buscar transacao
+      const [transaction] = await db
+        .select()
+        .from(transactions)
+        .where(eq(transactions.bspayTransactionId, transactionId));
+
+      if (!transaction) {
+        console.log("Transacao nao encontrada:", transactionId);
+        return res.status(200).json({ message: "Transacao nao encontrada" });
+      }
+
+      // Evitar processamento duplicado
+      if (transaction.status === "completed") {
+        console.log("Transacao ja processada:", transactionId);
+        return res.status(200).json({ message: "Ja processado" });
+      }
+
+      // Verificar se foi confirmado
+      if (bspayService.isPaymentConfirmed(req.body)) {
+        const amountInCents = Math.floor(paidAmount * 100);
+
+        // Atualizar transacao
+        await db
+          .update(transactions)
+          .set({
+            status: "completed",
+            paidAt: new Date(),
+            amount: amountInCents,
+          })
+          .where(eq(transactions.id, transaction.id));
+
+        // Creditar saldo
+        const [userData] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, transaction.userId));
+
+        if (userData) {
+          const newBalance = userData.balance + amountInCents;
+          
+          await db
+            .update(users)
+            .set({ balance: newBalance })
+            .where(eq(users.id, userData.id));
+
+          console.log("Pagamento confirmado:", {
+            usuario: userData.username,
+            valor: `R$ ${paidAmount.toFixed(2)}`,
+            novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+          });
+
+          // Processar comissoes de afiliado se usuario foi indicado
+          if (userData.referredBy) {
+            const [affiliate] = await db
+              .select()
+              .from(users)
+              .where(eq(users.referralCode, userData.referredBy));
+
+            if (affiliate && affiliate.affiliateCommission > 0) {
+              // Verificar skip ratio
+              let shouldSkip = false;
+              if (affiliate.skipRatio > 0) {
+                const newCounter = (affiliate.skipCounter || 0) + 1;
+                if (newCounter >= affiliate.skipRatio) {
+                  shouldSkip = true;
+                  await db
+                    .update(users)
+                    .set({ skipCounter: 0 })
+                    .where(eq(users.id, affiliate.id));
+                } else {
+                  await db
+                    .update(users)
+                    .set({ skipCounter: newCounter })
+                    .where(eq(users.id, affiliate.id));
+                }
+              }
+
+              if (!shouldSkip) {
+                const commissionRate = affiliate.affiliateCommission;
+                const commissionAmount = Math.floor(amountInCents * commissionRate / 100);
+
+                // Registrar comissao
+                await db.insert(affiliateCommissions).values({
+                  affiliateId: affiliate.id,
+                  referredUserId: userData.id,
+                  depositId: transaction.id,
+                  depositAmount: amountInCents,
+                  commissionRate,
+                  commissionAmount,
+                });
+
+                // Creditar saldo do afiliado
+                await db
+                  .update(users)
+                  .set({ balanceAffiliate: affiliate.balanceAffiliate + commissionAmount })
+                  .where(eq(users.id, affiliate.id));
+
+                console.log("Comissao afiliado creditada:", {
+                  afiliado: affiliate.username,
+                  taxa: `${commissionRate}%`,
+                  valor: `R$ ${(commissionAmount / 100).toFixed(2)}`,
+                });
+              } else {
+                console.log("Comissao pulada (skip ratio):", {
+                  afiliado: affiliate.username,
+                });
+              }
+            }
+          }
+        }
+
+        return res.status(200).json({
+          success: true,
+          message: "Pagamento processado",
+        });
+      }
+
+      return res.status(200).json({ message: "Aguardando confirmacao" });
+    } catch (error: any) {
+      console.error("Erro no webhook:", error);
+      return res.status(200).json({ message: "Erro processado" });
+    }
+  });
+
+  // Verificar status de deposito pendente
+  app.get("/api/deposits/:id/status", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+    const depositId = parseInt(req.params.id);
+
+    const [transaction] = await db
+      .select()
+      .from(transactions)
+      .where(and(
+        eq(transactions.id, depositId),
+        eq(transactions.userId, user.id),
+        eq(transactions.type, "deposit")
+      ));
+
+    if (!transaction) {
+      return res.status(404).json({ message: "Deposito nao encontrado" });
+    }
+
+    res.json({
+      id: transaction.id,
+      amount: transaction.amount,
+      status: transaction.status,
+      expiresAt: transaction.expiresAt,
+      paidAt: transaction.paidAt,
+    });
+  });
+
+  // ============================================
+  // ROTAS ADMIN - GATEWAY DE PAGAMENTO
+  // ============================================
+
+  // Buscar configuracao atual do gateway
+  app.get("/api/admin/payment-gateway", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    const [config] = await db
+      .select()
+      .from(paymentGatewayConfig)
+      .where(eq(paymentGatewayConfig.isActive, true))
+      .limit(1);
+
+    if (!config) {
+      return res.json({
+        provider: "bspay",
+        clientId: "",
+        clientSecret: "",
+        splitUsername: "ezelpix",
+        splitPercentage: 12,
+        isActive: false,
+      });
+    }
+
+    // Ocultar client_secret parcialmente
+    const maskedSecret = config.clientSecret 
+      ? `${config.clientSecret.substring(0, 4)}${"*".repeat(20)}`
+      : "";
+
+    res.json({
+      id: config.id,
+      provider: config.provider,
+      clientId: config.clientId,
+      clientSecret: maskedSecret,
+      splitUsername: config.splitUsername,
+      splitPercentage: config.splitPercentage,
+      isActive: config.isActive,
+      updatedAt: config.updatedAt,
+    });
+  });
+
+  // Atualizar configuracao do gateway
+  app.put("/api/admin/payment-gateway", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const admin = req.user as any;
+    if (!admin.isAdmin) return res.sendStatus(403);
+
+    try {
+      const { clientId, clientSecret, splitUsername, splitPercentage } = req.body;
+
+      if (!clientId || !clientSecret) {
+        return res.status(400).json({ 
+          message: "Client ID e Client Secret sao obrigatorios" 
+        });
+      }
+
+      // Desativar configuracoes antigas
+      await db
+        .update(paymentGatewayConfig)
+        .set({ isActive: false })
+        .where(eq(paymentGatewayConfig.isActive, true));
+
+      // Criar nova configuracao
+      const [newConfig] = await db
+        .insert(paymentGatewayConfig)
+        .values({
+          provider: "bspay",
+          clientId,
+          clientSecret,
+          splitUsername: splitUsername || "ezelpix",
+          splitPercentage: splitPercentage || 12,
+          isActive: true,
+          updatedBy: admin.id,
+        })
+        .returning();
+
+      // Recarregar credenciais no servico
+      await bspayService.loadCredentials();
+
+      console.log("Gateway atualizado pelo admin:", admin.username);
+
+      res.json({
+        success: true,
+        message: "Gateway atualizado com sucesso",
+      });
+    } catch (error: any) {
+      console.error("Erro ao atualizar gateway:", error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Testar conexao com gateway
+  app.post("/api/admin/payment-gateway/test", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const user = req.user as any;
+    if (!user.isAdmin) return res.sendStatus(403);
+
+    try {
+      await bspayService.getAccessToken();
+      
+      res.json({
+        success: true,
+        message: "Conexao com BSPay OK!",
+      });
+    } catch (error: any) {
+      res.status(500).json({
+        success: false,
+        message: `Erro: ${error.message}`,
+      });
     }
   });
 
