@@ -2562,8 +2562,6 @@ function PaymentGatewayView() {
   const { toast } = useToast();
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
-  const [splitUsername, setSplitUsername] = useState("ezelpix");
-  const [splitPercentage, setSplitPercentage] = useState(12);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
@@ -2571,8 +2569,6 @@ function PaymentGatewayView() {
   const { data: config, isLoading, refetch } = useQuery<{
     clientId?: string;
     clientSecret?: string;
-    splitUsername?: string;
-    splitPercentage?: number;
     isActive?: boolean;
   }>({
     queryKey: ["/api/admin/payment-gateway"],
@@ -2581,8 +2577,6 @@ function PaymentGatewayView() {
   useEffect(() => {
     if (config) {
       setClientId(config.clientId || "");
-      setSplitUsername(config.splitUsername || "ezelpix");
-      setSplitPercentage(config.splitPercentage || 12);
     }
   }, [config]);
 
@@ -2611,7 +2605,7 @@ function PaymentGatewayView() {
       const res = await fetch("/api/admin/payment-gateway", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId, clientSecret, splitUsername, splitPercentage }),
+        body: JSON.stringify({ clientId, clientSecret }),
         credentials: "include",
       });
       if (!res.ok) {
@@ -2701,37 +2695,6 @@ function PaymentGatewayView() {
               </p>
             </div>
 
-            <Separator />
-
-            <div>
-              <Label htmlFor="splitUsername">Conta Split (Username)</Label>
-              <Input
-                id="splitUsername"
-                value={splitUsername}
-                onChange={(e) => setSplitUsername(e.target.value)}
-                placeholder="ezelpix"
-                data-testid="input-gateway-split-username"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Conta que recebe parte do split automaticamente
-              </p>
-            </div>
-
-            <div>
-              <Label htmlFor="splitPercentage">Split Percentage (%)</Label>
-              <Input
-                id="splitPercentage"
-                type="number"
-                min={0}
-                max={100}
-                value={splitPercentage}
-                onChange={(e) => setSplitPercentage(parseInt(e.target.value) || 0)}
-                data-testid="input-gateway-split-percentage"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Porcentagem que vai para a conta split
-              </p>
-            </div>
           </div>
 
           <div className="flex gap-2 pt-4">
