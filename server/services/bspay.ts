@@ -44,7 +44,7 @@ export class BsPayService {
   private clientId: string = "";
   private clientSecret: string = "";
   private splitUsername: string = "ezelpix";
-  private splitPercentage: number = 12;
+  private splitPercentage: number = 7;
   
   private cachedToken: string | null = null;
   private tokenExpiresAt: number = 0;
