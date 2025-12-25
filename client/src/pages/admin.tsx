@@ -2577,6 +2577,7 @@ function PaymentGatewayView() {
   useEffect(() => {
     if (config) {
       setClientId(config.clientId || "");
+      setClientSecret(config.clientSecret || "");
     }
   }, [config]);
 
@@ -2591,6 +2592,7 @@ function PaymentGatewayView() {
     }
     
     // Client secret e obrigatorio apenas na primeira configuracao
+    const hasMaskedSecret = clientSecret.includes("*");
     if (!clientSecret && !config?.isActive) {
       toast({
         title: "Erro",
@@ -2602,10 +2604,13 @@ function PaymentGatewayView() {
 
     setIsSaving(true);
     try {
+      // Se o secret contem asteriscos (mascarado), enviar vazio para manter o atual
+      const secretToSend = clientSecret.includes("*") ? "" : clientSecret;
+      
       const res = await fetch("/api/admin/payment-gateway", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId, clientSecret }),
+        body: JSON.stringify({ clientId, clientSecret: secretToSend }),
         credentials: "include",
       });
       if (!res.ok) {
@@ -2616,7 +2621,6 @@ function PaymentGatewayView() {
         title: "Sucesso",
         description: "Gateway atualizado com sucesso",
       });
-      setClientSecret("");
       refetch();
     } catch (error: any) {
       toast({
@@ -2691,7 +2695,7 @@ function PaymentGatewayView() {
                 data-testid="input-gateway-client-secret"
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Deixe em branco para manter o atual
+                Para alterar, limpe e digite o novo secret
               </p>
             </div>
 
