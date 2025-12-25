@@ -11,7 +11,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { ArrowDownLeft, ArrowUpRight, History, Loader2, AlertCircle, RefreshCw, Copy, Check, QrCode, Clock } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, History, Loader2, AlertCircle, RefreshCw, Copy, Check, Clock, QrCode } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
@@ -299,12 +300,14 @@ export default function WalletPage() {
 
             {pixDialog.qrCodeText && (
               <div className="w-full space-y-4">
-                {/* QR Code visual area */}
+                {/* QR Code real gerado a partir do codigo PIX */}
                 <div className="bg-white p-4 rounded-lg flex items-center justify-center">
-                  <div className="text-center">
-                    <QrCode className="w-32 h-32 text-gray-800 mx-auto" />
-                    <p className="text-gray-600 text-xs mt-2">Use o codigo abaixo</p>
-                  </div>
+                  <QRCodeSVG 
+                    value={pixDialog.qrCodeText} 
+                    size={180}
+                    level="M"
+                    data-testid="img-pix-qrcode"
+                  />
                 </div>
                 
                 {/* PIX Copia e Cola */}
