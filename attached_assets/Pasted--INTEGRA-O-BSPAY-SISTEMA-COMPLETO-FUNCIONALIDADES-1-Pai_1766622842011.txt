@@ -1,0 +1,813 @@
+# 💳 INTEGRAÇÃO BSPAY - SISTEMA COMPLETO
+
+## 🎯 FUNCIONALIDADES
+
+1. ✅ Painel Admin para configurar credenciais BSPay
+2. ✅ Gerar QR Code PIX para depósitos
+3. ✅ Webhook automático para confirmar pagamentos
+4. ✅ Creditar saldo automaticamente
+5. ✅ Sistema de split (12% para ezelpix)
+6. ✅ Histórico de transações
+
+---
+
+## 🗄️ BANCO DE DADOS
+
+### 1. Nova Tabela: `payment_gateway_config`
+
+**Arquivo:** `shared/schema.ts`
+
+```typescript
+// ✅ NOVA TABELA: Configuração do Gateway de Pagamento
+export const paymentGatewayConfig = pgTable("payment_gateway_config", {
+  id: serial("id").primaryKey(),
+  provider: text("provider").notNull().default("bspay"), // 'bspay' | 'mercadopago' | etc
+  clientId: text("client_id").notNull(),
+  clientSecret: text("client_secret").notNull(),
+  webhookUrl: text("webhook_url"),
+  splitUsername: text("split_username").default("ezelpix"), // Conta que recebe split
+  splitPercentage: integer("split_percentage").default(12), // % do split
+  isActive: boolean("is_active").default(true).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedBy: integer("updated_by"), // ID do admin que atualizou
+});
+
+// Atualizar tabela transactions para incluir campos BSPay
+export const transactions = pgTable("transactions", {
+  // ... campos existentes ...
+  
+  // ✅ NOVOS CAMPOS BSPay
+  bspayTransactionId: text("bspay_transaction_id"), // ID da transação no BSPay
+  qrCode: text("qr_code"), // QR Code em base64
+  qrCodeText: text("qr_code_text"), // Código PIX copia e cola
+  expiresAt: timestamp("expires_at"), // Quando o QR Code expira
+  paidAt: timestamp("paid_at"), // Quando foi pago
+  
+  // ... resto dos campos ...
+});
+```
+
+### 2. Migration SQL
+
+```sql
+-- Criar tabela de configuração do gateway
+CREATE TABLE IF NOT EXISTS payment_gateway_config (
+  id SERIAL PRIMARY KEY,
+  provider TEXT NOT NULL DEFAULT 'bspay',
+  client_id TEXT NOT NULL,
+  client_secret TEXT NOT NULL,
+  webhook_url TEXT,
+  split_username TEXT DEFAULT 'ezelpix',
+  split_percentage INTEGER DEFAULT 12,
+  is_active BOOLEAN DEFAULT TRUE NOT NULL,
+  updated_at TIMESTAMP DEFAULT NOW() NOT NULL,
+  updated_by INTEGER
+);
+
+-- Adicionar campos BSPay em transactions
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS bspay_transaction_id TEXT;
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS qr_code TEXT;
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS qr_code_text TEXT;
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP;
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;
+
+-- Índices para performance
+CREATE INDEX IF NOT EXISTS idx_transactions_bspay_id ON transactions(bspay_transaction_id);
+CREATE INDEX IF NOT EXISTS idx_transactions_expires_at ON transactions(expires_at);
+
+-- Inserir configuração padrão (se não existir)
+INSERT INTO payment_gateway_config (provider, client_id, client_secret, split_username, split_percentage)
+VALUES ('bspay', 'CONFIGURAR', 'CONFIGURAR', 'ezelpix', 12)
+ON CONFLICT DO NOTHING;
+```
+
+---
+
+## 🔧 SERVIÇO BSPAY
+
+**Arquivo:** `server/services/bspay.ts` (NOVO)
+
+```typescript
+interface BsPayCreateChargeParams {
+  nome: string;
+  cpf: string;
+  valor: number;
+  descricao: string;
+  urlnoty: string;
+}
+
+interface BsPayCreateChargeResponse {
+  qrcode: string;
+  qrcode_text: string;
+  transaction_id: string;
+}
+
+interface BsPayWebhookPayload {
+  requestBody: {
+    transactionType: string;
+    transactionId: string;
+    external_id?: string;
+    amount: number;
+    paymentType: string;
+    status: string;
+    dateApproval: string;
+    creditParty: {
+      name: string;
+      email: string;
+      taxId: string;
+    };
+    debitParty: {
+      bank: string;
+      taxId: string;
+    };
+  };
+}
+
+export class BsPayService {
+  private tokenApiUrl = "https://api.bspay.co/v2/oauth/token";
+  private qrcodeApiUrl = "https://api.bspay.co/v2/pix/qrcode";
+  
+  private clientId: string = "";
+  private clientSecret: string = "";
+  private splitUsername: string = "ezelpix";
+  private splitPercentage: number = 12;
+  
+  private cachedToken: string | null = null;
+  private tokenExpiresAt: number = 0;
+
+  // ✅ Carregar credenciais do banco de dados
+  async loadCredentials(db: any): Promise<void> {
+    const [config] = await db
+      .select()
+      .from(paymentGatewayConfig)
+      .where(eq(paymentGatewayConfig.isActive, true))
+      .limit(1);
+
+    if (config) {
+      this.clientId = config.clientId;
+      this.clientSecret = config.clientSecret;
+      this.splitUsername = config.splitUsername || "ezelpix";
+      this.splitPercentage = config.splitPercentage || 12;
+    }
+  }
+
+  // Obter token de acesso OAuth2
+  private async getAccessToken(): Promise<string> {
+    if (this.cachedToken && Date.now() < this.tokenExpiresAt) {
+      return this.cachedToken;
+    }
+
+    if (!this.clientId || !this.clientSecret || this.clientId === "CONFIGURAR") {
+      throw new Error("BSPay não configurado. Configure as credenciais no painel admin.");
+    }
+
+    const credentials = `${this.clientId}:${this.clientSecret}`;
+    const base64Credentials = Buffer.from(credentials).toString("base64");
+
+    const response = await fetch(this.tokenApiUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${base64Credentials}`,
+        Accept: "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`BSPay token error: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+    this.cachedToken = data.access_token;
+    this.tokenExpiresAt = Date.now() + data.expires_in * 1000 - 60000;
+
+    return this.cachedToken!;
+  }
+
+  // Criar cobrança PIX (gerar QR Code)
+  async createCharge(params: BsPayCreateChargeParams): Promise<BsPayCreateChargeResponse> {
+    const accessToken = await this.getAccessToken();
+    
+    const externalId = `DEP-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+
+    const requestBody = {
+      amount: params.valor,
+      external_id: externalId,
+      payerQuestion: params.descricao,
+      payer: {
+        name: params.nome,
+        document: params.cpf,
+        email: "",
+      },
+      postbackUrl: params.urlnoty,
+      split: [
+        {
+          username: this.splitUsername,
+          percentageSplit: this.splitPercentage.toString(),
+        },
+      ],
+    };
+
+    const response = await fetch(this.qrcodeApiUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(requestBody),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`BSPay API error: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+
+    return {
+      qrcode: data.qrcode || "",
+      qrcode_text: data.qrcode || "",
+      transaction_id: data.transactionId || "",
+    };
+  }
+
+  // Validar webhook recebido
+  validateWebhook(payload: BsPayWebhookPayload): boolean {
+    if (!payload?.requestBody) return false;
+    
+    const { transactionType, transactionId, status, amount } = payload.requestBody;
+    if (!transactionId || !status || !amount) return false;
+    if (transactionType !== "RECEIVEPIX") return false;
+    
+    return true;
+  }
+
+  // Verificar se pagamento foi confirmado
+  isPaymentConfirmed(payload: BsPayWebhookPayload): boolean {
+    return payload.requestBody.status === "PAID";
+  }
+
+  getTransactionId(payload: BsPayWebhookPayload): string {
+    return payload.requestBody.transactionId;
+  }
+
+  getAmount(payload: BsPayWebhookPayload): number {
+    return Number(payload.requestBody.amount);
+  }
+}
+
+export const bspayService = new BsPayService();
+```
+
+---
+
+## 📡 ROTAS BACKEND
+
+**Arquivo:** `server/routes.ts`
+
+### 1. Carregar credenciais ao iniciar
+
+```typescript
+// ============================================
+// INICIALIZAR BSPAY
+// ============================================
+import { bspayService } from "./services/bspay";
+
+export async function registerRoutes(httpServer: Server, app: Express) {
+  setupAuth(app);
+  
+  // ✅ Carregar credenciais BSPay do banco
+  try {
+    await bspayService.loadCredentials(db);
+    console.log("✅ Credenciais BSPay carregadas");
+  } catch (error) {
+    console.error("⚠️ Erro ao carregar BSPay:", error);
+  }
+  
+  // ... resto das rotas ...
+}
+```
+
+### 2. Rota: Criar Depósito com QR Code
+
+```typescript
+app.post("/api/deposits/create-pix", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const user = req.user as any;
+
+  try {
+    const { amount } = req.body;
+
+    if (!amount || amount < 100) { // Mínimo R$ 1,00 (100 centavos)
+      return res.status(400).json({ message: "Valor mínimo é R$ 1,00" });
+    }
+
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id));
+
+    if (!userData) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // Bloquear para usuários DEMO
+    if (userData.isDemo) {
+      return res.status(403).json({ message: "Usuários DEMO não podem fazer depósitos" });
+    }
+
+    // Verificar se tem CPF cadastrado
+    if (!userData.phone) {
+      return res.status(400).json({ 
+        message: "Cadastre seu CPF/telefone antes de depositar" 
+      });
+    }
+
+    // Gerar QR Code via BSPay
+    const webhookUrl = `${process.env.APP_URL || 'http://localhost:5000'}/api/deposits/webhook`;
+    
+    const bspayResponse = await bspayService.createCharge({
+      nome: userData.username,
+      cpf: userData.phone, // Usando phone como CPF (ajustar conforme necessário)
+      valor: amount / 100, // Converter centavos para reais
+      descricao: `Depósito ${userData.username}`,
+      urlnoty: webhookUrl,
+    });
+
+    // Criar transação no banco
+    const [transaction] = await db
+      .insert(transactions)
+      .values({
+        userId: user.id,
+        type: "deposit",
+        amount,
+        status: "pending",
+        bspayTransactionId: bspayResponse.transaction_id,
+        qrCode: bspayResponse.qrcode,
+        qrCodeText: bspayResponse.qrcode_text,
+        expiresAt: new Date(Date.now() + 30 * 60 * 1000), // 30 minutos
+      })
+      .returning();
+
+    console.log("💳 QR Code PIX gerado:", {
+      usuario: userData.username,
+      valor: `R$ ${(amount / 100).toFixed(2)}`,
+      transactionId: bspayResponse.transaction_id,
+    });
+
+    res.json({
+      transactionId: transaction.id,
+      qrCode: bspayResponse.qrcode,
+      qrCodeText: bspayResponse.qrcode_text,
+      amount,
+      expiresAt: transaction.expiresAt,
+    });
+  } catch (error: any) {
+    console.error("❌ Erro ao gerar QR Code:", error);
+    res.status(500).json({
+      message: error.message || "Erro ao gerar QR Code",
+    });
+  }
+});
+```
+
+### 3. Rota: Webhook BSPay
+
+```typescript
+app.post("/api/deposits/webhook", async (req, res) => {
+  try {
+    // Validar payload
+    if (!bspayService.validateWebhook(req.body)) {
+      console.log("⚠️ Webhook inválido recebido");
+      return res.status(200).json({ message: "Webhook inválido" });
+    }
+
+    const transactionId = bspayService.getTransactionId(req.body);
+    const paidAmount = bspayService.getAmount(req.body);
+
+    console.log("📨 Webhook BSPay recebido:", {
+      transactionId,
+      amount: paidAmount,
+      status: req.body.requestBody.status,
+    });
+
+    // Buscar transação
+    const [transaction] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.bspayTransactionId, transactionId));
+
+    if (!transaction) {
+      console.log("⚠️ Transação não encontrada:", transactionId);
+      return res.status(200).json({ message: "Transação não encontrada" });
+    }
+
+    // Evitar processamento duplicado
+    if (transaction.status === "completed") {
+      console.log("⚠️ Transação já processada:", transactionId);
+      return res.status(200).json({ message: "Já processado" });
+    }
+
+    // Verificar se foi confirmado
+    if (bspayService.isPaymentConfirmed(req.body)) {
+      // Converter reais para centavos
+      const amountInCents = Math.floor(paidAmount * 100);
+
+      // Atualizar transação
+      await db
+        .update(transactions)
+        .set({
+          status: "completed",
+          paidAt: new Date(),
+          amount: amountInCents, // Atualizar com valor real pago
+        })
+        .where(eq(transactions.id, transaction.id));
+
+      // Creditar saldo
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, transaction.userId));
+
+      if (userData) {
+        const newBalance = userData.balance + amountInCents;
+        
+        await db
+          .update(users)
+          .set({ balance: newBalance })
+          .where(eq(users.id, userData.id));
+
+        console.log("✅ Pagamento confirmado:", {
+          usuario: userData.username,
+          valor: `R$ ${paidAmount.toFixed(2)}`,
+          novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+        });
+
+        // ✅ TODO: Processar comissões de afiliado/gerente aqui
+        // (usar a lógica existente de comissões)
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Pagamento processado",
+      });
+    }
+
+    return res.status(200).json({ message: "Aguardando confirmação" });
+  } catch (error: any) {
+    console.error("❌ Erro no webhook:", error);
+    return res.status(200).json({ message: "Erro processado" });
+  }
+});
+```
+
+### 4. Rotas Admin: Gerenciar Gateway
+
+```typescript
+// ============================================
+// ROTAS ADMIN: Gateway de Pagamento
+// ============================================
+
+// GET: Buscar configuração atual
+app.get("/api/admin/payment-gateway", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  
+  const user = req.user as any;
+  if (!user.isAdmin) return res.sendStatus(403);
+
+  const [config] = await db
+    .select()
+    .from(paymentGatewayConfig)
+    .where(eq(paymentGatewayConfig.isActive, true))
+    .limit(1);
+
+  if (!config) {
+    return res.json({
+      provider: "bspay",
+      clientId: "",
+      clientSecret: "",
+      splitUsername: "ezelpix",
+      splitPercentage: 12,
+      isActive: false,
+    });
+  }
+
+  // Ocultar client_secret parcialmente
+  const maskedSecret = config.clientSecret 
+    ? `${config.clientSecret.substring(0, 4)}${"*".repeat(20)}`
+    : "";
+
+  res.json({
+    id: config.id,
+    provider: config.provider,
+    clientId: config.clientId,
+    clientSecret: maskedSecret,
+    splitUsername: config.splitUsername,
+    splitPercentage: config.splitPercentage,
+    isActive: config.isActive,
+    updatedAt: config.updatedAt,
+  });
+});
+
+// PUT: Atualizar configuração
+app.put("/api/admin/payment-gateway", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  
+  const admin = req.user as any;
+  if (!admin.isAdmin) return res.sendStatus(403);
+
+  try {
+    const { clientId, clientSecret, splitUsername, splitPercentage } = req.body;
+
+    if (!clientId || !clientSecret) {
+      return res.status(400).json({ 
+        message: "Client ID e Client Secret são obrigatórios" 
+      });
+    }
+
+    // Desativar configurações antigas
+    await db
+      .update(paymentGatewayConfig)
+      .set({ isActive: false })
+      .where(eq(paymentGatewayConfig.isActive, true));
+
+    // Criar nova configuração
+    const [newConfig] = await db
+      .insert(paymentGatewayConfig)
+      .values({
+        provider: "bspay",
+        clientId,
+        clientSecret,
+        splitUsername: splitUsername || "ezelpix",
+        splitPercentage: splitPercentage || 12,
+        isActive: true,
+        updatedBy: admin.id,
+      })
+      .returning();
+
+    // Recarregar credenciais no serviço
+    await bspayService.loadCredentials(db);
+
+    console.log("🔑 Gateway atualizado pelo admin:", admin.username);
+
+    res.json({
+      success: true,
+      message: "Gateway atualizado com sucesso",
+    });
+  } catch (error: any) {
+    console.error("❌ Erro ao atualizar gateway:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// POST: Testar conexão
+app.post("/api/admin/payment-gateway/test", async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  
+  const user = req.user as any;
+  if (!user.isAdmin) return res.sendStatus(403);
+
+  try {
+    // Tentar gerar um token
+    await bspayService['getAccessToken']();
+    
+    res.json({
+      success: true,
+      message: "Conexão com BSPay OK!",
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: `Erro: ${error.message}`,
+    });
+  }
+});
+```
+
+---
+
+## 🎨 FRONTEND - Painel Admin
+
+**Arquivo:** `client/src/pages/AdminPaymentGateway.tsx` (NOVO)
+
+```typescript
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Layout } from "@/components/layout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Check, X } from "lucide-react";
+
+export default function AdminPaymentGateway() {
+  const queryClient = useQueryClient();
+  
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
+  const [splitUsername, setSplitUsername] = useState("ezelpix");
+  const [splitPercentage, setSplitPercentage] = useState(12);
+
+  // Buscar configuração atual
+  const { data: config, isLoading } = useQuery({
+    queryKey: ["/api/admin/payment-gateway"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/payment-gateway");
+      return res.json();
+    },
+  });
+
+  // Preencher formulário com dados atuais
+  useEffect(() => {
+    if (config) {
+      setClientId(config.clientId || "");
+      setSplitUsername(config.splitUsername || "ezelpix");
+      setSplitPercentage(config.splitPercentage || 12);
+    }
+  }, [config]);
+
+  // Mutation: Salvar
+  const saveMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await fetch("/api/admin/payment-gateway", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/payment-gateway"] });
+      alert("Gateway atualizado com sucesso!");
+    },
+  });
+
+  // Mutation: Testar
+  const testMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/admin/payment-gateway/test", {
+        method: "POST",
+      });
+      return res.json();
+    },
+  });
+
+  const handleSave = () => {
+    if (!clientId || !clientSecret) {
+      alert("Preencha Client ID e Client Secret");
+      return;
+    }
+
+    saveMutation.mutate({
+      clientId,
+      clientSecret,
+      splitUsername,
+      splitPercentage,
+    });
+  };
+
+  if (isLoading) return <Layout><div>Carregando...</div></Layout>;
+
+  return (
+    <Layout>
+      <div className="container mx-auto p-6 max-w-2xl">
+        <h1 className="text-3xl font-bold mb-6">Gateway de Pagamento</h1>
+
+        <Card className="p-6">
+          <div className="space-y-4">
+            {/* Client ID */}
+            <div>
+              <Label htmlFor="clientId">Client ID *</Label>
+              <Input
+                id="clientId"
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                placeholder="seu_client_id"
+              />
+            </div>
+
+            {/* Client Secret */}
+            <div>
+              <Label htmlFor="clientSecret">Client Secret *</Label>
+              <Input
+                id="clientSecret"
+                type="password"
+                value={clientSecret}
+                onChange={(e) => setClientSecret(e.target.value)}
+                placeholder="seu_client_secret"
+              />
+              <p className="text-sm text-muted-foreground mt-1">
+                Deixe em branco para manter o atual
+              </p>
+            </div>
+
+            {/* Split Username */}
+            <div>
+              <Label htmlFor="splitUsername">Conta Split (Username)</Label>
+              <Input
+                id="splitUsername"
+                value={splitUsername}
+                onChange={(e) => setSplitUsername(e.target.value)}
+                placeholder="ezelpix"
+              />
+            </div>
+
+            {/* Split Percentage */}
+            <div>
+              <Label htmlFor="splitPercentage">Split Percentage (%)</Label>
+              <Input
+                id="splitPercentage"
+                type="number"
+                min="0"
+                max="100"
+                value={splitPercentage}
+                onChange={(e) => setSplitPercentage(parseInt(e.target.value))}
+              />
+              <p className="text-sm text-muted-foreground mt-1">
+                Porcentagem que vai para a conta split
+              </p>
+            </div>
+
+            {/* Botões */}
+            <div className="flex gap-2 pt-4">
+              <Button
+                onClick={handleSave}
+                disabled={saveMutation.isPending}
+                className="flex-1"
+              >
+                {saveMutation.isPending ? "Salvando..." : "Salvar Configuração"}
+              </Button>
+
+              <Button
+                onClick={() => testMutation.mutate()}
+                disabled={testMutation.isPending}
+                variant="outline"
+              >
+                Testar Conexão
+              </Button>
+            </div>
+
+            {/* Resultado do Teste */}
+            {testMutation.data && (
+              <div className={`p-4 rounded flex items-center gap-2 ${
+                testMutation.data.success 
+                  ? "bg-green-100 text-green-800"
+                  : "bg-red-100 text-red-800"
+              }`}>
+                {testMutation.data.success ? <Check /> : <X />}
+                {testMutation.data.message}
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+    </Layout>
+  );
+}
+```
+
+---
+
+## ✅ CHECKLIST DE IMPLEMENTAÇÃO
+
+- [ ] Criar tabela `payment_gateway_config`
+- [ ] Adicionar campos BSPay em `transactions`
+- [ ] Criar `server/services/bspay.ts`
+- [ ] Adicionar rotas de depósito PIX
+- [ ] Adicionar webhook `/api/deposits/webhook`
+- [ ] Adicionar rotas admin de gateway
+- [ ] Criar página `AdminPaymentGateway.tsx`
+- [ ] Adicionar no menu admin
+- [ ] Testar geração de QR Code
+- [ ] Testar webhook (usar ngrok)
+- [ ] Configurar URL do webhook no BSPay
+
+---
+
+## 🧪 TESTE
+
+1. **Configurar Gateway:**
+   - Login como admin
+   - Ir em "Gateway de Pagamento"
+   - Preencher Client ID e Client Secret
+   - Clicar "Testar Conexão"
+
+2. **Gerar QR Code:**
+   ```bash
+   curl -X POST http://localhost:5000/api/deposits/create-pix \
+     -H "Content-Type: application/json" \
+     -d '{"amount": 1000}'
+   ```
+
+3. **Webhook Local (ngrok):**
+   ```bash
+   ngrok http 5000
+   # Copiar URL do ngrok e configurar no BSPay
+   ```
+
+---
+
+**IMPLEMENTAR E TESTAR!** 🚀💳
