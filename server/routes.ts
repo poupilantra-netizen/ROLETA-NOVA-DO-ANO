@@ -2291,10 +2291,21 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       // Gerar QR Code via BSPay
-      const baseUrl = process.env.REPLIT_DEV_DOMAIN 
-        ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-        : process.env.APP_URL || 'http://localhost:5000';
+      // Prioridade: 1) Dominio de producao (deploy), 2) Dominio dev, 3) APP_URL, 4) localhost
+      let baseUrl = 'http://localhost:5000';
+      
+      if (process.env.REPLIT_DEPLOYMENT_ID) {
+        // Em producao (deployed)
+        baseUrl = 'https://roleta2026.replit.app';
+      } else if (process.env.REPLIT_DEV_DOMAIN) {
+        // Em desenvolvimento
+        baseUrl = `https://${process.env.REPLIT_DEV_DOMAIN}`;
+      } else if (process.env.APP_URL) {
+        baseUrl = process.env.APP_URL;
+      }
+      
       const webhookUrl = `${baseUrl}/api/deposits/webhook`;
+      console.log("Webhook URL configurada:", webhookUrl);
       
       const bspayResponse = await bspayService.createCharge({
         nome: userData.username,
@@ -2343,10 +2354,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Webhook BSPay - recebe confirmacao de pagamento
   app.post("/api/deposits/webhook", async (req, res) => {
     try {
-      console.log("Webhook BSPay recebido:", JSON.stringify(req.body, null, 2));
+      console.log("=== WEBHOOK BSPAY RECEBIDO ===");
+      console.log("Headers:", JSON.stringify(req.headers, null, 2));
+      console.log("Body:", JSON.stringify(req.body, null, 2));
 
       if (!bspayService.validateWebhook(req.body)) {
-        console.log("Webhook invalido recebido");
+        console.log("ERRO: Webhook invalido - validacao falhou");
+        console.log("requestBody existe:", !!req.body?.requestBody);
         return res.status(200).json({ message: "Webhook invalido" });
       }
 
@@ -2356,18 +2370,42 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       console.log("Webhook BSPay processando:", {
         transactionId,
         amount: paidAmount,
-        status: req.body.requestBody.status,
+        status: req.body.requestBody?.status,
       });
 
-      // Buscar transacao
-      const [transaction] = await db
+      // Buscar transacao pelo transactionId do BSPay
+      let [transaction] = await db
         .select()
         .from(transactions)
         .where(eq(transactions.bspayTransactionId, transactionId));
 
       if (!transaction) {
-        console.log("Transacao nao encontrada:", transactionId);
-        return res.status(200).json({ message: "Transacao nao encontrada" });
+        // Tentar buscar pelo external_id como fallback
+        const externalId = req.body.requestBody?.external_id;
+        console.log("Transacao nao encontrada por transactionId, tentando external_id:", externalId);
+        
+        if (externalId) {
+          const [txByExternal] = await db
+            .select()
+            .from(transactions)
+            .where(eq(transactions.bspayTransactionId, externalId));
+          
+          if (txByExternal) {
+            console.log("Transacao encontrada por external_id:", txByExternal.id);
+            transaction = txByExternal;
+            // Atualizar o bspayTransactionId com o transactionId correto
+            await db
+              .update(transactions)
+              .set({ bspayTransactionId: transactionId })
+              .where(eq(transactions.id, txByExternal.id));
+          } else {
+            console.log("ERRO: Transacao nao encontrada nem por transactionId nem por external_id");
+            return res.status(200).json({ message: "Transacao nao encontrada" });
+          }
+        } else {
+          console.log("ERRO: Transacao nao encontrada:", transactionId);
+          return res.status(200).json({ message: "Transacao nao encontrada" });
+        }
       }
 
       // Evitar processamento duplicado
