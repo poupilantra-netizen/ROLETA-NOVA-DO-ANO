@@ -2291,20 +2291,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       // Gerar QR Code via BSPay
-      // Prioridade: 1) Dominio de producao (deploy), 2) Dominio dev, 3) APP_URL, 4) localhost
-      let baseUrl = 'http://localhost:5000';
-      
-      if (process.env.REPLIT_DEPLOYMENT_ID) {
-        // Em producao (deployed) - usar dominio customizado
-        baseUrl = 'https://roleta2026.com';
-      } else if (process.env.REPLIT_DEV_DOMAIN) {
-        // Em desenvolvimento
-        baseUrl = `https://${process.env.REPLIT_DEV_DOMAIN}`;
-      } else if (process.env.APP_URL) {
-        baseUrl = process.env.APP_URL;
-      }
-      
-      const webhookUrl = `${baseUrl}/api/deposits/webhook`;
+      // Sempre usar dominio de producao para webhooks (BSPay precisa de URL publica fixa)
+      const webhookUrl = 'https://roleta2026.com/api/deposits/webhook';
       console.log("Webhook URL configurada:", webhookUrl);
       
       const bspayResponse = await bspayService.createCharge({
