@@ -2616,7 +2616,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         });
       }
 
-      const isValid = storedToken.token === token.toUpperCase();
+      const isValid = storedToken.token === token;
 
       res.json({ valid: isValid });
     } catch (error: any) {
