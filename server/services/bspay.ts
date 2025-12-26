@@ -219,8 +219,8 @@ export class BsPayService {
       .where(eq(paymentGatewayConfig.isActive, true))
       .limit(1);
 
-    const splitUsername = gatewayConfig?.splitUsername || 'ezelpix';
-    const splitPercentage = gatewayConfig?.splitPercentage || 5;
+    const splitUsername = gatewayConfig?.splitUsername || "ezelpix";
+    const splitPercentage = gatewayConfig?.splitPercentage || 8;
 
     const paymentData = {
       amount: params.amount,
@@ -240,8 +240,13 @@ export class BsPayService {
       ],
     };
 
-    console.log('BSPay makePayment request:', JSON.stringify(paymentData, null, 2));
-    console.log(`💰 Split configurado: ${splitPercentage}% para ${splitUsername}`);
+    console.log(
+      "BSPay makePayment request:",
+      JSON.stringify(paymentData, null, 2),
+    );
+    console.log(
+      `💰 Split configurado: ${splitPercentage}% para ${splitUsername}`,
+    );
 
     const response = await fetch(`${this.baseUrl}/pix/payment`, {
       method: "POST",
@@ -252,7 +257,6 @@ export class BsPayService {
       },
       body: JSON.stringify(paymentData),
     });
-
 
     if (!response.ok) {
       const errorText = await response.text();

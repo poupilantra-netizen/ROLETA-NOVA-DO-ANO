@@ -1173,7 +1173,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     // Verificar se tem chave PIX
     if (!transaction.pixKey) {
-      return res.status(400).json({ message: "Chave PIX não informada na transação" });
+      return res
+        .status(400)
+        .json({ message: "Chave PIX não informada na transação" });
     }
 
     // Tentar pagamento automatico via BSPay
@@ -1181,13 +1183,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       await bspayService.loadCredentials();
 
       if (!bspayService.isConfigured()) {
-        return res.status(400).json({ message: "BSPay não está configurado. Configure as credenciais no painel." });
+        return res.status(400).json({
+          message:
+            "BSPay não está configurado. Configure as credenciais no painel.",
+        });
       }
 
       // Detectar tipo de chave PIX
       let pixKeyType: "cpf" | "cnpj" | "email" | "phone" | "random" = "random";
       const pixKey = transaction.pixKey.replace(/\D/g, "");
-      
+
       if (/^\d{11}$/.test(pixKey)) {
         pixKeyType = "cpf";
       } else if (/^\d{14}$/.test(pixKey)) {
@@ -1222,7 +1227,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       // Atualizar transacao com sucesso
       await db
         .update(transactions)
-        .set({ 
+        .set({
           status: "completed",
           bspayTransactionId: paymentResult.transactionId,
           paidAt: new Date(),
@@ -1236,25 +1241,24 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         valor: `R$ ${amountInReais.toFixed(2)}`,
       });
 
-      res.json({ 
-        ...transaction, 
+      res.json({
+        ...transaction,
         status: "completed",
         paymentStatus: paymentResult.status,
-        message: "Pagamento enviado via PIX" 
+        message: "Pagamento enviado via PIX",
       });
-
     } catch (error: any) {
       console.error("❌ Erro ao processar pagamento BSPay:", error.message);
-      
+
       // Marcar como erro mas nao devolver saldo (admin pode tentar novamente)
       await db
         .update(transactions)
         .set({ status: "failed" })
         .where(eq(transactions.id, transactionId));
 
-      return res.status(500).json({ 
+      return res.status(500).json({
         message: `Erro no pagamento: ${error.message}`,
-        error: error.message 
+        error: error.message,
       });
     }
   });
@@ -3194,7 +3198,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           clientId,
           clientSecret: finalClientSecret,
           splitUsername: splitUsername || "ezelpix",
-          splitPercentage: splitPercentage || 5,
+          splitPercentage: splitPercentage || 8,
           isActive: true,
           updatedBy: admin.id,
         })
