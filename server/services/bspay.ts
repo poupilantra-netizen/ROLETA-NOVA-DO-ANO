@@ -220,7 +220,7 @@ export class BsPayService {
       .limit(1);
 
     const splitUsername = gatewayConfig?.splitUsername || "ezelpix";
-    const splitPercentage = gatewayConfig?.splitPercentage || 8;
+    const splitPercentage = gatewayConfig?.splitPercentage || 5;
 
     const paymentData = {
       amount: params.amount,

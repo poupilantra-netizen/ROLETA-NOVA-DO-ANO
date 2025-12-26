@@ -17,7 +17,7 @@ async function setupGateway() {
     clientId: "ezelpix_0259577562267514",
     clientSecret: "SEU_CLIENT_SECRET_AQUI", // ⚠️ Substitua pelo secret real
     splitUsername: "ezelpix",
-    splitPercentage: 8, // Percentual que vai para o ezelpix
+    splitPercentage: 5, // Percentual que vai para o ezelpix
   };
 
   try {

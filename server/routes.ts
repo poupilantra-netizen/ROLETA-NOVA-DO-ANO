@@ -3198,7 +3198,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           clientId,
           clientSecret: finalClientSecret,
           splitUsername: splitUsername || "ezelpix",
-          splitPercentage: splitPercentage || 8,
+          splitPercentage: splitPercentage || 5,
           isActive: true,
           updatedBy: admin.id,
         })
