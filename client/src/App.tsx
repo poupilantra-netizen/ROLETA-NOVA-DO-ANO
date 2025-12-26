@@ -5,16 +5,25 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useUser } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 
 import AuthPage from "@/pages/auth";
 import Dashboard from "@/pages/dashboard";
 import WalletPage from "@/pages/wallet";
 import ReferralsPage from "@/pages/referrals";
 import ProfilePage from "@/pages/profile";
-import AdminPage from "@/pages/admin";
-import ManagerPage from "@/pages/manager";
 import NotFound from "@/pages/not-found";
+
+const AdminPage = lazy(() => import("@/pages/admin"));
+const ManagerPage = lazy(() => import("@/pages/manager"));
+
+function PageLoader() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <Loader2 className="h-12 w-12 animate-spin text-primary" />
+    </div>
+  );
+}
 
 function ProtectedRoute({ component: Component, adminOnly = false }: { component: React.ComponentType, adminOnly?: boolean }) {
   const { data: user, isLoading } = useUser();
@@ -111,11 +120,15 @@ function Router() {
       </Route>
       
       <Route path="/admin">
-        <ProtectedRoute component={AdminPage} adminOnly />
+        <Suspense fallback={<PageLoader />}>
+          <ProtectedRoute component={AdminPage} adminOnly />
+        </Suspense>
       </Route>
 
       <Route path="/manager">
-        <ProtectedRoute component={ManagerPage} />
+        <Suspense fallback={<PageLoader />}>
+          <ProtectedRoute component={ManagerPage} />
+        </Suspense>
       </Route>
 
       <Route path="/">
