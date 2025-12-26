@@ -592,7 +592,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           userId: user.id,
           type: "deposit",
           amount,
-          status: "completed",
+          status: "completed", // Marca como completo aqui, pois o saldo já foi creditado. O webhook tratará a confirmação final.
           isSkipped, // ✅ Marcar se foi pulado
         })
         .returning();
@@ -2551,46 +2551,47 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS: Token de Segurança para Saques
   // ============================================
 
-  // Gerar token de segurança
+  // Generate security token for withdrawals
   app.post("/api/admin/generate-security-token", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Não autenticado" });
+    }
 
-    const admin = req.user as any;
-    if (!admin.isAdmin) return res.sendStatus(403);
+    const user = req.user as any;
+    if (!user.isAdmin) {
+      return res.status(403).json({ message: "Acesso negado" });
+    }
 
     try {
-      // Verificar se já existe token
-      const [existingToken] = await db
+      const { nanoid } = await import("nanoid");
+      const token = nanoid(32);
+
+      // Check if token already exists
+      const existing = await db
         .select()
         .from(adminSecurityToken)
-        .where(eq(adminSecurityToken.adminId, admin.id));
+        .where(eq(adminSecurityToken.adminId, user.id));
 
-      if (existingToken) {
-        return res.status(400).json({ 
-          message: "Você já possui um token de segurança gerado" 
+      if (existing.length > 0) {
+        return res.status(400).json({
+          message: "Token já foi gerado. Por segurança, não é possível gerar novamente.",
         });
       }
 
-      // Gerar token aleatório de 8 caracteres
-      const { randomBytes } = await import("crypto");
-      const token = randomBytes(4).toString("hex").toUpperCase();
-
-      // Salvar token no banco
+      // Insert new token
       await db.insert(adminSecurityToken).values({
-        adminId: admin.id,
+        adminId: user.id,
         token,
       });
 
-      console.log(`🔐 Token de segurança gerado para admin ${admin.username}`);
-
-      res.json({ token });
+      return res.status(200).json({ token });
     } catch (error: any) {
-      console.error("❌ Erro ao gerar token:", error);
-      res.status(500).json({ message: error.message || "Erro ao gerar token" });
+      console.error("Erro ao gerar token:", error);
+      return res.status(500).json({ message: error.message });
     }
   });
 
-  // Validar token de segurança
+  // Validate security token
   app.post("/api/admin/validate-security-token", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -2610,8 +2611,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .where(eq(adminSecurityToken.adminId, admin.id));
 
       if (!storedToken) {
-        return res.status(404).json({ 
-          message: "Você ainda não gerou um token de segurança" 
+        return res.status(404).json({
+          message: "Você ainda não gerou um token de segurança",
         });
       }
 
