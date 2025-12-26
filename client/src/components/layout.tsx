@@ -21,6 +21,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { mutate: logout } = useLogout();
   const [location] = useLocation();
 
+  // Para usuários DEMO, a API já retorna balanceDemo no campo balance
   const balance = balanceData?.balance ? (balanceData.balance / 100) : 0;
 
   const navItems = [
