@@ -11,6 +11,7 @@ import AuthPage from "@/pages/auth";
 import Dashboard from "@/pages/dashboard";
 import WalletPage from "@/pages/wallet";
 import ReferralsPage from "@/pages/referrals";
+import ProfilePage from "@/pages/profile";
 import AdminPage from "@/pages/admin";
 import ManagerPage from "@/pages/manager";
 import NotFound from "@/pages/not-found";
@@ -103,6 +104,10 @@ function Router() {
       
       <Route path="/referrals">
         <ProtectedRoute component={ReferralsPage} />
+      </Route>
+
+      <Route path="/profile">
+        <ProtectedRoute component={ProfilePage} />
       </Route>
       
       <Route path="/admin">

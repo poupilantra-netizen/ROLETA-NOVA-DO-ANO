@@ -9,7 +9,8 @@ import {
   LogOut, 
   DollarSign,
   ArrowDownToLine,
-  Crown
+  Crown,
+  UserCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/dashboard", label: "Jogar", icon: Gamepad2 },
     { href: "/wallet", label: "Carteira", icon: Wallet },
     { href: "/referrals", label: "Indique", icon: Users },
+    { href: "/profile", label: "Perfil", icon: UserCircle },
     ...(user?.role === "manager" ? [{ href: "/manager", label: "Gerente", icon: Crown }] : []),
     ...(user?.isAdmin ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }] : []),
   ];

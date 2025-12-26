@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { setupAuth } from "./auth";
+import { setupAuth, hashPassword, comparePasswords } from "./auth";
 import { db } from "./db";
 import { users, transactions, spins, wheelConfig, affiliateCommissions, managerCommissions, paymentGatewayConfig } from "@shared/schema";
 import { bspayService } from "./services/bspay";
@@ -357,6 +357,95 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .limit(50);
 
     res.json(txs);
+  });
+
+  // ============================================
+  // ROTAS: Perfil do Usuario
+  // ============================================
+
+  app.patch("/api/profile", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+
+    try {
+      const { fullName, email, phone } = req.body;
+
+      const updateData: any = {};
+      if (fullName !== undefined) updateData.fullName = fullName;
+      if (email !== undefined) updateData.email = email;
+      if (phone !== undefined) updateData.phone = phone;
+
+      if (Object.keys(updateData).length === 0) {
+        return res.status(400).json({ message: "Nenhum dado para atualizar" });
+      }
+
+      await db
+        .update(users)
+        .set(updateData)
+        .where(eq(users.id, user.id));
+
+      const [updatedUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+
+      console.log("Perfil atualizado:", {
+        usuario: updatedUser.username,
+        dados: updateData,
+      });
+
+      res.json(updatedUser);
+    } catch (error: any) {
+      console.error("Erro ao atualizar perfil:", error);
+      res.status(400).json({ message: error.message || "Erro ao atualizar perfil" });
+    }
+  });
+
+  app.post("/api/profile/change-password", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+
+    try {
+      const { currentPassword, newPassword } = req.body;
+
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Senha atual e nova senha sao obrigatorias" });
+      }
+
+      if (newPassword.length < 4) {
+        return res.status(400).json({ message: "A nova senha deve ter pelo menos 4 caracteres" });
+      }
+
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+
+      if (!userData) {
+        return res.status(404).json({ message: "Usuario nao encontrado" });
+      }
+
+      const isValidPassword = await comparePasswords(currentPassword, userData.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Senha atual incorreta" });
+      }
+
+      const hashedPassword = await hashPassword(newPassword);
+
+      await db
+        .update(users)
+        .set({ password: hashedPassword })
+        .where(eq(users.id, user.id));
+
+      console.log("Senha alterada:", { usuario: userData.username });
+
+      res.json({ message: "Senha alterada com sucesso" });
+    } catch (error: any) {
+      console.error("Erro ao alterar senha:", error);
+      res.status(400).json({ message: error.message || "Erro ao alterar senha" });
+    }
   });
 
   app.post(api.wallet.deposit.path, async (req, res) => {

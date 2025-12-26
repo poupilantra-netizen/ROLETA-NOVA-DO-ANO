@@ -16,6 +16,7 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  fullName: text("full_name"),
   email: text("email"),
   phone: text("phone"),
   role: text("role").default("user").notNull(), // 'user' | 'admin' | 'affiliate' | 'manager'
