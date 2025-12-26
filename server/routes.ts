@@ -331,9 +331,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
 
-    // Para usuários DEMO, retornar balanceDemo como saldo principal
-    const balance = userData.isDemo ? userData.balanceDemo : userData.balance;
-    res.json({ balance });
+    // Retornar o saldo principal (balance) para todos os usuários
+    // balanceDemo é apenas para modo de demonstração separado
+    res.json({ balance: userData.balance });
   });
 
   // Recarga de saldo DEMO (apenas para usuários DEMO)

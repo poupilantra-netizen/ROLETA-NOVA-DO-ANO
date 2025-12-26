@@ -506,7 +506,9 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                 <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                   <div className="bg-muted/30 rounded p-2">
                     <p className="text-xs text-muted-foreground">Saldo</p>
-                    <p className="font-mono font-semibold text-green-500">{formatCurrency(user.balance)}</p>
+                    <p className="font-mono font-semibold text-green-500">
+                      {formatCurrency(user.isDemo ? user.balanceDemo : user.balance)}
+                    </p>
                   </div>
                   <div className="bg-muted/30 rounded p-2">
                     <p className="text-xs text-muted-foreground">Cadastro</p>
@@ -581,7 +583,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                   <TableCell className="font-medium">{user.username}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{user.email || "-"}</TableCell>
                   <TableCell className="font-mono">
-                    {formatCurrency(user.balance)}
+                    {formatCurrency(user.isDemo ? user.balanceDemo : user.balance)}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1 flex-wrap">
