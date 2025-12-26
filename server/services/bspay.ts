@@ -200,7 +200,13 @@ export class BsPayService {
     externalId: string;
     description?: string;
   }): Promise<{ transactionId: string; status: string }> {
+    // Forcar recarga de credenciais e novo token para pagamentos
+    await this.loadCredentials();
+    this.cachedToken = null;
+    this.tokenExpiresAt = 0;
     const accessToken = await this.getAccessToken();
+    
+    console.log("BSPay makePayment - Token obtido, Client ID:", this.clientId.substring(0, 10) + "...");
 
     const requestBody = {
       amount: params.amount,
