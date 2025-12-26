@@ -2351,8 +2351,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     try {
       const { amount } = req.body;
 
-      if (!amount || amount < 100) {
-        return res.status(400).json({ message: "Valor minimo e R$ 1,00" });
+      if (!amount || amount < 2000) {
+        return res.status(400).json({ message: "Valor mínimo é R$ 20,00" });
       }
 
       const [userData] = await db

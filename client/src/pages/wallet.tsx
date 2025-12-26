@@ -20,7 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import depositBannerImg from "@assets/download_1766560876251.jpg";
 
 const amountSchema = z.object({
-  amount: z.coerce.number().min(1, "O valor mínimo é R$ 1,00"),
+  amount: z.coerce.number().min(20, "O valor mínimo é R$ 20,00"),
 });
 
 export default function WalletPage() {
@@ -149,14 +149,17 @@ export default function WalletPage() {
                         <FormItem>
                           <FormLabel>Valor (R$)</FormLabel>
                           <FormControl>
-                            <Input type="number" step="0.01" placeholder="50.00" {...field} className="bg-background/50" />
+                            <Input type="number" step="0.01" placeholder="20.00" {...field} className="bg-background/50" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+                    <div className="bg-amber-500/10 border border-amber-500/30 p-3 rounded-md text-sm text-amber-500 font-medium">
+                      ⚠️ Depósito mínimo: R$ 20,00
+                    </div>
                     <div className="bg-muted/50 p-3 rounded-md text-xs text-muted-foreground">
-                      Simulação: Depósitos via PIX são processados instantaneamente.
+                      Depósitos via PIX são processados instantaneamente.
                     </div>
                     <Button type="submit" className="w-full" variant="default" disabled={isCreatingPix}>
                       {isCreatingPix ? <Loader2 className="animate-spin mr-2" /> : <QrCode className="w-4 h-4 mr-2" />}
