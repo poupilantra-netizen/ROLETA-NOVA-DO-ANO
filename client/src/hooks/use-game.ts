@@ -156,16 +156,15 @@ export function useWithdraw() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (amount: number) => {
+    mutationFn: async (data: { amount: number; pixKey: string }) => {
       const res = await fetch(api.wallet.withdraw.path, {
         method: api.wallet.withdraw.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount }),
+        body: JSON.stringify({ amount: data.amount, pixKey: data.pixKey }),
       });
       if (!res.ok) {
-        if (res.status === 400)
-          throw new Error("Insufficient funds or invalid amount");
-        throw new Error("Withdrawal failed");
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Saldo insuficiente ou valor invalido");
       }
       return api.wallet.withdraw.responses[201].parse(await res.json());
     },
@@ -173,14 +172,14 @@ export function useWithdraw() {
       queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
       queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
       toast({
-        title: "Withdrawal Requested",
-        description: "Your request is pending approval.",
+        title: "Saque Solicitado",
+        description: "Seu saque esta pendente de aprovacao.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Error",
+        title: "Erro",
         description: error.message,
       });
     },

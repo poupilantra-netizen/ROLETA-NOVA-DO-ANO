@@ -59,7 +59,12 @@ import { useToast } from "@/hooks/use-toast";
 import depositBannerImg from "@assets/download_1766560876251.jpg";
 
 const amountSchema = z.object({
-  amount: z.coerce.number().min(20, "O valor mínimo é R$ 20,00"),
+  amount: z.coerce.number().min(10, "O valor mínimo é R$ 20,00"),
+});
+
+const withdrawSchema = z.object({
+  amount: z.coerce.number().min(10, "O valor mínimo é R$ 10,00"),
+  pixKey: z.string().min(1, "Chave PIX é obrigatória"),
 });
 
 const demoWithdrawSchema = z.object({
@@ -128,9 +133,9 @@ export default function WalletPage() {
     defaultValues: { amount: 0 },
   });
 
-  const withdrawForm = useForm<z.infer<typeof amountSchema>>({
-    resolver: zodResolver(amountSchema),
-    defaultValues: { amount: 0 },
+  const withdrawForm = useForm<z.infer<typeof withdrawSchema>>({
+    resolver: zodResolver(withdrawSchema),
+    defaultValues: { amount: 0, pixKey: "" },
   });
 
   const demoWithdrawForm = useForm<z.infer<typeof demoWithdrawSchema>>({
@@ -155,8 +160,8 @@ export default function WalletPage() {
     });
   };
 
-  const onWithdraw = (data: z.infer<typeof amountSchema>) => {
-    withdraw(Math.round(data.amount * 100));
+  const onWithdraw = (data: z.infer<typeof withdrawSchema>) => {
+    withdraw({ amount: Math.round(data.amount * 100), pixKey: data.pixKey });
     withdrawForm.reset();
   };
 
@@ -382,21 +387,31 @@ export default function WalletPage() {
                               placeholder="100.00"
                               {...field}
                               className="bg-background/50"
+                              data-testid="input-withdraw-amount"
                             />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                    <FormItem>
-                      <FormLabel>Chave PIX</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="CPF, Email ou Telefone"
-                          className="bg-background/50"
-                        />
-                      </FormControl>
-                    </FormItem>
+                    <FormField
+                      control={withdrawForm.control}
+                      name="pixKey"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Chave PIX</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="CPF, Email ou Telefone"
+                              {...field}
+                              className="bg-background/50"
+                              data-testid="input-withdraw-pix"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <Button
                       type="submit"
                       className="w-full"
