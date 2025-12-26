@@ -3,6 +3,16 @@ import { api, type InsertUser } from "@shared/routes";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 
+const CACHE_KEY = "roleta2026_query_cache";
+
+function clearPersistedCache() {
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch (e) {
+    // Ignore
+  }
+}
+
 export function useUser() {
   return useQuery({
     queryKey: [api.auth.me.path],
@@ -36,6 +46,8 @@ export function useLogin() {
       return api.auth.login.responses[200].parse(await res.json());
     },
     onSuccess: (user) => {
+      clearPersistedCache();
+      queryClient.clear();
       queryClient.setQueryData([api.auth.me.path], user);
       
       if (user.isAdmin) {
@@ -102,6 +114,8 @@ export function useLogout() {
       await fetch(api.auth.logout.path, { method: api.auth.logout.method });
     },
     onSuccess: () => {
+      clearPersistedCache();
+      queryClient.clear();
       queryClient.setQueryData([api.auth.me.path], null);
       toast({ title: "Logged out", description: "See you next time!" });
       setLocation("/auth");
