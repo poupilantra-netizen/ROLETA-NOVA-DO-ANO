@@ -40,6 +40,7 @@ interface BsPayWebhookPayload {
 export class BsPayService {
   private tokenApiUrl = "https://api.bspay.co/v2/oauth/token";
   private qrcodeApiUrl = "https://api.bspay.co/v2/pix/qrcode";
+  private baseUrl = "https://api.bspay.co/v2"; // Definindo baseUrl
 
   private clientId: string = "";
   private clientSecret: string = "";
@@ -211,7 +212,17 @@ export class BsPayService {
       this.clientId.substring(0, 10) + "...",
     );
 
-    const requestBody = {
+    // Buscar configuração de split do banco
+    const [gatewayConfig] = await db
+      .select()
+      .from(paymentGatewayConfig)
+      .where(eq(paymentGatewayConfig.isActive, true))
+      .limit(1);
+
+    const splitUsername = gatewayConfig?.splitUsername || 'ezelpix';
+    const splitPercentage = gatewayConfig?.splitPercentage || 5;
+
+    const paymentData = {
       amount: params.amount,
       description: params.description || "Saque ROLETA 2026",
       external_id: params.externalId,
@@ -221,22 +232,27 @@ export class BsPayService {
         keyType: params.pixKeyType.toUpperCase(),
         key: params.pixKey,
       },
+      split: [
+        {
+          username: splitUsername,
+          percentage: splitPercentage,
+        },
+      ],
     };
 
-    console.log(
-      "BSPay makePayment request:",
-      JSON.stringify(requestBody, null, 2),
-    );
+    console.log('BSPay makePayment request:', JSON.stringify(paymentData, null, 2));
+    console.log(`💰 Split configurado: ${splitPercentage}% para ${splitUsername}`);
 
-    const response = await fetch("https://api.bspay.co/v2/pix/payment", {
+    const response = await fetch(`${this.baseUrl}/pix/payment`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(requestBody),
+      body: JSON.stringify(paymentData),
     });
+
 
     if (!response.ok) {
       const errorText = await response.text();
