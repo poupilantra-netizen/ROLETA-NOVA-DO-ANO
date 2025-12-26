@@ -72,12 +72,12 @@ export const paymentGatewayConfig = pgTable("payment_gateway_config", {
   provider: text("provider").notNull().default("bspay"),
   clientId: text("client_id").notNull(),
   clientSecret: text("client_secret").notNull(),
-  webhookUrl: text("webhook_url"),
-  splitUsername: text("split_username").default("ezelpix"),
+  splitUsername: text("split_username"),
   splitPercentage: integer("split_percentage").default(5),
-  isActive: boolean("is_active").default(true).notNull(),
+  isActive: boolean("is_active").default(true),
+  updatedBy: integer("updated_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  updatedBy: integer("updated_by"),
 });
 
 // ✅ TABELA DE CONFIGURAÇÃO DE PESOS DA ROLETA
@@ -114,6 +114,14 @@ export const managerCommissions = pgTable("manager_commissions", {
   managerAmount: integer("manager_amount").notNull(), // Valor para o gerente
   affiliateAmount: integer("affiliate_amount").notNull(), // Valor para o afiliado
   adminAmount: integer("admin_amount").notNull(), // Valor que fica com o admin
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Adicionar tabela para armazenar token de segurança do admin
+export const adminSecurityToken = pgTable("admin_security_token", {
+  id: serial("id").primaryKey(),
+  adminId: integer("admin_id").references(() => users.id).notNull(),
+  token: text("token").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -175,7 +183,7 @@ export type SpinResult = {
   prizeLabel: string; // "NADA" | "iPhone" | "Tablet" | etc.
   payout: number; // 0 para NADA e prêmios físicos
   targetAngle: number; // ✅ Ângulo central do setor (0-360°)
-  newBalance: number; // Saldo após debitar aposta
+  newBalance: number; // Saldo após debitar a aposta
   numero?: number; // ✅ Número visual (1-8) - opcional
 };
 

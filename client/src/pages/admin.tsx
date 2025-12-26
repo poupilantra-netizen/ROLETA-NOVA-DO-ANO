@@ -1691,8 +1691,57 @@ function WithdrawalsView() {
   const { data: allTransactions, isLoading: allLoading } = useAdminTransactions();
   const { mutate: approve, isPending: isApproving } = useApproveWithdrawal();
   const { mutate: reject, isPending: isRejecting } = useRejectWithdrawal();
+  const { toast } = useToast();
+  const [tokenDialog, setTokenDialog] = useState<{ open: boolean; withdrawalId: number | null }>({ 
+    open: false, 
+    withdrawalId: null 
+  });
+  const [securityToken, setSecurityToken] = useState("");
 
   const withdrawals = allTransactions?.filter((t) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
+
+  const handleApproveWithToken = async () => {
+    if (!securityToken.trim()) {
+      toast({
+        title: "Erro",
+        description: "Digite a senha de segurança",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/admin/validate-security-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: securityToken }),
+        credentials: "include",
+      });
+
+      const data = await res.json();
+
+      if (!data.valid) {
+        toast({
+          title: "Erro",
+          description: "Senha de segurança incorreta",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (tokenDialog.withdrawalId) {
+        approve(tokenDialog.withdrawalId);
+        setTokenDialog({ open: false, withdrawalId: null });
+        setSecurityToken("");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Erro ao validar senha",
+        variant: "destructive",
+      });
+    }
+  };
 
   if (pendingLoading || allLoading) {
     return (
@@ -1737,11 +1786,11 @@ function WithdrawalsView() {
                         size="sm"
                         variant="outline"
                         className="border-green-500/50 text-green-500"
-                        onClick={() => approve(w.id)}
+                        onClick={() => setTokenDialog({ open: true, withdrawalId: w.id })}
                         disabled={isApproving || isRejecting}
                         data-testid={`button-approve-mobile-${w.id}`}
                       >
-                        {isApproving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                        <CheckCircle className="w-4 h-4" />
                       </Button>
                       <Button
                         size="sm"
@@ -1794,11 +1843,11 @@ function WithdrawalsView() {
                             size="sm"
                             variant="outline"
                             className="border-green-500/50 text-green-500"
-                            onClick={() => approve(w.id)}
+                            onClick={() => setTokenDialog({ open: true, withdrawalId: w.id })}
                             disabled={isApproving || isRejecting}
                             data-testid={`button-approve-${w.id}`}
                           >
-                            {isApproving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                            <CheckCircle className="w-4 h-4" />
                           </Button>
                           <Button
                             size="sm"
@@ -1917,6 +1966,48 @@ function WithdrawalsView() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Modal de Validação de Token */}
+      <Dialog open={tokenDialog.open} onOpenChange={(open) => !open && setTokenDialog({ open: false, withdrawalId: null })}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Aprovação de Saque</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground">
+              Digite a senha de segurança para aprovar este saque
+            </p>
+            <Input
+              type="password"
+              placeholder="Digite a senha"
+              value={securityToken}
+              onChange={(e) => setSecurityToken(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleApproveWithToken()}
+              data-testid="input-security-token"
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setTokenDialog({ open: false, withdrawalId: null });
+                setSecurityToken("");
+              }}
+              className="flex-1"
+            >
+              Cancelar
+            </Button>
+            <Button 
+              onClick={handleApproveWithToken}
+              disabled={!securityToken.trim()}
+              className="flex-1"
+              data-testid="button-submit-approval"
+            >
+              Confirmar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -2786,6 +2877,96 @@ function PlaceholderView({ title }: { title: string }) {
   );
 }
 
+function GenerateSecurityTokenButton() {
+  const { toast } = useToast();
+  const [showTokenDialog, setShowTokenDialog] = useState(false);
+  const [generatedToken, setGeneratedToken] = useState("");
+
+  const generateToken = async () => {
+    try {
+      const res = await fetch("/api/admin/generate-security-token", {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message);
+      }
+
+      const data = await res.json();
+      setGeneratedToken(data.token);
+      setShowTokenDialog(true);
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Erro ao gerar senha",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const copyToken = () => {
+    navigator.clipboard.writeText(generatedToken);
+    toast({
+      title: "Copiado!",
+      description: "Senha copiada para a área de transferência",
+    });
+  };
+
+  return (
+    <>
+      <Button
+        onClick={generateToken}
+        className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
+        data-testid="button-generate-security-token"
+      >
+        <Settings className="w-4 h-4 mr-2" />
+        GERAR SENHA
+      </Button>
+
+      <Dialog open={showTokenDialog} onOpenChange={setShowTokenDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Senha de Segurança Gerada</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-4 text-center">
+              <p className="text-xs text-muted-foreground mb-2">Sua Senha de Segurança</p>
+              <p className="text-3xl font-bold font-mono text-amber-500 tracking-wider" data-testid="text-generated-token">
+                {generatedToken}
+              </p>
+            </div>
+            <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+              <p className="text-sm text-red-400 font-medium mb-2">⚠️ Importante:</p>
+              <p className="text-xs text-muted-foreground">
+                Guarde esta senha em local seguro. O sistema não mostrará ela novamente. 
+                Você precisará desta senha para aprovar saques.
+              </p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              onClick={copyToken}
+              className="flex-1"
+              data-testid="button-copy-token"
+            >
+              Copiar Senha
+            </Button>
+            <Button 
+              onClick={() => setShowTokenDialog(false)}
+              className="flex-1"
+            >
+              Entendi
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 export default function AdminPage() {
   const [currentSection, setCurrentSection] = useState<AdminSection>("visao-geral");
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth >= 768);
@@ -2897,6 +3078,10 @@ export default function AdminPage() {
               <p className="text-xs text-green-400 font-display">2026</p>
             </div>
           </div>
+        </div>
+
+        <div className="p-3 border-b border-border/30">
+          <GenerateSecurityTokenButton />
         </div>
 
         <ScrollArea className="flex-1">

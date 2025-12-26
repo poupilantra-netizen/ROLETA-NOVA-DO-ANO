@@ -10,6 +10,7 @@ import {
   affiliateCommissions,
   managerCommissions,
   paymentGatewayConfig,
+  adminSecurityToken,
 } from "@shared/schema";
 import { bspayService } from "./services/bspay";
 import { eq, desc, sql, and, count, sum, gte, gt, or } from "drizzle-orm";
@@ -2543,6 +2544,83 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       res.json(updatedUser);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  // ============================================
+  // ROTAS: Token de Segurança para Saques
+  // ============================================
+
+  // Gerar token de segurança
+  app.post("/api/admin/generate-security-token", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const admin = req.user as any;
+    if (!admin.isAdmin) return res.sendStatus(403);
+
+    try {
+      // Verificar se já existe token
+      const [existingToken] = await db
+        .select()
+        .from(adminSecurityToken)
+        .where(eq(adminSecurityToken.adminId, admin.id));
+
+      if (existingToken) {
+        return res.status(400).json({ 
+          message: "Você já possui um token de segurança gerado" 
+        });
+      }
+
+      // Gerar token aleatório de 8 caracteres
+      const { randomBytes } = await import("crypto");
+      const token = randomBytes(4).toString("hex").toUpperCase();
+
+      // Salvar token no banco
+      await db.insert(adminSecurityToken).values({
+        adminId: admin.id,
+        token,
+      });
+
+      console.log(`🔐 Token de segurança gerado para admin ${admin.username}`);
+
+      res.json({ token });
+    } catch (error: any) {
+      console.error("❌ Erro ao gerar token:", error);
+      res.status(500).json({ message: error.message || "Erro ao gerar token" });
+    }
+  });
+
+  // Validar token de segurança
+  app.post("/api/admin/validate-security-token", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const admin = req.user as any;
+    if (!admin.isAdmin) return res.sendStatus(403);
+
+    try {
+      const { token } = req.body;
+
+      if (!token) {
+        return res.status(400).json({ message: "Token não fornecido" });
+      }
+
+      const [storedToken] = await db
+        .select()
+        .from(adminSecurityToken)
+        .where(eq(adminSecurityToken.adminId, admin.id));
+
+      if (!storedToken) {
+        return res.status(404).json({ 
+          message: "Você ainda não gerou um token de segurança" 
+        });
+      }
+
+      const isValid = storedToken.token === token.toUpperCase();
+
+      res.json({ valid: isValid });
+    } catch (error: any) {
+      console.error("❌ Erro ao validar token:", error);
+      res.status(500).json({ message: error.message || "Erro ao validar token" });
     }
   });
 
