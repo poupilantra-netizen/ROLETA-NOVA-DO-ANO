@@ -452,7 +452,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       res.status(201).json({
         transaction,
         newBalance: newBalanceDemo,
-        message: "Saque simulado processado com sucesso!",
+        message: "Saque processado com sucesso!",
       });
     } catch (error: any) {
       console.error("❌ Erro no saque DEMO:", error);
@@ -1157,18 +1157,106 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Transação não encontrada" });
     }
 
-    await db
-      .update(transactions)
-      .set({ status: "completed" })
-      .where(eq(transactions.id, transactionId));
+    if (transaction.status !== "pending") {
+      return res.status(400).json({ message: "Transação já foi processada" });
+    }
 
-    console.log("✅ Saque aprovado:", {
-      transactionId,
-      userId: transaction.userId,
-      valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
-    });
+    // Buscar dados do usuario para o pagamento
+    const [withdrawUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, transaction.userId));
 
-    res.json({ ...transaction, status: "completed" });
+    if (!withdrawUser) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // Verificar se tem chave PIX
+    if (!transaction.pixKey) {
+      return res.status(400).json({ message: "Chave PIX não informada na transação" });
+    }
+
+    // Tentar pagamento automatico via BSPay
+    try {
+      await bspayService.loadCredentials();
+
+      if (!bspayService.isConfigured()) {
+        return res.status(400).json({ message: "BSPay não está configurado. Configure as credenciais no painel." });
+      }
+
+      // Detectar tipo de chave PIX
+      let pixKeyType: "cpf" | "cnpj" | "email" | "phone" | "random" = "random";
+      const pixKey = transaction.pixKey.replace(/\D/g, "");
+      
+      if (/^\d{11}$/.test(pixKey)) {
+        pixKeyType = "cpf";
+      } else if (/^\d{14}$/.test(pixKey)) {
+        pixKeyType = "cnpj";
+      } else if (transaction.pixKey.includes("@")) {
+        pixKeyType = "email";
+      } else if (/^\+?\d{10,13}$/.test(pixKey)) {
+        pixKeyType = "phone";
+      }
+
+      const externalId = `SAQUE-${transactionId}-${Date.now()}`;
+      const amountInReais = transaction.amount / 100;
+
+      console.log("🔄 Processando pagamento BSPay:", {
+        transactionId,
+        userId: transaction.userId,
+        valor: `R$ ${amountInReais.toFixed(2)}`,
+        pixKey: transaction.pixKey,
+        pixKeyType,
+      });
+
+      const paymentResult = await bspayService.makePayment({
+        amount: amountInReais,
+        pixKey: transaction.pixKey,
+        pixKeyType,
+        name: withdrawUser.fullName || withdrawUser.username,
+        document: withdrawUser.cpf || pixKey,
+        externalId,
+        description: `Saque ROLETA 2026 #${transactionId}`,
+      });
+
+      // Atualizar transacao com sucesso
+      await db
+        .update(transactions)
+        .set({ 
+          status: "completed",
+          bspayTransactionId: paymentResult.transactionId,
+          paidAt: new Date(),
+        })
+        .where(eq(transactions.id, transactionId));
+
+      console.log("✅ Saque aprovado e pago via BSPay:", {
+        transactionId,
+        bspayTransactionId: paymentResult.transactionId,
+        userId: transaction.userId,
+        valor: `R$ ${amountInReais.toFixed(2)}`,
+      });
+
+      res.json({ 
+        ...transaction, 
+        status: "completed",
+        paymentStatus: paymentResult.status,
+        message: "Pagamento enviado via PIX" 
+      });
+
+    } catch (error: any) {
+      console.error("❌ Erro ao processar pagamento BSPay:", error.message);
+      
+      // Marcar como erro mas nao devolver saldo (admin pode tentar novamente)
+      await db
+        .update(transactions)
+        .set({ status: "failed" })
+        .where(eq(transactions.id, transactionId));
+
+      return res.status(500).json({ 
+        message: `Erro no pagamento: ${error.message}`,
+        error: error.message 
+      });
+    }
   });
 
   app.post(api.admin.rejectWithdrawal.path, async (req, res) => {
@@ -2650,7 +2738,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       if (existing.length > 0) {
         return res.status(400).json({
-          message: "Token já foi gerado. Por segurança, não é possível gerar novamente.",
+          message:
+            "Token já foi gerado. Por segurança, não é possível gerar novamente.",
         });
       }
 
@@ -2697,7 +2786,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       res.json({ valid: isValid });
     } catch (error: any) {
       console.error("❌ Erro ao validar token:", error);
-      res.status(500).json({ message: error.message || "Erro ao validar token" });
+      res
+        .status(500)
+        .json({ message: error.message || "Erro ao validar token" });
     }
   });
 

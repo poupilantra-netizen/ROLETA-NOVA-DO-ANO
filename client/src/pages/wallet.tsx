@@ -1,20 +1,59 @@
 import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout";
-import { useBalance, useDeposit, useWithdraw, useTransactions, useDemoReload, useDemoWithdraw, usePixDeposit, useCheckDepositStatus } from "@/hooks/use-game";
+import {
+  useBalance,
+  useDeposit,
+  useWithdraw,
+  useTransactions,
+  useDemoReload,
+  useDemoWithdraw,
+  usePixDeposit,
+  useCheckDepositStatus,
+} from "@/hooks/use-game";
 import { useUser } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { ArrowDownLeft, ArrowUpRight, History, Loader2, AlertCircle, RefreshCw, Copy, Check, Clock, QrCode } from "lucide-react";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  History,
+  Loader2,
+  AlertCircle,
+  RefreshCw,
+  Copy,
+  Check,
+  Clock,
+  QrCode,
+} from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { cn } from "@/lib/utils";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import depositBannerImg from "@assets/download_1766560876251.jpg";
@@ -34,12 +73,14 @@ export default function WalletPage() {
   const { data: transactions, isLoading: isLoadingHistory } = useTransactions();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  
+
   const { mutate: withdraw, isPending: isWithdrawing } = useWithdraw();
   const { mutate: demoReload, isPending: isReloading } = useDemoReload();
-  const { mutate: demoWithdraw, isPending: isDemoWithdrawing } = useDemoWithdraw();
-  const { mutate: createPixDeposit, isPending: isCreatingPix } = usePixDeposit();
-  
+  const { mutate: demoWithdraw, isPending: isDemoWithdrawing } =
+    useDemoWithdraw();
+  const { mutate: createPixDeposit, isPending: isCreatingPix } =
+    usePixDeposit();
+
   const [pixDialog, setPixDialog] = useState<{
     open: boolean;
     transactionId: number | null;
@@ -47,10 +88,19 @@ export default function WalletPage() {
     qrCodeText: string;
     amount: number;
     expiresAt: string;
-  }>({ open: false, transactionId: null, qrCode: "", qrCodeText: "", amount: 0, expiresAt: "" });
+  }>({
+    open: false,
+    transactionId: null,
+    qrCode: "",
+    qrCodeText: "",
+    amount: 0,
+    expiresAt: "",
+  });
   const [copied, setCopied] = useState(false);
 
-  const { data: depositStatus } = useCheckDepositStatus(pixDialog.transactionId);
+  const { data: depositStatus } = useCheckDepositStatus(
+    pixDialog.transactionId,
+  );
 
   useEffect(() => {
     if (depositStatus?.status === "completed" && pixDialog.open) {
@@ -58,12 +108,19 @@ export default function WalletPage() {
         title: "Pagamento Confirmado",
         description: `R$ ${(depositStatus.amount / 100).toFixed(2)} creditado na sua conta!`,
       });
-      setPixDialog({ open: false, transactionId: null, qrCode: "", qrCodeText: "", amount: 0, expiresAt: "" });
+      setPixDialog({
+        open: false,
+        transactionId: null,
+        qrCode: "",
+        qrCodeText: "",
+        amount: 0,
+        expiresAt: "",
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/wallet/balance"] });
       queryClient.invalidateQueries({ queryKey: ["/api/wallet/history"] });
     }
   }, [depositStatus?.status, pixDialog.open]);
-  
+
   const isDemo = user?.isDemo || false;
 
   const depositForm = useForm<z.infer<typeof amountSchema>>({
@@ -104,9 +161,9 @@ export default function WalletPage() {
   };
 
   const onDemoWithdraw = (data: z.infer<typeof demoWithdrawSchema>) => {
-    demoWithdraw({ 
-      amount: Math.round(data.amount * 100), 
-      pixKey: data.pixKey 
+    demoWithdraw({
+      amount: Math.round(data.amount * 100),
+      pixKey: data.pixKey,
     });
     demoWithdrawForm.reset();
   };
@@ -115,7 +172,10 @@ export default function WalletPage() {
     navigator.clipboard.writeText(pixDialog.qrCodeText);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast({ title: "Copiado!", description: "Codigo PIX copiado para area de transferencia" });
+    toast({
+      title: "Copiado!",
+      description: "Codigo PIX copiado para area de transferencia",
+    });
   };
 
   const balance = balanceData ? (balanceData.balance / 100).toFixed(2) : "0.00";
@@ -125,14 +185,17 @@ export default function WalletPage() {
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Banner de Depósito */}
         <div className="relative rounded-xl overflow-hidden shadow-2xl border border-primary/30">
-          <img 
+          <img
             src={depositBannerImg}
             alt="Deposite Agora"
             className="w-full h-auto object-cover"
           />
         </div>
 
-        <div id="deposit-section" className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div
+          id="deposit-section"
+          className="grid grid-cols-1 md:grid-cols-2 gap-8"
+        >
           <Card className="border-white/10 bg-card/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -142,25 +205,41 @@ export default function WalletPage() {
             </CardHeader>
             <CardContent>
               {isDemo ? (
-                <div className="flex flex-col items-center justify-center py-6 text-center" data-testid="status-demo-reload">
+                <div
+                  className="flex flex-col items-center justify-center py-6 text-center"
+                  data-testid="status-demo-reload"
+                >
                   <RefreshCw className="w-10 h-10 text-green-500 mb-4" />
-                  <h3 className="font-semibold text-lg mb-2">Recarregar Saldo Demo</h3>
-                  <p className="text-muted-foreground text-sm mb-4" data-testid="text-demo-reload-info">
-                    Adicione R$ 100,00 ao seu saldo de demonstracao para continuar jogando.
+                  <h3 className="font-semibold text-lg mb-2">
+                    Recarregar Saldo Demo
+                  </h3>
+                  <p
+                    className="text-muted-foreground text-sm mb-4"
+                    data-testid="text-demo-reload-info"
+                  >
+                    Adicione R$ 100,00 ao seu saldo de demonstracao para
+                    continuar jogando.
                   </p>
-                  <Button 
-                    onClick={() => demoReload()} 
+                  <Button
+                    onClick={() => demoReload()}
                     disabled={isReloading}
                     className="w-full"
                     data-testid="button-demo-reload"
                   >
-                    {isReloading ? <Loader2 className="animate-spin mr-2" /> : <RefreshCw className="w-4 h-4 mr-2" />}
+                    {isReloading ? (
+                      <Loader2 className="animate-spin mr-2" />
+                    ) : (
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                    )}
                     Recarregar R$ 100,00
                   </Button>
                 </div>
               ) : (
                 <Form {...depositForm}>
-                  <form onSubmit={depositForm.handleSubmit(onDeposit)} className="space-y-4">
+                  <form
+                    onSubmit={depositForm.handleSubmit(onDeposit)}
+                    className="space-y-4"
+                  >
                     <FormField
                       control={depositForm.control}
                       name="amount"
@@ -168,7 +247,13 @@ export default function WalletPage() {
                         <FormItem>
                           <FormLabel>Valor (R$)</FormLabel>
                           <FormControl>
-                            <Input type="number" step="0.01" placeholder="20.00" {...field} className="bg-background/50" />
+                            <Input
+                              type="number"
+                              step="0.01"
+                              placeholder="20.00"
+                              {...field}
+                              className="bg-background/50"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -180,8 +265,17 @@ export default function WalletPage() {
                     <div className="bg-muted/50 p-3 rounded-md text-xs text-muted-foreground">
                       Depósitos via PIX são processados instantaneamente.
                     </div>
-                    <Button type="submit" className="w-full" variant="default" disabled={isCreatingPix}>
-                      {isCreatingPix ? <Loader2 className="animate-spin mr-2" /> : <QrCode className="w-4 h-4 mr-2" />}
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      variant="default"
+                      disabled={isCreatingPix}
+                    >
+                      {isCreatingPix ? (
+                        <Loader2 className="animate-spin mr-2" />
+                      ) : (
+                        <QrCode className="w-4 h-4 mr-2" />
+                      )}
                       Gerar QR Code PIX
                     </Button>
                   </form>
@@ -200,19 +294,20 @@ export default function WalletPage() {
             <CardContent>
               {isDemo ? (
                 <Form {...demoWithdrawForm}>
-                  <form onSubmit={demoWithdrawForm.handleSubmit(onDemoWithdraw)} className="space-y-4">
+                  <form
+                    onSubmit={demoWithdrawForm.handleSubmit(onDemoWithdraw)}
+                    className="space-y-4"
+                  >
                     <div className="bg-amber-500/10 border border-amber-500/30 p-3 rounded-md mb-4">
                       <div className="flex items-center gap-2">
                         <AlertCircle className="w-5 h-5 text-amber-500" />
                         <p className="text-sm text-amber-500 font-medium">
-                          Saque Simulado - Conta DEMO
+                          UTILIZE UM CPF VÁLIDO PARA REALIZAR O SAQUE
                         </p>
                       </div>
-                      <p className="text-xs text-amber-500/80 mt-1">
-                        Este é um saque de demonstração. Não será processado no painel admin.
-                      </p>
+                      <p className="text-xs text-amber-500/80 mt-1"></p>
                     </div>
-                    
+
                     <FormField
                       control={demoWithdrawForm.control}
                       name="amount"
@@ -220,12 +315,12 @@ export default function WalletPage() {
                         <FormItem>
                           <FormLabel>Valor (R$)</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="number" 
-                              step="0.01" 
-                              placeholder="5.00" 
-                              {...field} 
-                              className="bg-background/50" 
+                            <Input
+                              type="number"
+                              step="0.01"
+                              placeholder="5.00"
+                              {...field}
+                              className="bg-background/50"
                               data-testid="input-demo-withdraw-amount"
                             />
                           </FormControl>
@@ -233,7 +328,7 @@ export default function WalletPage() {
                         </FormItem>
                       )}
                     />
-                    
+
                     <FormField
                       control={demoWithdrawForm.control}
                       name="pixKey"
@@ -241,9 +336,9 @@ export default function WalletPage() {
                         <FormItem>
                           <FormLabel>Chave PIX</FormLabel>
                           <FormControl>
-                            <Input 
-                              placeholder="CPF, Email ou Telefone" 
-                              {...field} 
+                            <Input
+                              placeholder="CPF, Email ou Telefone"
+                              {...field}
                               className="bg-background/50"
                               data-testid="input-demo-withdraw-pix"
                             />
@@ -252,21 +347,28 @@ export default function WalletPage() {
                         </FormItem>
                       )}
                     />
-                    
-                    <Button 
-                      type="submit" 
-                      className="w-full" 
-                      variant="outline" 
+
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      variant="outline"
                       disabled={isDemoWithdrawing}
                       data-testid="button-demo-withdraw"
                     >
-                       {isDemoWithdrawing ? <Loader2 className="animate-spin mr-2" /> : "Solicitar Saque Simulado"}
+                      {isDemoWithdrawing ? (
+                        <Loader2 className="animate-spin mr-2" />
+                      ) : (
+                        "Solicitar Saque"
+                      )}
                     </Button>
                   </form>
                 </Form>
               ) : (
                 <Form {...withdrawForm}>
-                  <form onSubmit={withdrawForm.handleSubmit(onWithdraw)} className="space-y-4">
+                  <form
+                    onSubmit={withdrawForm.handleSubmit(onWithdraw)}
+                    className="space-y-4"
+                  >
                     <FormField
                       control={withdrawForm.control}
                       name="amount"
@@ -274,7 +376,13 @@ export default function WalletPage() {
                         <FormItem>
                           <FormLabel>Valor (R$)</FormLabel>
                           <FormControl>
-                            <Input type="number" step="0.01" placeholder="100.00" {...field} className="bg-background/50" />
+                            <Input
+                              type="number"
+                              step="0.01"
+                              placeholder="100.00"
+                              {...field}
+                              className="bg-background/50"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -283,11 +391,23 @@ export default function WalletPage() {
                     <FormItem>
                       <FormLabel>Chave PIX</FormLabel>
                       <FormControl>
-                        <Input placeholder="CPF, Email ou Telefone" className="bg-background/50" />
+                        <Input
+                          placeholder="CPF, Email ou Telefone"
+                          className="bg-background/50"
+                        />
                       </FormControl>
                     </FormItem>
-                    <Button type="submit" className="w-full" variant="outline" disabled={isWithdrawing}>
-                       {isWithdrawing ? <Loader2 className="animate-spin mr-2" /> : "Solicitar Saque"}
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      variant="outline"
+                      disabled={isWithdrawing}
+                    >
+                      {isWithdrawing ? (
+                        <Loader2 className="animate-spin mr-2" />
+                      ) : (
+                        "Solicitar Saque"
+                      )}
                     </Button>
                   </form>
                 </Form>
@@ -305,7 +425,9 @@ export default function WalletPage() {
           </CardHeader>
           <CardContent>
             {isLoadingHistory ? (
-              <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>
+              <div className="flex justify-center p-8">
+                <Loader2 className="animate-spin" />
+              </div>
             ) : (
               <Table>
                 <TableHeader>
@@ -319,29 +441,53 @@ export default function WalletPage() {
                 <TableBody>
                   {transactions?.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                      <TableCell
+                        colSpan={4}
+                        className="text-center py-8 text-muted-foreground"
+                      >
                         Nenhuma transação encontrada.
                       </TableCell>
                     </TableRow>
                   ) : (
                     transactions?.map((tx) => (
-                      <TableRow key={tx.id} className="border-white/10 hover:bg-white/5">
+                      <TableRow
+                        key={tx.id}
+                        className="border-white/10 hover:bg-white/5"
+                      >
                         <TableCell className="capitalize font-medium">
-                          {tx.type === 'referral_bonus' ? 'Bônus' : 
-                           tx.type === 'deposit' ? 'Depósito' : 'Saque'}
+                          {tx.type === "referral_bonus"
+                            ? "Bônus"
+                            : tx.type === "deposit"
+                              ? "Depósito"
+                              : "Saque"}
                         </TableCell>
-                        <TableCell className={tx.type === 'deposit' || tx.type === 'referral_bonus' ? 'text-green-400' : 'text-red-400'}>
+                        <TableCell
+                          className={
+                            tx.type === "deposit" ||
+                            tx.type === "referral_bonus"
+                              ? "text-green-400"
+                              : "text-red-400"
+                          }
+                        >
                           R$ {(tx.amount / 100).toFixed(2)}
                         </TableCell>
                         <TableCell>
-                          <span className={cn(
-                            "px-2 py-1 rounded-full text-xs font-bold uppercase",
-                            tx.status === 'completed' && "bg-green-500/20 text-green-400",
-                            tx.status === 'pending' && "bg-yellow-500/20 text-yellow-400",
-                            tx.status === 'rejected' && "bg-red-500/20 text-red-400",
-                          )}>
-                            {tx.status === 'completed' ? 'Concluído' : 
-                             tx.status === 'pending' ? 'Pendente' : 'Rejeitado'}
+                          <span
+                            className={cn(
+                              "px-2 py-1 rounded-full text-xs font-bold uppercase",
+                              tx.status === "completed" &&
+                                "bg-green-500/20 text-green-400",
+                              tx.status === "pending" &&
+                                "bg-yellow-500/20 text-yellow-400",
+                              tx.status === "rejected" &&
+                                "bg-red-500/20 text-red-400",
+                            )}
+                          >
+                            {tx.status === "completed"
+                              ? "Concluído"
+                              : tx.status === "pending"
+                                ? "Pendente"
+                                : "Rejeitado"}
                           </span>
                         </TableCell>
                         <TableCell className="text-right text-muted-foreground">
@@ -358,7 +504,12 @@ export default function WalletPage() {
       </div>
 
       {/* PIX QR Code Dialog */}
-      <Dialog open={pixDialog.open} onOpenChange={(open) => !open && setPixDialog({ ...pixDialog, open: false })}>
+      <Dialog
+        open={pixDialog.open}
+        onOpenChange={(open) =>
+          !open && setPixDialog({ ...pixDialog, open: false })
+        }
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -380,24 +531,29 @@ export default function WalletPage() {
               <div className="w-full space-y-4">
                 {/* QR Code real gerado a partir do codigo PIX */}
                 <div className="bg-white p-4 rounded-lg flex items-center justify-center">
-                  <QRCodeSVG 
-                    value={pixDialog.qrCodeText} 
+                  <QRCodeSVG
+                    value={pixDialog.qrCodeText}
                     size={180}
                     level="M"
                     data-testid="img-pix-qrcode"
                   />
                 </div>
-                
+
                 {/* PIX Copia e Cola */}
                 <div className="space-y-2">
-                  <p className="text-xs text-muted-foreground text-center">PIX Copia e Cola:</p>
+                  <p className="text-xs text-muted-foreground text-center">
+                    PIX Copia e Cola:
+                  </p>
                   <div className="bg-muted/30 p-3 rounded-lg max-h-24 overflow-auto">
-                    <p className="font-mono text-xs break-all text-center" data-testid="text-pix-code">
+                    <p
+                      className="font-mono text-xs break-all text-center"
+                      data-testid="text-pix-code"
+                    >
                       {pixDialog.qrCodeText}
                     </p>
                   </div>
-                  <Button 
-                    className="w-full" 
+                  <Button
+                    className="w-full"
                     onClick={handleCopyPix}
                     data-testid="button-copy-pix"
                   >
@@ -431,9 +587,9 @@ export default function WalletPage() {
               </p>
             )}
 
-            <Button 
-              variant="outline" 
-              className="w-full" 
+            <Button
+              variant="outline"
+              className="w-full"
               onClick={() => setPixDialog({ ...pixDialog, open: false })}
               data-testid="button-close-pix-dialog"
             >

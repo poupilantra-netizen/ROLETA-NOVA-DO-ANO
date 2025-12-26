@@ -190,6 +190,56 @@ export class BsPayService {
       this.clientId !== "CONFIGURAR"
     );
   }
+
+  async makePayment(params: {
+    amount: number;
+    pixKey: string;
+    pixKeyType: "cpf" | "cnpj" | "email" | "phone" | "random";
+    name: string;
+    document: string;
+    externalId: string;
+    description?: string;
+  }): Promise<{ transactionId: string; status: string }> {
+    const accessToken = await this.getAccessToken();
+
+    const requestBody = {
+      amount: params.amount,
+      description: params.description || "Saque ROLETA 2026",
+      external_id: params.externalId,
+      creditParty: {
+        name: params.name,
+        taxId: params.document.replace(/\D/g, ""),
+        keyType: params.pixKeyType.toUpperCase(),
+        key: params.pixKey,
+      },
+    };
+
+    console.log("BSPay makePayment request:", JSON.stringify(requestBody, null, 2));
+
+    const response = await fetch("https://api.bspay.co/v2/pix/payment", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(requestBody),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("BSPay makePayment error:", errorText);
+      throw new Error(`BSPay payment error: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+    console.log("BSPay makePayment response:", JSON.stringify(data, null, 2));
+
+    return {
+      transactionId: data.transactionId || data.transaction_id || params.externalId,
+      status: data.status || "PROCESSING",
+    };
+  }
 }
 
 export const bspayService = new BsPayService();

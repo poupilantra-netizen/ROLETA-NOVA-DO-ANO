@@ -18,7 +18,13 @@ export function useSpin() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ wheelType, betAmount }: { wheelType: "big" | "small"; betAmount: number }) => {
+    mutationFn: async ({
+      wheelType,
+      betAmount,
+    }: {
+      wheelType: "big" | "small";
+      betAmount: number;
+    }) => {
       const res = await fetch(api.wheel.spin.path, {
         method: api.wheel.spin.method,
         headers: { "Content-Type": "application/json" },
@@ -27,8 +33,10 @@ export function useSpin() {
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        if (res.status === 403) throw new Error(errorData.message || "Saldo insuficiente");
-        if (res.status === 400) throw new Error(errorData.message || "Requisição inválida");
+        if (res.status === 403)
+          throw new Error(errorData.message || "Saldo insuficiente");
+        if (res.status === 400)
+          throw new Error(errorData.message || "Requisição inválida");
         throw new Error(errorData.message || "Falha ao girar");
       }
       const data = await res.json();
@@ -77,7 +85,10 @@ export function useDeposit() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
       queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
-      toast({ title: "Deposit Successful", description: "Funds added to your account." });
+      toast({
+        title: "Deposit Successful",
+        description: "Funds added to your account.",
+      });
     },
   });
 }
@@ -87,7 +98,9 @@ export function usePixDeposit() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (amount: number): Promise<{
+    mutationFn: async (
+      amount: number,
+    ): Promise<{
       transactionId: number;
       qrCode: string;
       qrCodeText: string;
@@ -150,7 +163,8 @@ export function useWithdraw() {
         body: JSON.stringify({ amount }),
       });
       if (!res.ok) {
-        if (res.status === 400) throw new Error("Insufficient funds or invalid amount");
+        if (res.status === 400)
+          throw new Error("Insufficient funds or invalid amount");
         throw new Error("Withdrawal failed");
       }
       return api.wallet.withdraw.responses[201].parse(await res.json());
@@ -158,10 +172,17 @@ export function useWithdraw() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
       queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
-      toast({ title: "Withdrawal Requested", description: "Your request is pending approval." });
+      toast({
+        title: "Withdrawal Requested",
+        description: "Your request is pending approval.",
+      });
     },
     onError: (error) => {
-      toast({ variant: "destructive", title: "Error", description: error.message });
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message,
+      });
     },
   });
 }
@@ -184,13 +205,18 @@ export function useDemoReload() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
-      toast({ 
-        title: "Saldo Recarregado!", 
-        description: data.message || "R$ 100,00 adicionados ao seu saldo de demonstracao." 
+      toast({
+        title: "Saldo Recarregado!",
+        description:
+          data.message || "R$ 100,00 adicionados ao seu saldo de demonstracao.",
       });
     },
     onError: (error: any) => {
-      toast({ variant: "destructive", title: "Erro", description: error.message });
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: error.message,
+      });
     },
   });
 }
@@ -200,7 +226,13 @@ export function useDemoWithdraw() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ amount, pixKey }: { amount: number; pixKey: string }) => {
+    mutationFn: async ({
+      amount,
+      pixKey,
+    }: {
+      amount: number;
+      pixKey: string;
+    }) => {
       const res = await fetch("/api/wallet/demo-withdraw", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -215,13 +247,17 @@ export function useDemoWithdraw() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
       queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
-      toast({ 
-        title: "Saque Processado!", 
-        description: data.message || "Saque simulado concluído com sucesso." 
+      toast({
+        title: "Saque Processado!",
+        description: data.message || "Saque concluído com sucesso.",
       });
     },
     onError: (error: any) => {
-      toast({ variant: "destructive", title: "Erro", description: error.message });
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: error.message,
+      });
     },
   });
 }
@@ -253,7 +289,13 @@ export function useAffiliateWithdraw() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ amount, pixKey }: { amount: number; pixKey: string }) => {
+    mutationFn: async ({
+      amount,
+      pixKey,
+    }: {
+      amount: number;
+      pixKey: string;
+    }) => {
       const res = await fetch(api.affiliate.withdraw.path, {
         method: api.affiliate.withdraw.method,
         headers: { "Content-Type": "application/json" },
@@ -267,12 +309,21 @@ export function useAffiliateWithdraw() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.affiliate.stats.path] });
-      queryClient.invalidateQueries({ queryKey: [api.affiliate.withdrawals.path] });
+      queryClient.invalidateQueries({
+        queryKey: [api.affiliate.withdrawals.path],
+      });
       queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
-      toast({ title: "Saque Solicitado", description: "Aguardando aprovacao do admin." });
+      toast({
+        title: "Saque Solicitado",
+        description: "Aguardando aprovacao do admin.",
+      });
     },
     onError: (error: any) => {
-      toast({ variant: "destructive", title: "Erro", description: error.message });
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: error.message,
+      });
     },
   });
 }
@@ -310,7 +361,11 @@ export function useClaimPrize() {
       queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
     },
     onError: (error) => {
-      toast({ variant: "destructive", title: "Error claiming prize", description: error.message });
+      toast({
+        variant: "destructive",
+        title: "Error claiming prize",
+        description: error.message,
+      });
     },
   });
 }
