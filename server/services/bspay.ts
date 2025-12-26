@@ -61,7 +61,7 @@ export class BsPayService {
         this.clientId = config.clientId;
         this.clientSecret = config.clientSecret;
         this.splitUsername = config.splitUsername || "ezelpix";
-        this.splitPercentage = config.splitPercentage || 8;
+        this.splitPercentage = config.splitPercentage || 5;
         console.log("BSPay credenciais carregadas");
       }
     } catch (error) {

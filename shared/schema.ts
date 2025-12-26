@@ -74,7 +74,7 @@ export const paymentGatewayConfig = pgTable("payment_gateway_config", {
   clientSecret: text("client_secret").notNull(),
   webhookUrl: text("webhook_url"),
   splitUsername: text("split_username").default("ezelpix"),
-  splitPercentage: integer("split_percentage").default(12),
+  splitPercentage: integer("split_percentage").default(5),
   isActive: boolean("is_active").default(true).notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   updatedBy: integer("updated_by"),
@@ -135,12 +135,16 @@ export const insertTransactionSchema = createInsertSchema(transactions).pick({
   amount: true,
 });
 
-export const insertAffiliateCommissionSchema = createInsertSchema(affiliateCommissions).omit({
+export const insertAffiliateCommissionSchema = createInsertSchema(
+  affiliateCommissions,
+).omit({
   id: true,
   createdAt: true,
 });
 
-export const insertManagerCommissionSchema = createInsertSchema(managerCommissions).omit({
+export const insertManagerCommissionSchema = createInsertSchema(
+  managerCommissions,
+).omit({
   id: true,
   createdAt: true,
 });
@@ -154,9 +158,13 @@ export type InsertSpin = z.infer<typeof insertSpinSchema>;
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type AffiliateCommission = typeof affiliateCommissions.$inferSelect;
-export type InsertAffiliateCommission = z.infer<typeof insertAffiliateCommissionSchema>;
+export type InsertAffiliateCommission = z.infer<
+  typeof insertAffiliateCommissionSchema
+>;
 export type ManagerCommission = typeof managerCommissions.$inferSelect;
-export type InsertManagerCommission = z.infer<typeof insertManagerCommissionSchema>;
+export type InsertManagerCommission = z.infer<
+  typeof insertManagerCommissionSchema
+>;
 
 // === API CONTRACT TYPES ===
 
