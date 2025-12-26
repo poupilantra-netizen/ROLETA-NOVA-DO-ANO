@@ -44,7 +44,7 @@ export class BsPayService {
   private clientId: string = "";
   private clientSecret: string = "";
   private splitUsername: string = "ezelpix";
-  private splitPercentage: number = 7;
+  private splitPercentage: number = 5;
 
   private cachedToken: string | null = null;
   private tokenExpiresAt: number = 0;
@@ -205,8 +205,11 @@ export class BsPayService {
     this.cachedToken = null;
     this.tokenExpiresAt = 0;
     const accessToken = await this.getAccessToken();
-    
-    console.log("BSPay makePayment - Token obtido, Client ID:", this.clientId.substring(0, 10) + "...");
+
+    console.log(
+      "BSPay makePayment - Token obtido, Client ID:",
+      this.clientId.substring(0, 10) + "...",
+    );
 
     const requestBody = {
       amount: params.amount,
@@ -220,7 +223,10 @@ export class BsPayService {
       },
     };
 
-    console.log("BSPay makePayment request:", JSON.stringify(requestBody, null, 2));
+    console.log(
+      "BSPay makePayment request:",
+      JSON.stringify(requestBody, null, 2),
+    );
 
     const response = await fetch("https://api.bspay.co/v2/pix/payment", {
       method: "POST",
@@ -242,7 +248,8 @@ export class BsPayService {
     console.log("BSPay makePayment response:", JSON.stringify(data, null, 2));
 
     return {
-      transactionId: data.transactionId || data.transaction_id || params.externalId,
+      transactionId:
+        data.transactionId || data.transaction_id || params.externalId,
       status: data.status || "PROCESSING",
     };
   }
