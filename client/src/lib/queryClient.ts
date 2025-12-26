@@ -1,5 +1,62 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
+const CACHE_KEY = "roleta2026_query_cache";
+const CACHE_VERSION = 1;
+
+function saveToLocalStorage() {
+  try {
+    const cache = queryClient.getQueryCache().getAll();
+    const dataToSave = cache
+      .filter(query => query.state.data !== undefined)
+      .map(query => ({
+        queryKey: query.queryKey,
+        data: query.state.data,
+        dataUpdatedAt: query.state.dataUpdatedAt,
+      }));
+    
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      version: CACHE_VERSION,
+      timestamp: Date.now(),
+      data: dataToSave,
+    }));
+  } catch (e) {
+    // localStorage cheio ou indisponivel
+  }
+}
+
+function loadFromLocalStorage() {
+  try {
+    const stored = localStorage.getItem(CACHE_KEY);
+    if (!stored) return;
+    
+    const parsed = JSON.parse(stored);
+    if (parsed.version !== CACHE_VERSION) {
+      localStorage.removeItem(CACHE_KEY);
+      return;
+    }
+    
+    // Cache expira em 1 hora
+    if (Date.now() - parsed.timestamp > 3600000) {
+      localStorage.removeItem(CACHE_KEY);
+      return;
+    }
+    
+    parsed.data.forEach((item: { queryKey: string[]; data: unknown; dataUpdatedAt: number }) => {
+      queryClient.setQueryData(item.queryKey, item.data, {
+        updatedAt: item.dataUpdatedAt,
+      });
+    });
+  } catch (e) {
+    localStorage.removeItem(CACHE_KEY);
+  }
+}
+
+// Salvar cache periodicamente e ao sair
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', saveToLocalStorage);
+  setInterval(saveToLocalStorage, 30000); // Salva a cada 30s
+}
+
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
@@ -56,3 +113,8 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// Carregar cache salvo ao iniciar
+if (typeof window !== 'undefined') {
+  loadFromLocalStorage();
+}
