@@ -2,7 +2,15 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth, hashPassword, comparePasswords } from "./auth";
 import { db } from "./db";
-import { users, transactions, spins, wheelConfig, affiliateCommissions, managerCommissions, paymentGatewayConfig } from "@shared/schema";
+import {
+  users,
+  transactions,
+  spins,
+  wheelConfig,
+  affiliateCommissions,
+  managerCommissions,
+  paymentGatewayConfig,
+} from "@shared/schema";
 import { bspayService } from "./services/bspay";
 import { eq, desc, sql, and, count, sum, gte, gt, or } from "drizzle-orm";
 import { api } from "@shared/routes";
@@ -45,28 +53,34 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
   try {
     const dbWeights = await db.select().from(wheelConfig);
-    
+
     if (dbWeights.length > 0) {
       // SMALL - Normal
       const smallNormal = dbWeights
-        .filter(w => w.wheelType === "small" && (w.userType === "normal" || !w.userType))
-        .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
-      
+        .filter(
+          (w) =>
+            w.wheelType === "small" && (w.userType === "normal" || !w.userType),
+        )
+        .map((w) => ({ numero: w.sectorNumber, peso: w.weight }));
+
       // SMALL - Demo
       const smallDemo = dbWeights
-        .filter(w => w.wheelType === "small" && w.userType === "demo")
-        .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
-      
+        .filter((w) => w.wheelType === "small" && w.userType === "demo")
+        .map((w) => ({ numero: w.sectorNumber, peso: w.weight }));
+
       // BIG - Normal
       const bigNormal = dbWeights
-        .filter(w => w.wheelType === "big" && (w.userType === "normal" || !w.userType))
-        .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
-      
+        .filter(
+          (w) =>
+            w.wheelType === "big" && (w.userType === "normal" || !w.userType),
+        )
+        .map((w) => ({ numero: w.sectorNumber, peso: w.weight }));
+
       // BIG - Demo
       const bigDemo = dbWeights
-        .filter(w => w.wheelType === "big" && w.userType === "demo")
-        .map(w => ({ numero: w.sectorNumber, peso: w.weight }));
-      
+        .filter((w) => w.wheelType === "big" && w.userType === "demo")
+        .map((w) => ({ numero: w.sectorNumber, peso: w.weight }));
+
       if (smallNormal.length > 0) {
         atualizarPesosDinamicos("small", "normal", smallNormal);
         console.log("📂 Pesos SMALL-NORMAL carregados");
@@ -84,7 +98,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         console.log("📂 Pesos BIG-DEMO carregados");
       }
     } else {
-      console.log("📂 Nenhum peso personalizado no banco. Usando valores padrão.");
+      console.log(
+        "📂 Nenhum peso personalizado no banco. Usando valores padrão.",
+      );
     }
   } catch (error) {
     console.error("⚠️ Erro ao carregar pesos do banco:", error);
@@ -107,12 +123,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       if (wheelType === "small") {
         // Prêmios físicos: apenas R$ 5 ou R$ 10
         if (betAmount !== 500 && betAmount !== 1000) {
-          return res.status(400).json({ message: "Aposta deve ser R$ 5 ou R$ 10" });
+          return res
+            .status(400)
+            .json({ message: "Aposta deve ser R$ 5 ou R$ 10" });
         }
       } else {
         // Dinheiro: apenas R$ 3 ou R$ 5
         if (betAmount !== 300 && betAmount !== 500) {
-          return res.status(400).json({ message: "Aposta deve ser R$ 3 ou R$ 5" });
+          return res
+            .status(400)
+            .json({ message: "Aposta deve ser R$ 3 ou R$ 5" });
         }
       }
 
@@ -138,15 +158,21 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       // DEMO usa pesos de DEMO, NORMAL usa pesos de NORMAL
       const setoresAtivos = getSetoresComPesosDinamicos(wheelType, isDemo);
       const pesoTotal = setoresAtivos.reduce((acc, s) => acc + s.peso, 0);
-      
-      console.log(`🎲 Sorteando na roleta ${wheelType.toUpperCase()} (${isDemo ? 'DEMO' : 'NORMAL'}):`, {
-        pesos: setoresAtivos.map(s => ({ premio: s.premio, peso: s.peso })),
-        pesoTotal,
-      });
-      
+
+      console.log(
+        `🎲 Sorteando na roleta ${wheelType.toUpperCase()} (${isDemo ? "DEMO" : "NORMAL"}):`,
+        {
+          pesos: setoresAtivos.map((s) => ({ premio: s.premio, peso: s.peso })),
+          pesoTotal,
+        },
+      );
+
       // ✅ Usa sortearPremioComPesoDinamico com isDemo para pegar pesos corretos
-      const setorSorteado: SetorRoleta = sortearPremioComPesoDinamico(wheelType, isDemo);
-      
+      const setorSorteado: SetorRoleta = sortearPremioComPesoDinamico(
+        wheelType,
+        isDemo,
+      );
+
       if (isDemo) {
         console.log("🎮 Spin DEMO:", { usuario: userData.username });
       }
@@ -184,7 +210,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const isNada = prizeLabel === "NADA";
       const isBig = wheelType === "big";
       console.log(
-        isNada ? "❌ Spin Result - NADA:" : isBig ? "💰 Spin Result - DINHEIRO:" : "🎁 Spin Result - PRÊMIO:",
+        isNada
+          ? "❌ Spin Result - NADA:"
+          : isBig
+            ? "💰 Spin Result - DINHEIRO:"
+            : "🎁 Spin Result - PRÊMIO:",
         {
           usuario: userData.username,
           roleta: wheelType === "big" ? "BIG (Dinheiro)" : "SMALL (Física)",
@@ -234,7 +264,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .where(eq(users.id, user.id));
 
         // Para usuários DEMO, retornar balanceDemo
-        const currentBalance = userData?.isDemo ? userData.balanceDemo : userData?.balance;
+        const currentBalance = userData?.isDemo
+          ? userData.balanceDemo
+          : userData?.balance;
         return res.json({ newBalance: currentBalance || 0 });
       }
 
@@ -320,7 +352,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       if (!userData.isDemo) {
-        return res.status(403).json({ message: "Apenas usuarios DEMO podem recarregar saldo de demonstracao" });
+        return res.status(403).json({
+          message:
+            "Apenas usuarios DEMO podem recarregar saldo de demonstracao",
+        });
       }
 
       // Recarregar com R$ 100,00 de saldo demo
@@ -338,10 +373,15 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         novoSaldoDemo: `R$ ${(newBalanceDemo / 100).toFixed(2)}`,
       });
 
-      res.json({ balance: newBalanceDemo, message: "Saldo demo recarregado com sucesso!" });
+      res.json({
+        balance: newBalanceDemo,
+        message: "Saldo demo recarregado com sucesso!",
+      });
     } catch (error: any) {
       console.error("❌ Erro na recarga DEMO:", error);
-      res.status(400).json({ message: error.message || "Erro ao recarregar saldo demo" });
+      res
+        .status(400)
+        .json({ message: error.message || "Erro ao recarregar saldo demo" });
     }
   });
 
@@ -380,10 +420,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(400).json({ message: "Nenhum dado para atualizar" });
       }
 
-      await db
-        .update(users)
-        .set(updateData)
-        .where(eq(users.id, user.id));
+      await db.update(users).set(updateData).where(eq(users.id, user.id));
 
       const [updatedUser] = await db
         .select()
@@ -398,7 +435,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       res.json(updatedUser);
     } catch (error: any) {
       console.error("Erro ao atualizar perfil:", error);
-      res.status(400).json({ message: error.message || "Erro ao atualizar perfil" });
+      res
+        .status(400)
+        .json({ message: error.message || "Erro ao atualizar perfil" });
     }
   });
 
@@ -411,11 +450,15 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const { currentPassword, newPassword } = req.body;
 
       if (!currentPassword || !newPassword) {
-        return res.status(400).json({ message: "Senha atual e nova senha sao obrigatorias" });
+        return res
+          .status(400)
+          .json({ message: "Senha atual e nova senha sao obrigatorias" });
       }
 
       if (newPassword.length < 4) {
-        return res.status(400).json({ message: "A nova senha deve ter pelo menos 4 caracteres" });
+        return res
+          .status(400)
+          .json({ message: "A nova senha deve ter pelo menos 4 caracteres" });
       }
 
       const [userData] = await db
@@ -427,7 +470,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(404).json({ message: "Usuario nao encontrado" });
       }
 
-      const isValidPassword = await comparePasswords(currentPassword, userData.password);
+      const isValidPassword = await comparePasswords(
+        currentPassword,
+        userData.password,
+      );
       if (!isValidPassword) {
         return res.status(401).json({ message: "Senha atual incorreta" });
       }
@@ -444,7 +490,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       res.json({ message: "Senha alterada com sucesso" });
     } catch (error: any) {
       console.error("Erro ao alterar senha:", error);
-      res.status(400).json({ message: error.message || "Erro ao alterar senha" });
+      res
+        .status(400)
+        .json({ message: error.message || "Erro ao alterar senha" });
     }
   });
 
@@ -471,7 +519,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Bloquear depósitos para usuários DEMO
       if (userData.isDemo) {
-        return res.status(403).json({ message: "Usuarios DEMO nao podem fazer depositos" });
+        return res
+          .status(403)
+          .json({ message: "Usuarios DEMO nao podem fazer depositos" });
       }
 
       const newBalance = userData.balance + amount;
@@ -481,107 +531,128 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .set({ balance: newBalance })
         .where(eq(users.id, user.id));
 
-    // ✅ VERIFICAR SE DEVE PULAR ESTE DEPÓSITO
-    let isSkipped = false;
-    let skipInfo = null;
+      // ✅ VERIFICAR SE DEVE PULAR ESTE DEPÓSITO
+      let isSkipped = false;
+      let skipInfo = null;
 
-    if (userData.referredBy) {
-      // Buscar afiliado/gerente
-      let [affiliate] = await db
-        .select()
-        .from(users)
-        .where(eq(users.referralCode, userData.referredBy));
+      if (userData.referredBy) {
+        // Buscar afiliado/gerente
+        let [affiliate] = await db
+          .select()
+          .from(users)
+          .where(eq(users.referralCode, userData.referredBy));
 
-      if (!affiliate && (userData.referredBy.startsWith("REF-") || userData.referredBy.startsWith("MGR-"))) {
-        const id = parseInt(userData.referredBy.replace(/^(REF-|MGR-)/, ""));
-        if (!isNaN(id)) {
-          [affiliate] = await db
-            .select()
-            .from(users)
-            .where(eq(users.id, id));
+        if (
+          !affiliate &&
+          (userData.referredBy.startsWith("REF-") ||
+            userData.referredBy.startsWith("MGR-"))
+        ) {
+          const id = parseInt(userData.referredBy.replace(/^(REF-|MGR-)/, ""));
+          if (!isNaN(id)) {
+            [affiliate] = await db.select().from(users).where(eq(users.id, id));
+          }
+        }
+
+        if (affiliate) {
+          // ✅ VERIFICAR SKIP RATIO
+          if (affiliate.skipRatio > 0) {
+            // Incrementar contador
+            const newCounter = affiliate.skipCounter + 1;
+
+            // Verificar se deve pular
+            if (newCounter >= affiliate.skipRatio) {
+              isSkipped = true;
+              skipInfo = {
+                affiliateId: affiliate.id,
+                affiliateName: affiliate.username,
+                skipRatio: affiliate.skipRatio,
+                counter: newCounter,
+              };
+
+              // Resetar contador
+              await db
+                .update(users)
+                .set({ skipCounter: 0 })
+                .where(eq(users.id, affiliate.id));
+            } else {
+              // Apenas incrementar contador
+              await db
+                .update(users)
+                .set({ skipCounter: newCounter })
+                .where(eq(users.id, affiliate.id));
+            }
+          }
         }
       }
 
-      if (affiliate) {
-        // ✅ VERIFICAR SKIP RATIO
-        if (affiliate.skipRatio > 0) {
-          // Incrementar contador
-          const newCounter = affiliate.skipCounter + 1;
-          
-          // Verificar se deve pular
-          if (newCounter >= affiliate.skipRatio) {
-            isSkipped = true;
-            skipInfo = {
-              affiliateId: affiliate.id,
-              affiliateName: affiliate.username,
-              skipRatio: affiliate.skipRatio,
-              counter: newCounter,
-            };
-            
-            // Resetar contador
-            await db
-              .update(users)
-              .set({ skipCounter: 0 })
-              .where(eq(users.id, affiliate.id));
-          } else {
-            // Apenas incrementar contador
-            await db
-              .update(users)
-              .set({ skipCounter: newCounter })
-              .where(eq(users.id, affiliate.id));
+      const [transaction] = await db
+        .insert(transactions)
+        .values({
+          userId: user.id,
+          type: "deposit",
+          amount,
+          status: "completed",
+          isSkipped, // ✅ Marcar se foi pulado
+        })
+        .returning();
+
+      console.log(
+        isSkipped ? "⏭️  Depósito PULADO:" : "💵 Depósito realizado:",
+        {
+          usuario: userData.username,
+          valor: `R$ ${(amount / 100).toFixed(2)}`,
+          novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+          isSkipped,
+          skipInfo: isSkipped ? skipInfo : undefined,
+        },
+      );
+
+      // ✅ PROCESSAR COMISSÕES (APENAS SE NÃO PULADO)
+      if (!isSkipped && userData.referredBy) {
+        let [affiliate] = await db
+          .select()
+          .from(users)
+          .where(eq(users.referralCode, userData.referredBy));
+
+        // Tentar padrões alternativos se não encontrou
+        if (!affiliate) {
+          if (userData.referredBy.startsWith("REF-")) {
+            const affiliateId = parseInt(
+              userData.referredBy.replace("REF-", ""),
+            );
+            if (!isNaN(affiliateId)) {
+              [affiliate] = await db
+                .select()
+                .from(users)
+                .where(eq(users.id, affiliateId));
+            }
+          } else if (userData.referredBy.startsWith("AFF-")) {
+            const affiliateId = parseInt(
+              userData.referredBy.replace("AFF-", ""),
+            );
+            if (!isNaN(affiliateId)) {
+              [affiliate] = await db
+                .select()
+                .from(users)
+                .where(eq(users.id, affiliateId));
+            }
+          } else if (userData.referredBy.startsWith("MGR-")) {
+            const managerId = parseInt(userData.referredBy.replace("MGR-", ""));
+            if (!isNaN(managerId)) {
+              [affiliate] = await db
+                .select()
+                .from(users)
+                .where(eq(users.id, managerId));
+            }
           }
         }
-      }
-    }
 
-    const [transaction] = await db
-      .insert(transactions)
-      .values({
-        userId: user.id,
-        type: "deposit",
-        amount,
-        status: "completed",
-        isSkipped, // ✅ Marcar se foi pulado
-      })
-      .returning();
-
-    console.log(isSkipped ? "⏭️  Depósito PULADO:" : "💵 Depósito realizado:", {
-      usuario: userData.username,
-      valor: `R$ ${(amount / 100).toFixed(2)}`,
-      novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
-      isSkipped,
-      skipInfo: isSkipped ? skipInfo : undefined,
-    });
-
-    // ✅ PROCESSAR COMISSÕES (APENAS SE NÃO PULADO)
-    if (!isSkipped && userData.referredBy) {
-      let [affiliate] = await db
-        .select()
-        .from(users)
-        .where(eq(users.referralCode, userData.referredBy));
-      
-      // Tentar padrões alternativos se não encontrou
-      if (!affiliate) {
-        if (userData.referredBy.startsWith("REF-")) {
-          const affiliateId = parseInt(userData.referredBy.replace("REF-", ""));
-          if (!isNaN(affiliateId)) {
-            [affiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
-          }
-        } else if (userData.referredBy.startsWith("AFF-")) {
-          const affiliateId = parseInt(userData.referredBy.replace("AFF-", ""));
-          if (!isNaN(affiliateId)) {
-            [affiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
-          }
-        } else if (userData.referredBy.startsWith("MGR-")) {
-          const managerId = parseInt(userData.referredBy.replace("MGR-", ""));
-          if (!isNaN(managerId)) {
-            [affiliate] = await db.select().from(users).where(eq(users.id, managerId));
-          }
-        }
-      }
-      
-      if (affiliate && (affiliate.role === "affiliate" || affiliate.role === "manager") && affiliate.affiliateCommission > 0) {
-        // ... RESTANTE DA LÓGICA DE COMISSÃO EXISTENTE ...
+        if (
+          affiliate &&
+          (affiliate.role === "affiliate" || affiliate.role === "manager") &&
+          affiliate.affiliateCommission > 0
+        ) {
+          // ... RESTANTE DA LÓGICA DE COMISSÃO EXISTENTE ...
           // ✅ AFILIADO com comissão - verificar se tem gerente
           let manager = null;
           if (affiliate.managerId) {
@@ -591,29 +662,39 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               .where(eq(users.id, affiliate.managerId));
           }
 
-          if (manager && manager.role === "manager" && manager.managerCommission > 0) {
+          if (
+            manager &&
+            manager.role === "manager" &&
+            manager.managerCommission > 0
+          ) {
             // ✅ TEM GERENTE - Distribuição em 3 níveis
             const managerRate = manager.managerCommission; // Ex: 80
             const affiliateRate = affiliate.affiliateCommission; // Ex: 50
-            
+
             // Calcular valores
             const totalForManager = Math.floor(amount * (managerRate / 100)); // 80% = R$ 80
-            const affiliateAmount = Math.floor(totalForManager * (affiliateRate / 100)); // 50% de R$ 80 = R$ 40
+            const affiliateAmount = Math.floor(
+              totalForManager * (affiliateRate / 100),
+            ); // 50% de R$ 80 = R$ 40
             const managerAmount = totalForManager - affiliateAmount; // R$ 80 - R$ 40 = R$ 40
             const adminAmount = amount - totalForManager; // R$ 100 - R$ 80 = R$ 20
-            
+
             try {
               await db.transaction(async (tx) => {
                 // Creditar ao afiliado
                 await tx
                   .update(users)
-                  .set({ balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${affiliateAmount}` })
+                  .set({
+                    balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${affiliateAmount}`,
+                  })
                   .where(eq(users.id, affiliate.id));
 
                 // Creditar ao gerente
                 await tx
                   .update(users)
-                  .set({ balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${managerAmount}` })
+                  .set({
+                    balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${managerAmount}`,
+                  })
                   .where(eq(users.id, manager.id));
 
                 // Registrar comissão do afiliado
@@ -647,18 +728,25 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                 afiliado: `${affiliate.username}: R$ ${(affiliateAmount / 100).toFixed(2)}`,
               });
             } catch (commissionError) {
-              console.error("⚠️ Erro ao creditar comissão hierárquica:", commissionError);
+              console.error(
+                "⚠️ Erro ao creditar comissão hierárquica:",
+                commissionError,
+              );
             }
           } else {
             // ✅ SEM GERENTE - Distribuição normal (2 níveis)
-            const commissionAmount = Math.floor(amount * (affiliate.affiliateCommission / 100));
-            
+            const commissionAmount = Math.floor(
+              amount * (affiliate.affiliateCommission / 100),
+            );
+
             if (commissionAmount > 0) {
               try {
                 await db.transaction(async (tx) => {
                   await tx
                     .update(users)
-                    .set({ balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}` })
+                    .set({
+                      balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
+                    })
                     .where(eq(users.id, affiliate.id));
 
                   await tx.insert(affiliateCommissions).values({
@@ -681,15 +769,23 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               }
             }
           }
-        } else if (affiliate && affiliate.role === "manager" && affiliate.managerCommission > 0) {
+        } else if (
+          affiliate &&
+          affiliate.role === "manager" &&
+          affiliate.managerCommission > 0
+        ) {
           // ✅ Usuário foi indicado diretamente pelo gerente (sem afiliado intermediário)
-          const commissionAmount = Math.floor(amount * (affiliate.managerCommission / 100));
-          
+          const commissionAmount = Math.floor(
+            amount * (affiliate.managerCommission / 100),
+          );
+
           if (commissionAmount > 0) {
             try {
               await db
                 .update(users)
-                .set({ balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}` })
+                .set({
+                  balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
+                })
                 .where(eq(users.id, affiliate.id));
 
               console.log("💰 Comissão gerente direto:", {
@@ -698,7 +794,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                 comissao: `R$ ${(commissionAmount / 100).toFixed(2)}`,
               });
             } catch (commissionError) {
-              console.error("⚠️ Erro ao creditar comissão gerente:", commissionError);
+              console.error(
+                "⚠️ Erro ao creditar comissão gerente:",
+                commissionError,
+              );
             }
           }
         }
@@ -736,7 +835,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Bloquear saques para usuários DEMO
       if (userData.isDemo) {
-        return res.status(403).json({ message: "Usuarios DEMO nao podem fazer saques" });
+        return res
+          .status(403)
+          .json({ message: "Usuarios DEMO nao podem fazer saques" });
       }
 
       if (userData.balance < amount) {
@@ -791,12 +892,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const { skipRatio } = req.body;
 
     if (skipRatio < 0 || skipRatio > 100) {
-      return res.status(400).json({ message: "Skip ratio deve ser entre 0 e 100" });
+      return res
+        .status(400)
+        .json({ message: "Skip ratio deve ser entre 0 e 100" });
     }
 
     const [updated] = await db
       .update(users)
-      .set({ 
+      .set({
         skipRatio,
         skipCounter: 0, // Resetar contador
       })
@@ -807,7 +910,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
 
-    console.log(`⏭️  Admin definiu skip ratio de ${updated.username}: ${skipRatio}`);
+    console.log(
+      `⏭️  Admin definiu skip ratio de ${updated.username}: ${skipRatio}`,
+    );
 
     res.json(updated);
   });
@@ -820,10 +925,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     const userId = parseInt(req.params.userId);
 
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId));
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
 
     if (!user) {
       return res.status(404).json({ message: "Usuário não encontrado" });
@@ -833,12 +935,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const skippedDeposits = await db
       .select()
       .from(transactions)
-      .where(and(
-        eq(transactions.isSkipped, true),
-        sql`${transactions.userId} IN (
+      .where(
+        and(
+          eq(transactions.isSkipped, true),
+          sql`${transactions.userId} IN (
           SELECT id FROM users WHERE referred_by = ${user.referralCode}
-        )`
-      ))
+        )`,
+        ),
+      )
       .orderBy(desc(transactions.createdAt));
 
     res.json({
@@ -850,7 +954,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       },
       stats: {
         totalSkipped: skippedDeposits.length,
-        nextSkipIn: user.skipRatio > 0 ? user.skipRatio - user.skipCounter : null,
+        nextSkipIn:
+          user.skipRatio > 0 ? user.skipRatio - user.skipCounter : null,
       },
       recentSkipped: skippedDeposits.slice(0, 10),
     });
@@ -1051,7 +1156,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     if (transaction.status !== "pending") {
-      return res.status(400).json({ message: "Apenas depósitos pendentes podem ser aprovados" });
+      return res
+        .status(400)
+        .json({ message: "Apenas depósitos pendentes podem ser aprovados" });
     }
 
     // Atualizar status para aprovado
@@ -1080,9 +1187,15 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .from(users)
         .where(eq(users.referralCode, depositUser.referredBy));
 
-      if (affiliate && affiliate.role === "affiliate" && affiliate.affiliateCommission) {
-        const commissionAmount = Math.floor(transaction.amount * (affiliate.affiliateCommission / 100));
-        
+      if (
+        affiliate &&
+        affiliate.role === "affiliate" &&
+        affiliate.affiliateCommission
+      ) {
+        const commissionAmount = Math.floor(
+          transaction.amount * (affiliate.affiliateCommission / 100),
+        );
+
         if (commissionAmount > 0) {
           await db.transaction(async (tx) => {
             await tx
@@ -1137,7 +1250,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     if (transaction.status !== "pending") {
-      return res.status(400).json({ message: "Apenas depósitos pendentes podem ser rejeitados" });
+      return res
+        .status(400)
+        .json({ message: "Apenas depósitos pendentes podem ser rejeitados" });
     }
 
     await db
@@ -1230,9 +1345,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .from(transactions)
       .where(
         and(
-          eq(transactions.userId, userId), 
+          eq(transactions.userId, userId),
           eq(transactions.type, "deposit"),
-          eq(transactions.isSkipped, false) // ✅ Pular depósitos marcados
+          eq(transactions.isSkipped, false), // ✅ Pular depósitos marcados
         ),
       );
 
@@ -1281,7 +1396,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Se promovendo para afiliado e não tem referralCode, gerar um
       if (updateData.role === "affiliate") {
-        const [currentUser] = await db.select().from(users).where(eq(users.id, userId));
+        const [currentUser] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, userId));
         if (currentUser && !currentUser.referralCode) {
           (updateData as any).referralCode = `REF-${userId}`;
         }
@@ -1361,48 +1479,71 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const depositsGeneratedResult = await db
       .select({ total: sum(transactions.amount), count: count() })
       .from(transactions)
-      .where(and(eq(transactions.type, "deposit"), gte(transactions.createdAt, startDate)));
+      .where(
+        and(
+          eq(transactions.type, "deposit"),
+          gte(transactions.createdAt, startDate),
+        ),
+      );
     const depositsGenerated = Number(depositsGeneratedResult[0]?.total) || 0;
-    const depositsGeneratedCount = Number(depositsGeneratedResult[0]?.count) || 0;
+    const depositsGeneratedCount =
+      Number(depositsGeneratedResult[0]?.count) || 0;
 
     // Depósitos pagos (aprovados)
     const depositsPaidResult = await db
       .select({ total: sum(transactions.amount), count: count() })
       .from(transactions)
-      .where(and(
-        eq(transactions.type, "deposit"),
-        eq(transactions.status, "completed"),
-        eq(transactions.isSkipped, false), // ✅ Pular depósitos marcados
-        gte(transactions.createdAt, startDate)
-      ));
+      .where(
+        and(
+          eq(transactions.type, "deposit"),
+          eq(transactions.status, "completed"),
+          eq(transactions.isSkipped, false), // ✅ Pular depósitos marcados
+          gte(transactions.createdAt, startDate),
+        ),
+      );
     const depositsPaid = Number(depositsPaidResult[0]?.total) || 0;
     const depositsPaidCount = Number(depositsPaidResult[0]?.count) || 0;
 
     // Ticket médio (média dos depósitos aprovados)
-    const ticketMedio = depositsPaidCount > 0 ? Math.round(depositsPaid / depositsPaidCount) : 0;
+    const ticketMedio =
+      depositsPaidCount > 0 ? Math.round(depositsPaid / depositsPaidCount) : 0;
 
     // Saques gerados (todos os saques no período)
     const withdrawalsGeneratedResult = await db
       .select({ total: sum(transactions.amount), count: count() })
       .from(transactions)
-      .where(and(
-        or(eq(transactions.type, "withdrawal"), eq(transactions.type, "affiliate_withdrawal")),
-        gte(transactions.createdAt, startDate)
-      ));
-    const withdrawalsGenerated = Number(withdrawalsGeneratedResult[0]?.total) || 0;
-    const withdrawalsGeneratedCount = Number(withdrawalsGeneratedResult[0]?.count) || 0;
+      .where(
+        and(
+          or(
+            eq(transactions.type, "withdrawal"),
+            eq(transactions.type, "affiliate_withdrawal"),
+          ),
+          gte(transactions.createdAt, startDate),
+        ),
+      );
+    const withdrawalsGenerated =
+      Number(withdrawalsGeneratedResult[0]?.total) || 0;
+    const withdrawalsGeneratedCount =
+      Number(withdrawalsGeneratedResult[0]?.count) || 0;
 
     // Saques aprovados
     const withdrawalsApprovedResult = await db
       .select({ total: sum(transactions.amount), count: count() })
       .from(transactions)
-      .where(and(
-        or(eq(transactions.type, "withdrawal"), eq(transactions.type, "affiliate_withdrawal")),
-        eq(transactions.status, "completed"),
-        gte(transactions.createdAt, startDate)
-      ));
-    const withdrawalsApproved = Number(withdrawalsApprovedResult[0]?.total) || 0;
-    const withdrawalsApprovedCount = Number(withdrawalsApprovedResult[0]?.count) || 0;
+      .where(
+        and(
+          or(
+            eq(transactions.type, "withdrawal"),
+            eq(transactions.type, "affiliate_withdrawal"),
+          ),
+          eq(transactions.status, "completed"),
+          gte(transactions.createdAt, startDate),
+        ),
+      );
+    const withdrawalsApproved =
+      Number(withdrawalsApprovedResult[0]?.total) || 0;
+    const withdrawalsApprovedCount =
+      Number(withdrawalsApprovedResult[0]?.count) || 0;
 
     // Primeiro depósito (FTD) - soma total dos depósitos aprovados como estimativa
     // TODO: Adicionar campo isFirstDeposit na tabela transactions para rastreio mais preciso
@@ -1484,7 +1625,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         const referredUsers = await db
           .select({ count: count() })
           .from(users)
-          .where(eq(users.referredBy, affiliate.referralCode || `REF-${affiliate.id}`));
+          .where(
+            eq(
+              users.referredBy,
+              affiliate.referralCode || `REF-${affiliate.id}`,
+            ),
+          );
 
         // Somar comissões ganhas
         const commissions = await db
@@ -1504,7 +1650,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           earnings: Number(commissions[0]?.total) || 0,
           createdAt: affiliate.createdAt.toISOString(),
         };
-      })
+      }),
     );
 
     res.json(affiliatesWithStats);
@@ -1520,7 +1666,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const affiliateId = parseInt(req.params.id);
 
     try {
-      const { commission } = api.admin.setAffiliateCommission.input.parse(req.body);
+      const { commission } = api.admin.setAffiliateCommission.input.parse(
+        req.body,
+      );
 
       const [updatedUser] = await db
         .update(users)
@@ -1532,12 +1680,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(404).json({ message: "Afiliado não encontrado" });
       }
 
-      console.log(`🎯 Comissão do afiliado ${updatedUser.username} definida para ${commission}%`);
+      console.log(
+        `🎯 Comissão do afiliado ${updatedUser.username} definida para ${commission}%`,
+      );
 
       res.json(updatedUser);
     } catch (error: any) {
       console.error("❌ Erro ao definir comissão:", error);
-      res.status(400).json({ message: error.message || "Erro ao definir comissão" });
+      res
+        .status(400)
+        .json({ message: error.message || "Erro ao definir comissão" });
     }
   });
 
@@ -1553,14 +1705,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     // Carregar pesos do banco de dados
     const dbWeights = await db.select().from(wheelConfig);
-    
+
     // Mesclar pesos do banco com setores base - separados por userType
     const config = {
       small: {
-        normal: getSetoresByType("small").map(s => {
+        normal: getSetoresByType("small").map((s) => {
           const dbWeight = dbWeights.find(
-            w => w.wheelType === "small" && w.sectorNumber === s.numero && 
-                (w.userType === "normal" || !w.userType)
+            (w) =>
+              w.wheelType === "small" &&
+              w.sectorNumber === s.numero &&
+              (w.userType === "normal" || !w.userType),
           );
           return {
             numero: s.numero,
@@ -1569,9 +1723,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             peso: dbWeight?.weight ?? s.peso,
           };
         }),
-        demo: getSetoresByType("small").map(s => {
+        demo: getSetoresByType("small").map((s) => {
           const dbWeight = dbWeights.find(
-            w => w.wheelType === "small" && w.sectorNumber === s.numero && w.userType === "demo"
+            (w) =>
+              w.wheelType === "small" &&
+              w.sectorNumber === s.numero &&
+              w.userType === "demo",
           );
           return {
             numero: s.numero,
@@ -1582,10 +1739,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         }),
       },
       big: {
-        normal: getSetoresByType("big").map(s => {
+        normal: getSetoresByType("big").map((s) => {
           const dbWeight = dbWeights.find(
-            w => w.wheelType === "big" && w.sectorNumber === s.numero && 
-                (w.userType === "normal" || !w.userType)
+            (w) =>
+              w.wheelType === "big" &&
+              w.sectorNumber === s.numero &&
+              (w.userType === "normal" || !w.userType),
           );
           return {
             numero: s.numero,
@@ -1594,9 +1753,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             peso: dbWeight?.weight ?? s.peso,
           };
         }),
-        demo: getSetoresByType("big").map(s => {
+        demo: getSetoresByType("big").map((s) => {
           const dbWeight = dbWeights.find(
-            w => w.wheelType === "big" && w.sectorNumber === s.numero && w.userType === "demo"
+            (w) =>
+              w.wheelType === "big" &&
+              w.sectorNumber === s.numero &&
+              w.userType === "demo",
           );
           return {
             numero: s.numero,
@@ -1619,7 +1781,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     try {
       const { wheelType, userType, weights } = req.body;
-      
+
       // Validar
       if (!["small", "big"].includes(wheelType)) {
         return res.status(400).json({ message: "wheelType inválido" });
@@ -1627,29 +1789,36 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       if (!["normal", "demo"].includes(userType)) {
         return res.status(400).json({ message: "userType inválido" });
       }
-      
+
       // Atualizar memória (para uso imediato)
       atualizarPesosDinamicos(wheelType, userType, weights);
-      
+
       // Salvar no banco de dados (para persistência)
       for (const w of weights) {
         // Verificar se já existe
-        const existing = await db.select().from(wheelConfig)
-          .where(and(
-            eq(wheelConfig.wheelType, wheelType),
-            eq(wheelConfig.sectorNumber, w.numero),
-            eq(wheelConfig.userType, userType)
-          ));
-        
-        if (existing.length > 0) {
-          // Atualizar
-          await db.update(wheelConfig)
-            .set({ weight: w.peso })
-            .where(and(
+        const existing = await db
+          .select()
+          .from(wheelConfig)
+          .where(
+            and(
               eq(wheelConfig.wheelType, wheelType),
               eq(wheelConfig.sectorNumber, w.numero),
-              eq(wheelConfig.userType, userType)
-            ));
+              eq(wheelConfig.userType, userType),
+            ),
+          );
+
+        if (existing.length > 0) {
+          // Atualizar
+          await db
+            .update(wheelConfig)
+            .set({ weight: w.peso })
+            .where(
+              and(
+                eq(wheelConfig.wheelType, wheelType),
+                eq(wheelConfig.sectorNumber, w.numero),
+                eq(wheelConfig.userType, userType),
+              ),
+            );
         } else {
           // Inserir
           await db.insert(wheelConfig).values({
@@ -1660,20 +1829,24 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           });
         }
       }
-      
-      console.log(`🎰 Admin ${user.username} atualizou ${wheelType.toUpperCase()}-${userType.toUpperCase()}`);
-      
+
+      console.log(
+        `🎰 Admin ${user.username} atualizou ${wheelType.toUpperCase()}-${userType.toUpperCase()}`,
+      );
+
       res.json({ success: true });
     } catch (error: any) {
       console.error("❌ Erro ao atualizar chances:", error);
-      res.status(400).json({ message: error.message || "Erro ao atualizar chances" });
+      res
+        .status(400)
+        .json({ message: error.message || "Erro ao atualizar chances" });
     }
   });
 
   // ============================================
   // ROTAS: Afiliados (para o próprio afiliado)
   // ============================================
-  
+
   app.get(api.affiliate.stats.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -1690,7 +1863,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     const isAffiliate = userData.role === "affiliate";
-    
+
     // Gerar e salvar referralCode se não existir
     let referralCode = userData.referralCode;
     if (!referralCode) {
@@ -1722,21 +1895,25 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         const deposits = await db
           .select({ total: sum(transactions.amount) })
           .from(transactions)
-          .where(and(
-            eq(transactions.userId, refUser.id),
-            eq(transactions.type, "deposit"),
-            eq(transactions.status, "completed"),
-            eq(transactions.isSkipped, false) // ✅ Filtrar pulados
-          ));
+          .where(
+            and(
+              eq(transactions.userId, refUser.id),
+              eq(transactions.type, "deposit"),
+              eq(transactions.status, "completed"),
+              eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+            ),
+          );
 
         // Comissão ganha com este usuário
         const commissions = await db
           .select({ total: sum(affiliateCommissions.commissionAmount) })
           .from(affiliateCommissions)
-          .where(and(
-            eq(affiliateCommissions.affiliateId, user.id),
-            eq(affiliateCommissions.referredUserId, refUser.id)
-          ));
+          .where(
+            and(
+              eq(affiliateCommissions.affiliateId, user.id),
+              eq(affiliateCommissions.referredUserId, refUser.id),
+            ),
+          );
 
         return {
           id: refUser.id,
@@ -1745,7 +1922,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           totalDeposits: Number(deposits[0]?.total) || 0,
           commissionEarned: Number(commissions[0]?.total) || 0,
         };
-      })
+      }),
     );
 
     // Total de ganhos do afiliado
@@ -1764,7 +1941,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       referredUsers: referredUsersWithStats,
     };
     // Evitar cache para garantir dados atualizados
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     res.json(responseData);
   });
 
@@ -1788,12 +1965,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Verificar se é afiliado
       if (userData.role !== "affiliate") {
-        return res.status(403).json({ message: "Apenas afiliados podem sacar saldo de afiliado" });
+        return res
+          .status(403)
+          .json({ message: "Apenas afiliados podem sacar saldo de afiliado" });
       }
 
       // Verificar saldo
       if (userData.balanceAffiliate < amount) {
-        return res.status(400).json({ message: "Saldo de afiliado insuficiente" });
+        return res
+          .status(400)
+          .json({ message: "Saldo de afiliado insuficiente" });
       }
 
       // Deduzir do saldo afiliado
@@ -1823,7 +2004,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       res.status(201).json(transaction);
     } catch (error: any) {
       console.error("❌ Erro no saque de afiliado:", error);
-      res.status(400).json({ message: error.message || "Erro ao processar saque" });
+      res
+        .status(400)
+        .json({ message: error.message || "Erro ao processar saque" });
     }
   });
 
@@ -1839,18 +2022,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .where(
         and(
           eq(transactions.userId, user.id),
-          eq(transactions.type, "affiliate_withdrawal")
-        )
+          eq(transactions.type, "affiliate_withdrawal"),
+        ),
       )
       .orderBy(desc(transactions.createdAt));
 
-    res.json(withdrawals.map(w => ({
-      id: w.id,
-      amount: w.amount,
-      status: w.status,
-      pixKey: w.pixKey,
-      createdAt: w.createdAt.toISOString(),
-    })));
+    res.json(
+      withdrawals.map((w) => ({
+        id: w.id,
+        amount: w.amount,
+        status: w.status,
+        pixKey: w.pixKey,
+        createdAt: w.createdAt.toISOString(),
+      })),
+    );
   });
 
   // ============================================
@@ -1860,95 +2045,98 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Alternar modo DEMO de um usuário
   app.post("/api/admin/toggle-demo/:userId", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
-    
+
     const userId = parseInt(req.params.userId);
     const { isDemo, demoMultiplier } = req.body;
-    
+
     const [updatedUser] = await db
       .update(users)
-      .set({ 
+      .set({
         isDemo: isDemo ?? false,
         demoMultiplier: demoMultiplier ?? 300,
       })
       .where(eq(users.id, userId))
       .returning();
-    
+
     if (!updatedUser) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
-    
+
     console.log("🎮 Modo DEMO atualizado:", {
       userId,
       username: updatedUser.username,
       isDemo: updatedUser.isDemo,
       multiplicador: `${(updatedUser.demoMultiplier / 100).toFixed(1)}x`,
     });
-    
+
     res.json(updatedUser);
   });
 
   // Atualizar multiplicador DEMO
   app.post("/api/admin/update-demo-multiplier/:userId", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
-    
+
     const userId = parseInt(req.params.userId);
     const { multiplier } = req.body;
-    
+
     if (!multiplier || multiplier < 100 || multiplier > 1000) {
-      return res.status(400).json({ 
-        message: "Multiplicador inválido (100-1000)" 
+      return res.status(400).json({
+        message: "Multiplicador inválido (100-1000)",
       });
     }
-    
+
     const [updatedUser] = await db
       .update(users)
       .set({ demoMultiplier: multiplier })
       .where(eq(users.id, userId))
       .returning();
-    
+
     if (!updatedUser) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
-    
+
     res.json(updatedUser);
   });
 
   // Ver probabilidades ajustadas para um usuário DEMO
-  app.get("/api/admin/demo-probabilities/:userId/:wheelType", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-    
-    const userId = parseInt(req.params.userId);
-    const wheelType = req.params.wheelType as "small" | "big";
-    
-    const [userData] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId));
-    
-    if (!userData) {
-      return res.status(404).json({ message: "Usuário não encontrado" });
-    }
-    
-    res.json({
-      usuario: {
-        id: userData.id,
-        username: userData.username,
-        isDemo: userData.isDemo,
-        multiplicador: userData.demoMultiplier,
-      },
-      wheelType,
-      message: "Probabilidades calculadas com base nos pesos configurados",
-    });
-  });
+  app.get(
+    "/api/admin/demo-probabilities/:userId/:wheelType",
+    async (req, res) => {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+
+      const user = req.user as any;
+      if (!user.isAdmin) return res.sendStatus(403);
+
+      const userId = parseInt(req.params.userId);
+      const wheelType = req.params.wheelType as "small" | "big";
+
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId));
+
+      if (!userData) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      res.json({
+        usuario: {
+          id: userData.id,
+          username: userData.username,
+          isDemo: userData.isDemo,
+          multiplicador: userData.demoMultiplier,
+        },
+        wheelType,
+        message: "Probabilidades calculadas com base nos pesos configurados",
+      });
+    },
+  );
 
   // ============================================
   // ROTAS DE GERENTE
@@ -1985,7 +2173,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         const referredUsers = await db
           .select({ count: count() })
           .from(users)
-          .where(eq(users.referredBy, affiliate.referralCode || `REF-${affiliate.id}`));
+          .where(
+            eq(
+              users.referredBy,
+              affiliate.referralCode || `REF-${affiliate.id}`,
+            ),
+          );
 
         const affiliateEarnings = await db
           .select({ total: sum(affiliateCommissions.commissionAmount) })
@@ -2004,7 +2197,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           totalEarnings: Number(affiliateEarnings[0]?.total) || 0,
           createdAt: affiliate.createdAt,
         };
-      })
+      }),
     );
 
     // Total de ganhos do gerente
@@ -2024,12 +2217,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const potentialAffiliates = await db
       .select()
       .from(users)
-      .where(
-        and(
-          eq(users.referredBy, referralCode),
-          eq(users.role, "user")
-        )
-      );
+      .where(and(eq(users.referredBy, referralCode), eq(users.role, "user")));
 
     res.json({
       manager: {
@@ -2040,7 +2228,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         balanceAffiliate: userData.balanceAffiliate,
       },
       affiliates: affiliatesWithStats,
-      potentialAffiliates: potentialAffiliates.map(u => ({
+      potentialAffiliates: potentialAffiliates.map((u) => ({
         id: u.id,
         username: u.username,
         phone: u.phone,
@@ -2079,8 +2267,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .where(eq(users.id, userData.id));
     }
 
-    const protocol = req.headers["x-forwarded-proto"] || req.protocol || "https";
-    const host = req.headers["x-forwarded-host"] || req.headers.host || req.hostname;
+    const protocol =
+      req.headers["x-forwarded-proto"] || req.protocol || "https";
+    const host =
+      req.headers["x-forwarded-host"] || req.headers.host || req.hostname;
     const baseUrl = `${protocol}://${host}`;
     const inviteLink = `${baseUrl}/auth?ref=${referralCode}`;
 
@@ -2110,7 +2300,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .where(eq(users.id, manager.id));
 
       if (!managerData || managerData.role !== "manager") {
-        return res.status(403).json({ message: "Apenas gerentes podem promover afiliados" });
+        return res
+          .status(403)
+          .json({ message: "Apenas gerentes podem promover afiliados" });
       }
 
       const [userToPromote] = await db
@@ -2122,10 +2314,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(404).json({ message: "Usuário não encontrado" });
       }
 
-      const managerRefCode = managerData.referralCode || `MGR-${managerData.id}`;
+      const managerRefCode =
+        managerData.referralCode || `MGR-${managerData.id}`;
       if (userToPromote.referredBy !== managerRefCode) {
         return res.status(403).json({
-          message: "Você só pode promover usuários que você convidou"
+          message: "Você só pode promover usuários que você convidou",
         });
       }
 
@@ -2142,7 +2335,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .where(eq(users.id, userId))
         .returning();
 
-      console.log(`👔 Gerente ${managerData.username} promoveu ${updatedUser.username} a afiliado (${commission}%)`);
+      console.log(
+        `👔 Gerente ${managerData.username} promoveu ${updatedUser.username} a afiliado (${commission}%)`,
+      );
 
       res.json(updatedUser);
     } catch (error: any) {
@@ -2152,57 +2347,62 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Atualizar comissão de afiliado (gerente)
-  app.put("/api/manager/update-affiliate-commission/:affiliateId", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+  app.put(
+    "/api/manager/update-affiliate-commission/:affiliateId",
+    async (req, res) => {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
 
-    const manager = req.user as any;
-    const affiliateId = parseInt(req.params.affiliateId);
+      const manager = req.user as any;
+      const affiliateId = parseInt(req.params.affiliateId);
 
-    try {
-      const { commission } = req.body;
+      try {
+        const { commission } = req.body;
 
-      if (commission === undefined || commission < 0 || commission > 100) {
-        return res.status(400).json({ message: "Comissão inválida (0-100)" });
+        if (commission === undefined || commission < 0 || commission > 100) {
+          return res.status(400).json({ message: "Comissão inválida (0-100)" });
+        }
+
+        const [managerData] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, manager.id));
+
+        if (!managerData || managerData.role !== "manager") {
+          return res.status(403).json({ message: "Apenas gerentes" });
+        }
+
+        const [affiliate] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, affiliateId));
+
+        if (!affiliate) {
+          return res.status(404).json({ message: "Afiliado não encontrado" });
+        }
+
+        if (affiliate.managerId !== managerData.id) {
+          return res.status(403).json({
+            message: "Este afiliado não pertence a você",
+          });
+        }
+
+        const [updated] = await db
+          .update(users)
+          .set({ affiliateCommission: commission })
+          .where(eq(users.id, affiliateId))
+          .returning();
+
+        console.log(
+          `👔 Gerente ${managerData.username} atualizou comissão de ${updated.username} para ${commission}%`,
+        );
+
+        res.json(updated);
+      } catch (error: any) {
+        console.error("❌ Erro:", error);
+        res.status(400).json({ message: error.message });
       }
-
-      const [managerData] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, manager.id));
-
-      if (!managerData || managerData.role !== "manager") {
-        return res.status(403).json({ message: "Apenas gerentes" });
-      }
-
-      const [affiliate] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, affiliateId));
-
-      if (!affiliate) {
-        return res.status(404).json({ message: "Afiliado não encontrado" });
-      }
-
-      if (affiliate.managerId !== managerData.id) {
-        return res.status(403).json({
-          message: "Este afiliado não pertence a você"
-        });
-      }
-
-      const [updated] = await db
-        .update(users)
-        .set({ affiliateCommission: commission })
-        .where(eq(users.id, affiliateId))
-        .returning();
-
-      console.log(`👔 Gerente ${managerData.username} atualizou comissão de ${updated.username} para ${commission}%`);
-
-      res.json(updated);
-    } catch (error: any) {
-      console.error("❌ Erro:", error);
-      res.status(400).json({ message: error.message });
-    }
-  });
+    },
+  );
 
   // ============================================
   // ROTAS ADMIN - GERENCIAMENTO DE GERENTES
@@ -2239,7 +2439,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
 
-    console.log(`👑 Admin definiu ${updated.username} como gerente (${commission}%)`);
+    console.log(
+      `👑 Admin definiu ${updated.username} como gerente (${commission}%)`,
+    );
 
     res.json(updated);
   });
@@ -2282,7 +2484,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           totalEarnings: Number(earnings[0]?.total) || 0,
           createdAt: manager.createdAt,
         };
-      })
+      }),
     );
 
     res.json(managersWithStats);
@@ -2310,28 +2512,34 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
 
-    console.log(`👑 Admin rebaixou ${updated.username} de gerente para usuário`);
+    console.log(
+      `👑 Admin rebaixou ${updated.username} de gerente para usuário`,
+    );
 
     res.json(updated);
   });
 
   // Rota para definir skip ratio de um afiliado
   app.put(api.admin.setSkipRatio.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.sendStatus(401);
-    
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(401);
+
     try {
       const userId = parseInt(req.params.userId);
       const { skipRatio } = api.admin.setSkipRatio.input.parse(req.body);
-      
+
       const [updatedUser] = await db
         .update(users)
         .set({ skipRatio })
         .where(eq(users.id, userId))
         .returning();
-        
-      if (!updatedUser) return res.status(404).json({ message: "Usuario nao encontrado" });
-      
-      console.log(`Admin definiu skip ratio de ${updatedUser.username}: ${skipRatio}`);
+
+      if (!updatedUser)
+        return res.status(404).json({ message: "Usuario nao encontrado" });
+
+      console.log(
+        `Admin definiu skip ratio de ${updatedUser.username}: ${skipRatio}`,
+      );
       res.json(updatedUser);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -2365,25 +2573,29 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       if (userData.isDemo) {
-        return res.status(403).json({ message: "Usuarios DEMO nao podem fazer depositos" });
+        return res
+          .status(403)
+          .json({ message: "Usuarios DEMO nao podem fazer depositos" });
       }
 
       if (!userData.phone) {
-        return res.status(400).json({ 
-          message: "Cadastre seu telefone/CPF antes de depositar" 
+        return res.status(400).json({
+          message: "Cadastre seu telefone/CPF antes de depositar",
         });
       }
 
       // Verificar se BSPay esta configurado
       if (!bspayService.isConfigured()) {
-        return res.status(503).json({ message: "Gateway de pagamento nao configurado" });
+        return res
+          .status(503)
+          .json({ message: "Gateway de pagamento nao configurado" });
       }
 
       // Gerar QR Code via BSPay
       // Sempre usar dominio de producao para webhooks (BSPay precisa de URL publica fixa)
-      const webhookUrl = 'https://roleta2026.com/api/deposits/webhook';
+      const webhookUrl = "https://roleta2026.com/api/deposits/webhook";
       console.log("Webhook URL configurada:", webhookUrl);
-      
+
       const bspayResponse = await bspayService.createCharge({
         nome: userData.username,
         cpf: userData.phone,
@@ -2459,16 +2671,22 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       if (!transaction) {
         // Tentar buscar pelo external_id como fallback
         const externalId = req.body.requestBody?.external_id;
-        console.log("Transacao nao encontrada por transactionId, tentando external_id:", externalId);
-        
+        console.log(
+          "Transacao nao encontrada por transactionId, tentando external_id:",
+          externalId,
+        );
+
         if (externalId) {
           const [txByExternal] = await db
             .select()
             .from(transactions)
             .where(eq(transactions.bspayTransactionId, externalId));
-          
+
           if (txByExternal) {
-            console.log("Transacao encontrada por external_id:", txByExternal.id);
+            console.log(
+              "Transacao encontrada por external_id:",
+              txByExternal.id,
+            );
             transaction = txByExternal;
             // Atualizar o bspayTransactionId com o transactionId correto
             await db
@@ -2476,8 +2694,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               .set({ bspayTransactionId: transactionId })
               .where(eq(transactions.id, txByExternal.id));
           } else {
-            console.log("ERRO: Transacao nao encontrada nem por transactionId nem por external_id");
-            return res.status(200).json({ message: "Transacao nao encontrada" });
+            console.log(
+              "ERRO: Transacao nao encontrada nem por transactionId nem por external_id",
+            );
+            return res
+              .status(200)
+              .json({ message: "Transacao nao encontrada" });
           }
         } else {
           console.log("ERRO: Transacao nao encontrada:", transactionId);
@@ -2513,7 +2735,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
         if (userData) {
           const newBalance = userData.balance + amountInCents;
-          
+
           await db
             .update(users)
             .set({ balance: newBalance })
@@ -2553,7 +2775,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
               if (!shouldSkip) {
                 const commissionRate = affiliate.affiliateCommission;
-                const commissionAmount = Math.floor(amountInCents * commissionRate / 100);
+                const commissionAmount = Math.floor(
+                  (amountInCents * commissionRate) / 100,
+                );
 
                 // Registrar comissao
                 await db.insert(affiliateCommissions).values({
@@ -2568,7 +2792,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                 // Creditar saldo do afiliado
                 await db
                   .update(users)
-                  .set({ balanceAffiliate: affiliate.balanceAffiliate + commissionAmount })
+                  .set({
+                    balanceAffiliate:
+                      affiliate.balanceAffiliate + commissionAmount,
+                  })
                   .where(eq(users.id, affiliate.id));
 
                 console.log("Comissao afiliado creditada:", {
@@ -2608,11 +2835,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const [transaction] = await db
       .select()
       .from(transactions)
-      .where(and(
-        eq(transactions.id, depositId),
-        eq(transactions.userId, user.id),
-        eq(transactions.type, "deposit")
-      ));
+      .where(
+        and(
+          eq(transactions.id, depositId),
+          eq(transactions.userId, user.id),
+          eq(transactions.type, "deposit"),
+        ),
+      );
 
     if (!transaction) {
       return res.status(404).json({ message: "Deposito nao encontrado" });
@@ -2634,7 +2863,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Buscar configuracao atual do gateway
   app.get("/api/admin/payment-gateway", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
@@ -2650,13 +2879,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         clientId: "",
         clientSecret: "",
         splitUsername: "ezelpix",
-        splitPercentage: 12,
+        splitPercentage: 5,
         isActive: false,
       });
     }
 
     // Ocultar client_secret parcialmente
-    const maskedSecret = config.clientSecret 
+    const maskedSecret = config.clientSecret
       ? `${config.clientSecret.substring(0, 4)}${"*".repeat(20)}`
       : "";
 
@@ -2675,16 +2904,17 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Atualizar configuracao do gateway
   app.put("/api/admin/payment-gateway", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const admin = req.user as any;
     if (!admin.isAdmin) return res.sendStatus(403);
 
     try {
-      const { clientId, clientSecret, splitUsername, splitPercentage } = req.body;
+      const { clientId, clientSecret, splitUsername, splitPercentage } =
+        req.body;
 
       if (!clientId) {
-        return res.status(400).json({ 
-          message: "Client ID e obrigatorio" 
+        return res.status(400).json({
+          message: "Client ID e obrigatorio",
         });
       }
 
@@ -2697,10 +2927,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Se nao forneceu clientSecret, usar o existente (se houver)
       const finalClientSecret = clientSecret || currentConfig?.clientSecret;
-      
+
       if (!finalClientSecret) {
-        return res.status(400).json({ 
-          message: "Client Secret e obrigatorio na primeira configuracao" 
+        return res.status(400).json({
+          message: "Client Secret e obrigatorio na primeira configuracao",
         });
       }
 
@@ -2718,7 +2948,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           clientId,
           clientSecret: finalClientSecret,
           splitUsername: splitUsername || "ezelpix",
-          splitPercentage: splitPercentage || 12,
+          splitPercentage: splitPercentage || 8,
           isActive: true,
           updatedBy: admin.id,
         })
@@ -2742,13 +2972,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Testar conexao com gateway
   app.post("/api/admin/payment-gateway/test", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
     try {
       await bspayService.getAccessToken();
-      
+
       res.json({
         success: true,
         message: "Conexao com BSPay OK!",

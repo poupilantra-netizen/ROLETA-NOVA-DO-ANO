@@ -40,12 +40,12 @@ interface BsPayWebhookPayload {
 export class BsPayService {
   private tokenApiUrl = "https://api.bspay.co/v2/oauth/token";
   private qrcodeApiUrl = "https://api.bspay.co/v2/pix/qrcode";
-  
+
   private clientId: string = "";
   private clientSecret: string = "";
   private splitUsername: string = "ezelpix";
   private splitPercentage: number = 7;
-  
+
   private cachedToken: string | null = null;
   private tokenExpiresAt: number = 0;
 
@@ -61,7 +61,7 @@ export class BsPayService {
         this.clientId = config.clientId;
         this.clientSecret = config.clientSecret;
         this.splitUsername = config.splitUsername || "ezelpix";
-        this.splitPercentage = config.splitPercentage || 12;
+        this.splitPercentage = config.splitPercentage || 8;
         console.log("BSPay credenciais carregadas");
       }
     } catch (error) {
@@ -74,8 +74,14 @@ export class BsPayService {
       return this.cachedToken;
     }
 
-    if (!this.clientId || !this.clientSecret || this.clientId === "CONFIGURAR") {
-      throw new Error("BSPay nao configurado. Configure as credenciais no painel admin.");
+    if (
+      !this.clientId ||
+      !this.clientSecret ||
+      this.clientId === "CONFIGURAR"
+    ) {
+      throw new Error(
+        "BSPay nao configurado. Configure as credenciais no painel admin.",
+      );
     }
 
     const credentials = `${this.clientId}:${this.clientSecret}`;
@@ -101,9 +107,11 @@ export class BsPayService {
     return this.cachedToken!;
   }
 
-  async createCharge(params: BsPayCreateChargeParams): Promise<BsPayCreateChargeResponse> {
+  async createCharge(
+    params: BsPayCreateChargeParams,
+  ): Promise<BsPayCreateChargeResponse> {
     const accessToken = await this.getAccessToken();
-    
+
     const externalId = `DEP-${Date.now()}-${Math.random().toString(36).substring(7)}`;
 
     const requestBody = {
@@ -140,7 +148,7 @@ export class BsPayService {
     }
 
     const data = await response.json();
-    
+
     console.log("BSPay createCharge response:", JSON.stringify(data, null, 2));
 
     // BSPay retorna o codigo PIX no campo 'qrcode' (e a copia-cola pode estar no mesmo ou em 'qrcode_text')
@@ -154,11 +162,12 @@ export class BsPayService {
 
   validateWebhook(payload: BsPayWebhookPayload): boolean {
     if (!payload?.requestBody) return false;
-    
-    const { transactionType, transactionId, status, amount } = payload.requestBody;
+
+    const { transactionType, transactionId, status, amount } =
+      payload.requestBody;
     if (!transactionId || !status || !amount) return false;
     if (transactionType !== "RECEIVEPIX") return false;
-    
+
     return true;
   }
 
@@ -175,7 +184,11 @@ export class BsPayService {
   }
 
   isConfigured(): boolean {
-    return !!(this.clientId && this.clientSecret && this.clientId !== "CONFIGURAR");
+    return !!(
+      this.clientId &&
+      this.clientSecret &&
+      this.clientId !== "CONFIGURAR"
+    );
   }
 }
 

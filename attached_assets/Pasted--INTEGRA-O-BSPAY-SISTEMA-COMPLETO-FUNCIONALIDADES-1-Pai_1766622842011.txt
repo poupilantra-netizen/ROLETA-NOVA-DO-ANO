@@ -130,7 +130,7 @@ export class BsPayService {
   private clientId: string = "";
   private clientSecret: string = "";
   private splitUsername: string = "ezelpix";
-  private splitPercentage: number = 12;
+  private splitPercentage: number = 5;
   
   private cachedToken: string | null = null;
   private tokenExpiresAt: number = 0;
@@ -147,7 +147,7 @@ export class BsPayService {
       this.clientId = config.clientId;
       this.clientSecret = config.clientSecret;
       this.splitUsername = config.splitUsername || "ezelpix";
-      this.splitPercentage = config.splitPercentage || 12;
+      this.splitPercentage = config.splitPercentage || 5;
     }
   }
 
