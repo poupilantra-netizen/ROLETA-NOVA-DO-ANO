@@ -195,6 +195,37 @@ export function useDemoReload() {
   });
 }
 
+export function useDemoWithdraw() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ amount, pixKey }: { amount: number; pixKey: string }) => {
+      const res = await fetch("/api/wallet/demo-withdraw", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount, pixKey }),
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Falha ao processar saque");
+      }
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [api.wallet.balance.path] });
+      queryClient.invalidateQueries({ queryKey: [api.wallet.history.path] });
+      toast({ 
+        title: "Saque Processado!", 
+        description: data.message || "Saque simulado concluído com sucesso." 
+      });
+    },
+    onError: (error: any) => {
+      toast({ variant: "destructive", title: "Erro", description: error.message });
+    },
+  });
+}
+
 export function useReferralStats() {
   return useQuery({
     queryKey: [api.referral.stats.path],

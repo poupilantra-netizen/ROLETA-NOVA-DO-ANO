@@ -386,6 +386,82 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
+  // Saque simulado DEMO (apenas para usuários DEMO)
+  app.post("/api/wallet/demo-withdraw", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const user = req.user as any;
+
+    try {
+      const { amount, pixKey } = req.body;
+
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Valor inválido" });
+      }
+
+      if (!pixKey) {
+        return res.status(400).json({ message: "Chave PIX é obrigatória" });
+      }
+
+      const [userData] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+
+      if (!userData) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      if (!userData.isDemo) {
+        return res.status(403).json({
+          message: "Apenas usuarios DEMO podem fazer saques simulados",
+        });
+      }
+
+      if (userData.balanceDemo < amount) {
+        return res.status(400).json({ message: "Saldo insuficiente" });
+      }
+
+      // Debitar saldo demo
+      const newBalanceDemo = userData.balanceDemo - amount;
+
+      await db
+        .update(users)
+        .set({ balanceDemo: newBalanceDemo })
+        .where(eq(users.id, user.id));
+
+      // Criar transação simulada (já aprovada)
+      const [transaction] = await db
+        .insert(transactions)
+        .values({
+          userId: user.id,
+          type: "withdrawal",
+          amount,
+          status: "completed", // Já aprovado automaticamente
+          pixKey,
+        })
+        .returning();
+
+      console.log("🎮 Saque DEMO simulado:", {
+        usuario: userData.username,
+        valor: `R$ ${(amount / 100).toFixed(2)}`,
+        novoSaldoDemo: `R$ ${(newBalanceDemo / 100).toFixed(2)}`,
+        pixKey,
+      });
+
+      res.status(201).json({
+        transaction,
+        newBalance: newBalanceDemo,
+        message: "Saque simulado processado com sucesso!",
+      });
+    } catch (error: any) {
+      console.error("❌ Erro no saque DEMO:", error);
+      res
+        .status(400)
+        .json({ message: error.message || "Erro ao processar saque demo" });
+    }
+  });
+
   app.get(api.wallet.history.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 

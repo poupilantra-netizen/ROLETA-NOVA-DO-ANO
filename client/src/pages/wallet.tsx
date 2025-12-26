@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout";
-import { useBalance, useDeposit, useWithdraw, useTransactions, useDemoReload, usePixDeposit, useCheckDepositStatus } from "@/hooks/use-game";
+import { useBalance, useDeposit, useWithdraw, useTransactions, useDemoReload, useDemoWithdraw, usePixDeposit, useCheckDepositStatus } from "@/hooks/use-game";
 import { useUser } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,11 @@ const amountSchema = z.object({
   amount: z.coerce.number().min(20, "O valor mínimo é R$ 20,00"),
 });
 
+const demoWithdrawSchema = z.object({
+  amount: z.coerce.number().min(5, "O valor mínimo é R$ 5,00"),
+  pixKey: z.string().min(1, "Chave PIX é obrigatória"),
+});
+
 export default function WalletPage() {
   const { data: user } = useUser();
   const { data: balanceData } = useBalance();
@@ -32,6 +37,7 @@ export default function WalletPage() {
   
   const { mutate: withdraw, isPending: isWithdrawing } = useWithdraw();
   const { mutate: demoReload, isPending: isReloading } = useDemoReload();
+  const { mutate: demoWithdraw, isPending: isDemoWithdrawing } = useDemoWithdraw();
   const { mutate: createPixDeposit, isPending: isCreatingPix } = usePixDeposit();
   
   const [pixDialog, setPixDialog] = useState<{
@@ -70,6 +76,11 @@ export default function WalletPage() {
     defaultValues: { amount: 0 },
   });
 
+  const demoWithdrawForm = useForm<z.infer<typeof demoWithdrawSchema>>({
+    resolver: zodResolver(demoWithdrawSchema),
+    defaultValues: { amount: 0, pixKey: "" },
+  });
+
   const onDeposit = (data: z.infer<typeof amountSchema>) => {
     const amountCents = Math.round(data.amount * 100);
     createPixDeposit(amountCents, {
@@ -90,6 +101,14 @@ export default function WalletPage() {
   const onWithdraw = (data: z.infer<typeof amountSchema>) => {
     withdraw(Math.round(data.amount * 100));
     withdrawForm.reset();
+  };
+
+  const onDemoWithdraw = (data: z.infer<typeof demoWithdrawSchema>) => {
+    demoWithdraw({ 
+      amount: Math.round(data.amount * 100), 
+      pixKey: data.pixKey 
+    });
+    demoWithdrawForm.reset();
   };
 
   const handleCopyPix = () => {
@@ -180,15 +199,71 @@ export default function WalletPage() {
             </CardHeader>
             <CardContent>
               {isDemo ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center" data-testid="status-demo-withdraw-blocked">
-                  <AlertCircle className="w-12 h-12 text-amber-500 mb-4" />
-                  <Badge variant="secondary" className="bg-amber-500/20 text-amber-500 border-amber-500/30 mb-3" data-testid="badge-demo-withdraw">
-                    Conta DEMO
-                  </Badge>
-                  <p className="text-muted-foreground text-sm" data-testid="text-demo-withdraw-message">
-                    Contas de demonstracao nao podem fazer saques.
-                  </p>
-                </div>
+                <Form {...demoWithdrawForm}>
+                  <form onSubmit={demoWithdrawForm.handleSubmit(onDemoWithdraw)} className="space-y-4">
+                    <div className="bg-amber-500/10 border border-amber-500/30 p-3 rounded-md mb-4">
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className="w-5 h-5 text-amber-500" />
+                        <p className="text-sm text-amber-500 font-medium">
+                          Saque Simulado - Conta DEMO
+                        </p>
+                      </div>
+                      <p className="text-xs text-amber-500/80 mt-1">
+                        Este é um saque de demonstração. Não será processado no painel admin.
+                      </p>
+                    </div>
+                    
+                    <FormField
+                      control={demoWithdrawForm.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Valor (R$)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              step="0.01" 
+                              placeholder="5.00" 
+                              {...field} 
+                              className="bg-background/50" 
+                              data-testid="input-demo-withdraw-amount"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={demoWithdrawForm.control}
+                      name="pixKey"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Chave PIX</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="CPF, Email ou Telefone" 
+                              {...field} 
+                              className="bg-background/50"
+                              data-testid="input-demo-withdraw-pix"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <Button 
+                      type="submit" 
+                      className="w-full" 
+                      variant="outline" 
+                      disabled={isDemoWithdrawing}
+                      data-testid="button-demo-withdraw"
+                    >
+                       {isDemoWithdrawing ? <Loader2 className="animate-spin mr-2" /> : "Solicitar Saque Simulado"}
+                    </Button>
+                  </form>
+                </Form>
               ) : (
                 <Form {...withdrawForm}>
                   <form onSubmit={withdrawForm.handleSubmit(onWithdraw)} className="space-y-4">
