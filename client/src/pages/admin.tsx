@@ -2926,26 +2926,26 @@ function GenerateSecurityTokenButton() {
       </Button>
 
       <Dialog open={showTokenDialog} onOpenChange={setShowTokenDialog}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[90vw] sm:max-w-md mx-auto">
           <DialogHeader>
-            <DialogTitle>Senha de Segurança Gerada</DialogTitle>
+            <DialogTitle className="text-base sm:text-lg">Senha de Segurança Gerada</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-4 text-center">
+          <div className="space-y-3 py-2">
+            <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 sm:p-4 text-center">
               <p className="text-xs text-muted-foreground mb-2">Sua Senha de Segurança</p>
-              <p className="text-3xl font-bold font-mono text-amber-500 tracking-wider" data-testid="text-generated-token">
+              <p className="text-base sm:text-xl md:text-2xl font-bold font-mono text-amber-500 break-all leading-relaxed" data-testid="text-generated-token">
                 {generatedToken}
               </p>
             </div>
-            <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
-              <p className="text-sm text-red-400 font-medium mb-2">⚠️ Importante:</p>
+            <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 sm:p-4">
+              <p className="text-sm text-red-400 font-medium mb-1">Importante:</p>
               <p className="text-xs text-muted-foreground">
                 Guarde esta senha em local seguro. O sistema não mostrará ela novamente. 
                 Você precisará desta senha para aprovar saques.
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <Button 
               variant="outline" 
               onClick={copyToken}
