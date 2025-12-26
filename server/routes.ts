@@ -2295,8 +2295,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       let baseUrl = 'http://localhost:5000';
       
       if (process.env.REPLIT_DEPLOYMENT_ID) {
-        // Em producao (deployed)
-        baseUrl = 'https://roleta2026.replit.app';
+        // Em producao (deployed) - usar dominio customizado
+        baseUrl = 'https://roleta2026.com';
       } else if (process.env.REPLIT_DEV_DOMAIN) {
         // Em desenvolvimento
         baseUrl = `https://${process.env.REPLIT_DEV_DOMAIN}`;
