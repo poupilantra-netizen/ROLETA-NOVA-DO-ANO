@@ -2828,12 +2828,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .json({ message: "Usuarios DEMO nao podem fazer depositos" });
       }
 
-      if (!userData.phone) {
-        return res.status(400).json({
-          message: "Cadastre seu telefone/CPF antes de depositar",
-        });
-      }
-
       // Verificar se BSPay esta configurado
       if (!bspayService.isConfigured()) {
         return res
@@ -2846,9 +2840,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const webhookUrl = "https://roleta2026.com/api/deposits/webhook";
       console.log("Webhook URL configurada:", webhookUrl);
 
+      // Usar CPF do usuario se disponivel, senao usar valor padrao
+      const cpfForPayment = userData.cpf || userData.phone || "00000000000";
+
       const bspayResponse = await bspayService.createCharge({
         nome: userData.username,
-        cpf: userData.phone,
+        cpf: cpfForPayment,
         valor: amount / 100,
         descricao: `Deposito ${userData.username}`,
         urlnoty: webhookUrl,
