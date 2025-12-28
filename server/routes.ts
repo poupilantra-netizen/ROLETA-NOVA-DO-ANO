@@ -2153,7 +2153,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     // Para cada usuário indicado, calcular total de depósitos e comissão
     const referredUsersWithStats = await Promise.all(
       referredUsersList.map(async (refUser) => {
-        // Total de depósitos do usuário indicado (apenas não pulados)
+        // Total de depósitos do usuário indicado (apenas não pulados e aprovados)
         const deposits = await db
           .select({ total: sum(transactions.amount) })
           .from(transactions)
@@ -2166,14 +2166,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             ),
           );
 
-        // Comissão ganha com este usuário
+        // Comissão ganha com este usuário (apenas de depósitos não pulados)
         const commissions = await db
           .select({ total: sum(affiliateCommissions.commissionAmount) })
           .from(affiliateCommissions)
+          .leftJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
           .where(
             and(
               eq(affiliateCommissions.affiliateId, user.id),
               eq(affiliateCommissions.referredUserId, refUser.id),
+              eq(transactions.isSkipped, false), // ✅ Filtrar pulados
             ),
           );
 
@@ -2187,11 +2189,17 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }),
     );
 
-    // Total de ganhos do afiliado
+    // Total de ganhos do afiliado (apenas de depósitos não pulados)
     const totalCommissions = await db
       .select({ total: sum(affiliateCommissions.commissionAmount) })
       .from(affiliateCommissions)
-      .where(eq(affiliateCommissions.affiliateId, user.id));
+      .leftJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
+      .where(
+        and(
+          eq(affiliateCommissions.affiliateId, user.id),
+          eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+        ),
+      );
 
     const responseData = {
       referralCode,
@@ -2429,7 +2437,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .from(users)
       .where(eq(users.managerId, userData.id));
 
-    // Buscar estatísticas de cada afiliado
+    // Buscar estatísticas de cada afiliado (apenas depósitos não pulados)
     const affiliatesWithStats = await Promise.all(
       affiliates.map(async (affiliate) => {
         const referredUsers = await db
@@ -2442,10 +2450,17 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             ),
           );
 
+        // Comissões apenas de depósitos não pulados
         const affiliateEarnings = await db
           .select({ total: sum(affiliateCommissions.commissionAmount) })
           .from(affiliateCommissions)
-          .where(eq(affiliateCommissions.affiliateId, affiliate.id));
+          .leftJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
+          .where(
+            and(
+              eq(affiliateCommissions.affiliateId, affiliate.id),
+              eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+            ),
+          );
 
         return {
           id: affiliate.id,
@@ -2462,17 +2477,29 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }),
     );
 
-    // Total de ganhos do gerente
+    // Total de ganhos do gerente (apenas de depósitos não pulados)
     const managerEarnings = await db
       .select({ total: sum(managerCommissions.managerAmount) })
       .from(managerCommissions)
-      .where(eq(managerCommissions.managerId, userData.id));
+      .leftJoin(transactions, eq(managerCommissions.depositId, transactions.id))
+      .where(
+        and(
+          eq(managerCommissions.managerId, userData.id),
+          eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+        ),
+      );
 
-    // Total distribuído aos afiliados
+    // Total distribuído aos afiliados (apenas de depósitos não pulados)
     const affiliateTotalDistributed = await db
       .select({ total: sum(managerCommissions.affiliateAmount) })
       .from(managerCommissions)
-      .where(eq(managerCommissions.managerId, userData.id));
+      .leftJoin(transactions, eq(managerCommissions.depositId, transactions.id))
+      .where(
+        and(
+          eq(managerCommissions.managerId, userData.id),
+          eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+        ),
+      );
 
     // Usuários indicados diretamente pelo gerente (não promovidos ainda)
     const referralCode = userData.referralCode || `MGR-${userData.id}`;
