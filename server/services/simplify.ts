@@ -83,14 +83,16 @@ export class SimplifyService {
       },
     };
 
-    if (this.splitUsername && this.splitPercentage > 0) {
-      requestBody.split = [
-        {
-          username: this.splitUsername,
-          percentage: this.splitPercentage,
-        },
-      ];
-    }
+    // Split desabilitado para Simplify - usuario precisa estar cadastrado na plataforma
+    // O split pode ser reativado quando o username existir no Simplify
+    // if (this.splitUsername && this.splitPercentage > 0) {
+    //   requestBody.split = [
+    //     {
+    //       username: this.splitUsername,
+    //       percentage: this.splitPercentage,
+    //     },
+    //   ];
+    // }
 
     console.log("SimplifyBR createCharge request:", JSON.stringify(requestBody, null, 2));
 
