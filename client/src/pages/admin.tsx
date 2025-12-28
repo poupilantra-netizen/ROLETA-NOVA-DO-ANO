@@ -54,6 +54,8 @@ import {
   CheckCircle,
   XCircle,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   LogOut,
   ArrowLeft,
   Edit,
@@ -1439,17 +1441,36 @@ function DepositsView() {
   const { data: transactions, isLoading, refetch } = useAdminTransactions();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
   const { toast } = useToast();
 
   const allDeposits = transactions?.filter((t) => t.type === "deposit") || [];
   
-  const deposits = allDeposits.filter((tx) => {
+  const filteredDeposits = allDeposits.filter((tx) => {
     const matchesStatus = statusFilter === "all" || tx.status === statusFilter;
     const matchesSearch = search === "" || 
       tx.username.toLowerCase().includes(search.toLowerCase()) ||
       tx.id.toString().includes(search);
     return matchesStatus && matchesSearch;
   });
+
+  // Paginacao
+  const totalPages = Math.ceil(filteredDeposits.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const deposits = filteredDeposits.slice(startIndex, endIndex);
+
+  // Reset page when filter changes
+  const handleFilterChange = (value: string) => {
+    setStatusFilter(value);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    setCurrentPage(1);
+  };
 
   const pendingCount = allDeposits.filter(t => t.status === "pending").length;
   const approvedCount = allDeposits.filter(t => t.status === "completed").length;
@@ -1501,10 +1522,10 @@ function DepositsView() {
             placeholder="Buscar..."
             className="flex-1 sm:w-40 md:w-48"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             data-testid="input-search-deposits"
           />
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Select value={statusFilter} onValueChange={handleFilterChange}>
             <SelectTrigger className="w-full sm:w-[130px]" data-testid="select-status-filter">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
@@ -1601,7 +1622,6 @@ function DepositsView() {
             )}
           </div>
         </ScrollArea>
-        <p className="text-xs text-muted-foreground text-center">{deposits.length} depositos encontrados</p>
       </div>
 
       {/* Desktop: Table Layout */}
@@ -1684,6 +1704,94 @@ function DepositsView() {
           </ScrollArea>
         </div>
       </Card>
+
+      {/* Pagination Controls */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span>Mostrando {startIndex + 1}-{Math.min(endIndex, filteredDeposits.length)} de {filteredDeposits.length}</span>
+          <Select value={itemsPerPage.toString()} onValueChange={(v) => { setItemsPerPage(Number(v)); setCurrentPage(1); }}>
+            <SelectTrigger className="w-[80px]" data-testid="select-items-per-page">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="20">20</SelectItem>
+              <SelectItem value="50">50</SelectItem>
+              <SelectItem value="100">100</SelectItem>
+            </SelectContent>
+          </Select>
+          <span className="hidden sm:inline">por pagina</span>
+        </div>
+        
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage(1)}
+            disabled={currentPage === 1}
+            data-testid="button-first-page"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4 -ml-2" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+            data-testid="button-prev-page"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </Button>
+          
+          <div className="flex items-center gap-1 px-2">
+            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+              let pageNum;
+              if (totalPages <= 5) {
+                pageNum = i + 1;
+              } else if (currentPage <= 3) {
+                pageNum = i + 1;
+              } else if (currentPage >= totalPages - 2) {
+                pageNum = totalPages - 4 + i;
+              } else {
+                pageNum = currentPage - 2 + i;
+              }
+              return (
+                <Button
+                  key={pageNum}
+                  variant={currentPage === pageNum ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setCurrentPage(pageNum)}
+                  className="w-8 h-8 p-0"
+                  data-testid={`button-page-${pageNum}`}
+                >
+                  {pageNum}
+                </Button>
+              );
+            })}
+          </div>
+          
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages || totalPages === 0}
+            data-testid="button-next-page"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage(totalPages)}
+            disabled={currentPage === totalPages || totalPages === 0}
+            data-testid="button-last-page"
+          >
+            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4 -ml-2" />
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

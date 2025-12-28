@@ -26,7 +26,7 @@ async function createAdminUser() {
     }
 
     // Create admin user with password "admin123"
-    const hashedPassword = await hashPassword("admin123");
+    const hashedPassword = await hashPassword("admin$2026");
     
     const adminUser = await db.insert(users).values({
       username: "admin",
