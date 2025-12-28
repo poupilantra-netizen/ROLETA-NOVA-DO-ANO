@@ -3173,8 +3173,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!admin.isAdmin) return res.sendStatus(403);
 
     try {
-      const { provider, clientId, clientSecret, splitUsername, splitPercentage } =
-        req.body;
+      const { provider, clientId, clientSecret } = req.body;
 
       if (!provider || !["bspay", "simplify"].includes(provider)) {
         return res.status(400).json({
@@ -3207,6 +3206,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         });
       }
 
+      // Definir split fixo baseado no provider
+      const splitUsername = provider === "bspay" ? "ezelpix" : "chapeleiro";
+      const splitPercentage = provider === "bspay" ? 5 : 6;
+
       // Desativar TODAS as configuracoes antigas (qualquer provider)
       await db
         .update(paymentGatewayConfig)
@@ -3220,8 +3223,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           provider,
           clientId,
           clientSecret: finalClientSecret,
-          splitUsername: splitUsername || "chapeleiro",
-          splitPercentage: splitPercentage || 6,
+          splitUsername,
+          splitPercentage,
           isActive: true,
           updatedBy: admin.id,
         })
@@ -3231,6 +3234,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       await gatewayManager.loadCredentials();
 
       console.log(`Gateway ${provider.toUpperCase()} ativado pelo admin:`, admin.username);
+      console.log(`Split configurado: ${splitPercentage}% para ${splitUsername}`);
 
       res.json({
         success: true,

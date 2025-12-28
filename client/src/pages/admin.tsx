@@ -2812,6 +2812,14 @@ function PaymentGatewayView() {
               </p>
             </div>
 
+            <div className="bg-muted p-3 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                <strong>Configuração de Split:</strong> O split é configurado automaticamente via código:
+                <br />• BSPay: ezelpix 5%
+                <br />• SimplifyBR: chapeleiro 6%
+              </p>
+            </div>
+
           </div>
 
           <div className="flex gap-2 pt-4">
