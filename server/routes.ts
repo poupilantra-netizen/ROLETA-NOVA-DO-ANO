@@ -1262,7 +1262,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         message: "Pagamento enviado via PIX",
       });
     } catch (error: any) {
-      console.error(`❌ Erro ao processar pagamento ${provider?.toUpperCase()}:`, error.message);
+      console.error(`❌ Erro ao processar pagamento:`, error.message);
 
       // Marcar como erro mas nao devolver saldo (admin pode tentar novamente)
       await db
@@ -2921,21 +2921,21 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const transactionId = gateway.getTransactionId(req.body);
       const paidAmount = gateway.getAmount(req.body);
 
-      console.log("Webhook BSPay processando:", {
+      console.log(`Webhook ${provider} processando:`, {
         transactionId,
         amount: paidAmount,
-        status: req.body.requestBody?.status,
+        status: req.body.requestBody?.status || req.body.status,
       });
 
-      // Buscar transacao pelo transactionId do BSPay
+      // Buscar transacao pelo transactionId
       let [transaction] = await db
         .select()
         .from(transactions)
         .where(eq(transactions.bspayTransactionId, transactionId));
 
       if (!transaction) {
-        // Tentar buscar pelo external_id como fallback
-        const externalId = req.body.requestBody?.external_id;
+        // Tentar buscar pelo external_id como fallback (ambos gateways)
+        const externalId = req.body.requestBody?.external_id || req.body.external_id;
         console.log(
           "Transacao nao encontrada por transactionId, tentando external_id:",
           externalId,
@@ -2953,7 +2953,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               txByExternal.id,
             );
             transaction = txByExternal;
-            // Atualizar o bspayTransactionId com o transactionId correto
             await db
               .update(transactions)
               .set({ bspayTransactionId: transactionId })
@@ -3193,8 +3192,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const [currentConfig] = await db
         .select()
         .from(paymentGatewayConfig)
-        .where(eq(paymentGatewayConfig.provider, provider))
-        .where(eq(paymentGatewayConfig.isActive, true))
+        .where(and(
+          eq(paymentGatewayConfig.provider, provider),
+          eq(paymentGatewayConfig.isActive, true)
+        ))
         .limit(1);
 
       // Se nao forneceu clientSecret, usar o existente (se houver)

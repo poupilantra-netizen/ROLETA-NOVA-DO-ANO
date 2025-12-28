@@ -1,11 +1,12 @@
-
 import { db } from "../db";
 import { paymentGatewayConfig } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 interface SimplifyCreateChargeParams {
   nome: string;
+  email?: string;
   cpf: string;
+  telefone?: string;
   valor: number;
   descricao: string;
   urlnoty: string;
@@ -18,53 +19,42 @@ interface SimplifyCreateChargeResponse {
 }
 
 interface SimplifyWebhookPayload {
-  requestBody: {
-    transactionType: string;
-    transactionId: string;
-    external_id?: string;
-    amount: number;
-    paymentType: string;
-    status: string;
-    dateApproval: string;
-    creditParty: {
-      name: string;
-      email: string;
-      taxId: string;
-    };
-    debitParty: {
-      bank: string;
-      taxId: string;
-    };
+  event?: string;
+  internal_id?: string;
+  external_id?: string;
+  status: string;
+  amount: number | string;
+  timestamp?: string;
+  payer?: {
+    name?: string;
+    document?: string;
   };
 }
 
 export class SimplifyService {
-  private tokenApiUrl = "https://api.simplify.com.br/v1/oauth/token";
-  private qrcodeApiUrl = "https://api.simplify.com.br/v1/pix/qrcode";
-  private baseUrl = "https://api.simplify.com.br/v1";
+  private baseUrl = "https://simplifybr.com/api/v1";
 
   private clientId: string = "";
   private clientSecret: string = "";
   private splitUsername: string = "ezelpix";
-  private splitPercentage: number = 5;
-
-  private cachedToken: string | null = null;
-  private tokenExpiresAt: number = 0;
+  private splitPercentage: number = 7;
 
   async loadCredentials(): Promise<void> {
     try {
       const [config] = await db
         .select()
         .from(paymentGatewayConfig)
-        .where(eq(paymentGatewayConfig.provider, "simplify"))
-        .where(eq(paymentGatewayConfig.isActive, true))
+        .where(and(
+          eq(paymentGatewayConfig.provider, "simplify"),
+          eq(paymentGatewayConfig.isActive, true)
+        ))
         .limit(1);
 
       if (config) {
         this.clientId = config.clientId;
         this.clientSecret = config.clientSecret;
         this.splitUsername = config.splitUsername || "ezelpix";
-        this.splitPercentage = config.splitPercentage || 5;
+        this.splitPercentage = config.splitPercentage || 7;
         console.log("SimplifyBR credenciais carregadas");
       }
     } catch (error) {
@@ -72,72 +62,51 @@ export class SimplifyService {
     }
   }
 
-  async getAccessToken(): Promise<string> {
-    if (this.cachedToken && Date.now() < this.tokenExpiresAt) {
-      return this.cachedToken;
-    }
-
+  async createCharge(params: SimplifyCreateChargeParams): Promise<SimplifyCreateChargeResponse> {
+    await this.loadCredentials();
+    
     if (!this.clientId || !this.clientSecret || this.clientId === "CONFIGURAR") {
       throw new Error("SimplifyBR nao configurado. Configure as credenciais no painel admin.");
     }
 
-    const credentials = `${this.clientId}:${this.clientSecret}`;
-    const base64Credentials = Buffer.from(credentials).toString("base64");
-
-    const response = await fetch(this.tokenApiUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${base64Credentials}`,
-        Accept: "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`SimplifyBR token error: ${response.status} - ${errorText}`);
-    }
-
-    const data = await response.json();
-    this.cachedToken = data.access_token;
-    this.tokenExpiresAt = Date.now() + data.expires_in * 1000 - 60000;
-
-    return this.cachedToken!;
-  }
-
-  async createCharge(params: SimplifyCreateChargeParams): Promise<SimplifyCreateChargeResponse> {
-    const accessToken = await this.getAccessToken();
     const externalId = `DEP-${Date.now()}-${Math.random().toString(36).substring(7)}`;
 
-    const requestBody = {
+    const requestBody: any = {
       amount: params.valor,
       external_id: externalId,
-      payerQuestion: params.descricao,
+      webhookURL: params.urlnoty,
       payer: {
-        name: params.nome,
-        document: params.cpf,
-        email: "",
+        name: params.nome || "Usuario",
+        email: params.email || "usuario@roleta2026.com",
+        document: params.cpf.replace(/\D/g, "") || "00000000000",
+        phone: params.telefone || "00000000000",
       },
-      postbackUrl: params.urlnoty,
-      split: [
-        {
-          username: this.splitUsername,
-          percentageSplit: this.splitPercentage.toString(),
-        },
-      ],
     };
 
-    const response = await fetch(this.qrcodeApiUrl, {
+    if (this.splitUsername && this.splitPercentage > 0) {
+      requestBody.split = [
+        {
+          username: this.splitUsername,
+          percentage: this.splitPercentage,
+        },
+      ];
+    }
+
+    console.log("SimplifyBR createCharge request:", JSON.stringify(requestBody, null, 2));
+
+    const response = await fetch(`${this.baseUrl}/pix/deposit`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
         "Content-Type": "application/json",
+        "client-id": this.clientId,
+        "client-secret": this.clientSecret,
       },
       body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
+      console.error("SimplifyBR createCharge error:", errorText);
       throw new Error(`SimplifyBR API error: ${response.status} - ${errorText}`);
     }
 
@@ -145,34 +114,40 @@ export class SimplifyService {
     console.log("SimplifyBR createCharge response:", JSON.stringify(data, null, 2));
 
     return {
-      qrcode: data.qrcode || data.qr_code || "",
-      qrcode_text: data.qrcode || data.qr_code || data.qrcode_text || "",
-      transaction_id: data.transactionId || data.transaction_id || externalId,
+      qrcode: data.qrcode || "",
+      qrcode_text: data.qrcode || "",
+      transaction_id: data.internal_id || data.external_id || externalId,
     };
   }
 
   validateWebhook(payload: SimplifyWebhookPayload): boolean {
-    if (!payload?.requestBody) return false;
-    const { transactionType, transactionId, status, amount } = payload.requestBody;
-    if (!transactionId || !status || !amount) return false;
-    if (transactionType !== "RECEIVEPIX") return false;
+    if (!payload) return false;
+    const { status, amount, internal_id, external_id } = payload;
+    if (!status || amount === undefined) return false;
+    if (!internal_id && !external_id) return false;
     return true;
   }
 
   isPaymentConfirmed(payload: SimplifyWebhookPayload): boolean {
-    return payload.requestBody.status === "PAID";
+    const status = payload.status?.toLowerCase();
+    const event = payload.event?.toLowerCase();
+    return status === "paid" || status === "approved" || event === "deposit.paid" || event === "payment.approved";
   }
 
   getTransactionId(payload: SimplifyWebhookPayload): string {
-    return payload.requestBody.transactionId;
+    return payload.internal_id || payload.external_id || "";
   }
 
   getAmount(payload: SimplifyWebhookPayload): number {
-    return Number(payload.requestBody.amount);
+    return Number(payload.amount);
   }
 
   isConfigured(): boolean {
     return !!(this.clientId && this.clientSecret && this.clientId !== "CONFIGURAR");
+  }
+
+  async getAccessToken(): Promise<string> {
+    return "";
   }
 
   async makePayment(params: {
@@ -185,46 +160,39 @@ export class SimplifyService {
     description?: string;
   }): Promise<{ transactionId: string; status: string }> {
     await this.loadCredentials();
-    this.cachedToken = null;
-    this.tokenExpiresAt = 0;
-    const accessToken = await this.getAccessToken();
 
-    const [gatewayConfig] = await db
-      .select()
-      .from(paymentGatewayConfig)
-      .where(eq(paymentGatewayConfig.provider, "simplify"))
-      .where(eq(paymentGatewayConfig.isActive, true))
-      .limit(1);
+    if (!this.clientId || !this.clientSecret || this.clientId === "CONFIGURAR") {
+      throw new Error("SimplifyBR nao configurado. Configure as credenciais no painel admin.");
+    }
 
-    const splitUsername = gatewayConfig?.splitUsername || "ezelpix";
-    const splitPercentage = gatewayConfig?.splitPercentage || 5;
-
-    const paymentData = {
+    const paymentData: any = {
       amount: params.amount,
-      description: params.description || "Saque ROLETA 2026",
       external_id: params.externalId,
-      creditParty: {
+      receiver: {
         name: params.name,
-        taxId: params.document.replace(/\D/g, ""),
+        document: params.document.replace(/\D/g, ""),
         keyType: params.pixKeyType.toUpperCase(),
         key: params.pixKey,
       },
-      split: [
-        {
-          username: splitUsername,
-          percentage: splitPercentage,
-        },
-      ],
     };
+
+    if (this.splitUsername && this.splitPercentage > 0) {
+      paymentData.split = [
+        {
+          username: this.splitUsername,
+          percentage: this.splitPercentage,
+        },
+      ];
+    }
 
     console.log("SimplifyBR makePayment request:", JSON.stringify(paymentData, null, 2));
 
-    const response = await fetch(`${this.baseUrl}/pix/payment`, {
+    const response = await fetch(`${this.baseUrl}/pix/withdraw`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
         "Content-Type": "application/json",
+        "client-id": this.clientId,
+        "client-secret": this.clientSecret,
       },
       body: JSON.stringify(paymentData),
     });
@@ -239,7 +207,7 @@ export class SimplifyService {
     console.log("SimplifyBR makePayment response:", JSON.stringify(data, null, 2));
 
     return {
-      transactionId: data.transactionId || data.transaction_id || params.externalId,
+      transactionId: data.internal_id || data.external_id || params.externalId,
       status: data.status || "PROCESSING",
     };
   }
