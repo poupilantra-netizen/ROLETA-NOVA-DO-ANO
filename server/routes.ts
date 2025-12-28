@@ -1880,6 +1880,86 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS: Configuração de Chances da Roleta
   // ✅ SEPARADO POR userType: normal e demo
   // ============================================
+  
+  // GET: Obter configuração atual dos pesos
+  app.get(api.admin.wheelConfig.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const user = req.user as any;
+    if (!user.isAdmin && !user.isManager) {
+      return res.status(403).json({ message: "Acesso negado" });
+    }
+
+    try {
+      // Retornar pesos de todas as combinações
+      const config = {
+        small_normal: getPesosDinamicos("small", "normal"),
+        small_demo: getPesosDinamicos("small", "demo"),
+        big_normal: getPesosDinamicos("big", "normal"),
+        big_demo: getPesosDinamicos("big", "demo"),
+      };
+
+      res.json(config);
+    } catch (error: any) {
+      console.error("❌ Erro ao obter configuração:", error);
+      res.status(500).json({ message: "Erro ao obter configuração" });
+    }
+  });
+
+  // PUT: Atualizar pesos
+  app.put(api.admin.updateWheelConfig.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const user = req.user as any;
+    if (!user.isAdmin && !user.isManager) {
+      return res.status(403).json({ message: "Acesso negado" });
+    }
+
+    try {
+      const { wheelType, userType, weights } = req.body;
+
+      // Validar parâmetros
+      if (!wheelType || !userType || !weights) {
+        return res.status(400).json({ message: "Parâmetros inválidos" });
+      }
+
+      if (wheelType !== "small" && wheelType !== "big") {
+        return res.status(400).json({ message: "wheelType deve ser 'small' ou 'big'" });
+      }
+
+      if (userType !== "normal" && userType !== "demo") {
+        return res.status(400).json({ message: "userType deve ser 'normal' ou 'demo'" });
+      }
+
+      // Atualizar pesos dinâmicos em memória
+      atualizarPesosDinamicos(wheelType, userType, weights);
+
+      // Salvar no banco de dados
+      for (const weight of weights) {
+        await db
+          .insert(wheelWeights)
+          .values({
+            wheelType,
+            userType,
+            sectorNumber: weight.numero,
+            weight: weight.peso,
+          })
+          .onConflictDoUpdate({
+            target: [wheelWeights.wheelType, wheelWeights.userType, wheelWeights.sectorNumber],
+            set: { weight: weight.peso },
+          });
+      }
+
+      console.log(`✅ Pesos atualizados e salvos: ${wheelType.toUpperCase()}-${userType.toUpperCase()}`);
+
+      res.json({ success: true, message: "Pesos atualizados com sucesso" });
+    } catch (error: any) {
+      console.error("❌ Erro ao atualizar pesos:", error);
+      res.status(500).json({ message: "Erro ao atualizar pesos" });
+    }
+  });
+
+  // ============================================
   app.get(api.admin.wheelConfig.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
