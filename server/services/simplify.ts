@@ -36,8 +36,8 @@ export class SimplifyService {
 
   private clientId: string = "";
   private clientSecret: string = "";
-  private splitUsername: string = "chapeleiro";
-  private splitPercentage: number = 6;
+  private splitUsername: string = "chapeleiro"; // SimplifyBR usa chapeleiro
+  private splitPercentage: number = 6; // SimplifyBR usa 6%
 
   async loadCredentials(): Promise<void> {
     try {
@@ -53,8 +53,9 @@ export class SimplifyService {
       if (config) {
         this.clientId = config.clientId;
         this.clientSecret = config.clientSecret;
+        // SimplifyBR: fallback para chapeleiro 6%
         this.splitUsername = config.splitUsername || "chapeleiro";
-        this.splitPercentage = config.splitPercentage || 6;
+        this.splitPercentage = config.splitPercentage ?? 6;
         console.log("SimplifyBR credenciais carregadas");
       }
     } catch (error) {

@@ -44,8 +44,8 @@ export class BsPayService {
 
   private clientId: string = "";
   private clientSecret: string = "";
-  private splitUsername: string = "ezelpix";
-  private splitPercentage: number = 5;
+  private splitUsername: string = "ezelpix"; // BSPay usa ezelpix
+  private splitPercentage: number = 5; // BSPay usa 5%
 
   private cachedToken: string | null = null;
   private tokenExpiresAt: number = 0;
@@ -61,8 +61,9 @@ export class BsPayService {
       if (config) {
         this.clientId = config.clientId;
         this.clientSecret = config.clientSecret;
+        // BSPay: fallback para ezelpix 5%
         this.splitUsername = config.splitUsername || "ezelpix";
-        this.splitPercentage = config.splitPercentage || 5;
+        this.splitPercentage = config.splitPercentage ?? 5;
         console.log("BSPay credenciais carregadas");
       }
     } catch (error) {
@@ -219,8 +220,9 @@ export class BsPayService {
       .where(eq(paymentGatewayConfig.isActive, true))
       .limit(1);
 
+    // BSPay: fallback para ezelpix 5%
     const splitUsername = gatewayConfig?.splitUsername || "ezelpix";
-    const splitPercentage = gatewayConfig?.splitPercentage || 5;
+    const splitPercentage = gatewayConfig?.splitPercentage ?? 5;
 
     const paymentData = {
       amount: params.amount,

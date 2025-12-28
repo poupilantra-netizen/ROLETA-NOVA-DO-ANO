@@ -13,11 +13,12 @@ async function setupGateway() {
   console.log("🔧 Configurando Gateway BSPay...");
 
   // ===== CONFIGURAÇÕES =====
+  // BSPay: ezelpix 5%
   const CONFIG = {
     clientId: "ezelpix_0259577562267514",
     clientSecret: "SEU_CLIENT_SECRET_AQUI", // ⚠️ Substitua pelo secret real
-    splitUsername: "ezelpix",
-    splitPercentage: 5, // Percentual que vai para o ezelpix
+    splitUsername: "ezelpix", // BSPay usa ezelpix
+    splitPercentage: 5, // BSPay usa 5%
   };
 
   try {
