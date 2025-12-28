@@ -13,6 +13,7 @@ import {
   adminSecurityToken,
 } from "@shared/schema";
 import { bspayService } from "./services/bspay";
+import { simplifyService } from "./services/simplify";
 import { gatewayManager } from "./services/gateway";
 import { eq, desc, sql, and, count, sum, gte, gt, or } from "drizzle-orm";
 import { api } from "@shared/routes";
@@ -1190,18 +1191,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .json({ message: "Chave PIX não informada na transação" });
     }
 
-    // Tentar pagamento automatico via gateway ativo
+    // ✅ SAQUES SEMPRE VIA SIMPLIFY
     try {
-      const isConfigured = await gatewayManager.isConfigured();
-      const provider = await gatewayManager.getCurrentProvider();
+      // Carregar credenciais do SimplifyBR
+      await simplifyService.loadCredentials();
 
-      if (!isConfigured) {
+      if (!simplifyService.isConfigured()) {
         return res.status(400).json({
-          message: `Gateway ${provider?.toUpperCase()} não está configurado. Configure as credenciais no painel.`,
+          message: "SimplifyBR não está configurado. Configure as credenciais no painel.",
         });
       }
-
-      const gateway = await gatewayManager.getService();
 
       // Detectar tipo de chave PIX
       let pixKeyType: "cpf" | "cnpj" | "email" | "phone" | "random" = "random";
@@ -1220,7 +1219,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const externalId = `SAQUE-${transactionId}-${Date.now()}`;
       const amountInReais = transaction.amount / 100;
 
-      console.log(`🔄 Processando pagamento ${provider?.toUpperCase()}:`, {
+      console.log(`🔄 Processando saque via SIMPLIFY:`, {
         transactionId,
         userId: transaction.userId,
         valor: `R$ ${amountInReais.toFixed(2)}`,
@@ -1228,7 +1227,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         pixKeyType,
       });
 
-      const paymentResult = await gateway.makePayment({
+      const paymentResult = await simplifyService.makePayment({
         amount: amountInReais,
         pixKey: transaction.pixKey,
         pixKeyType,
@@ -1248,7 +1247,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         })
         .where(eq(transactions.id, transactionId));
 
-      console.log(`✅ Saque aprovado e pago via ${provider?.toUpperCase()}:`, {
+      console.log(`✅ Saque aprovado e pago via SIMPLIFY:`, {
         transactionId,
         gatewayTransactionId: paymentResult.transactionId,
         userId: transaction.userId,
@@ -1259,10 +1258,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         ...transaction,
         status: "completed",
         paymentStatus: paymentResult.status,
-        message: "Pagamento enviado via PIX",
+        message: "Pagamento enviado via PIX (SimplifyBR)",
       });
     } catch (error: any) {
-      console.error(`❌ Erro ao processar pagamento:`, error.message);
+      console.error(`❌ Erro ao processar saque via SIMPLIFY:`, error.message);
 
       // Marcar como erro mas nao devolver saldo (admin pode tentar novamente)
       await db
@@ -1271,7 +1270,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .where(eq(transactions.id, transactionId));
 
       return res.status(500).json({
-        message: `Erro no pagamento: ${error.message}`,
+        message: `Erro no saque via SimplifyBR: ${error.message}`,
         error: error.message,
       });
     }
