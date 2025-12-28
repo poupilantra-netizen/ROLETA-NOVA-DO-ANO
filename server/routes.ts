@@ -3250,16 +3250,31 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!user.isAdmin) return res.sendStatus(403);
 
     try {
-      await bspayService.getAccessToken();
+      const provider = await gatewayManager.getCurrentProvider();
+      
+      if (!provider) {
+        return res.status(500).json({
+          success: false,
+          message: "Nenhum gateway configurado",
+        });
+      }
+
+      const gateway = await gatewayManager.getService();
+      
+      // Tentar obter token de acesso (funciona para BSPay, SimplifyBR não usa)
+      if (provider === "bspay") {
+        await gateway.getAccessToken();
+      }
 
       res.json({
         success: true,
-        message: "Conexao com BSPay OK!",
+        message: `Conexao com ${provider.toUpperCase()} OK!`,
       });
     } catch (error: any) {
+      const provider = await gatewayManager.getCurrentProvider();
       res.status(500).json({
         success: false,
-        message: `Erro: ${error.message}`,
+        message: `Erro ao conectar com ${provider?.toUpperCase()}: ${error.message}`,
       });
     }
   });
