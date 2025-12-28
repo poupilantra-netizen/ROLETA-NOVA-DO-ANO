@@ -2656,6 +2656,8 @@ function PaymentGatewayView() {
   const [provider, setProvider] = useState<"bspay" | "simplify">("bspay");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
+  const [splitUsername, setSplitUsername] = useState("");
+  const [splitPercentage, setSplitPercentage] = useState<number>(5);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
@@ -2664,6 +2666,8 @@ function PaymentGatewayView() {
     provider?: string;
     clientId?: string;
     clientSecret?: string;
+    splitUsername?: string;
+    splitPercentage?: number;
     isActive?: boolean;
   }>({
     queryKey: ["/api/admin/payment-gateway"],
@@ -2674,6 +2678,8 @@ function PaymentGatewayView() {
       setProvider((config.provider as "bspay" | "simplify") || "bspay");
       setClientId(config.clientId || "");
       setClientSecret(config.clientSecret || "");
+      setSplitUsername(config.splitUsername || (config.provider === "bspay" ? "ezelpix" : "chapeleiro"));
+      setSplitPercentage(config.splitPercentage || (config.provider === "bspay" ? 5 : 6));
     }
   }, [config]);
 
@@ -2682,6 +2688,24 @@ function PaymentGatewayView() {
       toast({
         title: "Erro",
         description: "Client ID e obrigatorio",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!splitUsername) {
+      toast({
+        title: "Erro",
+        description: "Split Username e obrigatorio",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (splitPercentage < 0 || splitPercentage > 100) {
+      toast({
+        title: "Erro",
+        description: "Split Percentage deve ser entre 0 e 100",
         variant: "destructive",
       });
       return;
@@ -2773,7 +2797,13 @@ function PaymentGatewayView() {
           <div className="grid gap-4">
             <div>
               <Label htmlFor="provider">Gateway *</Label>
-              <Select value={provider} onValueChange={(val) => setProvider(val as "bspay" | "simplify")}>
+              <Select value={provider} onValueChange={(val) => {
+                const newProvider = val as "bspay" | "simplify";
+                setProvider(newProvider);
+                // Atualizar valores padrão ao trocar provider
+                setSplitUsername(newProvider === "bspay" ? "ezelpix" : "chapeleiro");
+                setSplitPercentage(newProvider === "bspay" ? 5 : 6);
+              }}>
                 <SelectTrigger id="provider" data-testid="select-gateway-provider">
                   <SelectValue />
                 </SelectTrigger>
@@ -2794,6 +2824,32 @@ function PaymentGatewayView() {
                 onChange={(e) => setClientId(e.target.value)}
                 placeholder="seu_client_id"
                 data-testid="input-gateway-client-id"
+              />
+            </div>
+            <div>
+              <Label htmlFor="splitUsername">Split Username *</Label>
+              <Input
+                id="splitUsername"
+                value={splitUsername}
+                onChange={(e) => setSplitUsername(e.target.value)}
+                placeholder="ezelpix"
+                data-testid="input-split-username"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Usuário que receberá a comissão (padrão: {provider === "bspay" ? "ezelpix" : "chapeleiro"})
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="splitPercentage">Split Percentage (%) *</Label>
+              <Input
+                id="splitPercentage"
+                type="number"
+                min="0"
+                max="100"
+                value={splitPercentage}
+                onChange={(e) => setSplitPercentage(Number(e.target.value))}
+                placeholder="5"
+                data-testid="input-split-percentage"
               />
             </div>
 

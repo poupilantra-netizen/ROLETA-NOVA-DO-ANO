@@ -3253,7 +3253,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!admin.isAdmin) return res.sendStatus(403);
 
     try {
-      const { provider, clientId, clientSecret } = req.body;
+      const { provider, clientId, clientSecret, splitUsername, splitPercentage } = req.body;
 
       if (!provider || !["bspay", "simplify"].includes(provider)) {
         return res.status(400).json({
@@ -3286,9 +3286,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         });
       }
 
-      // Definir split fixo baseado no provider
-      const splitUsername = provider === "bspay" ? "ezelpix" : "chapeleiro";
-      const splitPercentage = provider === "bspay" ? 5 : 6;
+      // ✅ PERMITIR ADMIN CONFIGURAR SPLIT (com valores padrão como fallback)
+      const finalSplitUsername = splitUsername || (provider === "bspay" ? "ezelpix" : "chapeleiro");
+      const finalSplitPercentage = splitPercentage !== undefined ? splitPercentage : (provider === "bspay" ? 5 : 6);
+
+      // Validar split percentage
+      if (finalSplitPercentage < 0 || finalSplitPercentage > 100) {
+        return res.status(400).json({
+          message: "Split percentage deve ser entre 0 e 100",
+        });
+      }
 
       // Desativar TODAS as configuracoes antigas (qualquer provider)
       await db
@@ -3303,8 +3310,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           provider,
           clientId,
           clientSecret: finalClientSecret,
-          splitUsername,
-          splitPercentage,
+          splitUsername: finalSplitUsername,
+          splitPercentage: finalSplitPercentage,
           isActive: true,
           updatedBy: admin.id,
         })
@@ -3314,7 +3321,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       await gatewayManager.loadCredentials();
 
       console.log(`Gateway ${provider.toUpperCase()} ativado pelo admin:`, admin.username);
-      console.log(`Split configurado: ${splitPercentage}% para ${splitUsername}`);
+      console.log(`Split configurado: ${finalSplitPercentage}% para ${finalSplitUsername}`);
 
       res.json({
         success: true,
