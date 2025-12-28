@@ -922,8 +922,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .json({ message: "Usuarios DEMO nao podem fazer saques" });
       }
 
-      // Atualiza o valor mínimo de saque para R$ 35,00 (3500 centavos)
-      const MIN_WITHDRAWAL = 3000; // R$ 35,00
+      // Valor mínimo de saque: R$ 30,00 (3000 centavos)
+      const MIN_WITHDRAWAL = 3000; // R$ 30,00
       if (amount < MIN_WITHDRAWAL) {
         return res
           .status(400)

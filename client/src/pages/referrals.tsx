@@ -10,6 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Copy, Users, DollarSign, Loader2, Wallet, ArrowUpFromLine, Percent, History } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
 
 function formatCurrency(cents: number): string {
   return `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
@@ -20,7 +21,7 @@ export default function ReferralsPage() {
   const { data: withdrawals, isLoading: withdrawalsLoading } = useAffiliateWithdrawals();
   const affiliateWithdraw = useAffiliateWithdraw();
   const { toast } = useToast();
-  
+
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [pixKey, setPixKey] = useState("");
 
@@ -42,7 +43,24 @@ export default function ReferralsPage() {
       toast({ variant: "destructive", title: "Erro", description: "Informe a chave PIX" });
       return;
     }
-    affiliateWithdraw.mutate({ amount, pixKey });
+
+    const withdrawSchema = z.object({
+      amount: z.coerce.number().min(30, "O valor mínimo é R$ 30,00"),
+      pixKey: z.string().min(1, "Chave PIX é obrigatória"),
+    });
+
+    const validation = withdrawSchema.safeParse({ amount: withdrawAmount, pixKey: pixKey });
+
+    if (!validation.success) {
+      toast({
+        variant: "destructive",
+        title: "Erro de validacao",
+        description: validation.error.errors[0]?.message,
+      });
+      return;
+    }
+
+    affiliateWithdraw.mutate({ amount: Math.round(parseFloat(withdrawAmount) * 100), pixKey });
     setWithdrawAmount("");
     setPixKey("");
   };

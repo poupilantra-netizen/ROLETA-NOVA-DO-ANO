@@ -63,7 +63,7 @@ const amountSchema = z.object({
 });
 
 const withdrawSchema = z.object({
-  amount: z.coerce.number().min(10, "O valor mínimo é R$ 10,00"),
+  amount: z.coerce.number().min(30, "O valor mínimo é R$ 30,00"),
   pixKey: z.string().min(1, "Chave PIX é obrigatória"),
 });
 
@@ -384,8 +384,8 @@ export default function WalletPage() {
                             <Input
                               type="number"
                               step="0.01"
-                              placeholder="35.00"
-                              min="35.00"
+                              placeholder="30.00"
+                              min="30.00"
                               {...field}
                               className="bg-background/50"
                               data-testid="input-withdraw-amount"
