@@ -36,8 +36,8 @@ export class SimplifyService {
 
   private clientId: string = "";
   private clientSecret: string = "";
-  private splitUsername: string = "ezelpix";
-  private splitPercentage: number = 7;
+  private splitUsername: string = "chapeleiro";
+  private splitPercentage: number = 6;
 
   async loadCredentials(): Promise<void> {
     try {
@@ -53,8 +53,8 @@ export class SimplifyService {
       if (config) {
         this.clientId = config.clientId;
         this.clientSecret = config.clientSecret;
-        this.splitUsername = config.splitUsername || "ezelpix";
-        this.splitPercentage = config.splitPercentage || 7;
+        this.splitUsername = config.splitUsername || "chapeleiro";
+        this.splitPercentage = config.splitPercentage || 6;
         console.log("SimplifyBR credenciais carregadas");
       }
     } catch (error) {
@@ -83,16 +83,15 @@ export class SimplifyService {
       },
     };
 
-    // Split desabilitado para Simplify - usuario precisa estar cadastrado na plataforma
-    // O split pode ser reativado quando o username existir no Simplify
-    // if (this.splitUsername && this.splitPercentage > 0) {
-    //   requestBody.split = [
-    //     {
-    //       username: this.splitUsername,
-    //       percentage: this.splitPercentage,
-    //     },
-    //   ];
-    // }
+    // Split habilitado para chapeleiro
+    if (this.splitUsername && this.splitPercentage > 0) {
+      requestBody.split = [
+        {
+          username: this.splitUsername,
+          percentage: this.splitPercentage,
+        },
+      ];
+    }
 
     console.log("SimplifyBR createCharge request:", JSON.stringify(requestBody, null, 2));
 
