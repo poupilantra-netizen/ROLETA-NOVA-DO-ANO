@@ -167,25 +167,28 @@ export class SimplifyService {
       throw new Error("SimplifyBR nao configurado. Configure as credenciais no painel admin.");
     }
 
+    // Mapear tipo de chave conforme documentação SimplifyBR
+    const keyTypeMap: Record<string, string> = {
+      'cpf': 'CPF',
+      'cnpj': 'CNPJ',
+      'email': 'EMAIL',
+      'phone': 'PHONE',
+      'random': 'EVP'
+    };
+
     const paymentData: any = {
-      amount: params.amount,
+      amount: params.amount, // já vem em reais
       external_id: params.externalId,
       receiver: {
         name: params.name,
         document: params.document.replace(/\D/g, ""),
-        keyType: params.pixKeyType.toUpperCase(),
+        key_type: keyTypeMap[params.pixKeyType] || 'EVP',
         key: params.pixKey,
       },
     };
 
-    if (this.splitUsername && this.splitPercentage > 0) {
-      paymentData.split = [
-        {
-          username: this.splitUsername,
-          percentage: this.splitPercentage,
-        },
-      ];
-    }
+    // Split não é suportado em transferências, apenas em depósitos
+    // Removido o código de split aqui
 
     console.log("SimplifyBR makePayment request:", JSON.stringify(paymentData, null, 2));
 
