@@ -646,7 +646,7 @@ export default function ManagerPanel() {
               <label className="text-sm font-medium">Valor do Saque (R$)</label>
               <Input
                 type="number"
-                min={10}
+                min={35}
                 step={0.01}
                 placeholder="0,00"
                 value={withdrawAmount}
@@ -655,7 +655,7 @@ export default function ManagerPanel() {
                 data-testid="input-withdraw-amount"
               />
               <p className="text-xs text-muted-foreground mt-2 text-center">
-                Minimo: R$ 10,00
+                Minimo: R$ 35,00
               </p>
             </div>
             <DialogFooter className="flex-col sm:flex-row gap-2">
@@ -672,11 +672,11 @@ export default function ManagerPanel() {
               <Button
                 onClick={() => {
                   const amountCents = Math.round(parseFloat(withdrawAmount) * 100);
-                  if (amountCents >= 1000) {
+                  if (amountCents >= 3500) {
                     withdrawMutation.mutate(amountCents);
                   }
                 }}
-                disabled={withdrawMutation.isPending || !withdrawAmount || parseFloat(withdrawAmount) < 10}
+                disabled={withdrawMutation.isPending || !withdrawAmount || parseFloat(withdrawAmount) < 35}
                 className="w-full sm:w-auto"
                 data-testid="button-confirm-withdraw"
               >

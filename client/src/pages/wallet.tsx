@@ -384,7 +384,8 @@ export default function WalletPage() {
                             <Input
                               type="number"
                               step="0.01"
-                              placeholder="100.00"
+                              placeholder="35.00"
+                              min="35.00"
                               {...field}
                               className="bg-background/50"
                               data-testid="input-withdraw-amount"
