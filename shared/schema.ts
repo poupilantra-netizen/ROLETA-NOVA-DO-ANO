@@ -70,12 +70,12 @@ export const transactions = pgTable("transactions", {
 // Configuração do Gateway de Pagamento
 export const paymentGatewayConfig = pgTable("payment_gateway_config", {
   id: serial("id").primaryKey(),
-  provider: text("provider").notNull().default("bspay"),
+  provider: text("provider").notNull(), // 'bspay' | 'simplify'
   clientId: text("client_id").notNull(),
   clientSecret: text("client_secret").notNull(),
   splitUsername: text("split_username"),
   splitPercentage: integer("split_percentage").default(5),
-  isActive: boolean("is_active").default(true),
+  isActive: boolean("is_active").default(false), // Apenas um ativo por vez
   updatedBy: integer("updated_by").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

@@ -2653,6 +2653,7 @@ function ManagersView() {
 
 function PaymentGatewayView() {
   const { toast } = useToast();
+  const [provider, setProvider] = useState<"bspay" | "simplify">("bspay");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -2660,6 +2661,7 @@ function PaymentGatewayView() {
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
   const { data: config, isLoading, refetch } = useQuery<{
+    provider?: string;
     clientId?: string;
     clientSecret?: string;
     isActive?: boolean;
@@ -2669,6 +2671,7 @@ function PaymentGatewayView() {
 
   useEffect(() => {
     if (config) {
+      setProvider((config.provider as "bspay" | "simplify") || "bspay");
       setClientId(config.clientId || "");
       setClientSecret(config.clientSecret || "");
     }
@@ -2703,7 +2706,7 @@ function PaymentGatewayView() {
       const res = await fetch("/api/admin/payment-gateway", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId, clientSecret: secretToSend }),
+        body: JSON.stringify({ provider, clientId, clientSecret: secretToSend }),
         credentials: "include",
       });
       if (!res.ok) {
@@ -2757,15 +2760,32 @@ function PaymentGatewayView() {
       
       <Card className="border-border/50">
         <CardContent className="p-6 space-y-4">
-          <div className="flex items-center gap-2 mb-4">
-            <Wallet className="h-5 w-5 text-green-500" />
-            <span className="font-medium">BSPay - Configuracao PIX</span>
-            {config?.isActive && (
-              <Badge variant="default" className="bg-green-500/20 text-green-400 ml-2">Ativo</Badge>
-            )}
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2">
+              <Wallet className="h-5 w-5 text-green-500" />
+              <span className="font-medium">Gateway de Pagamento PIX</span>
+              {config?.isActive && (
+                <Badge variant="default" className="bg-green-500/20 text-green-400 ml-2">Ativo</Badge>
+              )}
+            </div>
           </div>
 
           <div className="grid gap-4">
+            <div>
+              <Label htmlFor="provider">Gateway *</Label>
+              <Select value={provider} onValueChange={(val) => setProvider(val as "bspay" | "simplify")}>
+                <SelectTrigger id="provider" data-testid="select-gateway-provider">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="bspay">BSPay</SelectItem>
+                  <SelectItem value="simplify">SimplifyBR</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                Escolha o gateway de pagamento ativo
+              </p>
+            </div>
             <div>
               <Label htmlFor="clientId">Client ID *</Label>
               <Input

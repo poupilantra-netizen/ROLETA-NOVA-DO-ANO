@@ -13,6 +13,7 @@ import {
   adminSecurityToken,
 } from "@shared/schema";
 import { bspayService } from "./services/bspay";
+import { gatewayManager } from "./services/gateway";
 import { eq, desc, sql, and, count, sum, gte, gt, or } from "drizzle-orm";
 import { api } from "@shared/routes";
 import {
@@ -39,13 +40,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   setupAuth(app);
 
   // ============================================
-  // CARREGAR CREDENCIAIS BSPAY AO INICIAR
+  // CARREGAR CREDENCIAIS DO GATEWAY ATIVO AO INICIAR
   // ============================================
   try {
-    await bspayService.loadCredentials();
-    console.log("BSPay credenciais carregadas");
+    await gatewayManager.loadCredentials();
+    const provider = await gatewayManager.getCurrentProvider();
+    if (provider) {
+      console.log(`Gateway ${provider.toUpperCase()} carregado`);
+    }
   } catch (error) {
-    console.log("BSPay: Aguardando configuracao");
+    console.log("Gateway: Aguardando configuracao");
   }
 
   // ============================================
@@ -1186,16 +1190,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .json({ message: "Chave PIX não informada na transação" });
     }
 
-    // Tentar pagamento automatico via BSPay
+    // Tentar pagamento automatico via gateway ativo
     try {
-      await bspayService.loadCredentials();
+      const isConfigured = await gatewayManager.isConfigured();
+      const provider = await gatewayManager.getCurrentProvider();
 
-      if (!bspayService.isConfigured()) {
+      if (!isConfigured) {
         return res.status(400).json({
-          message:
-            "BSPay não está configurado. Configure as credenciais no painel.",
+          message: `Gateway ${provider?.toUpperCase()} não está configurado. Configure as credenciais no painel.`,
         });
       }
+
+      const gateway = await gatewayManager.getService();
 
       // Detectar tipo de chave PIX
       let pixKeyType: "cpf" | "cnpj" | "email" | "phone" | "random" = "random";
@@ -1214,7 +1220,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const externalId = `SAQUE-${transactionId}-${Date.now()}`;
       const amountInReais = transaction.amount / 100;
 
-      console.log("🔄 Processando pagamento BSPay:", {
+      console.log(`🔄 Processando pagamento ${provider?.toUpperCase()}:`, {
         transactionId,
         userId: transaction.userId,
         valor: `R$ ${amountInReais.toFixed(2)}`,
@@ -1222,7 +1228,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         pixKeyType,
       });
 
-      const paymentResult = await bspayService.makePayment({
+      const paymentResult = await gateway.makePayment({
         amount: amountInReais,
         pixKey: transaction.pixKey,
         pixKeyType,
@@ -1242,9 +1248,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         })
         .where(eq(transactions.id, transactionId));
 
-      console.log("✅ Saque aprovado e pago via BSPay:", {
+      console.log(`✅ Saque aprovado e pago via ${provider?.toUpperCase()}:`, {
         transactionId,
-        bspayTransactionId: paymentResult.transactionId,
+        gatewayTransactionId: paymentResult.transactionId,
         userId: transaction.userId,
         valor: `R$ ${amountInReais.toFixed(2)}`,
       });
@@ -1256,7 +1262,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         message: "Pagamento enviado via PIX",
       });
     } catch (error: any) {
-      console.error("❌ Erro ao processar pagamento BSPay:", error.message);
+      console.error(`❌ Erro ao processar pagamento ${provider?.toUpperCase()}:`, error.message);
 
       // Marcar como erro mas nao devolver saldo (admin pode tentar novamente)
       await db
@@ -2836,22 +2842,23 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .json({ message: "Usuarios DEMO nao podem fazer depositos" });
       }
 
-      // Verificar se BSPay esta configurado
-      if (!bspayService.isConfigured()) {
+      // Verificar se gateway esta configurado
+      const isConfigured = await gatewayManager.isConfigured();
+      if (!isConfigured) {
         return res
           .status(503)
           .json({ message: "Gateway de pagamento nao configurado" });
       }
 
-      // Gerar QR Code via BSPay
-      // Sempre usar dominio de producao para webhooks (BSPay precisa de URL publica fixa)
+      // Gerar QR Code via gateway ativo
       const webhookUrl = "https://roleta2026.com/api/deposits/webhook";
       console.log("Webhook URL configurada:", webhookUrl);
 
-      // Usar CPF do usuario se disponivel, senao usar valor padrao
       const cpfForPayment = userData.cpf || userData.phone || "00000000000";
+      const gateway = await gatewayManager.getService();
+      const provider = await gatewayManager.getCurrentProvider();
 
-      const bspayResponse = await bspayService.createCharge({
+      const gatewayResponse = await gateway.createCharge({
         nome: userData.username,
         cpf: cpfForPayment,
         valor: amount / 100,
@@ -2867,23 +2874,23 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           type: "deposit",
           amount,
           status: "pending",
-          bspayTransactionId: bspayResponse.transaction_id,
-          qrCode: bspayResponse.qrcode,
-          qrCodeText: bspayResponse.qrcode_text,
+          bspayTransactionId: gatewayResponse.transaction_id,
+          qrCode: gatewayResponse.qrcode,
+          qrCodeText: gatewayResponse.qrcode_text,
           expiresAt: new Date(Date.now() + 30 * 60 * 1000),
         })
         .returning();
 
-      console.log("QR Code PIX gerado:", {
+      console.log(`QR Code PIX gerado via ${provider?.toUpperCase()}:`, {
         usuario: userData.username,
         valor: `R$ ${(amount / 100).toFixed(2)}`,
-        transactionId: bspayResponse.transaction_id,
+        transactionId: gatewayResponse.transaction_id,
       });
 
       res.json({
         transactionId: transaction.id,
-        qrCode: bspayResponse.qrcode,
-        qrCodeText: bspayResponse.qrcode_text,
+        qrCode: gatewayResponse.qrcode,
+        qrCodeText: gatewayResponse.qrcode_text,
         amount,
         expiresAt: transaction.expiresAt,
       });
@@ -2895,21 +2902,24 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  // Webhook BSPay - recebe confirmacao de pagamento
+  // Webhook - recebe confirmacao de pagamento (BSPay ou SimplifyBR)
   app.post("/api/deposits/webhook", async (req, res) => {
     try {
-      console.log("=== WEBHOOK BSPAY RECEBIDO ===");
+      const provider = await gatewayManager.getCurrentProvider();
+      console.log(`=== WEBHOOK ${provider?.toUpperCase()} RECEBIDO ===`);
       console.log("Headers:", JSON.stringify(req.headers, null, 2));
       console.log("Body:", JSON.stringify(req.body, null, 2));
 
-      if (!bspayService.validateWebhook(req.body)) {
+      const gateway = await gatewayManager.getService();
+
+      if (!gateway.validateWebhook(req.body)) {
         console.log("ERRO: Webhook invalido - validacao falhou");
         console.log("requestBody existe:", !!req.body?.requestBody);
         return res.status(200).json({ message: "Webhook invalido" });
       }
 
-      const transactionId = bspayService.getTransactionId(req.body);
-      const paidAmount = bspayService.getAmount(req.body);
+      const transactionId = gateway.getTransactionId(req.body);
+      const paidAmount = gateway.getAmount(req.body);
 
       console.log("Webhook BSPay processando:", {
         transactionId,
@@ -2969,7 +2979,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       // Verificar se foi confirmado
-      if (bspayService.isPaymentConfirmed(req.body)) {
+      if (gateway.isPaymentConfirmed(req.body)) {
         const amountInCents = Math.floor(paidAmount * 100);
 
         // Atualizar transacao
@@ -3146,7 +3156,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     res.json({
       id: config.id,
-      provider: config.provider,
+      provider: config.provider, // 'bspay' ou 'simplify'
       clientId: config.clientId,
       clientSecret: maskedSecret,
       splitUsername: config.splitUsername,
@@ -3164,8 +3174,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!admin.isAdmin) return res.sendStatus(403);
 
     try {
-      const { clientId, clientSecret, splitUsername, splitPercentage } =
+      const { provider, clientId, clientSecret, splitUsername, splitPercentage } =
         req.body;
+
+      if (!provider || !["bspay", "simplify"].includes(provider)) {
+        return res.status(400).json({
+          message: "Provider invalido. Use 'bspay' ou 'simplify'",
+        });
+      }
 
       if (!clientId) {
         return res.status(400).json({
@@ -3173,10 +3189,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         });
       }
 
-      // Buscar configuracao atual para reutilizar clientSecret se nao fornecido
+      // Buscar configuracao atual do mesmo provider para reutilizar clientSecret se nao fornecido
       const [currentConfig] = await db
         .select()
         .from(paymentGatewayConfig)
+        .where(eq(paymentGatewayConfig.provider, provider))
         .where(eq(paymentGatewayConfig.isActive, true))
         .limit(1);
 
@@ -3189,17 +3206,17 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         });
       }
 
-      // Desativar configuracoes antigas
+      // Desativar TODAS as configuracoes antigas (qualquer provider)
       await db
         .update(paymentGatewayConfig)
         .set({ isActive: false })
         .where(eq(paymentGatewayConfig.isActive, true));
 
-      // Criar nova configuracao
+      // Criar nova configuracao para o provider selecionado
       const [newConfig] = await db
         .insert(paymentGatewayConfig)
         .values({
-          provider: "bspay",
+          provider,
           clientId,
           clientSecret: finalClientSecret,
           splitUsername: splitUsername || "ezelpix",
@@ -3209,14 +3226,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         })
         .returning();
 
-      // Recarregar credenciais no servico
-      await bspayService.loadCredentials();
+      // Recarregar credenciais no servico correspondente
+      await gatewayManager.loadCredentials();
 
-      console.log("Gateway atualizado pelo admin:", admin.username);
+      console.log(`Gateway ${provider.toUpperCase()} ativado pelo admin:`, admin.username);
 
       res.json({
         success: true,
-        message: "Gateway atualizado com sucesso",
+        message: `Gateway ${provider.toUpperCase()} ativado com sucesso`,
       });
     } catch (error: any) {
       console.error("Erro ao atualizar gateway:", error);
