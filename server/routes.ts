@@ -923,11 +923,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       // Atualiza o valor mínimo de saque para R$ 35,00 (3500 centavos)
-      const MIN_WITHDRAWAL = 3500; // R$ 35,00
+      const MIN_WITHDRAWAL = 3000; // R$ 35,00
       if (amount < MIN_WITHDRAWAL) {
         return res
           .status(400)
-          .json({ message: "Valor mínimo de saque: R$ 35,00" });
+          .json({ message: "Valor mínimo de saque: R$ 30,00" });
       }
 
       if (userData.balance < amount) {
@@ -1198,7 +1198,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       if (!simplifyService.isConfigured()) {
         return res.status(400).json({
-          message: "SimplifyBR não está configurado. Configure as credenciais no painel.",
+          message:
+            "SimplifyBR não está configurado. Configure as credenciais no painel.",
         });
       }
 
@@ -1879,11 +1880,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS: Configuração de Chances da Roleta
   // ✅ SEPARADO POR userType: normal e demo
   // ============================================
-  
+
   // GET: Obter configuração atual dos pesos
   app.get(api.admin.wheelConfig.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const user = req.user as any;
     if (!user.isAdmin && !user.isManager) {
       return res.status(403).json({ message: "Acesso negado" });
@@ -1908,7 +1909,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // PUT: Atualizar pesos
   app.put(api.admin.updateWheelConfig.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const user = req.user as any;
     if (!user.isAdmin && !user.isManager) {
       return res.status(403).json({ message: "Acesso negado" });
@@ -1923,11 +1924,15 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       if (wheelType !== "small" && wheelType !== "big") {
-        return res.status(400).json({ message: "wheelType deve ser 'small' ou 'big'" });
+        return res
+          .status(400)
+          .json({ message: "wheelType deve ser 'small' ou 'big'" });
       }
 
       if (userType !== "normal" && userType !== "demo") {
-        return res.status(400).json({ message: "userType deve ser 'normal' ou 'demo'" });
+        return res
+          .status(400)
+          .json({ message: "userType deve ser 'normal' ou 'demo'" });
       }
 
       // Atualizar pesos dinâmicos em memória
@@ -1944,12 +1949,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             weight: weight.peso,
           })
           .onConflictDoUpdate({
-            target: [wheelWeights.wheelType, wheelWeights.userType, wheelWeights.sectorNumber],
+            target: [
+              wheelWeights.wheelType,
+              wheelWeights.userType,
+              wheelWeights.sectorNumber,
+            ],
             set: { weight: weight.peso },
           });
       }
 
-      console.log(`✅ Pesos atualizados e salvos: ${wheelType.toUpperCase()}-${userType.toUpperCase()}`);
+      console.log(
+        `✅ Pesos atualizados e salvos: ${wheelType.toUpperCase()}-${userType.toUpperCase()}`,
+      );
 
       res.json({ success: true, message: "Pesos atualizados com sucesso" });
     } catch (error: any) {
@@ -2170,7 +2181,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         const commissions = await db
           .select({ total: sum(affiliateCommissions.commissionAmount) })
           .from(affiliateCommissions)
-          .leftJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
+          .leftJoin(
+            transactions,
+            eq(affiliateCommissions.depositId, transactions.id),
+          )
           .where(
             and(
               eq(affiliateCommissions.affiliateId, user.id),
@@ -2193,7 +2207,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const totalCommissions = await db
       .select({ total: sum(affiliateCommissions.commissionAmount) })
       .from(affiliateCommissions)
-      .leftJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
+      .leftJoin(
+        transactions,
+        eq(affiliateCommissions.depositId, transactions.id),
+      )
       .where(
         and(
           eq(affiliateCommissions.affiliateId, user.id),
@@ -2454,7 +2471,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         const affiliateEarnings = await db
           .select({ total: sum(affiliateCommissions.commissionAmount) })
           .from(affiliateCommissions)
-          .leftJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
+          .leftJoin(
+            transactions,
+            eq(affiliateCommissions.depositId, transactions.id),
+          )
           .where(
             and(
               eq(affiliateCommissions.affiliateId, affiliate.id),
@@ -3041,7 +3061,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       if (!transaction) {
         // Tentar buscar pelo external_id como fallback (ambos gateways)
-        const externalId = req.body.requestBody?.external_id || req.body.external_id;
+        const externalId =
+          req.body.requestBody?.external_id || req.body.external_id;
         console.log(
           "Transacao nao encontrada por transactionId, tentando external_id:",
           externalId,
@@ -3279,7 +3300,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!admin.isAdmin) return res.sendStatus(403);
 
     try {
-      const { provider, clientId, clientSecret, splitUsername, splitPercentage } = req.body;
+      const {
+        provider,
+        clientId,
+        clientSecret,
+        splitUsername,
+        splitPercentage,
+      } = req.body;
 
       if (!provider || !["bspay", "simplify"].includes(provider)) {
         return res.status(400).json({
@@ -3297,10 +3324,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const [currentConfig] = await db
         .select()
         .from(paymentGatewayConfig)
-        .where(and(
-          eq(paymentGatewayConfig.provider, provider),
-          eq(paymentGatewayConfig.isActive, true)
-        ))
+        .where(
+          and(
+            eq(paymentGatewayConfig.provider, provider),
+            eq(paymentGatewayConfig.isActive, true),
+          ),
+        )
         .limit(1);
 
       // Se nao forneceu clientSecret, usar o existente (se houver)
@@ -3313,8 +3342,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       // ✅ PERMITIR ADMIN CONFIGURAR SPLIT (com valores padrão como fallback)
-      const finalSplitUsername = splitUsername || (provider === "bspay" ? "ezelpix" : "chapeleiro");
-      const finalSplitPercentage = splitPercentage !== undefined ? splitPercentage : (provider === "bspay" ? 5 : 6);
+      const finalSplitUsername =
+        splitUsername || (provider === "bspay" ? "ezelpix" : "chapeleiro");
+      const finalSplitPercentage =
+        splitPercentage !== undefined
+          ? splitPercentage
+          : provider === "bspay"
+            ? 5
+            : 6;
 
       // Validar split percentage
       if (finalSplitPercentage < 0 || finalSplitPercentage > 100) {
@@ -3346,8 +3381,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       // Recarregar credenciais no servico correspondente
       await gatewayManager.loadCredentials();
 
-      console.log(`Gateway ${provider.toUpperCase()} ativado pelo admin:`, admin.username);
-      console.log(`Split configurado: ${finalSplitPercentage}% para ${finalSplitUsername}`);
+      console.log(
+        `Gateway ${provider.toUpperCase()} ativado pelo admin:`,
+        admin.username,
+      );
+      console.log(
+        `Split configurado: ${finalSplitPercentage}% para ${finalSplitUsername}`,
+      );
 
       res.json({
         success: true,
@@ -3368,7 +3408,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     try {
       const provider = await gatewayManager.getCurrentProvider();
-      
+
       if (!provider) {
         return res.status(500).json({
           success: false,
@@ -3377,7 +3417,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       const gateway = await gatewayManager.getService();
-      
+
       // Tentar obter token de acesso (funciona para BSPay, SimplifyBR não usa)
       if (provider === "bspay") {
         await gateway.getAccessToken();
