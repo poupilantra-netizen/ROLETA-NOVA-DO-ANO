@@ -88,7 +88,7 @@ type AdminSection =
   | "chances"
   | "gateway";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const createUser = useCreateUser();
@@ -329,6 +329,18 @@ function StatCard({
 
 function DashboardView() {
   const { data: stats, isLoading } = useAdminStats();
+  const [showPeriodDialog, setShowPeriodDialog] = useState(false);
+  const [periodType, setPeriodType] = useState<string>("all");
+
+  const getPeriodLabel = () => {
+    switch (periodType) {
+      case "today": return "Hoje";
+      case "week": return "Ultimos 7 dias";
+      case "month": return "Ultimos 30 dias";
+      case "all": return "Todo o periodo";
+      default: return "Todo o periodo";
+    }
+  };
 
   if (isLoading) {
     return (
@@ -343,12 +355,55 @@ function DashboardView() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Calendar className="h-4 w-4" />
-          <span>Periodo: {stats?.periodStart ? new Date(stats.periodStart).toLocaleDateString("pt-BR") : "--"} ate {stats?.periodEnd ? new Date(stats.periodEnd).toLocaleDateString("pt-BR") : "--"}</span>
+          <span>Periodo: {getPeriodLabel()}</span>
         </div>
-        <Button variant="outline" size="sm" data-testid="button-filter-period">
-          <Filter className="h-4 w-4 mr-2" />
-          Filtrar por Periodo
-        </Button>
+        <Dialog open={showPeriodDialog} onOpenChange={setShowPeriodDialog}>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="sm" data-testid="button-filter-period">
+              <Filter className="h-4 w-4 mr-2" />
+              Filtrar por Periodo
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Filtrar por Periodo</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 py-4">
+              <Button 
+                variant={periodType === "today" ? "default" : "outline"} 
+                className="w-full justify-start"
+                onClick={() => { setPeriodType("today"); setShowPeriodDialog(false); }}
+                data-testid="button-period-today"
+              >
+                Hoje
+              </Button>
+              <Button 
+                variant={periodType === "week" ? "default" : "outline"} 
+                className="w-full justify-start"
+                onClick={() => { setPeriodType("week"); setShowPeriodDialog(false); }}
+                data-testid="button-period-week"
+              >
+                Ultimos 7 dias
+              </Button>
+              <Button 
+                variant={periodType === "month" ? "default" : "outline"} 
+                className="w-full justify-start"
+                onClick={() => { setPeriodType("month"); setShowPeriodDialog(false); }}
+                data-testid="button-period-month"
+              >
+                Ultimos 30 dias
+              </Button>
+              <Button 
+                variant={periodType === "all" ? "default" : "outline"} 
+                className="w-full justify-start"
+                onClick={() => { setPeriodType("all"); setShowPeriodDialog(false); }}
+                data-testid="button-period-all"
+              >
+                Todo o periodo
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
