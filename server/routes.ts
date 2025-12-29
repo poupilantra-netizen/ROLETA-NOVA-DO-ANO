@@ -1891,15 +1891,35 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     try {
-      // Retornar pesos de todas as combinações no formato correto
+      // Retornar setores completos com pesos dinâmicos no formato correto
       const config = {
         small: {
-          normal: getPesosDinamicos("small", "normal"),
-          demo: getPesosDinamicos("small", "demo"),
+          normal: getSetoresComPesosDinamicos("small", false).map(s => ({
+            numero: s.numero,
+            premio: s.premio,
+            valorNumerico: s.valorNumerico,
+            peso: s.peso,
+          })),
+          demo: getSetoresComPesosDinamicos("small", true).map(s => ({
+            numero: s.numero,
+            premio: s.premio,
+            valorNumerico: s.valorNumerico,
+            peso: s.peso,
+          })),
         },
         big: {
-          normal: getPesosDinamicos("big", "normal"),
-          demo: getPesosDinamicos("big", "demo"),
+          normal: getSetoresComPesosDinamicos("big", false).map(s => ({
+            numero: s.numero,
+            premio: s.premio,
+            valorNumerico: s.valorNumerico,
+            peso: s.peso,
+          })),
+          demo: getSetoresComPesosDinamicos("big", true).map(s => ({
+            numero: s.numero,
+            premio: s.premio,
+            valorNumerico: s.valorNumerico,
+            peso: s.peso,
+          })),
         },
       };
 
