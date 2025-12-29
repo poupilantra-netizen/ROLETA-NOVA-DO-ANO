@@ -1891,12 +1891,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     try {
-      // Retornar pesos de todas as combinações
+      // Retornar pesos de todas as combinações no formato correto
       const config = {
-        small_normal: getPesosDinamicos("small", "normal"),
-        small_demo: getPesosDinamicos("small", "demo"),
-        big_normal: getPesosDinamicos("big", "normal"),
-        big_demo: getPesosDinamicos("big", "demo"),
+        small: {
+          normal: getPesosDinamicos("small", "normal"),
+          demo: getPesosDinamicos("small", "demo"),
+        },
+        big: {
+          normal: getPesosDinamicos("big", "normal"),
+          demo: getPesosDinamicos("big", "demo"),
+        },
       };
 
       res.json(config);
@@ -1940,22 +1944,37 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Salvar no banco de dados
       for (const weight of weights) {
-        await db
-          .insert(wheelWeights)
-          .values({
+        // Verificar se já existe
+        const existing = await db
+          .select()
+          .from(wheelConfig)
+          .where(
+            and(
+              eq(wheelConfig.wheelType, wheelType),
+              eq(wheelConfig.sectorNumber, weight.numero),
+              eq(wheelConfig.userType, userType),
+            ),
+          );
+
+        if (existing.length > 0) {
+          await db
+            .update(wheelConfig)
+            .set({ weight: weight.peso })
+            .where(
+              and(
+                eq(wheelConfig.wheelType, wheelType),
+                eq(wheelConfig.sectorNumber, weight.numero),
+                eq(wheelConfig.userType, userType),
+              ),
+            );
+        } else {
+          await db.insert(wheelConfig).values({
             wheelType,
-            userType,
             sectorNumber: weight.numero,
             weight: weight.peso,
-          })
-          .onConflictDoUpdate({
-            target: [
-              wheelWeights.wheelType,
-              wheelWeights.userType,
-              wheelWeights.sectorNumber,
-            ],
-            set: { weight: weight.peso },
+            userType,
           });
+        }
       }
 
       console.log(
@@ -1966,153 +1985,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     } catch (error: any) {
       console.error("❌ Erro ao atualizar pesos:", error);
       res.status(500).json({ message: "Erro ao atualizar pesos" });
-    }
-  });
-
-  // ============================================
-  app.get(api.admin.wheelConfig.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
-    // Carregar pesos do banco de dados
-    const dbWeights = await db.select().from(wheelConfig);
-
-    // Mesclar pesos do banco com setores base - separados por userType
-    const config = {
-      small: {
-        normal: getSetoresByType("small").map((s) => {
-          const dbWeight = dbWeights.find(
-            (w) =>
-              w.wheelType === "small" &&
-              w.sectorNumber === s.numero &&
-              (w.userType === "normal" || !w.userType),
-          );
-          return {
-            numero: s.numero,
-            premio: s.premio,
-            valorNumerico: s.valorNumerico,
-            peso: dbWeight?.weight ?? s.peso,
-          };
-        }),
-        demo: getSetoresByType("small").map((s) => {
-          const dbWeight = dbWeights.find(
-            (w) =>
-              w.wheelType === "small" &&
-              w.sectorNumber === s.numero &&
-              w.userType === "demo",
-          );
-          return {
-            numero: s.numero,
-            premio: s.premio,
-            valorNumerico: s.valorNumerico,
-            peso: dbWeight?.weight ?? s.peso,
-          };
-        }),
-      },
-      big: {
-        normal: getSetoresByType("big").map((s) => {
-          const dbWeight = dbWeights.find(
-            (w) =>
-              w.wheelType === "big" &&
-              w.sectorNumber === s.numero &&
-              (w.userType === "normal" || !w.userType),
-          );
-          return {
-            numero: s.numero,
-            premio: s.premio,
-            valorNumerico: s.valorNumerico,
-            peso: dbWeight?.weight ?? s.peso,
-          };
-        }),
-        demo: getSetoresByType("big").map((s) => {
-          const dbWeight = dbWeights.find(
-            (w) =>
-              w.wheelType === "big" &&
-              w.sectorNumber === s.numero &&
-              w.userType === "demo",
-          );
-          return {
-            numero: s.numero,
-            premio: s.premio,
-            valorNumerico: s.valorNumerico,
-            peso: dbWeight?.weight ?? s.peso,
-          };
-        }),
-      },
-    };
-
-    res.json(config);
-  });
-
-  app.put(api.admin.updateWheelConfig.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
-    try {
-      const { wheelType, userType, weights } = req.body;
-
-      // Validar
-      if (!["small", "big"].includes(wheelType)) {
-        return res.status(400).json({ message: "wheelType inválido" });
-      }
-      if (!["normal", "demo"].includes(userType)) {
-        return res.status(400).json({ message: "userType inválido" });
-      }
-
-      // Atualizar memória (para uso imediato)
-      atualizarPesosDinamicos(wheelType, userType, weights);
-
-      // Salvar no banco de dados (para persistência)
-      for (const w of weights) {
-        // Verificar se já existe
-        const existing = await db
-          .select()
-          .from(wheelConfig)
-          .where(
-            and(
-              eq(wheelConfig.wheelType, wheelType),
-              eq(wheelConfig.sectorNumber, w.numero),
-              eq(wheelConfig.userType, userType),
-            ),
-          );
-
-        if (existing.length > 0) {
-          // Atualizar
-          await db
-            .update(wheelConfig)
-            .set({ weight: w.peso })
-            .where(
-              and(
-                eq(wheelConfig.wheelType, wheelType),
-                eq(wheelConfig.sectorNumber, w.numero),
-                eq(wheelConfig.userType, userType),
-              ),
-            );
-        } else {
-          // Inserir
-          await db.insert(wheelConfig).values({
-            wheelType,
-            sectorNumber: w.numero,
-            weight: w.peso,
-            userType,
-          });
-        }
-      }
-
-      console.log(
-        `🎰 Admin ${user.username} atualizou ${wheelType.toUpperCase()}-${userType.toUpperCase()}`,
-      );
-
-      res.json({ success: true });
-    } catch (error: any) {
-      console.error("❌ Erro ao atualizar chances:", error);
-      res
-        .status(400)
-        .json({ message: error.message || "Erro ao atualizar chances" });
     }
   });
 
