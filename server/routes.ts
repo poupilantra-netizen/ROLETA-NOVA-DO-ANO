@@ -2111,6 +2111,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }),
     );
 
+    // ✅ FILTRAR usuários que NÃO têm depósitos válidos (apenas mostrar quem depositou de verdade)
+    const filteredReferredUsers = referredUsersWithStats.filter(
+      (u) => u.totalDeposits > 0 || u.commissionEarned > 0
+    );
+
     // Total de ganhos do afiliado (apenas de depósitos não pulados)
     const totalCommissions = await db
       .select({ total: sum(affiliateCommissions.commissionAmount) })
@@ -2128,12 +2133,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     const responseData = {
       referralCode,
-      referralCount: referredUsersList.length,
+      referralCount: filteredReferredUsers.length, // ✅ Contar apenas usuários válidos
       totalEarnings: Number(totalCommissions[0]?.total) || 0,
       balanceAffiliate: userData.balanceAffiliate,
       commissionRate: userData.affiliateCommission,
       isAffiliate,
-      referredUsers: referredUsersWithStats,
+      referredUsers: filteredReferredUsers, // ✅ Retornar apenas usuários válidos
     };
     // Evitar cache para garantir dados atualizados
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
