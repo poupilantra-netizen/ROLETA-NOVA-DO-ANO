@@ -1358,44 +1358,113 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       })
       .where(eq(users.id, transaction.userId));
 
-    // Processar comissão de afiliado se aplicável
+    // ✅ PROCESSAR SKIP E COMISSÃO
     const [depositUser] = await db
       .select()
       .from(users)
       .where(eq(users.id, transaction.userId));
 
     if (depositUser?.referredBy) {
-      const [affiliate] = await db
+      // Buscar afiliado/gerente
+      let [affiliate] = await db
         .select()
         .from(users)
         .where(eq(users.referralCode, depositUser.referredBy));
 
-      if (
-        affiliate &&
-        affiliate.role === "affiliate" &&
-        affiliate.affiliateCommission
-      ) {
-        const commissionAmount = Math.floor(
-          transaction.amount * (affiliate.affiliateCommission / 100),
-        );
+      // Tentar padrões alternativos se não encontrou
+      if (!affiliate) {
+        if (depositUser.referredBy.startsWith("REF-") || depositUser.referredBy.startsWith("AFF-")) {
+          const affiliateId = parseInt(depositUser.referredBy.replace(/^(REF-|AFF-)/, ""));
+          if (!isNaN(affiliateId)) {
+            [affiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
+          }
+        } else if (depositUser.referredBy.startsWith("MGR-")) {
+          const managerId = parseInt(depositUser.referredBy.replace("MGR-", ""));
+          if (!isNaN(managerId)) {
+            [affiliate] = await db.select().from(users).where(eq(users.id, managerId));
+          }
+        }
+      }
 
-        if (commissionAmount > 0) {
-          await db.transaction(async (tx) => {
-            await tx
-              .update(users)
-              .set({
-                balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
-              })
-              .where(eq(users.id, affiliate.id));
+      if (affiliate && (affiliate.role === "affiliate" || affiliate.role === "manager")) {
+        // ✅ VERIFICAR SKIP RATIO
+        let shouldSkip = false;
+        let skipInfo = null;
 
-            await tx.insert(affiliateCommissions).values({
+        if (affiliate.skipRatio > 0) {
+          const newCounter = (affiliate.skipCounter || 0) + 1;
+          
+          if (newCounter >= affiliate.skipRatio) {
+            shouldSkip = true;
+            skipInfo = {
               affiliateId: affiliate.id,
-              referredUserId: depositUser.id,
-              depositId: transaction.id,
-              depositAmount: transaction.amount,
-              commissionRate: affiliate.affiliateCommission,
-              commissionAmount,
+              affiliateName: affiliate.username,
+              skipRatio: affiliate.skipRatio,
+              counter: newCounter,
+            };
+
+            // Resetar contador
+            await db
+              .update(users)
+              .set({ skipCounter: 0 })
+              .where(eq(users.id, affiliate.id));
+            
+            console.log("⏭️  Skip ativado (aprovação manual):", skipInfo);
+          } else {
+            // Apenas incrementar contador
+            await db
+              .update(users)
+              .set({ skipCounter: newCounter })
+              .where(eq(users.id, affiliate.id));
+            
+            console.log(`📊 Skip counter (aprovação manual): ${newCounter}/${affiliate.skipRatio} (${affiliate.username})`);
+          }
+        }
+
+        // ✅ MARCAR TRANSAÇÃO COMO PULADA SE NECESSÁRIO
+        if (shouldSkip) {
+          await db
+            .update(transactions)
+            .set({ isSkipped: true })
+            .where(eq(transactions.id, transaction.id));
+        }
+
+        // ✅ PROCESSAR COMISSÃO APENAS SE NÃO PULADO
+        if (!shouldSkip && affiliate.affiliateCommission > 0) {
+          const commissionAmount = Math.floor(
+            transaction.amount * (affiliate.affiliateCommission / 100),
+          );
+
+          if (commissionAmount > 0) {
+            await db.transaction(async (tx) => {
+              await tx
+                .update(users)
+                .set({
+                  balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
+                })
+                .where(eq(users.id, affiliate.id));
+
+              await tx.insert(affiliateCommissions).values({
+                affiliateId: affiliate.id,
+                referredUserId: depositUser.id,
+                depositId: transaction.id,
+                depositAmount: transaction.amount,
+                commissionRate: affiliate.affiliateCommission,
+                commissionAmount,
+              });
             });
+
+            console.log("💰 Comissão creditada (aprovação manual):", {
+              afiliado: affiliate.username,
+              taxa: `${affiliate.affiliateCommission}%`,
+              valor: `R$ ${(commissionAmount / 100).toFixed(2)}`,
+            });
+          }
+        } else if (shouldSkip) {
+          console.log("⏭️  Comissão PULADA (aprovação manual):", {
+            afiliado: affiliate.username,
+            depositId: transaction.id,
+            skipRatio: affiliate.skipRatio,
           });
         }
       }
