@@ -1635,10 +1635,26 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    // Período padrão: últimos 30 dias
+    // Período baseado no parâmetro da query
+    const period = req.query.period as string || "all";
     const endDate = new Date();
     const startDate = new Date();
-    startDate.setDate(startDate.getDate() - 30);
+    
+    switch (period) {
+      case "today":
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      case "week":
+        startDate.setDate(startDate.getDate() - 7);
+        break;
+      case "month":
+        startDate.setDate(startDate.getDate() - 30);
+        break;
+      case "all":
+      default:
+        startDate.setFullYear(2020, 0, 1); // Data inicial bem antiga para pegar tudo
+        break;
+    }
 
     // Total de usuários
     const totalUsersResult = await db.select({ count: count() }).from(users);

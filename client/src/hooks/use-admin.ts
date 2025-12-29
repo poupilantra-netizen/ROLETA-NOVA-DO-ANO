@@ -2,11 +2,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 
-export function useAdminStats() {
+export function useAdminStats(period: string = "all") {
   return useQuery({
-    queryKey: [api.admin.stats.path],
+    queryKey: [api.admin.stats.path, period],
     queryFn: async () => {
-      const res = await fetch(api.admin.stats.path);
+      const url = `${api.admin.stats.path}?period=${period}`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch admin stats");
       return api.admin.stats.responses[200].parse(await res.json());
     },

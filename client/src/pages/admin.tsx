@@ -328,9 +328,9 @@ function StatCard({
 }
 
 function DashboardView() {
-  const { data: stats, isLoading } = useAdminStats();
   const [showPeriodDialog, setShowPeriodDialog] = useState(false);
   const [periodType, setPeriodType] = useState<string>("all");
+  const { data: stats, isLoading } = useAdminStats(periodType);
 
   const getPeriodLabel = () => {
     switch (periodType) {
