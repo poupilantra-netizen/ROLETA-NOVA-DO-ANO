@@ -1592,7 +1592,7 @@ function DepositsView() {
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <p className="font-mono text-lg font-bold text-green-500">{formatCurrency(tx.amount)}</p>
-                      <p className="text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleDateString("pt-BR")}</p>
+                      <p className="text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleString("pt-BR")}</p>
                     </div>
                     {tx.status === "pending" && (
                       <div className="flex items-center gap-1">
@@ -1672,7 +1672,7 @@ function DepositsView() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground text-sm">
-                        {new Date(tx.createdAt).toLocaleDateString("pt-BR")}
+                        {new Date(tx.createdAt).toLocaleString("pt-BR")}
                       </TableCell>
                       <TableCell>
                         {tx.status === "pending" && (
