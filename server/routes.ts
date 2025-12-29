@@ -3024,10 +3024,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             .set({ balance: newBalance })
             .where(eq(users.id, userData.id));
 
-          console.log("Pagamento confirmado:", {
+          console.log("✅ Depósito confirmado via webhook:", {
             usuario: userData.username,
+            transactionId: transaction.id,
             valor: `R$ ${paidAmount.toFixed(2)}`,
             novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+            timestamp: new Date().toISOString(),
           });
 
           // Processar comissoes de afiliado se usuario foi indicado
@@ -3108,7 +3110,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  // Verificar status de deposito pendente
+  // Verificar status de deposito pendente com cache
   app.get("/api/deposits/:id/status", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -3130,12 +3132,21 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Deposito nao encontrado" });
     }
 
+    // Cache header para status concluído (1 hora)
+    if (transaction.status === "completed") {
+      res.setHeader("Cache-Control", "public, max-age=3600");
+    } else {
+      // Status pendente: cache curto (5 segundos)
+      res.setHeader("Cache-Control", "public, max-age=5");
+    }
+
     res.json({
       id: transaction.id,
       amount: transaction.amount,
       status: transaction.status,
       expiresAt: transaction.expiresAt,
       paidAt: transaction.paidAt,
+      cachedAt: new Date().toISOString(),
     });
   });
 

@@ -37,12 +37,26 @@ export function useAdminAffiliates() {
 
 export function useAdminTransactions() {
   return useQuery({
-    queryKey: [api.admin.transactions.path],
+    queryKey: ["/api/admin/transactions"],
+    staleTime: 10000, // Cache por 10 segundos
+    refetchInterval: 30000, // Atualiza automaticamente a cada 30s
+  });
+}
+
+// Hook específico para depósitos com cache otimizado
+export function useAdminDeposits() {
+  return useQuery({
+    queryKey: ["/api/admin/deposits"],
     queryFn: async () => {
-      const res = await fetch(api.admin.transactions.path);
-      if (!res.ok) throw new Error("Failed to fetch transactions");
-      return api.admin.transactions.responses[200].parse(await res.json());
+      const res = await fetch("/api/admin/transactions", {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Erro ao carregar depósitos");
+      const data = await res.json();
+      return data.filter((t: any) => t.type === "deposit");
     },
+    staleTime: 15000, // Cache válido por 15s
+    refetchInterval: 20000, // Auto-refresh a cada 20s
   });
 }
 
@@ -191,10 +205,10 @@ export function useUpdateWheelConfig() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ wheelType, userType, weights }: { 
+    mutationFn: async ({ wheelType, userType, weights }: {
       wheelType: "small" | "big";
       userType: "normal" | "demo";
-      weights: { numero: number; peso: number }[] 
+      weights: { numero: number; peso: number }[]
     }) => {
       const res = await fetch(api.admin.updateWheelConfig.path, {
         method: 'PUT',
