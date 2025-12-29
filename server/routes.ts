@@ -3053,65 +3053,107 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             timestamp: new Date().toISOString(),
           });
 
-          // Processar comissoes de afiliado se usuario foi indicado
+          // ✅ PROCESSAR SKIP E COMISSÕES
           if (userData.referredBy) {
-            const [affiliate] = await db
+            // Buscar afiliado/gerente
+            let [affiliate] = await db
               .select()
               .from(users)
               .where(eq(users.referralCode, userData.referredBy));
 
-            if (affiliate && affiliate.affiliateCommission > 0) {
-              // Verificar skip ratio
+            // Tentar padrões alternativos se não encontrou
+            if (!affiliate) {
+              if (userData.referredBy.startsWith("REF-") || userData.referredBy.startsWith("AFF-")) {
+                const affiliateId = parseInt(userData.referredBy.replace(/^(REF-|AFF-)/, ""));
+                if (!isNaN(affiliateId)) {
+                  [affiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
+                }
+              } else if (userData.referredBy.startsWith("MGR-")) {
+                const managerId = parseInt(userData.referredBy.replace("MGR-", ""));
+                if (!isNaN(managerId)) {
+                  [affiliate] = await db.select().from(users).where(eq(users.id, managerId));
+                }
+              }
+            }
+
+            if (affiliate && (affiliate.role === "affiliate" || affiliate.role === "manager")) {
+              // ✅ VERIFICAR SKIP RATIO
               let shouldSkip = false;
+              let skipInfo = null;
+
               if (affiliate.skipRatio > 0) {
                 const newCounter = (affiliate.skipCounter || 0) + 1;
+                
                 if (newCounter >= affiliate.skipRatio) {
                   shouldSkip = true;
+                  skipInfo = {
+                    affiliateId: affiliate.id,
+                    affiliateName: affiliate.username,
+                    skipRatio: affiliate.skipRatio,
+                    counter: newCounter,
+                  };
+
+                  // Resetar contador
                   await db
                     .update(users)
                     .set({ skipCounter: 0 })
                     .where(eq(users.id, affiliate.id));
+                  
+                  console.log("⏭️  Skip ativado no webhook:", skipInfo);
                 } else {
+                  // Apenas incrementar contador
                   await db
                     .update(users)
                     .set({ skipCounter: newCounter })
                     .where(eq(users.id, affiliate.id));
+                  
+                  console.log(`📊 Skip counter: ${newCounter}/${affiliate.skipRatio} (${affiliate.username})`);
                 }
               }
 
-              if (!shouldSkip) {
-                const commissionRate = affiliate.affiliateCommission;
-                const commissionAmount = Math.floor(
-                  (amountInCents * commissionRate) / 100,
-                );
-
-                // Registrar comissao
-                await db.insert(affiliateCommissions).values({
-                  affiliateId: affiliate.id,
-                  referredUserId: userData.id,
-                  depositId: transaction.id,
-                  depositAmount: amountInCents,
-                  commissionRate,
-                  commissionAmount,
-                });
-
-                // Creditar saldo do afiliado
+              // ✅ MARCAR TRANSAÇÃO COMO PULADA SE NECESSÁRIO
+              if (shouldSkip) {
                 await db
-                  .update(users)
-                  .set({
-                    balanceAffiliate:
-                      affiliate.balanceAffiliate + commissionAmount,
-                  })
-                  .where(eq(users.id, affiliate.id));
+                  .update(transactions)
+                  .set({ isSkipped: true })
+                  .where(eq(transactions.id, transaction.id));
+              }
 
-                console.log("Comissao afiliado creditada:", {
+              // ✅ PROCESSAR COMISSÃO APENAS SE NÃO PULADO
+              if (!shouldSkip && affiliate.affiliateCommission > 0) {
+                const commissionRate = affiliate.affiliateCommission;
+                const commissionAmount = Math.floor((amountInCents * commissionRate) / 100);
+
+                if (commissionAmount > 0) {
+                  // Registrar comissão
+                  await db.insert(affiliateCommissions).values({
+                    affiliateId: affiliate.id,
+                    referredUserId: userData.id,
+                    depositId: transaction.id,
+                    depositAmount: amountInCents,
+                    commissionRate,
+                    commissionAmount,
+                  });
+
+                  // Creditar saldo do afiliado
+                  await db
+                    .update(users)
+                    .set({
+                      balanceAffiliate: affiliate.balanceAffiliate + commissionAmount,
+                    })
+                    .where(eq(users.id, affiliate.id));
+
+                  console.log("💰 Comissão creditada (webhook):", {
+                    afiliado: affiliate.username,
+                    taxa: `${commissionRate}%`,
+                    valor: `R$ ${(commissionAmount / 100).toFixed(2)}`,
+                  });
+                }
+              } else if (shouldSkip) {
+                console.log("⏭️  Comissão PULADA (webhook):", {
                   afiliado: affiliate.username,
-                  taxa: `${commissionRate}%`,
-                  valor: `R$ ${(commissionAmount / 100).toFixed(2)}`,
-                });
-              } else {
-                console.log("Comissao pulada (skip ratio):", {
-                  afiliado: affiliate.username,
+                  depositId: transaction.id,
+                  skipRatio: affiliate.skipRatio,
                 });
               }
             }
