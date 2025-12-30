@@ -1205,15 +1205,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Detectar tipo de chave PIX
       let pixKeyType: "cpf" | "cnpj" | "email" | "phone" | "random" = "random";
-      const pixKey = transaction.pixKey.replace(/\D/g, "");
+      const pixKeyClean = transaction.pixKey.replace(/\D/g, "");
+      let pixKeyToSend = transaction.pixKey; // Manter original para email/random
 
-      if (/^\d{11}$/.test(pixKey)) {
-        pixKeyType = "cpf";
-      } else if (/^\d{14}$/.test(pixKey)) {
-        pixKeyType = "cnpj";
-      } else if (transaction.pixKey.includes("@")) {
+      if (transaction.pixKey.includes("@")) {
         pixKeyType = "email";
-      } else if (/^\+?\d{10,13}$/.test(pixKey)) {
+        pixKeyToSend = transaction.pixKey; // Email: manter original
+      } else if (/^\d{11}$/.test(pixKeyClean)) {
+        pixKeyType = "cpf";
+        pixKeyToSend = pixKeyClean; // CPF: apenas numeros
+      } else if (/^\d{14}$/.test(pixKeyClean)) {
+        pixKeyType = "cnpj";
+        pixKeyToSend = pixKeyClean; // CNPJ: apenas numeros
+      } else if (/^\d{10,11}$/.test(pixKeyClean)) {
         pixKeyType = "phone";
       }
 
@@ -1224,16 +1228,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         transactionId,
         userId: transaction.userId,
         valor: `R$ ${amountInReais.toFixed(2)}`,
-        pixKey: transaction.pixKey,
+        pixKey: pixKeyToSend,
         pixKeyType,
       });
 
       const paymentResult = await simplifyService.makePayment({
         amount: amountInReais,
-        pixKey: transaction.pixKey,
+        pixKey: pixKeyToSend,
         pixKeyType,
         name: withdrawUser.fullName || withdrawUser.username,
-        document: withdrawUser.cpf || pixKey,
+        document: withdrawUser.cpf || pixKeyClean || "00000000000",
         externalId,
         description: `Saque ROLETA 2026 #${transactionId}`,
       });
