@@ -1127,7 +1127,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    // Buscar saques pendentes de usuários E afiliados
+    // Buscar saques pendentes de usuários E afiliados (excluindo contas demo)
     const pendingWithdrawals = await db
       .select({
         id: transactions.id,
@@ -1146,6 +1146,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         and(
           sql`${transactions.type} IN ('withdrawal', 'affiliate_withdrawal')`,
           eq(transactions.status, "pending"),
+          eq(users.isDemo, false), // Excluir contas demo
         ),
       )
       .orderBy(desc(transactions.createdAt));
