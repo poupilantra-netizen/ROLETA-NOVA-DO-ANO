@@ -20,4 +20,22 @@ export const pool = new Pool({
   connectionTimeoutMillis: 10000,
 });
 
+// ✅ Verificar conexão ao iniciar
+pool.on('connect', () => {
+  console.log('✅ Conexão com banco de dados estabelecida');
+});
+
+pool.on('error', (err) => {
+  console.error('❌ Erro no pool de conexões:', err);
+});
+
 export const db = drizzle(pool, { schema });
+
+// ✅ Testar conexão inicial
+pool.query('SELECT NOW()', (err, res) => {
+  if (err) {
+    console.error('❌ Falha ao conectar ao banco:', err);
+  } else {
+    console.log('✅ Banco de dados conectado:', res.rows[0]);
+  }
+});

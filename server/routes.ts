@@ -471,14 +471,28 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
-    const txs = await db
-      .select()
-      .from(transactions)
-      .where(eq(transactions.userId, user.id))
-      .orderBy(desc(transactions.createdAt))
-      .limit(50);
+    
+    try {
+      const txs = await db
+        .select()
+        .from(transactions)
+        .where(eq(transactions.userId, user.id))
+        .orderBy(desc(transactions.createdAt))
+        .limit(50);
 
-    res.json(txs);
+      console.log("📊 Histórico de transações carregado:", {
+        userId: user.id,
+        username: user.username,
+        totalTransactions: txs.length,
+        withdrawals: txs.filter(t => t.type === 'withdrawal').length,
+        deposits: txs.filter(t => t.type === 'deposit').length,
+      });
+
+      res.json(txs);
+    } catch (error: any) {
+      console.error("❌ Erro ao buscar histórico:", error);
+      res.status(500).json({ message: "Erro ao buscar histórico" });
+    }
   });
 
   // ============================================
@@ -950,31 +964,37 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       const newBalance = userData.balance - amount;
 
-      await db
-        .update(users)
-        .set({ balance: newBalance })
-        .where(eq(users.id, user.id));
+      // ✅ TRANSAÇÃO ATÔMICA: Atualizar saldo e criar registro
+      await db.transaction(async (tx) => {
+        await tx
+          .update(users)
+          .set({ balance: newBalance })
+          .where(eq(users.id, user.id));
 
-      const [transaction] = await db
-        .insert(transactions)
-        .values({
-          userId: user.id,
-          type: "withdrawal",
-          amount,
-          status: "pending",
-          pixKey: pixKey || null,
-        })
-        .returning();
+        const [transaction] = await tx
+          .insert(transactions)
+          .values({
+            userId: user.id,
+            type: "withdrawal",
+            amount,
+            status: "pending",
+            pixKey: pixKey || null,
+          })
+          .returning();
 
-      console.log("💸 Saque REAL solicitado:", {
-        usuario: userData.username,
-        valor: `R$ ${(amount / 100).toFixed(2)}`,
-        novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
-        pixKey: pixKey || "não informado",
-        isDemo: false,
+        console.log("💸 Saque REAL solicitado e salvo no banco:", {
+          transactionId: transaction.id,
+          usuario: userData.username,
+          userId: userData.id,
+          valor: `R$ ${(amount / 100).toFixed(2)}`,
+          novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+          pixKey: pixKey || "não informado",
+          isDemo: false,
+          timestamp: new Date().toISOString(),
+        });
+
+        return res.status(201).json(transaction);
       });
-
-      res.status(201).json(transaction);
     } catch (error: any) {
       console.error("❌ Erro no saque:", error);
       res.status(400).json({
@@ -1155,44 +1175,50 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    // ✅ FILTRO CRÍTICO: Buscar APENAS saques de contas REAIS (isDemo = false)
-    const pendingWithdrawals = await db
-      .select({
-        id: transactions.id,
-        userId: transactions.userId,
-        type: transactions.type,
-        amount: transactions.amount,
-        status: transactions.status,
-        pixKey: transactions.pixKey,
-        createdAt: transactions.createdAt,
-        username: users.username,
-        userRole: users.role,
-        isDemo: users.isDemo,
-      })
-      .from(transactions)
-      .leftJoin(users, eq(transactions.userId, users.id))
-      .where(
-        and(
-          sql`${transactions.type} IN ('withdrawal', 'affiliate_withdrawal')`,
-          eq(transactions.status, "pending"),
-          eq(users.isDemo, false), // ✅ NUNCA mostrar saques DEMO
-          sql`${users.id} IS NOT NULL` // ✅ Garantir que usuário existe
-        ),
-      )
-      .orderBy(desc(transactions.createdAt));
+    try {
+      // ✅ FILTRO CRÍTICO: Buscar APENAS saques de contas REAIS (isDemo = false)
+      const pendingWithdrawals = await db
+        .select({
+          id: transactions.id,
+          userId: transactions.userId,
+          type: transactions.type,
+          amount: transactions.amount,
+          status: transactions.status,
+          pixKey: transactions.pixKey,
+          createdAt: transactions.createdAt,
+          username: users.username,
+          userRole: users.role,
+          isDemo: users.isDemo,
+        })
+        .from(transactions)
+        .leftJoin(users, eq(transactions.userId, users.id))
+        .where(
+          and(
+            sql`${transactions.type} IN ('withdrawal', 'affiliate_withdrawal')`,
+            eq(transactions.status, "pending"),
+            eq(users.isDemo, false), // ✅ NUNCA mostrar saques DEMO
+            sql`${users.id} IS NOT NULL` // ✅ Garantir que usuário existe
+          ),
+        )
+        .orderBy(desc(transactions.createdAt));
 
-    // ✅ TRIPLE CHECK: Validação adicional para garantir zero DEMO
-    const filteredWithdrawals = pendingWithdrawals.filter(w => 
-      w.isDemo === false && w.userId !== null
-    );
+      // ✅ TRIPLE CHECK: Validação adicional para garantir zero DEMO
+      const filteredWithdrawals = pendingWithdrawals.filter(w => 
+        w.isDemo === false && w.userId !== null
+      );
 
-    console.log("📋 Saques pendentes listados (APENAS REAIS):", {
-      total: filteredWithdrawals.length,
-      demo_filtered: pendingWithdrawals.length - filteredWithdrawals.length,
-      timestamp: new Date().toISOString(),
-    });
+      console.log("📋 Saques pendentes carregados do banco:", {
+        total: filteredWithdrawals.length,
+        demo_filtered: pendingWithdrawals.length - filteredWithdrawals.length,
+        transactionIds: filteredWithdrawals.map(w => w.id),
+        timestamp: new Date().toISOString(),
+      });
 
-    res.json(filteredWithdrawals);
+      res.json(filteredWithdrawals);
+    } catch (error: any) {
+      console.error("❌ Erro ao buscar saques pendentes:", error);
+      res.status(500).json({ message: "Erro ao buscar saques pendentes" });
+    }
   });
 
   app.post(api.admin.approveWithdrawal.path, async (req, res) => {
