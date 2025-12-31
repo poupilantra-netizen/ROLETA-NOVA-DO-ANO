@@ -1183,6 +1183,14 @@ function AffiliatesView() {
   
   const [editingSkipId, setEditingSkipId] = useState<number | null>(null);
   const [skipValue, setSkipValue] = useState<string>("");
+  const [search, setSearch] = useState("");
+
+  const filteredAffiliates = affiliates?.filter(a => 
+    a.username.toLowerCase().includes(search.toLowerCase()) ||
+    a.phone?.toLowerCase().includes(search.toLowerCase()) ||
+    a.referralCode?.toLowerCase().includes(search.toLowerCase()) ||
+    a.id.toString().includes(search)
+  );
 
   const handleEditCommission = (id: number, currentCommission: number) => {
     setEditingId(id);
@@ -1220,20 +1228,29 @@ function AffiliatesView() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg sm:text-xl font-semibold">Afiliados</h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="text-lg sm:text-xl font-semibold">Afiliados</h2>
+        <Input
+          placeholder="Buscar afiliado..."
+          className="w-full sm:w-48 md:w-64"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          data-testid="input-search-affiliates"
+        />
+      </div>
 
       {/* Mobile: Cards Layout */}
       <div className="md:hidden space-y-3">
-        {affiliates?.length === 0 ? (
+        {filteredAffiliates?.length === 0 ? (
           <Card className="border-border/50 p-4">
             <p className="text-center text-muted-foreground text-sm">
-              Nenhum afiliado encontrado. Va em Usuarios e edite para mudar a funcao para "Afiliado".
+              {search ? "Nenhum afiliado encontrado com esse filtro." : "Nenhum afiliado encontrado. Va em Usuarios e edite para mudar a funcao para 'Afiliado'."}
             </p>
           </Card>
         ) : (
-          <ScrollArea className="h-[calc(100vh-200px)]">
+          <ScrollArea className="h-[calc(100vh-250px)]">
             <div className="space-y-3 pr-2">
-              {affiliates?.map((affiliate: any) => (
+              {filteredAffiliates?.map((affiliate: any) => (
                 <Card key={affiliate.id} className="border-border/50 p-4" data-testid={`card-affiliate-${affiliate.id}`}>
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3 min-w-0">
@@ -1358,7 +1375,7 @@ function AffiliatesView() {
           </ScrollArea>
         )}
         <p className="text-xs text-muted-foreground text-center p-2">
-          {affiliates?.length || 0} afiliados encontrados
+          {filteredAffiliates?.length || 0} afiliados encontrados
         </p>
       </div>
 
@@ -1382,14 +1399,14 @@ function AffiliatesView() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {affiliates?.length === 0 ? (
+                {filteredAffiliates?.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
-                      Nenhum afiliado encontrado. Para adicionar um afiliado, va em Usuarios e edite o usuario para mudar a funcao para "Afiliado".
+                      {search ? "Nenhum afiliado encontrado com esse filtro." : "Nenhum afiliado encontrado. Para adicionar um afiliado, va em Usuarios e edite o usuario para mudar a funcao para 'Afiliado'."}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  affiliates?.map((affiliate: any) => (
+                  filteredAffiliates?.map((affiliate: any) => (
                     <TableRow key={affiliate.id} className="border-border/50" data-testid={`row-affiliate-${affiliate.id}`}>
                       <TableCell className="font-mono text-xs">{affiliate.id}</TableCell>
                       <TableCell className="font-medium">{affiliate.username}</TableCell>
@@ -1862,8 +1879,22 @@ function WithdrawalsView() {
     withdrawalId: null 
   });
   const [securityToken, setSecurityToken] = useState("");
+  const [search, setSearch] = useState("");
 
   const withdrawals = allTransactions?.filter((t) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
+  
+  const filteredWithdrawals = withdrawals.filter(w => 
+    w.username.toLowerCase().includes(search.toLowerCase()) ||
+    w.id.toString().includes(search) ||
+    w.pixKey?.toLowerCase().includes(search.toLowerCase())
+  );
+
+  // Filtrar saques pendentes tambem pela pesquisa
+  const filteredPendingWithdrawals = pendingWithdrawals?.filter((w: any) => 
+    w.username.toLowerCase().includes(search.toLowerCase()) ||
+    w.id.toString().includes(search) ||
+    w.pixKey?.toLowerCase().includes(search.toLowerCase())
+  ) || [];
 
   const handleApproveWithToken = async () => {
     if (!securityToken.trim()) {
@@ -1918,19 +1949,28 @@ function WithdrawalsView() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <h2 className="text-lg sm:text-xl font-semibold">Saques</h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="text-lg sm:text-xl font-semibold">Saques</h2>
+        <Input
+          placeholder="Buscar saque..."
+          className="w-full sm:w-48 md:w-64"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          data-testid="input-search-withdrawals"
+        />
+      </div>
 
       {/* Pending Withdrawals Section */}
-      {pendingWithdrawals && pendingWithdrawals.length > 0 && (
+      {filteredPendingWithdrawals.length > 0 && (
         <Card className="border-primary/50 bg-primary/5">
           <CardContent className="p-3 md:p-4">
             <h3 className="font-semibold mb-3 md:mb-4 text-primary text-sm md:text-base">
-              Saques Pendentes ({pendingWithdrawals.length})
+              Saques Pendentes ({filteredPendingWithdrawals.length})
             </h3>
             
             {/* Mobile: Cards Layout for Pending */}
             <div className="md:hidden space-y-3">
-              {pendingWithdrawals.map((w: any) => (
+              {filteredPendingWithdrawals.map((w: any) => (
                 <Card key={w.id} className="border-border/50 bg-background/50 p-3" data-testid={`card-pending-withdrawal-${w.id}`}>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="min-w-0">
@@ -1981,13 +2021,14 @@ function WithdrawalsView() {
                     <TableHead>ID</TableHead>
                     <TableHead>Usuario</TableHead>
                     <TableHead>Origem</TableHead>
+                    <TableHead>Chave PIX</TableHead>
                     <TableHead>Valor</TableHead>
                     <TableHead>Data</TableHead>
                     <TableHead className="text-right">Acoes</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pendingWithdrawals.map((w: any) => (
+                  {filteredPendingWithdrawals.map((w: any) => (
                     <TableRow key={w.id} className="border-border/50" data-testid={`row-pending-withdrawal-${w.id}`}>
                       <TableCell className="font-mono text-xs">{w.id}</TableCell>
                       <TableCell className="font-medium">{w.username}</TableCell>
@@ -1995,6 +2036,9 @@ function WithdrawalsView() {
                         <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
                           {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground max-w-[200px] truncate">
+                        {w.pixKey || "-"}
                       </TableCell>
                       <TableCell className="font-mono text-red-500">
                         {formatCurrency(w.amount)}
@@ -2038,16 +2082,21 @@ function WithdrawalsView() {
       {/* Withdrawal History Section */}
       <Card className="border-border/50">
         <CardContent className="p-3 md:p-4">
-          <h3 className="font-semibold mb-3 md:mb-4 text-sm md:text-base">Historico de Saques</h3>
+          <div className="flex items-center justify-between gap-2 mb-3 md:mb-4">
+            <h3 className="font-semibold text-sm md:text-base">Historico de Saques</h3>
+            <span className="text-xs text-muted-foreground">{filteredWithdrawals.length} saques</span>
+          </div>
           
           {/* Mobile: Cards Layout for History */}
           <div className="md:hidden">
             <ScrollArea className="h-[calc(100vh-400px)]">
               <div className="space-y-3 pr-2">
-                {withdrawals.length === 0 ? (
-                  <p className="text-center py-8 text-muted-foreground">Nenhum saque encontrado.</p>
+                {filteredWithdrawals.length === 0 ? (
+                  <p className="text-center py-8 text-muted-foreground">
+                    {search ? "Nenhum saque encontrado com esse filtro." : "Nenhum saque encontrado."}
+                  </p>
                 ) : (
-                  withdrawals.map((tx) => (
+                  filteredWithdrawals.map((tx) => (
                     <Card key={tx.id} className="border-border/50 p-3" data-testid={`card-withdrawal-${tx.id}`}>
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
@@ -2075,32 +2124,33 @@ function WithdrawalsView() {
                 )}
               </div>
             </ScrollArea>
-            <p className="text-xs text-muted-foreground text-center mt-3">{withdrawals.length} saques encontrados</p>
+            <p className="text-xs text-muted-foreground text-center mt-3">{filteredWithdrawals.length} saques encontrados</p>
           </div>
 
           {/* Desktop: Table Layout for History */}
           <div className="hidden md:block overflow-x-auto">
-            <ScrollArea className="h-[400px]">
-              <Table className="min-w-[600px]">
+            <ScrollArea className="h-[500px]">
+              <Table className="min-w-[700px]">
                 <TableHeader>
                   <TableRow className="border-border/50">
                     <TableHead>ID</TableHead>
                     <TableHead>Usuario</TableHead>
                     <TableHead>Origem</TableHead>
+                    <TableHead>Chave PIX</TableHead>
                     <TableHead>Valor</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Data</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {withdrawals.length === 0 ? (
+                  {filteredWithdrawals.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                        Nenhum saque encontrado.
+                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                        {search ? "Nenhum saque encontrado com esse filtro." : "Nenhum saque encontrado."}
                       </TableCell>
                     </TableRow>
                   ) : (
-                    withdrawals.map((tx) => (
+                    filteredWithdrawals.map((tx) => (
                       <TableRow key={tx.id} className="border-border/50" data-testid={`row-withdrawal-${tx.id}`}>
                         <TableCell className="font-mono text-xs">{tx.id}</TableCell>
                         <TableCell className="font-medium">{tx.username}</TableCell>
@@ -2108,6 +2158,9 @@ function WithdrawalsView() {
                           <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
                             {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                           </Badge>
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground max-w-[200px] truncate">
+                          {tx.pixKey || "-"}
                         </TableCell>
                         <TableCell className="font-mono text-red-500">
                           {formatCurrency(tx.amount)}
