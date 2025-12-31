@@ -915,11 +915,17 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(404).json({ message: "Usuário não encontrado" });
       }
 
-      // Bloquear saques para usuários DEMO
-      if (userData.isDemo) {
+      // ✅ VALIDAÇÃO CRÍTICA: Bloquear QUALQUER saque de usuários DEMO
+      if (userData.isDemo === true) {
+        console.log("🚫 TENTATIVA DE SAQUE DEMO BLOQUEADA:", {
+          usuario: userData.username,
+          userId: userData.id,
+          valor: `R$ ${(amount / 100).toFixed(2)}`,
+          timestamp: new Date().toISOString(),
+        });
         return res
           .status(403)
-          .json({ message: "Usuarios DEMO nao podem fazer saques" });
+          .json({ message: "Usuarios DEMO nao podem fazer saques reais" });
       }
 
       // Valor mínimo de saque: R$ 30,00 (3000 centavos)
@@ -930,6 +936,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .json({ message: "Valor mínimo de saque: R$ 30,00" });
       }
 
+      // ✅ Validar que está usando saldo REAL, nunca DEMO
       if (userData.balance < amount) {
         return res.status(400).json({ message: "Saldo insuficiente" });
       }
@@ -952,11 +959,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         })
         .returning();
 
-      console.log("💸 Saque solicitado:", {
+      console.log("💸 Saque REAL solicitado:", {
         usuario: userData.username,
         valor: `R$ ${(amount / 100).toFixed(2)}`,
         novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
         pixKey: pixKey || "não informado",
+        isDemo: false,
       });
 
       res.status(201).json(transaction);
@@ -1102,6 +1110,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
+    // ✅ FILTRO: Incluir flag isDemo para permitir filtros no frontend
     const allTransactions = await db
       .select({
         id: transactions.id,
@@ -1112,11 +1121,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         pixKey: transactions.pixKey,
         createdAt: transactions.createdAt,
         username: users.username,
+        isDemo: users.isDemo,
       })
       .from(transactions)
       .leftJoin(users, eq(transactions.userId, users.id))
+      .where(eq(users.isDemo, false)) // ✅ Mostrar APENAS transações de contas REAIS
       .orderBy(desc(transactions.createdAt))
       .limit(100);
+
+    console.log("📋 Transações listadas (APENAS REAIS):", {
+      total: allTransactions.length,
+      timestamp: new Date().toISOString(),
+    });
 
     res.json(allTransactions);
   });
@@ -1127,7 +1143,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    // Buscar saques pendentes de usuários E afiliados (excluindo contas demo)
+    // ✅ FILTRO CRÍTICO: Buscar APENAS saques de contas REAIS (isDemo = false)
     const pendingWithdrawals = await db
       .select({
         id: transactions.id,
@@ -1139,6 +1155,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         createdAt: transactions.createdAt,
         username: users.username,
         userRole: users.role,
+        isDemo: users.isDemo,
       })
       .from(transactions)
       .leftJoin(users, eq(transactions.userId, users.id))
@@ -1146,12 +1163,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         and(
           sql`${transactions.type} IN ('withdrawal', 'affiliate_withdrawal')`,
           eq(transactions.status, "pending"),
-          eq(users.isDemo, false), // Excluir contas demo
+          eq(users.isDemo, false), // ✅ NUNCA mostrar saques DEMO
         ),
       )
       .orderBy(desc(transactions.createdAt));
 
-    res.json(pendingWithdrawals);
+    // ✅ Validação adicional no backend (double check)
+    const filteredWithdrawals = pendingWithdrawals.filter(w => w.isDemo === false);
+
+    console.log("📋 Saques pendentes listados (APENAS REAIS):", {
+      total: filteredWithdrawals.length,
+      timestamp: new Date().toISOString(),
+    });
+
+    res.json(filteredWithdrawals);
   });
 
   app.post(api.admin.approveWithdrawal.path, async (req, res) => {
@@ -1183,6 +1208,35 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     if (!withdrawUser) {
       return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // ✅ VALIDAÇÃO CRÍTICA: NUNCA processar saques de contas DEMO
+    if (withdrawUser.isDemo === true) {
+      console.error("🚨 ALERTA DE SEGURANÇA: Tentativa de aprovar saque DEMO!", {
+        transactionId,
+        userId: withdrawUser.id,
+        username: withdrawUser.username,
+        amount: transaction.amount,
+        admin: user.username,
+        timestamp: new Date().toISOString(),
+      });
+
+      // Marcar como rejeitado e devolver saldo
+      await db
+        .update(transactions)
+        .set({ status: "rejected" })
+        .where(eq(transactions.id, transactionId));
+
+      await db
+        .update(users)
+        .set({
+          balanceDemo: sql`${users.balanceDemo} + ${transaction.amount}`,
+        })
+        .where(eq(users.id, withdrawUser.id));
+
+      return res.status(403).json({
+        message: "ERRO: Tentativa de processar saque DEMO bloqueada por segurança",
+      });
     }
 
     // Verificar se tem chave PIX
@@ -1299,24 +1353,53 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Transação não encontrada" });
     }
 
-    // Devolver o valor ao saldo do usuário
-    await db
-      .update(users)
-      .set({
-        balance: sql`${users.balance} + ${transaction.amount}`,
-      })
+    // ✅ Buscar usuário para verificar se é DEMO
+    const [withdrawUser] = await db
+      .select()
+      .from(users)
       .where(eq(users.id, transaction.userId));
+
+    if (!withdrawUser) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // ✅ DEVOLVER ao saldo correto: DEMO -> balanceDemo, REAL -> balance
+    if (withdrawUser.isDemo) {
+      // Usuário DEMO: devolver ao balanceDemo
+      await db
+        .update(users)
+        .set({
+          balanceDemo: sql`${users.balanceDemo} + ${transaction.amount}`,
+        })
+        .where(eq(users.id, transaction.userId));
+
+      console.log("❌ Saque DEMO rejeitado (devolvido ao balanceDemo):", {
+        transactionId,
+        userId: transaction.userId,
+        username: withdrawUser.username,
+        valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
+      });
+    } else {
+      // Usuário REAL: devolver ao balance
+      await db
+        .update(users)
+        .set({
+          balance: sql`${users.balance} + ${transaction.amount}`,
+        })
+        .where(eq(users.id, transaction.userId));
+
+      console.log("❌ Saque REAL rejeitado (devolvido ao balance):", {
+        transactionId,
+        userId: transaction.userId,
+        username: withdrawUser.username,
+        valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
+      });
+    }
 
     await db
       .update(transactions)
       .set({ status: "rejected" })
       .where(eq(transactions.id, transactionId));
-
-    console.log("❌ Saque rejeitado:", {
-      transactionId,
-      userId: transaction.userId,
-      valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
-    });
 
     res.json({ ...transaction, status: "rejected" });
   });
@@ -2235,6 +2318,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       if (!userData) {
         return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      // ✅ VALIDAÇÃO CRÍTICA: Bloquear saques de afiliados DEMO
+      if (userData.isDemo === true) {
+        console.log("🚫 TENTATIVA DE SAQUE AFILIADO DEMO BLOQUEADA:", {
+          usuario: userData.username,
+          userId: userData.id,
+          valor: `R$ ${(amount / 100).toFixed(2)}`,
+          timestamp: new Date().toISOString(),
+        });
+        return res
+          .status(403)
+          .json({ message: "Afiliados DEMO nao podem fazer saques reais" });
       }
 
       // Verificar se é afiliado
