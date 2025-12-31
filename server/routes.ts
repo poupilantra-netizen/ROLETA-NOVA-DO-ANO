@@ -1110,7 +1110,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    // ✅ FILTRO: Incluir flag isDemo para permitir filtros no frontend
+    // ✅ FILTRO CRÍTICO: APENAS transações de contas REAIS (isDemo = false)
     const allTransactions = await db
       .select({
         id: transactions.id,
@@ -1125,7 +1125,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       })
       .from(transactions)
       .leftJoin(users, eq(transactions.userId, users.id))
-      .where(eq(users.isDemo, false)) // ✅ Mostrar APENAS transações de contas REAIS
+      .where(
+        and(
+          eq(users.isDemo, false), // ✅ NUNCA mostrar transações DEMO
+          sql`${users.id} IS NOT NULL` // ✅ Garantir que usuário existe
+        )
+      )
       .orderBy(desc(transactions.createdAt))
       .limit(100);
 
@@ -1164,15 +1169,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           sql`${transactions.type} IN ('withdrawal', 'affiliate_withdrawal')`,
           eq(transactions.status, "pending"),
           eq(users.isDemo, false), // ✅ NUNCA mostrar saques DEMO
+          sql`${users.id} IS NOT NULL` // ✅ Garantir que usuário existe
         ),
       )
       .orderBy(desc(transactions.createdAt));
 
-    // ✅ Validação adicional no backend (double check)
-    const filteredWithdrawals = pendingWithdrawals.filter(w => w.isDemo === false);
+    // ✅ TRIPLE CHECK: Validação adicional para garantir zero DEMO
+    const filteredWithdrawals = pendingWithdrawals.filter(w => 
+      w.isDemo === false && w.userId !== null
+    );
 
     console.log("📋 Saques pendentes listados (APENAS REAIS):", {
       total: filteredWithdrawals.length,
+      demo_filtered: pendingWithdrawals.length - filteredWithdrawals.length,
       timestamp: new Date().toISOString(),
     });
 
@@ -1864,10 +1873,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const ticketMedio =
       depositsPaidCount > 0 ? Math.round(depositsPaid / depositsPaidCount) : 0;
 
-    // Saques gerados (todos os saques no período)
+    // Saques gerados (todos os saques no período - APENAS REAIS)
     const withdrawalsGeneratedResult = await db
       .select({ total: sum(transactions.amount), count: count() })
       .from(transactions)
+      .leftJoin(users, eq(transactions.userId, users.id))
       .where(
         and(
           or(
@@ -1875,6 +1885,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             eq(transactions.type, "affiliate_withdrawal"),
           ),
           gte(transactions.createdAt, startDate),
+          eq(users.isDemo, false), // ✅ EXCLUIR saques DEMO
         ),
       );
     const withdrawalsGenerated =
@@ -1882,10 +1893,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const withdrawalsGeneratedCount =
       Number(withdrawalsGeneratedResult[0]?.count) || 0;
 
-    // Saques aprovados
+    // Saques aprovados (APENAS REAIS)
     const withdrawalsApprovedResult = await db
       .select({ total: sum(transactions.amount), count: count() })
       .from(transactions)
+      .leftJoin(users, eq(transactions.userId, users.id))
       .where(
         and(
           or(
@@ -1894,6 +1906,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           ),
           eq(transactions.status, "completed"),
           gte(transactions.createdAt, startDate),
+          eq(users.isDemo, false), // ✅ EXCLUIR saques DEMO
         ),
       );
     const withdrawalsApproved =
