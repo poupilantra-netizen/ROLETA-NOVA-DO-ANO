@@ -318,7 +318,32 @@ export default function WalletPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {isDemo ? (
+              {isAffiliate ? (
+                <div
+                  className="flex flex-col items-center justify-center py-6 text-center"
+                  data-testid="status-affiliate-no-withdraw"
+                >
+                  <UserCheck className="w-10 h-10 text-blue-500 mb-4" />
+                  <h3 className="font-semibold text-lg mb-2">
+                    Saque de Afiliado
+                  </h3>
+                  <p
+                    className="text-muted-foreground text-sm mb-4"
+                    data-testid="text-affiliate-withdraw-info"
+                  >
+                    Para sacar seus ganhos de indicacoes, acesse a pagina "Indique e Ganhe".
+                  </p>
+                  <Button
+                    variant="default"
+                    className="w-full"
+                    onClick={() => window.location.href = "/referrals"}
+                    data-testid="button-go-to-referrals"
+                  >
+                    <ArrowUpRight className="w-4 h-4 mr-2" />
+                    Ir para Indique e Ganhe
+                  </Button>
+                </div>
+              ) : isDemo ? (
                 <Form {...demoWithdrawForm}>
                   <form
                     onSubmit={demoWithdrawForm.handleSubmit(onDemoWithdraw)}
