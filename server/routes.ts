@@ -606,6 +606,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .json({ message: "Usuarios DEMO nao podem fazer depositos" });
       }
 
+      // Bloquear depósitos para AFILIADOS (só podem ganhar por indicações)
+      if (userData.role === "affiliate") {
+        return res
+          .status(403)
+          .json({ message: "Afiliados nao podem fazer depositos. Seus ganhos vem atraves de indicacoes." });
+      }
+
       const newBalance = userData.balance + amount;
 
       await db

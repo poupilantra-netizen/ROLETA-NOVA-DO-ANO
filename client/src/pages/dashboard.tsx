@@ -340,17 +340,19 @@ export default function Dashboard() {
       {/* Action Buttons - Mobile only, positioned above footer, only if logged in */}
       {user && (
         <div className="lg:hidden fixed bottom-14 sm:bottom-16 left-2 sm:left-3 z-20 flex flex-row gap-1.5 sm:gap-2">
-          {/* Deposit Button */}
-          <Link href="/wallet">
-            <Button
-              variant="casino"
-              className="h-9 sm:h-10 px-3 sm:px-4 font-bold text-xs sm:text-sm rounded-lg shadow-lg shadow-yellow-500/20"
-              data-testid="button-deposit-mobile"
-            >
-              <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" />
-              Depositar
-            </Button>
-          </Link>
+          {/* Deposit Button - Hidden for affiliates */}
+          {user.role !== "affiliate" && (
+            <Link href="/wallet">
+              <Button
+                variant="casino"
+                className="h-9 sm:h-10 px-3 sm:px-4 font-bold text-xs sm:text-sm rounded-lg shadow-lg shadow-yellow-500/20"
+                data-testid="button-deposit-mobile"
+              >
+                <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" />
+                Depositar
+              </Button>
+            </Link>
+          )}
           
           {/* Withdraw Button */}
           <Link href="/wallet?tab=withdraw">

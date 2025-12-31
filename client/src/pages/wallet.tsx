@@ -45,6 +45,7 @@ import {
   Check,
   Clock,
   QrCode,
+  UserCheck,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { cn } from "@/lib/utils";
@@ -127,6 +128,7 @@ export default function WalletPage() {
   }, [depositStatus?.status, pixDialog.open]);
 
   const isDemo = user?.isDemo || false;
+  const isAffiliate = user?.role === "affiliate";
 
   const depositForm = useForm<z.infer<typeof amountSchema>>({
     resolver: zodResolver(amountSchema),
@@ -209,7 +211,26 @@ export default function WalletPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {isDemo ? (
+              {isAffiliate ? (
+                <div
+                  className="flex flex-col items-center justify-center py-6 text-center"
+                  data-testid="status-affiliate-no-deposit"
+                >
+                  <UserCheck className="w-10 h-10 text-blue-500 mb-4" />
+                  <h3 className="font-semibold text-lg mb-2">
+                    Voce e um Afiliado
+                  </h3>
+                  <p
+                    className="text-muted-foreground text-sm mb-4"
+                    data-testid="text-affiliate-info"
+                  >
+                    Afiliados nao podem fazer depositos. Seus ganhos vem atraves de indicacoes de novos usuarios.
+                  </p>
+                  <div className="bg-blue-500/10 border border-blue-500/30 p-3 rounded-md text-sm text-blue-400">
+                    Compartilhe seu codigo de indicacao para ganhar comissoes!
+                  </div>
+                </div>
+              ) : isDemo ? (
                 <div
                   className="flex flex-col items-center justify-center py-6 text-center"
                   data-testid="status-demo-reload"
