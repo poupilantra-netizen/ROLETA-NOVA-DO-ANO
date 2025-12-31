@@ -1158,8 +1158,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           sql`${users.id} IS NOT NULL` // ✅ Garantir que usuário existe
         )
       )
-      .orderBy(desc(transactions.createdAt))
-      .limit(100);
+      .orderBy(desc(transactions.createdAt));
 
     console.log("📋 Transações listadas (APENAS REAIS):", {
       total: allTransactions.length,
