@@ -62,6 +62,7 @@ import {
   Save,
   Settings,
   Dices,
+  Download,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -501,6 +502,38 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
     u.id.toString().includes(search)
   );
 
+  const handleExportCSV = () => {
+    if (!users || users.length === 0) return;
+    
+    // Header
+    const headers = ["ID", "Nome de Usuario", "Email", "Telefone", "Funcao", "Saldo", "Data de Cadastro"];
+    
+    // Rows
+    const rows = users.map(user => [
+      user.id,
+      user.username,
+      user.email || "",
+      user.phone || "",
+      user.role,
+      (user.balance / 100).toFixed(2),
+      new Date(user.createdAt).toLocaleDateString("pt-BR")
+    ]);
+    
+    const csvContent = [
+      headers.join(","),
+      ...rows.map(row => row.map(val => `"${val}"`).join(","))
+    ].join("\n");
+    
+    const blob = new Blob(["\ufeff" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `usuarios_roleta_2026_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -521,6 +554,17 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
             onChange={(e) => setSearch(e.target.value)}
             data-testid="input-search-users"
           />
+          <Button 
+            variant="outline" 
+            onClick={handleExportCSV} 
+            data-testid="button-export-users-csv" 
+            size="sm" 
+            className="whitespace-nowrap"
+            disabled={!users || users.length === 0}
+          >
+            <Download className="w-4 h-4 sm:mr-2" />
+            <span className="hidden sm:inline">Exportar CSV</span>
+          </Button>
           <Button onClick={() => setShowCreateDialog(true)} data-testid="button-create-user" size="sm" className="whitespace-nowrap">
             <Users className="w-4 h-4 sm:mr-2" />
             <span className="hidden sm:inline">Novo Usuario</span>
