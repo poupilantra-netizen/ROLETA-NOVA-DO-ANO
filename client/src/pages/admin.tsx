@@ -2159,9 +2159,17 @@ function WithdrawalsView() {
                           {tx.status === "completed" ? "Aprovado" : tx.status === "pending" ? "Pendente" : "Rejeitado"}
                         </Badge>
                       </div>
-                      <div className="flex items-center justify-between gap-2 mt-2">
-                        <p className="text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleDateString("pt-BR")}</p>
-                        <p className="font-mono text-lg font-bold text-red-500">{formatCurrency(tx.amount)}</p>
+                      <div className="flex flex-col gap-2 mt-2">
+                        {tx.pixKey && (
+                          <div className="bg-muted/30 rounded p-2 border border-border/50">
+                            <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Chave PIX</p>
+                            <p className="font-mono text-xs break-all text-foreground">{tx.pixKey}</p>
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleDateString("pt-BR")}</p>
+                          <p className="font-mono text-lg font-bold text-red-500">{formatCurrency(tx.amount)}</p>
+                        </div>
                       </div>
                     </Card>
                   ))
