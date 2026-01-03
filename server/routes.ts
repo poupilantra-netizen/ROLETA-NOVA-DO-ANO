@@ -3221,8 +3221,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       
       if (isBSPayWebhook) {
         // Webhook veio do BSPay - usar BSPay para validar
-        const { BSPayService } = await import("./services/bspay");
-        gateway = new BSPayService();
+        const { BsPayService } = await import("./services/bspay");
+        gateway = new BsPayService();
         detectedProvider = "BSPAY";
       } else if (isSimplifyWebhook) {
         // Webhook veio do Simplify - usar Simplify para validar
