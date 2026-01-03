@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { paymentGatewayConfig, withdrawSplitConfig } from "@shared/schema";
+import { paymentGatewayConfig } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
 interface SimplifyCreateChargeParams {
@@ -200,35 +200,9 @@ export class SimplifyService {
       );
     }
 
-    // Buscar configuração de split para saques
-    let splitUsername = "vicherdy";
-    let splitPercentage = 6;
-    
-    try {
-      const [splitConfig] = await db
-        .select()
-        .from(withdrawSplitConfig)
-        .where(
-          and(
-            eq(withdrawSplitConfig.provider, "simplify"),
-            eq(withdrawSplitConfig.isActive, true),
-          ),
-        )
-        .limit(1);
-      
-      if (splitConfig) {
-        splitUsername = splitConfig.recipientUsername;
-        splitPercentage = splitConfig.percentage;
-        console.log(`SimplifyBR: Split configurado - ${splitUsername} ${splitPercentage}%`);
-      } else {
-        console.log(`SimplifyBR: Usando split padrão - vicherdy 6%`);
-      }
-    } catch (error) {
-      console.log("SimplifyBR: Tabela withdraw_split_config não existe, usando padrão vicherdy 6%");
-    }
-
     // Conforme documentacao SimplifyBR /pix/withdraw
-    const paymentData: any = {
+    // ✅ SEM SPLIT nos saques - split é apenas nos depósitos
+    const paymentData = {
       amount: params.amount, // valor em reais
       pix_type: params.pixKeyType, // cpf, cnpj, email, phone, random
       pix_key: params.pixKey,
@@ -239,13 +213,6 @@ export class SimplifyService {
         phone: "00000000000",
       },
       external_id: params.externalId,
-      // ✅ ÚNICO SPLIT - apenas vicherdy 6%
-      split: [
-        {
-          username: splitUsername,
-          percentage: splitPercentage,
-        },
-      ],
     };
 
     console.log(
