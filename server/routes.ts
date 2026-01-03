@@ -1127,7 +1127,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const allUsers = await db
       .select()
       .from(users)
-      .orderBy(desc(users.createdAt));
+      .orderBy(desc(users.createdAt))
+      .limit(100);
 
     res.json(allUsers);
   });

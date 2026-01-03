@@ -664,9 +664,9 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
       {/* Desktop: Table Layout */}
       <Card className="border-border/50 hidden md:block">
         <div className="overflow-x-auto">
-          <ScrollArea className="h-[500px]">
+          <div className="h-[500px] overflow-auto">
             <Table className="min-w-[800px]">
-              <TableHeader>
+              <TableHeader className="sticky top-0 bg-card z-10 shadow-sm">
                 <TableRow className="border-border/50">
                   <TableHead>ID</TableHead>
                   <TableHead>Usuario</TableHead>
@@ -678,7 +678,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                 </TableRow>
               </TableHeader>
             <TableBody>
-              {filteredUsers?.map((user) => (
+              {filteredUsers?.slice(0, 100).map((user) => (
                 <TableRow key={user.id} className="border-border/50" data-testid={`row-user-${user.id}`}>
                   <TableCell className="font-mono text-xs">{user.id}</TableCell>
                   <TableCell className="font-medium">{user.username}</TableCell>
@@ -733,7 +733,12 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
               ))}
             </TableBody>
             </Table>
-          </ScrollArea>
+            {filteredUsers && filteredUsers.length > 100 && (
+              <div className="p-4 text-center text-sm text-muted-foreground border-t border-border/50">
+                Mostrando os últimos 100 usuários de {filteredUsers.length}. Use a busca para encontrar um usuário específico.
+              </div>
+            )}
+          </div>
         </div>
       </Card>
     </div>
