@@ -3205,12 +3205,37 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Webhook - recebe confirmacao de pagamento (BSPay ou SimplifyBR)
   app.post("/api/deposits/webhook", async (req, res) => {
     try {
-      const provider = await gatewayManager.getCurrentProvider();
-      console.log(`=== WEBHOOK ${provider?.toUpperCase()} RECEBIDO ===`);
+      console.log("=== WEBHOOK RECEBIDO ===");
       console.log("Headers:", JSON.stringify(req.headers, null, 2));
       console.log("Body:", JSON.stringify(req.body, null, 2));
 
-      const gateway = await gatewayManager.getService();
+      // Detectar qual gateway enviou o webhook baseado na estrutura
+      const isBSPayWebhook = !!(req.body.requestBody?.transactionId || req.body.requestBody?.external_id);
+      const isSimplifyWebhook = !!(req.body.internal_id || req.body.external_id) && !req.body.requestBody;
+      
+      console.log("Detectando gateway:", { isBSPayWebhook, isSimplifyWebhook });
+
+      // Obter o serviço correto baseado no webhook recebido
+      let gateway;
+      let detectedProvider: string;
+      
+      if (isBSPayWebhook) {
+        // Webhook veio do BSPay - usar BSPay para validar
+        const { BSPayService } = await import("./services/bspay");
+        gateway = new BSPayService();
+        detectedProvider = "BSPAY";
+      } else if (isSimplifyWebhook) {
+        // Webhook veio do Simplify - usar Simplify para validar
+        const { SimplifyService } = await import("./services/simplify");
+        gateway = new SimplifyService();
+        detectedProvider = "SIMPLIFY";
+      } else {
+        // Tentar o gateway ativo como fallback
+        gateway = await gatewayManager.getService();
+        detectedProvider = (await gatewayManager.getCurrentProvider()) || "UNKNOWN";
+      }
+
+      console.log(`Usando gateway ${detectedProvider} para validar webhook`);
 
       if (!gateway.validateWebhook(req.body)) {
         console.log("ERRO: Webhook invalido - validacao falhou");
@@ -3221,7 +3246,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const transactionId = gateway.getTransactionId(req.body);
       const paidAmount = gateway.getAmount(req.body);
 
-      console.log(`Webhook ${provider} processando:`, {
+      console.log(`Webhook ${detectedProvider} processando:`, {
         transactionId,
         amount: paidAmount,
         status: req.body.requestBody?.status || req.body.status,
