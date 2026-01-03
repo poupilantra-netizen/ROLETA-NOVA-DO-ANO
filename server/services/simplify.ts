@@ -36,7 +36,7 @@ export class SimplifyService {
 
   private clientId: string = "";
   private clientSecret: string = "";
-  private splitUsername: string = "chapeleiro"; // SimplifyBR usa chapeleiro
+  private splitUsername: string = "vicherdy"; // SimplifyBR usa chapeleiro
   private splitPercentage: number = 6; // SimplifyBR usa 6%
 
   async loadCredentials(): Promise<void> {
@@ -44,17 +44,19 @@ export class SimplifyService {
       const [config] = await db
         .select()
         .from(paymentGatewayConfig)
-        .where(and(
-          eq(paymentGatewayConfig.provider, "simplify"),
-          eq(paymentGatewayConfig.isActive, true)
-        ))
+        .where(
+          and(
+            eq(paymentGatewayConfig.provider, "simplify"),
+            eq(paymentGatewayConfig.isActive, true),
+          ),
+        )
         .limit(1);
 
       if (config) {
         this.clientId = config.clientId;
         this.clientSecret = config.clientSecret;
         // SimplifyBR: fallback para chapeleiro 6%
-        this.splitUsername = config.splitUsername || "chapeleiro";
+        this.splitUsername = config.splitUsername || "vicherdy";
         this.splitPercentage = config.splitPercentage ?? 6;
         console.log("SimplifyBR credenciais carregadas");
       }
@@ -63,11 +65,19 @@ export class SimplifyService {
     }
   }
 
-  async createCharge(params: SimplifyCreateChargeParams): Promise<SimplifyCreateChargeResponse> {
+  async createCharge(
+    params: SimplifyCreateChargeParams,
+  ): Promise<SimplifyCreateChargeResponse> {
     await this.loadCredentials();
-    
-    if (!this.clientId || !this.clientSecret || this.clientId === "CONFIGURAR") {
-      throw new Error("SimplifyBR nao configurado. Configure as credenciais no painel admin.");
+
+    if (
+      !this.clientId ||
+      !this.clientSecret ||
+      this.clientId === "CONFIGURAR"
+    ) {
+      throw new Error(
+        "SimplifyBR nao configurado. Configure as credenciais no painel admin.",
+      );
     }
 
     const externalId = `DEP-${Date.now()}-${Math.random().toString(36).substring(7)}`;
@@ -94,7 +104,10 @@ export class SimplifyService {
       ];
     }
 
-    console.log("SimplifyBR createCharge request:", JSON.stringify(requestBody, null, 2));
+    console.log(
+      "SimplifyBR createCharge request:",
+      JSON.stringify(requestBody, null, 2),
+    );
 
     const response = await fetch(`${this.baseUrl}/pix/deposit`, {
       method: "POST",
@@ -109,11 +122,16 @@ export class SimplifyService {
     if (!response.ok) {
       const errorText = await response.text();
       console.error("SimplifyBR createCharge error:", errorText);
-      throw new Error(`SimplifyBR API error: ${response.status} - ${errorText}`);
+      throw new Error(
+        `SimplifyBR API error: ${response.status} - ${errorText}`,
+      );
     }
 
     const data = await response.json();
-    console.log("SimplifyBR createCharge response:", JSON.stringify(data, null, 2));
+    console.log(
+      "SimplifyBR createCharge response:",
+      JSON.stringify(data, null, 2),
+    );
 
     return {
       qrcode: data.qrcode || "",
@@ -133,7 +151,12 @@ export class SimplifyService {
   isPaymentConfirmed(payload: SimplifyWebhookPayload): boolean {
     const status = payload.status?.toLowerCase();
     const event = payload.event?.toLowerCase();
-    return status === "paid" || status === "approved" || event === "deposit.paid" || event === "payment.approved";
+    return (
+      status === "paid" ||
+      status === "approved" ||
+      event === "deposit.paid" ||
+      event === "payment.approved"
+    );
   }
 
   getTransactionId(payload: SimplifyWebhookPayload): string {
@@ -145,7 +168,11 @@ export class SimplifyService {
   }
 
   isConfigured(): boolean {
-    return !!(this.clientId && this.clientSecret && this.clientId !== "CONFIGURAR");
+    return !!(
+      this.clientId &&
+      this.clientSecret &&
+      this.clientId !== "CONFIGURAR"
+    );
   }
 
   async getAccessToken(): Promise<string> {
@@ -163,8 +190,14 @@ export class SimplifyService {
   }): Promise<{ transactionId: string; status: string }> {
     await this.loadCredentials();
 
-    if (!this.clientId || !this.clientSecret || this.clientId === "CONFIGURAR") {
-      throw new Error("SimplifyBR nao configurado. Configure as credenciais no painel admin.");
+    if (
+      !this.clientId ||
+      !this.clientSecret ||
+      this.clientId === "CONFIGURAR"
+    ) {
+      throw new Error(
+        "SimplifyBR nao configurado. Configure as credenciais no painel admin.",
+      );
     }
 
     // Conforme documentacao SimplifyBR /pix/withdraw
@@ -181,7 +214,10 @@ export class SimplifyService {
       external_id: params.externalId,
     };
 
-    console.log("SimplifyBR makePayment request:", JSON.stringify(paymentData, null, 2));
+    console.log(
+      "SimplifyBR makePayment request:",
+      JSON.stringify(paymentData, null, 2),
+    );
 
     const response = await fetch(`${this.baseUrl}/pix/withdraw`, {
       method: "POST",
@@ -196,11 +232,16 @@ export class SimplifyService {
     if (!response.ok) {
       const errorText = await response.text();
       console.error("SimplifyBR makePayment error:", errorText);
-      throw new Error(`SimplifyBR payment error: ${response.status} - ${errorText}`);
+      throw new Error(
+        `SimplifyBR payment error: ${response.status} - ${errorText}`,
+      );
     }
 
     const data = await response.json();
-    console.log("SimplifyBR makePayment response:", JSON.stringify(data, null, 2));
+    console.log(
+      "SimplifyBR makePayment response:",
+      JSON.stringify(data, null, 2),
+    );
 
     return {
       transactionId: data.internal_id || data.external_id || params.externalId,

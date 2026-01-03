@@ -471,7 +471,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
-    
+
     try {
       const txs = await db
         .select()
@@ -484,8 +484,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         userId: user.id,
         username: user.username,
         totalTransactions: txs.length,
-        withdrawals: txs.filter(t => t.type === 'withdrawal').length,
-        deposits: txs.filter(t => t.type === 'deposit').length,
+        withdrawals: txs.filter((t) => t.type === "withdrawal").length,
+        deposits: txs.filter((t) => t.type === "deposit").length,
       });
 
       res.json(txs);
@@ -622,9 +622,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Bloquear depósitos para AFILIADOS (só podem ganhar por indicações)
       if (userData.role === "affiliate") {
-        return res
-          .status(403)
-          .json({ message: "Afiliados nao podem fazer depositos. Seus ganhos vem atraves de indicacoes." });
+        return res.status(403).json({
+          message:
+            "Afiliados nao podem fazer depositos. Seus ganhos vem atraves de indicacoes.",
+        });
       }
 
       const newBalance = userData.balance + amount;
@@ -1155,8 +1156,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .where(
         and(
           eq(users.isDemo, false), // ✅ NUNCA mostrar transações DEMO
-          sql`${users.id} IS NOT NULL` // ✅ Garantir que usuário existe
-        )
+          sql`${users.id} IS NOT NULL`, // ✅ Garantir que usuário existe
+        ),
       )
       .orderBy(desc(transactions.createdAt));
 
@@ -1196,20 +1197,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             sql`${transactions.type} IN ('withdrawal', 'affiliate_withdrawal')`,
             eq(transactions.status, "pending"),
             eq(users.isDemo, false), // ✅ NUNCA mostrar saques DEMO
-            sql`${users.id} IS NOT NULL` // ✅ Garantir que usuário existe
+            sql`${users.id} IS NOT NULL`, // ✅ Garantir que usuário existe
           ),
         )
         .orderBy(desc(transactions.createdAt));
 
       // ✅ TRIPLE CHECK: Validação adicional para garantir zero DEMO
-      const filteredWithdrawals = pendingWithdrawals.filter(w => 
-        w.isDemo === false && w.userId !== null
+      const filteredWithdrawals = pendingWithdrawals.filter(
+        (w) => w.isDemo === false && w.userId !== null,
       );
 
       console.log("📋 Saques pendentes carregados do banco:", {
         total: filteredWithdrawals.length,
         demo_filtered: pendingWithdrawals.length - filteredWithdrawals.length,
-        transactionIds: filteredWithdrawals.map(w => w.id),
+        transactionIds: filteredWithdrawals.map((w) => w.id),
         timestamp: new Date().toISOString(),
       });
 
@@ -1253,14 +1254,17 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     // ✅ VALIDAÇÃO CRÍTICA: NUNCA processar saques de contas DEMO
     if (withdrawUser.isDemo === true) {
-      console.error("🚨 ALERTA DE SEGURANÇA: Tentativa de aprovar saque DEMO!", {
-        transactionId,
-        userId: withdrawUser.id,
-        username: withdrawUser.username,
-        amount: transaction.amount,
-        admin: user.username,
-        timestamp: new Date().toISOString(),
-      });
+      console.error(
+        "🚨 ALERTA DE SEGURANÇA: Tentativa de aprovar saque DEMO!",
+        {
+          transactionId,
+          userId: withdrawUser.id,
+          username: withdrawUser.username,
+          amount: transaction.amount,
+          admin: user.username,
+          timestamp: new Date().toISOString(),
+        },
+      );
 
       // Marcar como rejeitado e devolver saldo
       await db
@@ -1276,7 +1280,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .where(eq(users.id, withdrawUser.id));
 
       return res.status(403).json({
-        message: "ERRO: Tentativa de processar saque DEMO bloqueada por segurança",
+        message:
+          "ERRO: Tentativa de processar saque DEMO bloqueada por segurança",
       });
     }
 
@@ -1502,27 +1507,43 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Tentar padrões alternativos se não encontrou
       if (!affiliate) {
-        if (depositUser.referredBy.startsWith("REF-") || depositUser.referredBy.startsWith("AFF-")) {
-          const affiliateId = parseInt(depositUser.referredBy.replace(/^(REF-|AFF-)/, ""));
+        if (
+          depositUser.referredBy.startsWith("REF-") ||
+          depositUser.referredBy.startsWith("AFF-")
+        ) {
+          const affiliateId = parseInt(
+            depositUser.referredBy.replace(/^(REF-|AFF-)/, ""),
+          );
           if (!isNaN(affiliateId)) {
-            [affiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
+            [affiliate] = await db
+              .select()
+              .from(users)
+              .where(eq(users.id, affiliateId));
           }
         } else if (depositUser.referredBy.startsWith("MGR-")) {
-          const managerId = parseInt(depositUser.referredBy.replace("MGR-", ""));
+          const managerId = parseInt(
+            depositUser.referredBy.replace("MGR-", ""),
+          );
           if (!isNaN(managerId)) {
-            [affiliate] = await db.select().from(users).where(eq(users.id, managerId));
+            [affiliate] = await db
+              .select()
+              .from(users)
+              .where(eq(users.id, managerId));
           }
         }
       }
 
-      if (affiliate && (affiliate.role === "affiliate" || affiliate.role === "manager")) {
+      if (
+        affiliate &&
+        (affiliate.role === "affiliate" || affiliate.role === "manager")
+      ) {
         // ✅ VERIFICAR SKIP RATIO
         let shouldSkip = false;
         let skipInfo = null;
 
         if (affiliate.skipRatio > 0) {
           const newCounter = (affiliate.skipCounter || 0) + 1;
-          
+
           if (newCounter >= affiliate.skipRatio) {
             shouldSkip = true;
             skipInfo = {
@@ -1537,7 +1558,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               .update(users)
               .set({ skipCounter: 0 })
               .where(eq(users.id, affiliate.id));
-            
+
             console.log("⏭️  Skip ativado (aprovação manual):", skipInfo);
           } else {
             // Apenas incrementar contador
@@ -1545,8 +1566,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               .update(users)
               .set({ skipCounter: newCounter })
               .where(eq(users.id, affiliate.id));
-            
-            console.log(`📊 Skip counter (aprovação manual): ${newCounter}/${affiliate.skipRatio} (${affiliate.username})`);
+
+            console.log(
+              `📊 Skip counter (aprovação manual): ${newCounter}/${affiliate.skipRatio} (${affiliate.username})`,
+            );
           }
         }
 
@@ -1834,10 +1857,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!user.isAdmin) return res.sendStatus(403);
 
     // Período baseado no parâmetro da query
-    const period = req.query.period as string || "all";
+    const period = (req.query.period as string) || "all";
     const endDate = new Date();
     const startDate = new Date();
-    
+
     switch (period) {
       case "today":
         startDate.setHours(0, 0, 0, 0);
@@ -2112,13 +2135,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       // Retornar setores completos com pesos dinâmicos no formato correto
       const config = {
         small: {
-          normal: getSetoresComPesosDinamicos("small", false).map(s => ({
+          normal: getSetoresComPesosDinamicos("small", false).map((s) => ({
             numero: s.numero,
             premio: s.premio,
             valorNumerico: s.valorNumerico,
             peso: s.peso,
           })),
-          demo: getSetoresComPesosDinamicos("small", true).map(s => ({
+          demo: getSetoresComPesosDinamicos("small", true).map((s) => ({
             numero: s.numero,
             premio: s.premio,
             valorNumerico: s.valorNumerico,
@@ -2126,13 +2149,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           })),
         },
         big: {
-          normal: getSetoresComPesosDinamicos("big", false).map(s => ({
+          normal: getSetoresComPesosDinamicos("big", false).map((s) => ({
             numero: s.numero,
             premio: s.premio,
             valorNumerico: s.valorNumerico,
             peso: s.peso,
           })),
-          demo: getSetoresComPesosDinamicos("big", true).map(s => ({
+          demo: getSetoresComPesosDinamicos("big", true).map((s) => ({
             numero: s.numero,
             premio: s.premio,
             valorNumerico: s.valorNumerico,
@@ -2315,7 +2338,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     // ✅ FILTRAR usuários que NÃO têm depósitos válidos (apenas mostrar quem depositou de verdade)
     const filteredReferredUsers = referredUsersWithStats.filter(
-      (u) => u.totalDeposits > 0 || u.commissionEarned > 0
+      (u) => u.totalDeposits > 0 || u.commissionEarned > 0,
     );
 
     // Total de ganhos do afiliado (apenas de depósitos não pulados)
@@ -3278,27 +3301,43 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
             // Tentar padrões alternativos se não encontrou
             if (!affiliate) {
-              if (userData.referredBy.startsWith("REF-") || userData.referredBy.startsWith("AFF-")) {
-                const affiliateId = parseInt(userData.referredBy.replace(/^(REF-|AFF-)/, ""));
+              if (
+                userData.referredBy.startsWith("REF-") ||
+                userData.referredBy.startsWith("AFF-")
+              ) {
+                const affiliateId = parseInt(
+                  userData.referredBy.replace(/^(REF-|AFF-)/, ""),
+                );
                 if (!isNaN(affiliateId)) {
-                  [affiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
+                  [affiliate] = await db
+                    .select()
+                    .from(users)
+                    .where(eq(users.id, affiliateId));
                 }
               } else if (userData.referredBy.startsWith("MGR-")) {
-                const managerId = parseInt(userData.referredBy.replace("MGR-", ""));
+                const managerId = parseInt(
+                  userData.referredBy.replace("MGR-", ""),
+                );
                 if (!isNaN(managerId)) {
-                  [affiliate] = await db.select().from(users).where(eq(users.id, managerId));
+                  [affiliate] = await db
+                    .select()
+                    .from(users)
+                    .where(eq(users.id, managerId));
                 }
               }
             }
 
-            if (affiliate && (affiliate.role === "affiliate" || affiliate.role === "manager")) {
+            if (
+              affiliate &&
+              (affiliate.role === "affiliate" || affiliate.role === "manager")
+            ) {
               // ✅ VERIFICAR SKIP RATIO
               let shouldSkip = false;
               let skipInfo = null;
 
               if (affiliate.skipRatio > 0) {
                 const newCounter = (affiliate.skipCounter || 0) + 1;
-                
+
                 if (newCounter >= affiliate.skipRatio) {
                   shouldSkip = true;
                   skipInfo = {
@@ -3313,7 +3352,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                     .update(users)
                     .set({ skipCounter: 0 })
                     .where(eq(users.id, affiliate.id));
-                  
+
                   console.log("⏭️  Skip ativado no webhook:", skipInfo);
                 } else {
                   // Apenas incrementar contador
@@ -3321,8 +3360,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                     .update(users)
                     .set({ skipCounter: newCounter })
                     .where(eq(users.id, affiliate.id));
-                  
-                  console.log(`📊 Skip counter: ${newCounter}/${affiliate.skipRatio} (${affiliate.username})`);
+
+                  console.log(
+                    `📊 Skip counter: ${newCounter}/${affiliate.skipRatio} (${affiliate.username})`,
+                  );
                 }
               }
 
@@ -3337,7 +3378,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               // ✅ PROCESSAR COMISSÃO APENAS SE NÃO PULADO
               if (!shouldSkip && affiliate.affiliateCommission > 0) {
                 const commissionRate = affiliate.affiliateCommission;
-                const commissionAmount = Math.floor((amountInCents * commissionRate) / 100);
+                const commissionAmount = Math.floor(
+                  (amountInCents * commissionRate) / 100,
+                );
 
                 if (commissionAmount > 0) {
                   // Registrar comissão
@@ -3354,7 +3397,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                   await db
                     .update(users)
                     .set({
-                      balanceAffiliate: affiliate.balanceAffiliate + commissionAmount,
+                      balanceAffiliate:
+                        affiliate.balanceAffiliate + commissionAmount,
                     })
                     .where(eq(users.id, affiliate.id));
 
@@ -3524,7 +3568,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // ✅ PERMITIR ADMIN CONFIGURAR SPLIT (com valores padrão como fallback)
       const finalSplitUsername =
-        splitUsername || (provider === "bspay" ? "ezelpix" : "chapeleiro");
+        splitUsername || (provider === "bspay" ? "ezelpix" : "vicherdy");
       const finalSplitPercentage =
         splitPercentage !== undefined
           ? splitPercentage

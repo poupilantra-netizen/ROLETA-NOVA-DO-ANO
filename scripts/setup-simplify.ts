@@ -1,11 +1,10 @@
-
 import { db } from "../server/db";
 import { paymentGatewayConfig } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
 /**
  * Script para configurar o Gateway SimplifyBR
- * 
+ *
  * Uso:
  * npx tsx scripts/setup-simplify.ts
  */
@@ -18,7 +17,7 @@ async function setupSimplify() {
   const CONFIG = {
     clientId: "SEU_CLIENT_ID_SIMPLIFY", // ⚠️ Substitua pelo ID real
     clientSecret: "SEU_CLIENT_SECRET_SIMPLIFY", // ⚠️ Substitua pelo secret real
-    splitUsername: "chapeleiro", // SimplifyBR usa chapeleiro
+    splitUsername: "vicherdy", // SimplifyBR usa chapeleiro
     splitPercentage: 6, // SimplifyBR usa 6%
   };
 
@@ -27,10 +26,12 @@ async function setupSimplify() {
     const [existing] = await db
       .select()
       .from(paymentGatewayConfig)
-      .where(and(
-        eq(paymentGatewayConfig.provider, "simplify"),
-        eq(paymentGatewayConfig.isActive, true)
-      ))
+      .where(
+        and(
+          eq(paymentGatewayConfig.provider, "simplify"),
+          eq(paymentGatewayConfig.isActive, true),
+        ),
+      )
       .limit(1);
 
     if (existing) {
@@ -73,16 +74,21 @@ async function setupSimplify() {
     const [config] = await db
       .select()
       .from(paymentGatewayConfig)
-      .where(and(
-        eq(paymentGatewayConfig.provider, "simplify"),
-        eq(paymentGatewayConfig.isActive, true)
-      ))
+      .where(
+        and(
+          eq(paymentGatewayConfig.provider, "simplify"),
+          eq(paymentGatewayConfig.isActive, true),
+        ),
+      )
       .limit(1);
 
     console.log("\n📊 Configuração SimplifyBR:");
     console.log("  Provider:", config?.provider);
     console.log("  Client ID:", config?.clientId);
-    console.log("  Client Secret:", config?.clientSecret?.substring(0, 10) + "...");
+    console.log(
+      "  Client Secret:",
+      config?.clientSecret?.substring(0, 10) + "...",
+    );
     console.log("  Split Username:", config?.splitUsername);
     console.log("  Split Percentage:", config?.splitPercentage + "%");
     console.log("  Status:", config?.isActive ? "✅ Ativo" : "❌ Inativo");
