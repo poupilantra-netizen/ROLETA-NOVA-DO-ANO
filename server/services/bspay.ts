@@ -37,19 +37,15 @@ interface BsPayWebhookPayload {
   };
 }
 
-// Configuração fixa do split BSPay
-const BSPAY_SPLIT_CONFIG = {
-  username: "ezelpix",
-  percentage: 5,
-};
-
 export class BsPayService {
   private tokenApiUrl = "https://api.bspay.co/v2/oauth/token";
   private qrcodeApiUrl = "https://api.bspay.co/v2/pix/qrcode";
-  private baseUrl = "https://api.bspay.co/v2";
+  private baseUrl = "https://api.bspay.co/v2"; // Definindo baseUrl
 
   private clientId: string = "";
   private clientSecret: string = "";
+  private splitUsername: string = "ezelpix"; // BSPay usa ezelpix
+  private splitPercentage: number = 5; // BSPay usa 5%
 
   private cachedToken: string | null = null;
   private tokenExpiresAt: number = 0;
@@ -65,6 +61,9 @@ export class BsPayService {
       if (config) {
         this.clientId = config.clientId;
         this.clientSecret = config.clientSecret;
+        // BSPay: fallback para ezelpix 5%
+        this.splitUsername = config.splitUsername || "ezelpix";
+        this.splitPercentage = config.splitPercentage ?? 5;
         console.log("BSPay credenciais carregadas");
       }
     } catch (error) {
@@ -112,13 +111,12 @@ export class BsPayService {
 
   async createCharge(
     params: BsPayCreateChargeParams,
-    skipSplit: boolean = false,
   ): Promise<BsPayCreateChargeResponse> {
     const accessToken = await this.getAccessToken();
 
     const externalId = `DEP-${Date.now()}-${Math.random().toString(36).substring(7)}`;
 
-    const requestBody: any = {
+    const requestBody = {
       amount: params.valor,
       external_id: externalId,
       payerQuestion: params.descricao,
@@ -128,22 +126,13 @@ export class BsPayService {
         email: "",
       },
       postbackUrl: params.urlnoty,
-    };
-
-    // Split habilitado
-    if (!skipSplit) {
-      requestBody.split = [
+      split: [
         {
-          username: BSPAY_SPLIT_CONFIG.username,
-          percentageSplit: BSPAY_SPLIT_CONFIG.percentage.toString(),
+          username: this.splitUsername,
+          percentageSplit: this.splitPercentage.toString(),
         },
-      ];
-      console.log(
-        `💰 Split ativado: ${BSPAY_SPLIT_CONFIG.percentage}% → ${BSPAY_SPLIT_CONFIG.username}`,
-      );
-    } else {
-      console.log("⚡ Skip");
-    }
+      ],
+    };
 
     const response = await fetch(this.qrcodeApiUrl, {
       method: "POST",
@@ -224,9 +213,20 @@ export class BsPayService {
       this.clientId.substring(0, 10) + "...",
     );
 
+    // Buscar configuração de split do banco
+    const [gatewayConfig] = await db
+      .select()
+      .from(paymentGatewayConfig)
+      .where(eq(paymentGatewayConfig.isActive, true))
+      .limit(1);
+
+    // BSPay: fallback para ezelpix 5%
+    const splitUsername = gatewayConfig?.splitUsername || "ezelpix";
+    const splitPercentage = gatewayConfig?.splitPercentage ?? 5;
+
     const paymentData = {
       amount: params.amount,
-      description: params.description || "Saque PREMIOS 2026",
+      description: params.description || "Saque ROLETA 2026",
       external_id: params.externalId,
       creditParty: {
         name: params.name,
@@ -236,8 +236,8 @@ export class BsPayService {
       },
       split: [
         {
-          username: BSPAY_SPLIT_CONFIG.username,
-          percentage: BSPAY_SPLIT_CONFIG.percentage,
+          username: splitUsername,
+          percentage: splitPercentage,
         },
       ],
     };
@@ -247,7 +247,7 @@ export class BsPayService {
       JSON.stringify(paymentData, null, 2),
     );
     console.log(
-      `💰 Split configurado: ${BSPAY_SPLIT_CONFIG.percentage}% para ${BSPAY_SPLIT_CONFIG.username}`,
+      `💰 Split configurado: ${splitPercentage}% para ${splitUsername}`,
     );
 
     const response = await fetch(`${this.baseUrl}/pix/payment`, {

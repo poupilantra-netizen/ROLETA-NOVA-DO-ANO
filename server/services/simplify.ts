@@ -201,7 +201,6 @@ export class SimplifyService {
     }
 
     // Conforme documentacao SimplifyBR /pix/withdraw
-    // ✅ SEM SPLIT nos saques - split é apenas nos depósitos
     const paymentData = {
       amount: params.amount, // valor em reais
       pix_type: params.pixKeyType, // cpf, cnpj, email, phone, random

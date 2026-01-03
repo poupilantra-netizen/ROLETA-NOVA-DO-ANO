@@ -509,7 +509,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
   const [search, setSearch] = useState("");
   const [showCreateDialog, setShowCreateDialog] = useState(false);
 
-  const filteredUsers = users?.filter((u: any) => 
+  const filteredUsers = users?.filter(u => 
     u.username.toLowerCase().includes(search.toLowerCase()) ||
     u.email?.toLowerCase().includes(search.toLowerCase()) ||
     u.id.toString().includes(search)
@@ -522,7 +522,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
     const headers = ["ID", "Nome de Usuario", "Email", "Telefone", "Funcao", "Saldo", "Data de Cadastro"];
     
     // Rows
-    const rows = users.map((user: any) => [
+    const rows = users.map(user => [
       user.id,
       user.username,
       user.email || "",
@@ -534,7 +534,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
     
     const csvContent = [
       headers.join(","),
-      ...rows.map((row: any) => row.map((val: any) => `"${val}"`).join(","))
+      ...rows.map(row => row.map(val => `"${val}"`).join(","))
     ].join("\n");
     
     const blob = new Blob(["\ufeff" + csvContent], { type: "text/csv;charset=utf-8;" });
@@ -591,7 +591,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
       <div className="md:hidden space-y-3">
         <ScrollArea className="h-[calc(100vh-280px)]">
           <div className="space-y-3 pr-2">
-            {filteredUsers?.map((user: any) => (
+            {filteredUsers?.map((user) => (
               <Card key={user.id} className="border-border/50 p-4" data-testid={`card-user-${user.id}`}>
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -701,7 +701,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                 </TableRow>
               </TableHeader>
             <TableBody>
-              {filteredUsers?.map((user: any) => (
+              {filteredUsers?.map((user) => (
                 <TableRow key={user.id} className="border-border/50" data-testid={`row-user-${user.id}`}>
                   <TableCell className="font-mono text-xs">{user.id}</TableCell>
                   <TableCell className="font-medium">{user.username}</TableCell>
@@ -1624,9 +1624,9 @@ function DepositsView() {
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const { toast } = useToast();
 
-  const allDeposits = (transactions as any[])?.filter((t: any) => t.type === "deposit") || [];
+  const allDeposits = transactions?.filter((t) => t.type === "deposit") || [];
   
-  const filteredDeposits = allDeposits.filter((tx: any) => {
+  const filteredDeposits = allDeposits.filter((tx) => {
     const matchesStatus = statusFilter === "all" || tx.status === statusFilter;
     const matchesSearch = search === "" || 
       tx.username.toLowerCase().includes(search.toLowerCase()) ||
@@ -1651,10 +1651,10 @@ function DepositsView() {
     setCurrentPage(1);
   };
 
-  const pendingCount = allDeposits.filter((t: any) => t.status === "pending").length;
-  const approvedCount = allDeposits.filter((t: any) => t.status === "completed").length;
-  const rejectedCount = allDeposits.filter((t: any) => t.status === "rejected").length;
-  const totalApproved = allDeposits.filter((t: any) => t.status === "completed").reduce((sum: number, t: any) => sum + t.amount, 0);
+  const pendingCount = allDeposits.filter(t => t.status === "pending").length;
+  const approvedCount = allDeposits.filter(t => t.status === "completed").length;
+  const rejectedCount = allDeposits.filter(t => t.status === "rejected").length;
+  const totalApproved = allDeposits.filter(t => t.status === "completed").reduce((sum, t) => sum + t.amount, 0);
 
   const handleApproveDeposit = async (txId: number) => {
     try {
@@ -1988,9 +1988,9 @@ function WithdrawalsView() {
   const [securityToken, setSecurityToken] = useState("");
   const [search, setSearch] = useState("");
 
-  const withdrawals = (allTransactions as any[])?.filter((t: any) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
+  const withdrawals = allTransactions?.filter((t) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
   
-  const filteredWithdrawals = withdrawals.filter((w: any) => 
+  const filteredWithdrawals = withdrawals.filter(w => 
     w.username.toLowerCase().includes(search.toLowerCase()) ||
     w.id.toString().includes(search) ||
     w.pixKey?.toLowerCase().includes(search.toLowerCase())
@@ -2203,7 +2203,7 @@ function WithdrawalsView() {
                     {search ? "Nenhum saque encontrado com esse filtro." : "Nenhum saque encontrado."}
                   </p>
                 ) : (
-                  filteredWithdrawals.map((tx: any) => (
+                  filteredWithdrawals.map((tx) => (
                     <Card key={tx.id} className="border-border/50 p-3" data-testid={`card-withdrawal-${tx.id}`}>
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
@@ -2265,7 +2265,7 @@ function WithdrawalsView() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredWithdrawals.map((tx: any) => (
+                    filteredWithdrawals.map((tx) => (
                       <TableRow key={tx.id} className="border-border/50" data-testid={`row-withdrawal-${tx.id}`}>
                         <TableCell className="font-mono text-xs">{tx.id}</TableCell>
                         <TableCell className="font-medium">{tx.username}</TableCell>
