@@ -1124,13 +1124,26 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    const allUsers = await db
-      .select()
-      .from(users)
-      .orderBy(desc(users.createdAt))
-      .limit(100);
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 50;
+    const offset = (page - 1) * limit;
 
-    res.json(allUsers);
+    const [allUsers, totalCount] = await Promise.all([
+      db
+        .select()
+        .from(users)
+        .orderBy(desc(users.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db.select({ count: count() }).from(users)
+    ]);
+
+    res.json({
+      users: allUsers,
+      totalCount: totalCount[0].count,
+      page,
+      limit
+    });
   });
 
   app.get(api.admin.transactions.path, async (req, res) => {

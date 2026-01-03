@@ -492,7 +492,20 @@ function DashboardView() {
 }
 
 function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void }) {
-  const { data: users, isLoading } = useAdminUsers();
+  const [page, setPage] = useState(1);
+  const { data, isLoading } = useQuery({
+    queryKey: ["/api/admin/users", page],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/users?page=${page}&limit=50`);
+      if (!res.ok) throw new Error("Failed to fetch users");
+      return res.json();
+    }
+  });
+
+  const users = data?.users || [];
+  const totalCount = data?.totalCount || 0;
+  const totalPages = Math.ceil(totalCount / 50);
+
   const [search, setSearch] = useState("");
   const [showCreateDialog, setShowCreateDialog] = useState(false);
 
@@ -545,7 +558,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-lg sm:text-xl font-semibold">Usuarios</h2>
+        <h2 className="text-lg sm:text-xl font-semibold">Usuarios ({totalCount})</h2>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Input
             placeholder="Buscar..."
@@ -656,9 +669,19 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
             ))}
           </div>
         </ScrollArea>
-        <p className="text-xs text-muted-foreground text-center">
-          {filteredUsers?.length || 0} usuarios encontrados
-        </p>
+        <div className="flex flex-col items-center gap-2 mt-2">
+          <p className="text-xs text-muted-foreground">
+            Página {page} de {totalPages} ({totalCount} usuarios)
+          </p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
+              Anterior
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>
+              Próxima
+            </Button>
+          </div>
+        </div>
       </div>
 
       {/* Desktop: Table Layout */}
@@ -678,7 +701,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                 </TableRow>
               </TableHeader>
             <TableBody>
-              {filteredUsers?.slice(0, 100).map((user) => (
+              {filteredUsers?.map((user) => (
                 <TableRow key={user.id} className="border-border/50" data-testid={`row-user-${user.id}`}>
                   <TableCell className="font-mono text-xs">{user.id}</TableCell>
                   <TableCell className="font-medium">{user.username}</TableCell>
@@ -733,11 +756,46 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
               ))}
             </TableBody>
             </Table>
-            {filteredUsers && filteredUsers.length > 100 && (
-              <div className="p-4 text-center text-sm text-muted-foreground border-t border-border/50">
-                Mostrando os últimos 100 usuários de {filteredUsers.length}. Use a busca para encontrar um usuário específico.
-              </div>
-            )}
+          </div>
+        </div>
+        <div className="p-4 flex items-center justify-between border-t border-border/50">
+          <p className="text-sm text-muted-foreground">
+            Mostrando {users.length} de {totalCount} usuários (Página {page} de {totalPages})
+          </p>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setPage(1)} disabled={page === 1}>
+              Primeira
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
+              Anterior
+            </Button>
+            <div className="flex items-center gap-1 px-2">
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                let pageNum;
+                if (totalPages <= 5) pageNum = i + 1;
+                else if (page <= 3) pageNum = i + 1;
+                else if (page >= totalPages - 2) pageNum = totalPages - 4 + i;
+                else pageNum = page - 2 + i;
+                
+                return (
+                  <Button
+                    key={pageNum}
+                    size="sm"
+                    variant={page === pageNum ? "default" : "outline"}
+                    className="w-8"
+                    onClick={() => setPage(pageNum)}
+                  >
+                    {pageNum}
+                  </Button>
+                );
+              })}
+            </div>
+            <Button size="sm" variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>
+              Próxima
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPage(totalPages)} disabled={page === totalPages}>
+              Última
+            </Button>
           </div>
         </div>
       </Card>
