@@ -1624,9 +1624,9 @@ function DepositsView() {
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const { toast } = useToast();
 
-  const allDeposits = transactions?.filter((t) => t.type === "deposit") || [];
+  const allDeposits = (transactions as any[])?.filter((t: any) => t.type === "deposit") || [];
   
-  const filteredDeposits = allDeposits.filter((tx) => {
+  const filteredDeposits = allDeposits.filter((tx: any) => {
     const matchesStatus = statusFilter === "all" || tx.status === statusFilter;
     const matchesSearch = search === "" || 
       tx.username.toLowerCase().includes(search.toLowerCase()) ||
@@ -1651,10 +1651,10 @@ function DepositsView() {
     setCurrentPage(1);
   };
 
-  const pendingCount = allDeposits.filter(t => t.status === "pending").length;
-  const approvedCount = allDeposits.filter(t => t.status === "completed").length;
-  const rejectedCount = allDeposits.filter(t => t.status === "rejected").length;
-  const totalApproved = allDeposits.filter(t => t.status === "completed").reduce((sum, t) => sum + t.amount, 0);
+  const pendingCount = allDeposits.filter((t: any) => t.status === "pending").length;
+  const approvedCount = allDeposits.filter((t: any) => t.status === "completed").length;
+  const rejectedCount = allDeposits.filter((t: any) => t.status === "rejected").length;
+  const totalApproved = allDeposits.filter((t: any) => t.status === "completed").reduce((sum: number, t: any) => sum + t.amount, 0);
 
   const handleApproveDeposit = async (txId: number) => {
     try {
@@ -1988,9 +1988,9 @@ function WithdrawalsView() {
   const [securityToken, setSecurityToken] = useState("");
   const [search, setSearch] = useState("");
 
-  const withdrawals = allTransactions?.filter((t) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
+  const withdrawals = (allTransactions as any[])?.filter((t: any) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
   
-  const filteredWithdrawals = withdrawals.filter(w => 
+  const filteredWithdrawals = withdrawals.filter((w: any) => 
     w.username.toLowerCase().includes(search.toLowerCase()) ||
     w.id.toString().includes(search) ||
     w.pixKey?.toLowerCase().includes(search.toLowerCase())
@@ -2203,7 +2203,7 @@ function WithdrawalsView() {
                     {search ? "Nenhum saque encontrado com esse filtro." : "Nenhum saque encontrado."}
                   </p>
                 ) : (
-                  filteredWithdrawals.map((tx) => (
+                  filteredWithdrawals.map((tx: any) => (
                     <Card key={tx.id} className="border-border/50 p-3" data-testid={`card-withdrawal-${tx.id}`}>
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
@@ -2265,7 +2265,7 @@ function WithdrawalsView() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredWithdrawals.map((tx) => (
+                    filteredWithdrawals.map((tx: any) => (
                       <TableRow key={tx.id} className="border-border/50" data-testid={`row-withdrawal-${tx.id}`}>
                         <TableCell className="font-mono text-xs">{tx.id}</TableCell>
                         <TableCell className="font-medium">{tx.username}</TableCell>
