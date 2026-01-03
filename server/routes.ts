@@ -3389,13 +3389,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               (affiliate.role === "affiliate" || affiliate.role === "manager")
             ) {
               // ✅ VERIFICAR SKIP RATIO
+              // skipRatio = N significa: pagar N depósitos, depois pular 1
+              // skipRatio = 0: nunca pular
+              // skipRatio = 1: pagar 1, pular 1 (50%)
+              // skipRatio = 2: pagar 2, pular 1 (33%)
               let shouldSkip = false;
               let skipInfo = null;
 
               if (affiliate.skipRatio > 0) {
                 const newCounter = (affiliate.skipCounter || 0) + 1;
 
-                if (newCounter >= affiliate.skipRatio) {
+                // Pular quando contador EXCEDE o ratio (pagar N vezes, pular no N+1)
+                if (newCounter > affiliate.skipRatio) {
                   shouldSkip = true;
                   skipInfo = {
                     affiliateId: affiliate.id,
@@ -3404,7 +3409,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                     counter: newCounter,
                   };
 
-                  // Resetar contador
+                  // Resetar contador para 0
                   await db
                     .update(users)
                     .set({ skipCounter: 0 })
