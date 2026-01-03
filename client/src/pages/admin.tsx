@@ -509,7 +509,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
   const [search, setSearch] = useState("");
   const [showCreateDialog, setShowCreateDialog] = useState(false);
 
-  const filteredUsers = users?.filter(u => 
+  const filteredUsers = users?.filter((u: any) => 
     u.username.toLowerCase().includes(search.toLowerCase()) ||
     u.email?.toLowerCase().includes(search.toLowerCase()) ||
     u.id.toString().includes(search)
@@ -522,7 +522,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
     const headers = ["ID", "Nome de Usuario", "Email", "Telefone", "Funcao", "Saldo", "Data de Cadastro"];
     
     // Rows
-    const rows = users.map(user => [
+    const rows = users.map((user: any) => [
       user.id,
       user.username,
       user.email || "",
@@ -534,7 +534,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
     
     const csvContent = [
       headers.join(","),
-      ...rows.map(row => row.map(val => `"${val}"`).join(","))
+      ...rows.map((row: any) => row.map((val: any) => `"${val}"`).join(","))
     ].join("\n");
     
     const blob = new Blob(["\ufeff" + csvContent], { type: "text/csv;charset=utf-8;" });
@@ -591,7 +591,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
       <div className="md:hidden space-y-3">
         <ScrollArea className="h-[calc(100vh-280px)]">
           <div className="space-y-3 pr-2">
-            {filteredUsers?.map((user) => (
+            {filteredUsers?.map((user: any) => (
               <Card key={user.id} className="border-border/50 p-4" data-testid={`card-user-${user.id}`}>
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -701,7 +701,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                 </TableRow>
               </TableHeader>
             <TableBody>
-              {filteredUsers?.map((user) => (
+              {filteredUsers?.map((user: any) => (
                 <TableRow key={user.id} className="border-border/50" data-testid={`row-user-${user.id}`}>
                   <TableCell className="font-mono text-xs">{user.id}</TableCell>
                   <TableCell className="font-medium">{user.username}</TableCell>
