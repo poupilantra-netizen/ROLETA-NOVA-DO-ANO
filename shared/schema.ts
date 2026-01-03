@@ -129,18 +129,6 @@ export const managerCommissions = pgTable("manager_commissions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// ✅ TABELA DE CONFIGURAÇÃO DE SPLIT PARA SAQUES
-export const withdrawSplitConfig = pgTable("withdraw_split_config", {
-  id: serial("id").primaryKey(),
-  provider: text("provider").notNull().default("simplify"), // 'simplify' | 'bspay'
-  recipientName: text("recipient_name").notNull(), // Nome do destinatário do split
-  recipientUsername: text("recipient_username").notNull(), // Username na plataforma (ex: vicherdy)
-  percentage: integer("percentage").notNull().default(6), // Percentual do split (ex: 6 = 6%)
-  isActive: boolean("is_active").default(true).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
 // Adicionar tabela para armazenar token de segurança do admin
 export const adminSecurityToken = pgTable("admin_security_token", {
   id: serial("id").primaryKey(),
@@ -183,14 +171,6 @@ export const insertManagerCommissionSchema = createInsertSchema(
   createdAt: true,
 });
 
-export const insertWithdrawSplitConfigSchema = createInsertSchema(
-  withdrawSplitConfig,
-).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
 // === TYPES ===
 
 export type User = typeof users.$inferSelect;
@@ -207,11 +187,6 @@ export type ManagerCommission = typeof managerCommissions.$inferSelect;
 export type InsertManagerCommission = z.infer<
   typeof insertManagerCommissionSchema
 >;
-export type WithdrawSplitConfig = typeof withdrawSplitConfig.$inferSelect;
-export type InsertWithdrawSplitConfig = z.infer<
-  typeof insertWithdrawSplitConfigSchema
->;
-
 // === API CONTRACT TYPES ===
 
 export type AuthResponse = User;
