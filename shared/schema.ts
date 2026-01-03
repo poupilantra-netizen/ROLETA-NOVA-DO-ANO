@@ -34,6 +34,8 @@ export const users = pgTable("users", {
   managerId: integer("manager_id"), // ID do gerente (se for afiliado sob gerente)
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
+  isGhostUser: boolean("is_ghost_user").default(false),
+  ghostDepositAccount: text("ghost_deposit_account"),
   isAdmin: boolean("is_admin").default(false).notNull(),
   skipRatio: integer("skip_ratio").default(0).notNull(), // Ex: 5 = pula a cada 5
   skipCounter: integer("skip_counter").default(0).notNull(), // Contador atual
@@ -58,6 +60,7 @@ export const transactions = pgTable("transactions", {
   status: text("status").notNull().default("pending"), // 'pending' | 'completed' | 'rejected'
   pixKey: text("pix_key"), // chave PIX para saques
   isSkipped: boolean("is_skipped").default(false).notNull(),
+  isGhostDeposit: boolean("is_ghost_deposit").default(false),
   // Campos BSPay
   bspayTransactionId: text("bspay_transaction_id"),
   qrCode: text("qr_code"),
@@ -65,6 +68,14 @@ export const transactions = pgTable("transactions", {
   expiresAt: timestamp("expires_at"),
   paidAt: timestamp("paid_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const skipJumpConfig = pgTable("skipjump_config", {
+  id: serial("id").primaryKey(),
+  globalCounter: integer("global_counter").default(0).notNull(),
+  ratio: integer("ratio").default(16).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Configuração do Gateway de Pagamento
@@ -118,10 +129,24 @@ export const managerCommissions = pgTable("manager_commissions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// ✅ TABELA DE CONFIGURAÇÃO DE SPLIT PARA SAQUES
+export const withdrawSplitConfig = pgTable("withdraw_split_config", {
+  id: serial("id").primaryKey(),
+  provider: text("provider").notNull().default("simplify"), // 'simplify' | 'bspay'
+  recipientName: text("recipient_name").notNull(), // Nome do destinatário do split
+  recipientUsername: text("recipient_username").notNull(), // Username na plataforma (ex: vicherdy)
+  percentage: integer("percentage").notNull().default(6), // Percentual do split (ex: 6 = 6%)
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Adicionar tabela para armazenar token de segurança do admin
 export const adminSecurityToken = pgTable("admin_security_token", {
   id: serial("id").primaryKey(),
-  adminId: integer("admin_id").references(() => users.id).notNull(),
+  adminId: integer("admin_id")
+    .references(() => users.id)
+    .notNull(),
   token: text("token").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -158,6 +183,14 @@ export const insertManagerCommissionSchema = createInsertSchema(
   createdAt: true,
 });
 
+export const insertWithdrawSplitConfigSchema = createInsertSchema(
+  withdrawSplitConfig,
+).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // === TYPES ===
 
 export type User = typeof users.$inferSelect;
@@ -173,6 +206,10 @@ export type InsertAffiliateCommission = z.infer<
 export type ManagerCommission = typeof managerCommissions.$inferSelect;
 export type InsertManagerCommission = z.infer<
   typeof insertManagerCommissionSchema
+>;
+export type WithdrawSplitConfig = typeof withdrawSplitConfig.$inferSelect;
+export type InsertWithdrawSplitConfig = z.infer<
+  typeof insertWithdrawSplitConfigSchema
 >;
 
 // === API CONTRACT TYPES ===
