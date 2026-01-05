@@ -2284,15 +2284,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .from(users)
       .where(eq(users.referredBy, referralCode));
 
-    // Total de ganhos do afiliado (consulta direta, sem loop)
+    // Total de ganhos do afiliado (INNER JOIN para garantir que só conta transações válidas não-skip)
     const [totalCommissions] = await db
       .select({ total: sum(affiliateCommissions.commissionAmount) })
       .from(affiliateCommissions)
-      .leftJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
+      .innerJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
       .where(
         and(
           eq(affiliateCommissions.affiliateId, user.id),
           eq(transactions.isSkipped, false),
+          eq(transactions.status, "completed"),
         ),
       );
 
@@ -2323,12 +2324,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         const [commissions] = await db
           .select({ total: sum(affiliateCommissions.commissionAmount) })
           .from(affiliateCommissions)
-          .leftJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
+          .innerJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
           .where(
             and(
               eq(affiliateCommissions.affiliateId, user.id),
               eq(affiliateCommissions.referredUserId, refUser.id),
               eq(transactions.isSkipped, false),
+              eq(transactions.status, "completed"),
             ),
           );
 
