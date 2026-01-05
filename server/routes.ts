@@ -1063,6 +1063,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
 
+    // Usar o mesmo fallback que o endpoint de affiliates
+    const referralCode = user.referralCode || `REF-${user.id}`;
+
     // Buscar depósitos pulados de usuários indicados por este afiliado
     const [skippedCount] = await db
       .select({ count: count() })
@@ -1073,7 +1076,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           eq(transactions.status, "completed"),
           eq(transactions.isSkipped, true),
           sql`${transactions.userId} IN (
-          SELECT id FROM users WHERE referred_by = ${user.referralCode}
+          SELECT id FROM users WHERE referred_by = ${referralCode}
         )`,
         ),
       );
@@ -1088,7 +1091,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           eq(transactions.status, "completed"),
           eq(transactions.isSkipped, false),
           sql`${transactions.userId} IN (
-          SELECT id FROM users WHERE referred_by = ${user.referralCode}
+          SELECT id FROM users WHERE referred_by = ${referralCode}
         )`,
         ),
       );
