@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Copy, Users, DollarSign, Loader2, Wallet, ArrowUpFromLine, Percent, History } from "lucide-react";
+import { Copy, Users, DollarSign, Loader2, Wallet, ArrowUpFromLine, Percent, History, ChevronLeft, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 
@@ -17,7 +17,8 @@ function formatCurrency(cents: number): string {
 }
 
 export default function ReferralsPage() {
-  const { data: stats, isLoading } = useAffiliateStats();
+  const [page, setPage] = useState(1);
+  const { data: stats, isLoading } = useAffiliateStats(page);
   const { data: withdrawals, isLoading: withdrawalsLoading } = useAffiliateWithdrawals();
   const affiliateWithdraw = useAffiliateWithdraw();
   const { toast } = useToast();
@@ -214,39 +215,68 @@ export default function ReferralsPage() {
           </CardContent>
         </Card>
 
-        {(stats?.referredUsers?.length || 0) > 0 && (
+        {(stats?.referralCount || 0) > 0 && (
           <Card className="bg-card border-border/50">
             <CardHeader>
               <CardTitle>Usuarios Indicados</CardTitle>
-              <CardDescription>Veja os usuarios que voce indicou</CardDescription>
+              <CardDescription>
+                Pagina {page} de {stats?.totalPages || 1} ({stats?.referralCount || 0} indicados)
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-border/50">
-                    <TableHead>Usuario</TableHead>
-                    <TableHead>Data Cadastro</TableHead>
-                    <TableHead>Depositos</TableHead>
-                    <TableHead>Sua Comissao</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {stats?.referredUsers?.map((user) => (
-                    <TableRow key={user.id} className="border-border/50" data-testid={`row-referred-${user.id}`}>
-                      <TableCell className="font-medium">{user.username}</TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {new Date(user.createdAt).toLocaleDateString("pt-BR")}
-                      </TableCell>
-                      <TableCell className="font-mono">
-                        {formatCurrency(user.totalDeposits)}
-                      </TableCell>
-                      <TableCell className="font-mono text-green-500">
-                        {formatCurrency(user.commissionEarned)}
-                      </TableCell>
+            <CardContent className="space-y-4">
+              <ScrollArea className="h-[300px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-border/50">
+                      <TableHead>Usuario</TableHead>
+                      <TableHead>Data Cadastro</TableHead>
+                      <TableHead>Depositos</TableHead>
+                      <TableHead>Sua Comissao</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {stats?.referredUsers?.map((user: any) => (
+                      <TableRow key={user.id} className="border-border/50" data-testid={`row-referred-${user.id}`}>
+                        <TableCell className="font-medium">{user.username}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {new Date(user.createdAt).toLocaleDateString("pt-BR")}
+                        </TableCell>
+                        <TableCell className="font-mono">
+                          {formatCurrency(user.totalDeposits)}
+                        </TableCell>
+                        <TableCell className="font-mono text-green-500">
+                          {formatCurrency(user.commissionEarned)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+              {(stats?.totalPages || 1) > 1 && (
+                <div className="flex items-center justify-center gap-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                  >
+                    <ChevronLeft className="h-4 w-4 mr-1" />
+                    Anterior
+                  </Button>
+                  <span className="text-sm text-muted-foreground">
+                    {page} / {stats?.totalPages || 1}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage(p => Math.min(stats?.totalPages || 1, p + 1))}
+                    disabled={page === (stats?.totalPages || 1)}
+                  >
+                    Proxima
+                    <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}

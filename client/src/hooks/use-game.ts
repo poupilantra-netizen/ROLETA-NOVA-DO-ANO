@@ -272,13 +272,13 @@ export function useReferralStats() {
   });
 }
 
-export function useAffiliateStats() {
+export function useAffiliateStats(page: number = 1) {
   return useQuery({
-    queryKey: [api.affiliate.stats.path],
+    queryKey: [api.affiliate.stats.path, page],
     queryFn: async () => {
-      const res = await fetch(api.affiliate.stats.path);
+      const res = await fetch(`${api.affiliate.stats.path}?page=${page}&limit=50`);
       if (!res.ok) throw new Error("Failed to fetch affiliate stats");
-      return api.affiliate.stats.responses[200].parse(await res.json());
+      return res.json();
     },
   });
 }

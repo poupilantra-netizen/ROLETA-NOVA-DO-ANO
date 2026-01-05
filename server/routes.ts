@@ -2246,6 +2246,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const user = req.user as any;
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 50;
+    const offset = (page - 1) * limit;
 
     // Buscar dados atualizados do usuário
     const [userData] = await db
@@ -2262,7 +2265,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     // Gerar e salvar referralCode se não existir
     let referralCode = userData.referralCode;
     if (!referralCode) {
-      // Gerar código único baseado no role
       if (userData.role === "affiliate") {
         referralCode = `AFF-${userData.id}`;
       } else if (userData.role === "manager") {
@@ -2270,24 +2272,43 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       } else {
         referralCode = `REF-${userData.id}`;
       }
-      // Salvar no banco
       await db
         .update(users)
         .set({ referralCode })
         .where(eq(users.id, userData.id));
     }
 
-    // Buscar usuários indicados
-    const referredUsersList = await db
-      .select()
+    // Contar total de usuários indicados (rápido)
+    const [totalReferredCount] = await db
+      .select({ count: count() })
       .from(users)
       .where(eq(users.referredBy, referralCode));
 
-    // Para cada usuário indicado, calcular total de depósitos e comissão
+    // Total de ganhos do afiliado (consulta direta, sem loop)
+    const [totalCommissions] = await db
+      .select({ total: sum(affiliateCommissions.commissionAmount) })
+      .from(affiliateCommissions)
+      .leftJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
+      .where(
+        and(
+          eq(affiliateCommissions.affiliateId, user.id),
+          eq(transactions.isSkipped, false),
+        ),
+      );
+
+    // Buscar usuários indicados PAGINADOS
+    const referredUsersList = await db
+      .select()
+      .from(users)
+      .where(eq(users.referredBy, referralCode))
+      .orderBy(desc(users.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    // Para cada usuário indicado na página atual, calcular stats
     const referredUsersWithStats = await Promise.all(
       referredUsersList.map(async (refUser) => {
-        // Total de depósitos do usuário indicado (apenas não pulados e aprovados)
-        const deposits = await db
+        const [deposits] = await db
           .select({ total: sum(transactions.amount) })
           .from(transactions)
           .where(
@@ -2295,23 +2316,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               eq(transactions.userId, refUser.id),
               eq(transactions.type, "deposit"),
               eq(transactions.status, "completed"),
-              eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+              eq(transactions.isSkipped, false),
             ),
           );
 
-        // Comissão ganha com este usuário (apenas de depósitos não pulados)
-        const commissions = await db
+        const [commissions] = await db
           .select({ total: sum(affiliateCommissions.commissionAmount) })
           .from(affiliateCommissions)
-          .leftJoin(
-            transactions,
-            eq(affiliateCommissions.depositId, transactions.id),
-          )
+          .leftJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
           .where(
             and(
               eq(affiliateCommissions.affiliateId, user.id),
               eq(affiliateCommissions.referredUserId, refUser.id),
-              eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+              eq(transactions.isSkipped, false),
             ),
           );
 
@@ -2319,42 +2336,24 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           id: refUser.id,
           username: refUser.username,
           createdAt: refUser.createdAt.toISOString(),
-          totalDeposits: Number(deposits[0]?.total) || 0,
-          commissionEarned: Number(commissions[0]?.total) || 0,
+          totalDeposits: Number(deposits?.total) || 0,
+          commissionEarned: Number(commissions?.total) || 0,
         };
       }),
     );
 
-    // ✅ FILTRAR usuários que NÃO têm depósitos válidos (apenas mostrar quem depositou de verdade)
-    const filteredReferredUsers = referredUsersWithStats.filter(
-      (u) => u.totalDeposits > 0 || u.commissionEarned > 0,
-    );
-
-    // Total de ganhos do afiliado (apenas de depósitos não pulados)
-    const totalCommissions = await db
-      .select({ total: sum(affiliateCommissions.commissionAmount) })
-      .from(affiliateCommissions)
-      .leftJoin(
-        transactions,
-        eq(affiliateCommissions.depositId, transactions.id),
-      )
-      .where(
-        and(
-          eq(affiliateCommissions.affiliateId, user.id),
-          eq(transactions.isSkipped, false), // ✅ Filtrar pulados
-        ),
-      );
-
     const responseData = {
       referralCode,
-      referralCount: filteredReferredUsers.length, // ✅ Contar apenas usuários válidos
-      totalEarnings: Number(totalCommissions[0]?.total) || 0,
+      referralCount: totalReferredCount?.count || 0,
+      totalEarnings: Number(totalCommissions?.total) || 0,
       balanceAffiliate: userData.balanceAffiliate,
       commissionRate: userData.affiliateCommission,
       isAffiliate,
-      referredUsers: filteredReferredUsers, // ✅ Retornar apenas usuários válidos
+      referredUsers: referredUsersWithStats,
+      totalPages: Math.ceil((totalReferredCount?.count || 0) / limit),
+      page,
+      limit,
     };
-    // Evitar cache para garantir dados atualizados
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     res.json(responseData);
   });
