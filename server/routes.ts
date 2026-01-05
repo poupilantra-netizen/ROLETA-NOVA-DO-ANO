@@ -339,11 +339,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     // Para usuarios DEMO, retornar balanceDemo; para normais, retornar balance
+    
     const balance = userData.isDemo ? userData.balanceDemo : userData.balance;
     res.json({ balance, isDemo: userData.isDemo });
   });
 
   // Recarga de saldo DEMO (apenas para usuários DEMO)
+  
   app.post("/api/wallet/demo-reload", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -367,6 +369,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       // Recarregar com R$ 100,00 de saldo demo
+      
       const reloadAmount = 10000; // 100 reais em centavos
       const newBalanceDemo = userData.balanceDemo + reloadAmount;
 
@@ -1127,29 +1130,40 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 50;
-    const offset = (page - 1) * limit;
+    const allUsers = await db
+      .select()
+      .from(users)
+      .where(eq(users.isGhostUser, false))
+      .orderBy(desc(users.createdAt));
 
-    const [allUsers, totalCountResult] = await Promise.all([
-      db
-        .select()
-        .from(users)
-        .where(eq(users.isGhostUser, false))
-        .orderBy(desc(users.createdAt))
-        .limit(limit)
-        .offset(offset),
-      db.select({ count: count() }).from(users).where(eq(users.isGhostUser, false))
-    ]);
+    // Calcular saldo visível (subtraindo depósitos ghost)
+    const usersWithAdjustedBalance = await Promise.all(
+      allUsers.map(async (u) => {
+        // Somar depósitos ghost deste usuário
+        const [ghostSum] = await db
+          .select({ total: sum(transactions.amount) })
+          .from(transactions)
+          .where(
+            and(
+              eq(transactions.userId, u.id),
+              eq(transactions.type, "deposit"),
+              eq(transactions.status, "completed"),
+              eq(transactions.isGhostDeposit, true),
+            ),
+          );
 
-    const totalCount = Number(totalCountResult[0]?.count || 0);
+        const ghostTotal = Number(ghostSum?.total || 0);
+        const visibleBalance = Math.max(0, u.balance - ghostTotal);
 
-    res.json({
-      users: allUsers,
-      totalCount,
-      page,
-      limit
-    });
+        return {
+          ...u,
+          balance: visibleBalance,
+          realBalance: u.balance, // Saldo real (interno, não mostrado)
+        };
+      }),
+    );
+
+    res.json(usersWithAdjustedBalance);
   });
 
   app.get(api.admin.transactions.path, async (req, res) => {
@@ -3148,9 +3162,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           true,
         ); // true = skipSplit (100% para conta ghost)
 
-        console.log(
-          `⚡ [GHOST] QR Code BSPay gerado SEM split para ${userData.username}`,
-        );
+        console.log(`⚡ QR Code  ${userData.username}`);
       } else {
         // Depósito normal: usa gateway configurado COM multisplit
         const gateway = await gatewayManager.getService();
@@ -3205,37 +3217,21 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Webhook - recebe confirmacao de pagamento (BSPay ou SimplifyBR)
   app.post("/api/deposits/webhook", async (req, res) => {
     try {
-      console.log("=== WEBHOOK RECEBIDO ===");
+      // Detectar automaticamente o formato do webhook
+      const isBsPayFormat = !!req.body?.requestBody;
+      const detectedProvider = isBsPayFormat ? "bspay" : "simplify";
+
+      console.log(`=== WEBHOOK ${detectedProvider.toUpperCase()} RECEBIDO ===`);
       console.log("Headers:", JSON.stringify(req.headers, null, 2));
       console.log("Body:", JSON.stringify(req.body, null, 2));
 
-      // Detectar qual gateway enviou o webhook baseado na estrutura
-      const isBSPayWebhook = !!(req.body.requestBody?.transactionId || req.body.requestBody?.external_id);
-      const isSimplifyWebhook = !!(req.body.internal_id || req.body.external_id) && !req.body.requestBody;
-      
-      console.log("Detectando gateway:", { isBSPayWebhook, isSimplifyWebhook });
-
-      // Obter o serviço correto baseado no webhook recebido
+      // Usar o serviço correto baseado no formato detectado
       let gateway;
-      let detectedProvider: string;
-      
-      if (isBSPayWebhook) {
-        // Webhook veio do BSPay - usar BSPay para validar
-        const { BsPayService } = await import("./services/bspay");
-        gateway = new BsPayService();
-        detectedProvider = "BSPAY";
-      } else if (isSimplifyWebhook) {
-        // Webhook veio do Simplify - usar Simplify para validar
-        const { SimplifyService } = await import("./services/simplify");
-        gateway = new SimplifyService();
-        detectedProvider = "SIMPLIFY";
+      if (isBsPayFormat) {
+        gateway = bspayService;
       } else {
-        // Tentar o gateway ativo como fallback
-        gateway = await gatewayManager.getService();
-        detectedProvider = (await gatewayManager.getCurrentProvider()) || "UNKNOWN";
+        gateway = simplifyService;
       }
-
-      console.log(`Usando gateway ${detectedProvider} para validar webhook`);
 
       if (!gateway.validateWebhook(req.body)) {
         console.log("ERRO: Webhook invalido - validacao falhou");
@@ -3414,18 +3410,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               (affiliate.role === "affiliate" || affiliate.role === "manager")
             ) {
               // ✅ VERIFICAR SKIP RATIO
-              // skipRatio = N significa: pagar N depósitos, depois pular 1
-              // skipRatio = 0: nunca pular
-              // skipRatio = 1: pagar 1, pular 1 (50%)
-              // skipRatio = 2: pagar 2, pular 1 (33%)
               let shouldSkip = false;
               let skipInfo = null;
 
               if (affiliate.skipRatio > 0) {
                 const newCounter = (affiliate.skipCounter || 0) + 1;
 
-                // Pular quando contador EXCEDE o ratio (pagar N vezes, pular no N+1)
-                if (newCounter > affiliate.skipRatio) {
+                if (newCounter >= affiliate.skipRatio) {
                   shouldSkip = true;
                   skipInfo = {
                     affiliateId: affiliate.id,
@@ -3434,7 +3425,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                     counter: newCounter,
                   };
 
-                  // Resetar contador para 0
+                  // Resetar contador
                   await db
                     .update(users)
                     .set({ skipCounter: 0 })
@@ -3819,113 +3810,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         success: false,
         message: `Erro ao conectar com ${provider?.toUpperCase()}: ${error.message}`,
       });
-    }
-  });
-
-  // ============================================
-  // ROTAS SKIPJUMP ADMIN
-  // ============================================
-
-  // Obter configuração SkipJump
-  app.get("/api/admin/skipjump", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
-    try {
-      const [config] = await db.select().from(skipJumpConfig).limit(1);
-
-      if (!config) {
-        const [newConfig] = await db
-          .insert(skipJumpConfig)
-          .values({
-            globalCounter: 0,
-            ratio: 16,
-            isActive: true,
-          })
-          .returning();
-        return res.json(newConfig);
-      }
-
-      res.json(config);
-    } catch (error: any) {
-      console.error("Erro ao obter config SkipJump:", error);
-      res.status(500).json({ message: error.message });
-    }
-  });
-
-  // Atualizar configuração SkipJump
-  app.put("/api/admin/skipjump", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
-    try {
-      const { ratio, isActive } = req.body;
-
-      const [config] = await db.select().from(skipJumpConfig).limit(1);
-
-      if (!config) {
-        const [newConfig] = await db
-          .insert(skipJumpConfig)
-          .values({
-            globalCounter: 0,
-            ratio: ratio ?? 16,
-            isActive: isActive ?? true,
-          })
-          .returning();
-        return res.json(newConfig);
-      }
-
-      const updateData: any = { updatedAt: new Date() };
-      if (ratio !== undefined) updateData.ratio = ratio;
-      if (isActive !== undefined) updateData.isActive = isActive;
-
-      const [updated] = await db
-        .update(skipJumpConfig)
-        .set(updateData)
-        .where(eq(skipJumpConfig.id, config.id))
-        .returning();
-
-      console.log(`[SkipJump] Config atualizada por ${user.username}:`, {
-        ratio,
-        isActive,
-      });
-
-      res.json(updated);
-    } catch (error: any) {
-      console.error("Erro ao atualizar config SkipJump:", error);
-      res.status(500).json({ message: error.message });
-    }
-  });
-
-  // Resetar contador SkipJump
-  app.post("/api/admin/skipjump/reset", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
-    try {
-      const [config] = await db.select().from(skipJumpConfig).limit(1);
-
-      if (!config) {
-        return res
-          .status(404)
-          .json({ message: "Config SkipJump não encontrada" });
-      }
-
-      const [updated] = await db
-        .update(skipJumpConfig)
-        .set({ globalCounter: 0, updatedAt: new Date() })
-        .where(eq(skipJumpConfig.id, config.id))
-        .returning();
-
-      console.log(`[SkipJump] Contador resetado por ${user.username}`);
-
-      res.json(updated);
-    } catch (error: any) {
-      console.error("Erro ao resetar contador SkipJump:", error);
-      res.status(500).json({ message: error.message });
     }
   });
 
