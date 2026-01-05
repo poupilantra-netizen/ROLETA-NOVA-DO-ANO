@@ -356,6 +356,17 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    affiliateSkipStats: {
+      method: "GET" as const,
+      path: "/api/admin/affiliate-skip-stats/:affiliateId",
+      responses: {
+        200: z.object({
+          countedDeposits: z.number(),
+          skippedDeposits: z.number(),
+        }),
+        404: errorSchemas.notFound,
+      },
+    },
   },
   affiliate: {
     stats: {

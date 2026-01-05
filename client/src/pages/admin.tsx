@@ -66,8 +66,10 @@ import {
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 type AdminSection =
   | "visao-geral"
@@ -1284,6 +1286,61 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
   );
 }
 
+function SkipStatsButton({ affiliateId }: { affiliateId: number }) {
+  const [stats, setStats] = useState<{ totalCounted: number; totalSkipped: number } | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const fetchStats = async () => {
+    if (stats) return;
+    setIsLoading(true);
+    try {
+      const response = await apiRequest("GET", `/api/admin/skip-stats/${affiliateId}`);
+      const data = await response.json();
+      setStats(data.stats);
+    } catch (error) {
+      console.error("Erro ao buscar stats de skip:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={fetchStats}
+          data-testid={`button-skip-stats-${affiliateId}`}
+        >
+          <Eye className="w-4 h-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-48">
+        {isLoading ? (
+          <div className="flex items-center justify-center py-2">
+            <Loader2 className="w-4 h-4 animate-spin" />
+          </div>
+        ) : stats ? (
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Contados:</span>
+              <span className="font-semibold text-green-500">{stats.totalCounted}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Pulados:</span>
+              <span className="font-semibold text-red-500">{stats.totalSkipped}</span>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Sem dados</p>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function AffiliatesView() {
   const { data: affiliates, isLoading } = useAdminAffiliates();
   const setCommission = useSetAffiliateCommission();
@@ -1477,6 +1534,7 @@ function AffiliatesView() {
                             <Edit className="w-4 h-4 mr-1" />
                             Editar
                           </Button>
+                          <SkipStatsButton affiliateId={affiliate.id} />
                         </div>
                       )}
                     </div>
@@ -1596,6 +1654,7 @@ function AffiliatesView() {
                             >
                               <Edit className="w-4 h-4" />
                             </Button>
+                            <SkipStatsButton affiliateId={affiliate.id} />
                           </div>
                         )}
                       </TableCell>

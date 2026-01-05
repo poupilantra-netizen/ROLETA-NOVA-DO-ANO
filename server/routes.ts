@@ -1064,18 +1064,34 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     // Buscar depósitos pulados de usuários indicados por este afiliado
-    const skippedDeposits = await db
-      .select()
+    const [skippedCount] = await db
+      .select({ count: count() })
       .from(transactions)
       .where(
         and(
+          eq(transactions.type, "deposit"),
+          eq(transactions.status, "completed"),
           eq(transactions.isSkipped, true),
           sql`${transactions.userId} IN (
           SELECT id FROM users WHERE referred_by = ${user.referralCode}
         )`,
         ),
-      )
-      .orderBy(desc(transactions.createdAt));
+      );
+
+    // Buscar depósitos contados (não pulados) de usuários indicados por este afiliado
+    const [countedCount] = await db
+      .select({ count: count() })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.type, "deposit"),
+          eq(transactions.status, "completed"),
+          eq(transactions.isSkipped, false),
+          sql`${transactions.userId} IN (
+          SELECT id FROM users WHERE referred_by = ${user.referralCode}
+        )`,
+        ),
+      );
 
     res.json({
       user: {
@@ -1085,11 +1101,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         skipCounter: user.skipCounter,
       },
       stats: {
-        totalSkipped: skippedDeposits.length,
+        totalSkipped: skippedCount?.count || 0,
+        totalCounted: countedCount?.count || 0,
         nextSkipIn:
           user.skipRatio > 0 ? user.skipRatio - user.skipCounter : null,
       },
-      recentSkipped: skippedDeposits.slice(0, 10),
     });
   });
 
