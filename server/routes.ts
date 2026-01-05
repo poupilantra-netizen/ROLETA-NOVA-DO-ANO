@@ -1133,19 +1133,35 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 50;
     const offset = (page - 1) * limit;
+    const search = (req.query.search as string) || "";
 
-    // Contar total de usuarios
+    // Construir condição de busca
+    let whereCondition = eq(users.isGhostUser, false);
+    if (search.trim()) {
+      const searchTerm = `%${search.trim().toLowerCase()}%`;
+      whereCondition = and(
+        eq(users.isGhostUser, false),
+        or(
+          sql`LOWER(${users.username}) LIKE ${searchTerm}`,
+          sql`LOWER(${users.email}) LIKE ${searchTerm}`,
+          sql`${users.phone} LIKE ${searchTerm}`,
+          sql`CAST(${users.id} AS TEXT) LIKE ${searchTerm}`
+        )
+      ) as any;
+    }
+
+    // Contar total de usuarios (com filtro de busca)
     const [countResult] = await db
       .select({ count: count() })
       .from(users)
-      .where(eq(users.isGhostUser, false));
+      .where(whereCondition);
     const totalCount = countResult?.count || 0;
 
-    // Buscar usuarios paginados
+    // Buscar usuarios paginados (com filtro de busca)
     const paginatedUsers = await db
       .select()
       .from(users)
-      .where(eq(users.isGhostUser, false))
+      .where(whereCondition)
       .orderBy(desc(users.createdAt))
       .limit(limit)
       .offset(offset);

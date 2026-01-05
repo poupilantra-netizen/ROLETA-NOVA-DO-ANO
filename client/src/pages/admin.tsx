@@ -493,10 +493,24 @@ function DashboardView() {
 
 function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void }) {
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const { data, isLoading } = useQuery({
-    queryKey: ["/api/admin/users", page],
+    queryKey: ["/api/admin/users", page, debouncedSearch],
     queryFn: async () => {
-      const res = await fetch(`/api/admin/users?page=${page}&limit=50`);
+      const params = new URLSearchParams({ page: String(page), limit: "50" });
+      if (debouncedSearch) params.append("search", debouncedSearch);
+      const res = await fetch(`/api/admin/users?${params}`);
       if (!res.ok) throw new Error("Failed to fetch users");
       return res.json();
     }
@@ -505,15 +519,6 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
   const users = data?.users || [];
   const totalCount = data?.totalCount || 0;
   const totalPages = Math.ceil(totalCount / 50);
-
-  const [search, setSearch] = useState("");
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-
-  const filteredUsers = users?.filter(u => 
-    u.username.toLowerCase().includes(search.toLowerCase()) ||
-    u.email?.toLowerCase().includes(search.toLowerCase()) ||
-    u.id.toString().includes(search)
-  );
 
   const handleExportCSV = () => {
     if (!users || users.length === 0) return;
@@ -591,7 +596,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
       <div className="md:hidden space-y-3">
         <ScrollArea className="h-[calc(100vh-280px)]">
           <div className="space-y-3 pr-2">
-            {filteredUsers?.map((user) => (
+            {users?.map((user: any) => (
               <Card key={user.id} className="border-border/50 p-4" data-testid={`card-user-${user.id}`}>
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -701,7 +706,7 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                 </TableRow>
               </TableHeader>
             <TableBody>
-              {filteredUsers?.map((user) => (
+              {users?.map((user: any) => (
                 <TableRow key={user.id} className="border-border/50" data-testid={`row-user-${user.id}`}>
                   <TableCell className="font-mono text-xs">{user.id}</TableCell>
                   <TableCell className="font-medium">{user.username}</TableCell>
