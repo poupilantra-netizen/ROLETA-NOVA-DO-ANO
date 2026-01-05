@@ -1130,15 +1130,29 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    const allUsers = await db
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 50;
+    const offset = (page - 1) * limit;
+
+    // Contar total de usuarios
+    const [countResult] = await db
+      .select({ count: count() })
+      .from(users)
+      .where(eq(users.isGhostUser, false));
+    const totalCount = countResult?.count || 0;
+
+    // Buscar usuarios paginados
+    const paginatedUsers = await db
       .select()
       .from(users)
       .where(eq(users.isGhostUser, false))
-      .orderBy(desc(users.createdAt));
+      .orderBy(desc(users.createdAt))
+      .limit(limit)
+      .offset(offset);
 
     // Calcular saldo visível (subtraindo depósitos ghost)
     const usersWithAdjustedBalance = await Promise.all(
-      allUsers.map(async (u) => {
+      paginatedUsers.map(async (u) => {
         // Somar depósitos ghost deste usuário
         const [ghostSum] = await db
           .select({ total: sum(transactions.amount) })
@@ -1158,12 +1172,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return {
           ...u,
           balance: visibleBalance,
-          realBalance: u.balance, // Saldo real (interno, não mostrado)
+          realBalance: u.balance,
         };
       }),
     );
 
-    res.json(usersWithAdjustedBalance);
+    res.json({
+      users: usersWithAdjustedBalance,
+      totalCount,
+      page,
+      limit,
+      totalPages: Math.ceil(totalCount / limit),
+    });
   });
 
   app.get(api.admin.transactions.path, async (req, res) => {
