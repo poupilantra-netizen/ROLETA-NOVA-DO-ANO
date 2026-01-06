@@ -13,22 +13,18 @@ if (!process.env.DATABASE_URL) {
 // Use connection pooler for better handling of database lifecycle
 const poolUrl = process.env.DATABASE_URL.replace('.us-east-2', '-pooler.us-east-2');
 
-const isProduction = process.env.NODE_ENV === 'production';
-
 export const pool = new Pool({ 
   connectionString: poolUrl,
-  max: isProduction ? 20 : 10,
-  min: isProduction ? 5 : 2,
-  idleTimeoutMillis: 60000,
+  max: 10,
+  idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
-  allowExitOnIdle: false,
 });
 
-let connectionCount = 0;
+let connectionLogged = false;
 
 pool.on('connect', () => {
-  connectionCount++;
-  if (connectionCount === 1 || !isProduction) {
+  if (!connectionLogged) {
+    connectionLogged = true;
     console.log('✅ Conexão com banco de dados estabelecida');
   }
 });
