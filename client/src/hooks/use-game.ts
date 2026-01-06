@@ -10,6 +10,8 @@ export function useBalance() {
       if (!res.ok) throw new Error("Failed to fetch balance");
       return api.wallet.balance.responses[200].parse(await res.json());
     },
+    staleTime: 5000, // Cache por 5 segundos para evitar requisições duplicadas
+    refetchOnWindowFocus: false, // Não refetch ao focar na janela
   });
 }
 
