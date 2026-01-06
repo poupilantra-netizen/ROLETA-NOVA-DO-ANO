@@ -1,0 +1,148 @@
+2026-01-06 01:08:04.33
+777385ca
+User
+pesos: [
+2026-01-06 01:08:04.33
+777385ca
+User
+pesoTotal: 100
+2026-01-06 01:08:04.33
+777385ca
+User
+],
+2026-01-06 01:08:04.33
+777385ca
+User
+{ premio: 'NADA', peso: 45 },
+2026-01-06 01:08:04.33
+777385ca
+User
+{ premio: 'iPhone', peso: 0 },
+2026-01-06 01:08:04.33
+777385ca
+User
+{ premio: 'Geladeira', peso: 0 },
+2026-01-06 01:08:04.33
+777385ca
+User
+🎲 Sorteando na roleta SMALL (NORMAL): {
+2026-01-06 01:08:04.33
+777385ca
+User
+{ premio: 'TV Smart', peso: 0 },
+2026-01-06 01:08:04.33
+777385ca
+User
+{ premio: 'Esmalte de unha', peso: 40 },
+2026-01-06 01:08:04.33
+777385ca
+User
+{ premio: 'Fone de ouvido', peso: 15 },
+2026-01-06 01:08:04.33
+777385ca
+User
+{ premio: 'Bicicleta', peso: 0 }
+2026-01-06 01:08:04.39
+777385ca
+User
+aposta: 'R$ 5.00',
+2026-01-06 01:08:04.39
+777385ca
+User
+roleta: 'SMALL (Física)',
+2026-01-06 01:08:04.39
+777385ca
+User
+numero: 1,
+2026-01-06 01:08:04.39
+777385ca
+User
+setor: '315° - 360°',
+2026-01-06 01:08:04.39
+777385ca
+User
+❌ Spin Result - NADA: {
+2026-01-06 01:08:04.39
+777385ca
+User
+premio: 'NADA',
+2026-01-06 01:08:04.39
+777385ca
+User
+usuario: 'Marcel ',
+2026-01-06 01:08:04.39
+777385ca
+User
+payout: 'R$ 0.00',
+2026-01-06 01:08:04.39
+777385ca
+User
+saldo: 'R$ 7.50'
+2026-01-06 01:08:04.39
+777385ca
+User
+targetAngle: '337.5°',
+2026-01-06 01:08:04.39
+777385ca
+User
+}
+2026-01-06 01:08:04.42
+777385ca
+User
+4:08:04 AM [express] POST /api/wheel/spin 200 in 188ms :: ❌ NADA (337.5°)
+2026-01-06 01:08:04.77
+777385ca
+User
+4:08:04 AM [express] GET /api/wallet/balance 200 in 123ms :: {"balance":750,"isDemo":false}
+2026-01-06 01:08:14.31
+777385ca
+User
+4:08:14 AM [express] POST /api/wheel/claim-prize 200 in 125ms :: {"newBalance":750}
+2026-01-06 01:08:14.63
+777385ca
+User
+4:08:14 AM [express] GET /api/wallet/balance 304 in 126ms :: {"balance":750,"isDemo":false}
+2026-01-06 01:08:16.78
+777385ca
+User
+pesoTotal: 100
+2026-01-06 01:08:16.78
+777385ca
+User
+{ premio: 'iPhone', peso: 0 },
+2026-01-06 01:08:16.78
+777385ca
+User
+{ premio: 'PlayStation', peso: 0 },
+2026-01-06 01:08:16.78
+777385ca
+User
+{ premio: 'NADA', peso: 45 },
+2026-01-06 01:08:16.78
+777385ca
+User
+{ premio: 'Geladeira', peso: 0 },
+2026-01-06 01:08:16.78
+777385ca
+User
+}
+2026-01-06 01:08:16.78
+777385ca
+User
+{ premio: 'Bicicleta', peso: 0 }
+2026-01-06 01:08:16.78
+777385ca
+User
+{ premio: 'Fone de ouvido', peso: 15 },
+2026-01-06 01:08:16.78
+777385ca
+User
+],
+2026-01-06 01:08:16.78
+777385ca
+User
+🎲 Sorteando na roleta SMALL (NORMAL): {
+2026-01-06 01:08:16.78
+777385ca
+User
+pesos: [

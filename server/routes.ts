@@ -167,13 +167,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const setoresAtivos = getSetoresComPesosDinamicos(wheelType, isDemo);
       const pesoTotal = setoresAtivos.reduce((acc, s) => acc + s.peso, 0);
 
-      console.log(
-        `🎲 Sorteando na roleta ${wheelType.toUpperCase()} (${isDemo ? "DEMO" : "NORMAL"}):`,
-        {
-          pesos: setoresAtivos.map((s) => ({ premio: s.premio, peso: s.peso })),
-          pesoTotal,
-        },
-      );
+      // Log reduzido em produção para evitar overhead de I/O
+      if (process.env.NODE_ENV !== 'production') {
+        console.log(
+          `🎲 Sorteando na roleta ${wheelType.toUpperCase()} (${isDemo ? "DEMO" : "NORMAL"}):`,
+          {
+            pesos: setoresAtivos.map((s) => ({ premio: s.premio, peso: s.peso })),
+            pesoTotal,
+          },
+        );
+      }
 
       // ✅ Usa sortearPremioComPesoDinamico com isDemo para pegar pesos corretos
       const setorSorteado: SetorRoleta = sortearPremioComPesoDinamico(
@@ -181,9 +184,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         isDemo,
       );
 
-      if (isDemo) {
-        console.log("🎮 Spin DEMO:", { usuario: userData.username });
-      }
 
       // ✅ Calcular ângulo CENTRAL do setor
       const targetAngle = calcularAnguloMedioSetor(setorSorteado);
@@ -214,27 +214,33 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         payout,
       });
 
-      // Log para debug
-      const isNada = prizeLabel === "NADA";
-      const isBig = wheelType === "big";
-      console.log(
-        isNada
-          ? "❌ Spin Result - NADA:"
-          : isBig
-            ? "💰 Spin Result - DINHEIRO:"
-            : "🎁 Spin Result - PRÊMIO:",
-        {
-          usuario: userData.username,
-          roleta: wheelType === "big" ? "BIG (Dinheiro)" : "SMALL (Física)",
-          aposta: `R$ ${(betAmount / 100).toFixed(2)}`,
-          numero: setorSorteado.numero,
-          premio: prizeLabel,
-          targetAngle: `${targetAngle}°`,
-          setor: `${setorSorteado.anguloInicio}° - ${setorSorteado.anguloFim}°`,
-          payout: `R$ ${(payout / 100).toFixed(2)}`,
-          saldo: `R$ ${(newBalance / 100).toFixed(2)}`,
-        },
-      );
+      // Log simplificado em produção para evitar overhead de I/O
+      if (process.env.NODE_ENV === 'production') {
+        // Produção: log mínimo
+        console.log(`🎰 ${userData.username}: ${prizeLabel}`);
+      } else {
+        // Dev: log detalhado
+        const isNada = prizeLabel === "NADA";
+        const isBig = wheelType === "big";
+        console.log(
+          isNada
+            ? "❌ Spin Result - NADA:"
+            : isBig
+              ? "💰 Spin Result - DINHEIRO:"
+              : "🎁 Spin Result - PRÊMIO:",
+          {
+            usuario: userData.username,
+            roleta: wheelType === "big" ? "BIG (Dinheiro)" : "SMALL (Física)",
+            aposta: `R$ ${(betAmount / 100).toFixed(2)}`,
+            numero: setorSorteado.numero,
+            premio: prizeLabel,
+            targetAngle: `${targetAngle}°`,
+            setor: `${setorSorteado.anguloInicio}° - ${setorSorteado.anguloFim}°`,
+            payout: `R$ ${(payout / 100).toFixed(2)}`,
+            saldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+          },
+        );
+      }
 
       // ✅ Resposta sincronizada
       res.json({
