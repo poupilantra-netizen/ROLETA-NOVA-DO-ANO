@@ -3255,10 +3255,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         (ghostBspay as any).clientId = creds.clientId;
         (ghostBspay as any).clientSecret = creds.clientSecret;
 
-        console.log(
-          `⚡ [GHOST] Usando BSPay com credenciais: ${creds.clientId.substring(0, 12)}...`,
-        );
-
         gatewayResponse = await ghostBspay.createCharge(
           {
             nome: userData.username,
@@ -3269,8 +3265,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           },
           true,
         ); // true = skipSplit (100% para conta ghost)
-
-        console.log(`⚡ QR Code  ${userData.username}`);
       } else {
         // Depósito normal: usa gateway configurado COM multisplit
         const gateway = await gatewayManager.getService();
@@ -3282,12 +3276,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           valor: amount / 100,
           descricao: `Deposito ${userData.username}`,
           urlnoty: webhookUrl,
-        });
-
-        console.log(`💰 QR Code PIX gerado via ${provider?.toUpperCase()}:`, {
-          usuario: userData.username,
-          valor: `R$ ${(amount / 100).toFixed(2)}`,
-          transactionId: gatewayResponse.transaction_id,
         });
       }
 

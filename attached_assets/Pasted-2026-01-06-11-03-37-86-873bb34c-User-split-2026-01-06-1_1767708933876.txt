@@ -1,0 +1,120 @@
+2026-01-06 11:03:37.86
+873bb34c
+User
+"split": [
+2026-01-06 11:03:37.86
+873bb34c
+User
+"name": "Lorrane torres ",
+2026-01-06 11:03:37.86
+873bb34c
+User
+SimplifyBR createCharge request: {
+2026-01-06 11:03:37.86
+873bb34c
+User
+"username": "vicherdy",
+2026-01-06 11:03:37.86
+873bb34c
+User
+"payer": {
+2026-01-06 11:03:39.40
+873bb34c
+User
+"internal_id": "TXN_BACUDIPKST64WKR1ZTCA",
+2026-01-06 11:03:39.40
+873bb34c
+User
+"status": "pending",
+2026-01-06 11:03:39.40
+873bb34c
+User
+"qrcode": "00020126880014br.gov.bcb.pix2566opsqrc.7trust.com.br/qr/v3/at/8301c733-a426-43d6-8848-09b773f6a2a55204000053039865802BR5912KEYCLUB_CASH6012BELFORD_ROXO62070503***63045110",
+2026-01-06 11:03:39.40
+873bb34c
+User
+"amount": "20.00"
+2026-01-06 11:03:39.40
+873bb34c
+User
+SimplifyBR createCharge response: {
+2026-01-06 11:03:39.40
+873bb34c
+User
+}
+2026-01-06 11:03:39.40
+873bb34c
+User
+"external_id": "DEP-1767708217860-2kdzvq",
+2026-01-06 11:03:39.40
+873bb34c
+User
+transactionId: 'TXN_BACUDIPKST64WKR1ZTCA'
+2026-01-06 11:03:39.40
+873bb34c
+User
+usuario: 'Lorrane torres ',
+2026-01-06 11:03:39.40
+873bb34c
+User
+}
+2026-01-06 11:03:39.40
+873bb34c
+User
+💰 QR Code PIX gerado via SIMPLIFY: {
+2026-01-06 11:03:39.40
+873bb34c
+User
+valor: 'R$ 20.00',
+2026-01-06 11:03:39.47
+873bb34c
+User
+2:03:39 PM [express] POST /api/deposits/create-pix 200 in 1962ms
+2026-01-06 11:03:39.96
+873bb34c
+User
+2:03:39 PM [express] GET /api/deposits/4543/status 200 in 153ms
+2026-01-06 11:03:46.67
+873bb34c
+User
+2:03:46 PM [express] GET /api/deposits/4543/status 200 in 136ms
+2026-01-06 11:04:38.48
+07bf05a6
+System
+system: received signal terminated
+2026-01-06 11:04:38.51
+07bf05a6
+System
+command finished with error [node ./dist/index.cjs]: signal: terminated
+2026-01-06 11:04:38.57
+07bf05a6
+System
+main done, exiting
+2026-01-06 11:11:21.04
+873bb34c
+User
+2:11:21 PM [express] GET /api/auth/me 401 in 3ms
+2026-01-06 11:11:24.01
+873bb34c
+User
+2:11:24 PM [express] GET /api/auth/me 401 in 1ms
+2026-01-06 11:11:24.23
+873bb34c
+User
+2:11:24 PM [express] GET /api/wallet/balance 401 in 1ms
+2026-01-06 11:11:50.26
+873bb34c
+User
+2:11:50 PM [express] POST /api/auth/login 200 in 888ms
+2026-01-06 11:11:51.14
+873bb34c
+User
+2:11:51 PM [express] GET /api/admin/withdrawals/pending 304 in 203ms
+2026-01-06 11:11:51.50
+873bb34c
+User
+2:11:51 PM [express] GET /api/admin/stats 200 in 558ms
+2026-01-06 11:11:54.13
+873bb34c
+User
+2:11:54 PM [express] POST /api 200 in 2ms

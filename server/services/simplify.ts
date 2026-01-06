@@ -104,10 +104,10 @@ export class SimplifyService {
       ];
     }
 
-    console.log(
-      "SimplifyBR createCharge request:",
-      JSON.stringify(requestBody, null, 2),
-    );
+    // Log apenas em desenvolvimento
+    if (process.env.NODE_ENV !== 'production') {
+      console.log("SimplifyBR createCharge request:", JSON.stringify(requestBody, null, 2));
+    }
 
     const response = await fetch(`${this.baseUrl}/pix/deposit`, {
       method: "POST",
@@ -128,10 +128,10 @@ export class SimplifyService {
     }
 
     const data = await response.json();
-    console.log(
-      "SimplifyBR createCharge response:",
-      JSON.stringify(data, null, 2),
-    );
+    // Log apenas em desenvolvimento
+    if (process.env.NODE_ENV !== 'production') {
+      console.log("SimplifyBR createCharge response:", JSON.stringify(data, null, 2));
+    }
 
     return {
       qrcode: data.qrcode || "",

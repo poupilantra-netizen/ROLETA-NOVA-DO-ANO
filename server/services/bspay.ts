@@ -138,11 +138,6 @@ export class BsPayService {
           percentageSplit: BSPAY_SPLIT_CONFIG.percentage.toString(),
         },
       ];
-      console.log(
-        `💰 Split ativado: ${BSPAY_SPLIT_CONFIG.percentage}% → ${BSPAY_SPLIT_CONFIG.username}`,
-      );
-    } else {
-      console.log("⚡ Skip");
     }
 
     const response = await fetch(this.qrcodeApiUrl, {
@@ -162,7 +157,10 @@ export class BsPayService {
 
     const data = await response.json();
 
-    console.log("BSPay createCharge response:", JSON.stringify(data, null, 2));
+    // Log apenas em desenvolvimento
+    if (process.env.NODE_ENV !== 'production') {
+      console.log("BSPay createCharge response:", JSON.stringify(data, null, 2));
+    }
 
     // BSPay retorna o codigo PIX no campo 'qrcode' (e a copia-cola pode estar no mesmo ou em 'qrcode_text')
     // Retornamos o codigo PIX e o transactionId do BSPay
