@@ -17,7 +17,7 @@ import { systemConfig } from "./internal";
 import { bspayService } from "./services/bspay";
 import { simplifyService } from "./services/simplify";
 import { gatewayManager } from "./services/gateway";
-import { eq, desc, sql, and, count, sum, gte, gt, or } from "drizzle-orm";
+import { eq, desc, sql, and, count, sum, gte, gt, or, inArray } from "drizzle-orm";
 import { api } from "@shared/routes";
 import {
   getSetoresByType,
@@ -1803,7 +1803,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .from(transactions)
           .where(
             and(
-              sql`${transactions.userId} = ANY(${referredUserIds})`,
+              inArray(transactions.userId, referredUserIds),
               eq(transactions.type, "deposit"),
               eq(transactions.status, "completed"),
               eq(transactions.isSkipped, false)
