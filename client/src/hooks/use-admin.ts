@@ -39,8 +39,8 @@ export function useAdminAffiliates() {
 export function useAdminTransactions() {
   return useQuery({
     queryKey: ["/api/admin/transactions"],
-    staleTime: 10000, // Cache por 10 segundos
-    refetchInterval: 30000, // Atualiza automaticamente a cada 30s
+    staleTime: 30000, // Cache por 30 segundos
+    refetchInterval: 60000, // Atualiza automaticamente a cada 60s
   });
 }
 
@@ -56,8 +56,8 @@ export function useAdminDeposits() {
       const data = await res.json();
       return data.filter((t: any) => t.type === "deposit");
     },
-    staleTime: 15000, // Cache válido por 15s
-    refetchInterval: 20000, // Auto-refresh a cada 20s
+    staleTime: 30000, // Cache válido por 30s
+    refetchInterval: 60000, // Auto-refresh a cada 60s
   });
 }
 

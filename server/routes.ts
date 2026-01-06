@@ -2043,49 +2043,49 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     if (!user.isAdmin) return res.sendStatus(403);
 
-    // Buscar todos usuários com role = 'affiliate'
-    const affiliates = await db
-      .select()
-      .from(users)
-      .where(eq(users.role, "affiliate"))
-      .orderBy(desc(users.createdAt));
+    // Query otimizada - buscar afiliados com stats em uma única query
+    const affiliatesWithStats = await db.execute(sql`
+      SELECT 
+        u.id,
+        u.username,
+        u.phone,
+        u.referral_code as "referralCode",
+        u.affiliate_commission as "affiliateCommission",
+        u.balance_affiliate as "balanceAffiliate",
+        u.skip_ratio as "skipRatio",
+        u.created_at as "createdAt",
+        COALESCE(ref.referral_count, 0) as "referralCount",
+        COALESCE(comm.total_earnings, 0) as "earnings"
+      FROM users u
+      LEFT JOIN (
+        SELECT referred_by, COUNT(*) as referral_count
+        FROM users
+        WHERE referred_by IS NOT NULL
+        GROUP BY referred_by
+      ) ref ON ref.referred_by = COALESCE(u.referral_code, 'REF-' || u.id)
+      LEFT JOIN (
+        SELECT affiliate_id, SUM(commission_amount) as total_earnings
+        FROM affiliate_commissions
+        GROUP BY affiliate_id
+      ) comm ON comm.affiliate_id = u.id
+      WHERE u.role = 'affiliate'
+      ORDER BY u.created_at DESC
+    `);
 
-    // Para cada afiliado, calcular referralCount e earnings
-    const affiliatesWithStats = await Promise.all(
-      affiliates.map(async (affiliate) => {
-        // Contar usuários indicados
-        const referredUsers = await db
-          .select({ count: count() })
-          .from(users)
-          .where(
-            eq(
-              users.referredBy,
-              affiliate.referralCode || `REF-${affiliate.id}`,
-            ),
-          );
+    const result = affiliatesWithStats.rows.map((row: any) => ({
+      id: row.id,
+      username: row.username,
+      phone: row.phone,
+      referralCode: row.referralCode,
+      affiliateCommission: row.affiliateCommission,
+      balanceAffiliate: row.balanceAffiliate,
+      skipRatio: row.skipRatio,
+      referralCount: Number(row.referralCount) || 0,
+      earnings: Number(row.earnings) || 0,
+      createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+    }));
 
-        // Somar comissões ganhas
-        const commissions = await db
-          .select({ total: sum(affiliateCommissions.commissionAmount) })
-          .from(affiliateCommissions)
-          .where(eq(affiliateCommissions.affiliateId, affiliate.id));
-
-        return {
-          id: affiliate.id,
-          username: affiliate.username,
-          phone: affiliate.phone,
-          referralCode: affiliate.referralCode,
-          affiliateCommission: affiliate.affiliateCommission,
-          balanceAffiliate: affiliate.balanceAffiliate,
-          skipRatio: affiliate.skipRatio,
-          referralCount: referredUsers[0]?.count || 0,
-          earnings: Number(commissions[0]?.total) || 0,
-          createdAt: affiliate.createdAt.toISOString(),
-        };
-      }),
-    );
-
-    res.json(affiliatesWithStats);
+    res.json(result);
   });
 
   // Definir comissão do afiliado
