@@ -1176,41 +1176,53 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .where(whereCondition);
     const totalCount = countResult?.count || 0;
 
-    // Buscar usuarios paginados (com filtro de busca)
-    const paginatedUsers = await db
-      .select()
-      .from(users)
-      .where(whereCondition)
-      .orderBy(desc(users.createdAt))
-      .limit(limit)
-      .offset(offset);
+    // Query otimizada - buscar usuarios com ghost totals em uma única query
+    const usersWithGhostResult = await db.execute(sql`
+      SELECT 
+        u.*,
+        COALESCE(ghost.total, 0) as ghost_total
+      FROM users u
+      LEFT JOIN (
+        SELECT user_id, SUM(amount) as total
+        FROM transactions
+        WHERE type = 'deposit' AND status = 'completed' AND is_ghost_deposit = true
+        GROUP BY user_id
+      ) ghost ON ghost.user_id = u.id
+      WHERE u.is_ghost_user = false
+      ${search.trim() ? sql`AND (
+        LOWER(u.username) LIKE ${`%${search.trim().toLowerCase()}%`}
+        OR LOWER(u.email) LIKE ${`%${search.trim().toLowerCase()}%`}
+        OR u.phone LIKE ${`%${search.trim()}%`}
+        OR CAST(u.id AS TEXT) LIKE ${`%${search.trim()}%`}
+      )` : sql``}
+      ORDER BY u.created_at DESC
+      LIMIT ${limit} OFFSET ${offset}
+    `);
 
-    // Calcular saldo visível (subtraindo depósitos ghost)
-    const usersWithAdjustedBalance = await Promise.all(
-      paginatedUsers.map(async (u) => {
-        // Somar depósitos ghost deste usuário
-        const [ghostSum] = await db
-          .select({ total: sum(transactions.amount) })
-          .from(transactions)
-          .where(
-            and(
-              eq(transactions.userId, u.id),
-              eq(transactions.type, "deposit"),
-              eq(transactions.status, "completed"),
-              eq(transactions.isGhostDeposit, true),
-            ),
-          );
-
-        const ghostTotal = Number(ghostSum?.total || 0);
-        const visibleBalance = Math.max(0, u.balance - ghostTotal);
-
-        return {
-          ...u,
-          balance: visibleBalance,
-          realBalance: u.balance,
-        };
-      }),
-    );
+    const usersWithAdjustedBalance = usersWithGhostResult.rows.map((row: any) => {
+      const ghostTotal = Number(row.ghost_total || 0);
+      const visibleBalance = Math.max(0, row.balance - ghostTotal);
+      return {
+        id: row.id,
+        username: row.username,
+        email: row.email,
+        phone: row.phone,
+        balance: visibleBalance,
+        realBalance: row.balance,
+        balanceDemo: row.balance_demo,
+        balanceAffiliate: row.balance_affiliate,
+        isAdmin: row.is_admin,
+        isDemo: row.is_demo,
+        role: row.role,
+        referralCode: row.referral_code,
+        referredBy: row.referred_by,
+        createdAt: row.created_at,
+        managerId: row.manager_id,
+        affiliateCommission: row.affiliate_commission,
+        skipRatio: row.skip_ratio,
+        skipCounter: row.skip_counter,
+      };
+    });
 
     res.json({
       users: usersWithAdjustedBalance,
@@ -2595,54 +2607,49 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(403).json({ message: "Apenas gerentes têm acesso" });
     }
 
-    // Buscar afiliados sob este gerente
-    const affiliates = await db
-      .select()
-      .from(users)
-      .where(eq(users.managerId, userData.id));
+    // Query otimizada - buscar afiliados com stats em uma única query
+    const affiliatesResult = await db.execute(sql`
+      SELECT 
+        u.id,
+        u.username,
+        u.phone,
+        u.email,
+        u.referral_code as "referralCode",
+        u.affiliate_commission as "affiliateCommission",
+        u.balance_affiliate as "balanceAffiliate",
+        u.created_at as "createdAt",
+        COALESCE(ref.referred_count, 0) as "referredCount",
+        COALESCE(comm.total_earnings, 0) as "totalEarnings"
+      FROM users u
+      LEFT JOIN (
+        SELECT referred_by, COUNT(*) as referred_count
+        FROM users
+        WHERE referred_by IS NOT NULL
+        GROUP BY referred_by
+      ) ref ON ref.referred_by = COALESCE(u.referral_code, 'REF-' || u.id)
+      LEFT JOIN (
+        SELECT ac.affiliate_id, SUM(ac.commission_amount) as total_earnings
+        FROM affiliate_commissions ac
+        INNER JOIN transactions t ON t.id = ac.deposit_id
+        WHERE t.is_skipped = false
+        GROUP BY ac.affiliate_id
+      ) comm ON comm.affiliate_id = u.id
+      WHERE u.manager_id = ${userData.id}
+      ORDER BY u.created_at DESC
+    `);
 
-    // Buscar estatísticas de cada afiliado (apenas depósitos não pulados)
-    const affiliatesWithStats = await Promise.all(
-      affiliates.map(async (affiliate) => {
-        const referredUsers = await db
-          .select({ count: count() })
-          .from(users)
-          .where(
-            eq(
-              users.referredBy,
-              affiliate.referralCode || `REF-${affiliate.id}`,
-            ),
-          );
-
-        // Comissões apenas de depósitos não pulados
-        const affiliateEarnings = await db
-          .select({ total: sum(affiliateCommissions.commissionAmount) })
-          .from(affiliateCommissions)
-          .leftJoin(
-            transactions,
-            eq(affiliateCommissions.depositId, transactions.id),
-          )
-          .where(
-            and(
-              eq(affiliateCommissions.affiliateId, affiliate.id),
-              eq(transactions.isSkipped, false), // ✅ Filtrar pulados
-            ),
-          );
-
-        return {
-          id: affiliate.id,
-          username: affiliate.username,
-          phone: affiliate.phone,
-          email: affiliate.email,
-          referralCode: affiliate.referralCode,
-          affiliateCommission: affiliate.affiliateCommission,
-          balanceAffiliate: affiliate.balanceAffiliate,
-          referredCount: Number(referredUsers[0]?.count) || 0,
-          totalEarnings: Number(affiliateEarnings[0]?.total) || 0,
-          createdAt: affiliate.createdAt,
-        };
-      }),
-    );
+    const affiliatesWithStats = affiliatesResult.rows.map((row: any) => ({
+      id: row.id,
+      username: row.username,
+      phone: row.phone,
+      email: row.email,
+      referralCode: row.referralCode,
+      affiliateCommission: row.affiliateCommission,
+      balanceAffiliate: row.balanceAffiliate,
+      referredCount: Number(row.referredCount) || 0,
+      totalEarnings: Number(row.totalEarnings) || 0,
+      createdAt: row.createdAt,
+    }));
 
     // Total de ganhos do gerente (apenas de depósitos não pulados)
     const managerEarnings = await db
@@ -2902,48 +2909,56 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(updated);
   });
 
-  // Listar todos os gerentes (admin)
+  // Listar todos os gerentes (admin) - Query otimizada
   app.get("/api/admin/managers", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const admin = req.user as any;
     if (!admin.isAdmin) return res.sendStatus(403);
 
-    const managers = await db
-      .select()
-      .from(users)
-      .where(eq(users.role, "manager"))
-      .orderBy(desc(users.createdAt));
+    // Query otimizada - buscar gerentes com stats em uma única query
+    const managersWithStats = await db.execute(sql`
+      SELECT 
+        u.id,
+        u.username,
+        u.phone,
+        u.email,
+        u.referral_code as "referralCode",
+        u.manager_commission as "managerCommission",
+        u.balance_affiliate as "balanceAffiliate",
+        u.created_at as "createdAt",
+        COALESCE(aff.affiliate_count, 0) as "affiliateCount",
+        COALESCE(comm.total_earnings, 0) as "totalEarnings"
+      FROM users u
+      LEFT JOIN (
+        SELECT manager_id, COUNT(*) as affiliate_count
+        FROM users
+        WHERE manager_id IS NOT NULL
+        GROUP BY manager_id
+      ) aff ON aff.manager_id = u.id
+      LEFT JOIN (
+        SELECT manager_id, SUM(manager_amount) as total_earnings
+        FROM manager_commissions
+        GROUP BY manager_id
+      ) comm ON comm.manager_id = u.id
+      WHERE u.role = 'manager'
+      ORDER BY u.created_at DESC
+    `);
 
-    // Buscar estatísticas de cada gerente
-    const managersWithStats = await Promise.all(
-      managers.map(async (manager) => {
-        const affiliateCount = await db
-          .select({ count: count() })
-          .from(users)
-          .where(eq(users.managerId, manager.id));
+    const result = managersWithStats.rows.map((row: any) => ({
+      id: row.id,
+      username: row.username,
+      phone: row.phone,
+      email: row.email,
+      referralCode: row.referralCode,
+      managerCommission: row.managerCommission,
+      balanceAffiliate: row.balanceAffiliate,
+      affiliateCount: Number(row.affiliateCount) || 0,
+      totalEarnings: Number(row.totalEarnings) || 0,
+      createdAt: row.createdAt,
+    }));
 
-        const earnings = await db
-          .select({ total: sum(managerCommissions.managerAmount) })
-          .from(managerCommissions)
-          .where(eq(managerCommissions.managerId, manager.id));
-
-        return {
-          id: manager.id,
-          username: manager.username,
-          phone: manager.phone,
-          email: manager.email,
-          referralCode: manager.referralCode,
-          managerCommission: manager.managerCommission,
-          balanceAffiliate: manager.balanceAffiliate,
-          affiliateCount: Number(affiliateCount[0]?.count) || 0,
-          totalEarnings: Number(earnings[0]?.total) || 0,
-          createdAt: manager.createdAt,
-        };
-      }),
-    );
-
-    res.json(managersWithStats);
+    res.json(result);
   });
 
   // Rebaixar gerente para usuário normal (admin)
