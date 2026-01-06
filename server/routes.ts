@@ -1785,6 +1785,35 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .from(spins)
       .where(eq(spins.userId, userId));
 
+    // Se usuário é afiliado, calcular total de depósitos dos indicados
+    let referralDepositsTotal = 0;
+    let referralDepositsCount = 0;
+    if ((userData.role === "affiliate" || userData.role === "manager") && userData.referralCode) {
+      // Buscar usuários indicados por este afiliado (usando referralCode)
+      const referredUsers = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.referredBy, userData.referralCode));
+      
+      if (referredUsers.length > 0) {
+        const referredUserIds = referredUsers.map(u => u.id);
+        // Buscar depósitos completados dos indicados (excluindo skipped)
+        const referralDeposits = await db
+          .select({ amount: transactions.amount })
+          .from(transactions)
+          .where(
+            and(
+              sql`${transactions.userId} = ANY(${referredUserIds})`,
+              eq(transactions.type, "deposit"),
+              eq(transactions.status, "completed"),
+              eq(transactions.isSkipped, false)
+            )
+          );
+        referralDepositsCount = referralDeposits.length;
+        referralDepositsTotal = referralDeposits.reduce((acc, t) => acc + t.amount, 0);
+      }
+    }
+
     const stats = {
       totalDeposits: deposits.length,
       totalWithdrawals: withdrawals.length,
@@ -1792,6 +1821,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       totalWithdrawalValue: withdrawals.reduce((acc, t) => acc + t.amount, 0),
       scratchCardsPurchased: userSpins.length,
       prizesWon: userSpins.reduce((acc, s) => acc + s.payout, 0),
+      referralDepositsTotal,
+      referralDepositsCount,
     };
 
     res.json({

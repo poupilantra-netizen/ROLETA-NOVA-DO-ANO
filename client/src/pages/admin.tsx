@@ -944,6 +944,19 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
                 <span className="text-muted-foreground">Premiacoes Ganhas:</span>
                 <span className="font-mono">{formatCurrency(stats.prizesWon)}</span>
               </div>
+              {(user.role === 'affiliate' || user.role === 'manager') && (
+                <>
+                  <div className="border-t border-border/50 my-3" />
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Depositos Indicados:</span>
+                    <span>{stats.referralDepositsCount || 0}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Valor Total Indicados:</span>
+                    <span className="font-mono text-yellow-500">{formatCurrency(stats.referralDepositsTotal || 0)}</span>
+                  </div>
+                </>
+              )}
             </div>
           </CardContent>
         </Card>
