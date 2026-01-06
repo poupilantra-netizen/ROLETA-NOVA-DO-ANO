@@ -1,0 +1,116 @@
+2026-01-06 10:38:37.31
+07bf05a6
+User
+dados: {
+2026-01-06 10:38:37.31
+07bf05a6
+User
+usuario: 'Mari mari ',
+2026-01-06 10:38:37.31
+07bf05a6
+User
+}
+2026-01-06 10:38:37.31
+07bf05a6
+User
+email: 'marimaria909089@gmail.com',
+2026-01-06 10:38:37.31
+07bf05a6
+User
+Perfil atualizado: {
+2026-01-06 10:38:37.31
+07bf05a6
+User
+}
+2026-01-06 10:38:37.31
+07bf05a6
+User
+phone: '82999103386'
+2026-01-06 10:38:37.34
+07bf05a6
+User
+1:38:37 PM [express] PATCH /api/profile 200 in 154ms :: {"id":7109,"username":"Mari mari ","password":"d349e7f83be274c6518f020258e1fca3c0d2ba5e7e9c8cb11475f...
+2026-01-06 10:38:37.68
+07bf05a6
+User
+1:38:37 PM [express] GET /api/auth/me 200 in 91ms :: {"id":7109,"username":"Mari mari ","password":"d349e7f83be274c6518f020258e1fca3c0d2ba5e7e9c8cb11475f...
+2026-01-06 10:38:38.00
+07bf05a6
+User
+1:38:37 PM [express] POST /api/auth/register 400 in 32ms
+2026-01-06 10:38:41.87
+07bf05a6
+User
+1:38:41 PM [express] POST /api/auth/register 400 in 31ms
+2026-01-06 10:38:44.58
+07bf05a6
+User
+1:38:44 PM [express] GET /api/affiliate/stats 200 in 224ms :: {"referralCode":"REF-7109","referralCount":0,"totalEarnings":0,"balanceAffiliate":0,"commissionRate"...
+2026-01-06 10:38:44.69
+07bf05a6
+User
+1:38:44 PM [express] GET /api/wallet/balance 304 in 330ms :: {"balance":0,"isDemo":false}
+2026-01-06 10:38:44.72
+07bf05a6
+User
+1:38:44 PM [express] GET /api/affiliate/withdrawals 304 in 362ms :: []
+2026-01-06 10:38:46.19
+07bf05a6
+User
+1:38:46 PM [express] GET /api/wallet/history 304 in 161ms :: []
+2026-01-06 10:38:48.05
+07bf05a6
+User
+1:38:48 PM [express] POST /api/auth/register 400 in 33ms
+2026-01-06 10:38:52.09
+07bf05a6
+User
+1:38:52 PM [express] POST /api/wheel/spin 403 in 123ms :: 🎁 undefined (undefined°)
+2026-01-06 10:38:58.98
+07bf05a6
+User
+1:38:58 PM [express] POST /api/wheel/spin 403 in 124ms :: 🎁 undefined (undefined°)
+2026-01-06 10:39:02.13
+07bf05a6
+User
+1:39:02 PM [express] POST /api/auth/login 200 in 178ms :: {"id":2967,"username":"Emili kauane","password":"6b3ca69784d94bab4c5dc77e779d23e225a5e2c01ffbb317476...
+2026-01-06 10:39:02.61
+07bf05a6
+User
+1:39:02 PM [express] GET /api/wallet/history 200 in 124ms :: [{"id":1720,"userId":2967,"type":"deposit","amount":2000,"status":"completed","pixKey":null,"isSkipp...
+2026-01-06 10:39:02.61
+07bf05a6
+User
+1:39:02 PM [express] GET /api/wallet/balance 304 in 124ms :: {"balance":50,"isDemo":false}
+2026-01-06 10:39:10.76
+07bf05a6
+User
+1:39:10 PM [express] POST /api/wheel/spin 403 in 127ms :: 🎁 undefined (undefined°)
+2026-01-06 10:39:13.87
+07bf05a6
+User
+1:39:13 PM [express] POST /api/deposits/create-pix 400 in 94ms :: {"message":"Valor mínimo é R$ 20,00"}
+2026-01-06 10:39:19.77
+07bf05a6
+User
+1:39:19 PM [express] GET /api/auth/me 304 in 94ms :: {"id":7109,"username":"Mari mari ","password":"d349e7f83be274c6518f020258e1fca3c0d2ba5e7e9c8cb11475f...
+2026-01-06 10:39:19.80
+07bf05a6
+User
+1:39:19 PM [express] GET /api/wallet/balance 304 in 122ms :: {"balance":0,"isDemo":false}
+2026-01-06 10:39:19.81
+07bf05a6
+User
+1:39:19 PM [express] GET /api/wallet/history 304 in 120ms :: []
+2026-01-06 10:39:49.08
+07bf05a6
+User
+SimplifyBR credenciais carregadas
+2026-01-06 10:39:49.08
+07bf05a6
+User
+Webhook URL detectada dinamicamente: https://roleta2026.com/api/deposits/webhook
+2026-01-06 10:39:49.11
+07bf05a6
+User
+id: 1,

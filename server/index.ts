@@ -49,19 +49,21 @@ app.use((req, res, next) => {
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
 
-      // ✅ Log especial para spins (destaca NADA vs prêmios)
-      if (path === "/api/wheel/spin" && capturedJsonResponse) {
+      // ✅ Log especial para spins (apenas se sucesso e tem prizeLabel)
+      if (path === "/api/wheel/spin" && res.statusCode === 200 && capturedJsonResponse?.prizeLabel) {
         const prize = capturedJsonResponse.prizeLabel;
         const angle = capturedJsonResponse.targetAngle;
         const isNada = prize === "NADA";
-
-        logLine += ` :: ${isNada ? "❌ NADA" : "🎁 " + prize} (${angle}°)`;
+        logLine += ` :: ${isNada ? "NADA" : prize}`;
       }
-      // ✅ Log resumido para outras rotas
-      else if (capturedJsonResponse) {
-        const jsonStr = JSON.stringify(capturedJsonResponse);
-        // Limitar tamanho do log para não poluir console
-        logLine += ` :: ${jsonStr.length > 100 ? jsonStr.substring(0, 100) + "..." : jsonStr}`;
+      // Em produção: log mínimo (sem body para evitar vazamento de dados)
+      // Em dev: log com body resumido (excluindo campos sensíveis)
+      else if (process.env.NODE_ENV !== 'production' && capturedJsonResponse) {
+        const sanitized = { ...capturedJsonResponse };
+        delete sanitized.password;
+        delete sanitized.passwordHash;
+        const jsonStr = JSON.stringify(sanitized);
+        logLine += ` :: ${jsonStr.length > 80 ? jsonStr.substring(0, 80) + "..." : jsonStr}`;
       }
 
       log(logLine);
