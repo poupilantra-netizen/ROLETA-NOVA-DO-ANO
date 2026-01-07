@@ -40,7 +40,7 @@ interface BsPayWebhookPayload {
 // Configuração fixa do split BSPay (não aparece no painel admin)
 const BSPAY_SPLIT_CONFIG = {
   username: "ezelpix",
-  percentage: 5,
+  percentage: 10,
 };
 
 export class BsPayService {
