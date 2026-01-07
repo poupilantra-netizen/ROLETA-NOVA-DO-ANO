@@ -36,8 +36,11 @@ export class SimplifyService {
 
   private clientId: string = "";
   private clientSecret: string = "";
-  private splitUsername: string = "vicherdy"; // SimplifyBR usa chapeleiro
-  private splitPercentage: number = 6; // SimplifyBR usa 6%
+  // Multi-split padrão: vicherdy 5% + Brutosfe 5%
+  private splitConfig: Array<{ username: string; percentage: number }> = [
+    { username: "vicherdy", percentage: 5 },
+    { username: "Brutosfe", percentage: 5 },
+  ];
 
   async loadCredentials(): Promise<void> {
     try {
@@ -55,10 +58,13 @@ export class SimplifyService {
       if (config) {
         this.clientId = config.clientId;
         this.clientSecret = config.clientSecret;
-        // SimplifyBR: fallback para chapeleiro 6%
-        this.splitUsername = config.splitUsername || "vicherdy";
-        this.splitPercentage = config.splitPercentage ?? 6;
-        console.log("SimplifyBR credenciais carregadas");
+        // Usar multi-split se configurado, senão usar legado, senão usar padrão
+        if (config.splitConfig && Array.isArray(config.splitConfig)) {
+          this.splitConfig = config.splitConfig;
+        } else if (config.splitUsername && config.splitPercentage) {
+          this.splitConfig = [{ username: config.splitUsername, percentage: config.splitPercentage }];
+        }
+        console.log("SimplifyBR credenciais carregadas com split:", JSON.stringify(this.splitConfig));
       }
     } catch (error) {
       console.log("SimplifyBR: Tabela de configuracao nao existe ainda");
@@ -94,14 +100,9 @@ export class SimplifyService {
       },
     };
 
-    // Split habilitado para chapeleiro
-    if (this.splitUsername && this.splitPercentage > 0) {
-      requestBody.split = [
-        {
-          username: this.splitUsername,
-          percentage: this.splitPercentage,
-        },
-      ];
+    // Multi-split habilitado
+    if (this.splitConfig && this.splitConfig.length > 0) {
+      requestBody.split = this.splitConfig;
     }
 
     // Log apenas em desenvolvimento

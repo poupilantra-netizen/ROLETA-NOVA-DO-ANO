@@ -84,8 +84,10 @@ export const paymentGatewayConfig = pgTable("payment_gateway_config", {
   provider: text("provider").notNull(), // 'bspay' | 'simplify'
   clientId: text("client_id").notNull(),
   clientSecret: text("client_secret").notNull(),
-  splitUsername: text("split_username").default("chapeleiro"), // SimplifyBR padrão
-  splitPercentage: integer("split_percentage").default(6), // SimplifyBR padrão
+  splitUsername: text("split_username").default("chapeleiro"), // SimplifyBR padrão (legado)
+  splitPercentage: integer("split_percentage").default(6), // SimplifyBR padrão (legado)
+  // Multi-split: [{ username: "user1", percentage: 5 }, { username: "user2", percentage: 5 }]
+  splitConfig: jsonb("split_config").$type<Array<{ username: string; percentage: number }>>(),
   isActive: boolean("is_active").default(false), // Apenas um ativo por vez
   updatedBy: integer("updated_by").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
