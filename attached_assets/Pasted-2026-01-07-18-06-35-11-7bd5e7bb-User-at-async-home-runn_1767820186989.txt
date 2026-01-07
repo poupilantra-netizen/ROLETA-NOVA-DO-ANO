@@ -1,0 +1,160 @@
+2026-01-07 18:06:35.11
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:48135
+2026-01-07 18:06:35.11
+7bd5e7bb
+User
+Error [ERR_TLS_CERT_ALTNAME_INVALID]: Hostname/IP does not match certificate's altnames: Host: ep-lucky-dust-ael4bnje.c-2-pooler.us-east-2.aws.neon.tech. is not in the cert's altnames: DNS:*.us-east-2.aws.neon.tech
+2026-01-07 18:06:35.11
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:28638
+2026-01-07 18:06:35.11
+7bd5e7bb
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-01-07 18:06:35.72
+7bd5e7bb
+User
+9:06:35 PM [error] ❌ Error: Hostname/IP does not match certificate's altnames: Host: ep-lucky-dust-ael4bnje.c-2-pooler.us-east-2.aws.neon.tech. is not in the cert's altnames: DNS:*.us-east-2.aws.neon.tech
+2026-01-07 18:06:35.72
+7bd5e7bb
+User
+9:06:35 PM [express] POST /api/auth/register 500 in 61ms
+2026-01-07 18:06:35.72
+7bd5e7bb
+User
+Error [ERR_TLS_CERT_ALTNAME_INVALID]: Hostname/IP does not match certificate's altnames: Host: ep-lucky-dust-ael4bnje.c-2-pooler.us-east-2.aws.neon.tech. is not in the cert's altnames: DNS:*.us-east-2.aws.neon.tech
+2026-01-07 18:06:35.72
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:28638
+2026-01-07 18:06:35.72
+7bd5e7bb
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-01-07 18:06:35.72
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:48135
+2026-01-07 18:06:35.72
+7bd5e7bb
+User
+at async Sg.getUserByUsername (/home/runner/workspace/dist/index.cjs:76:41549)
+2026-01-07 18:06:35.72
+7bd5e7bb
+User
+at /home/runner/workspace/dist/index.cjs:76:13326
+2026-01-07 18:06:36.35
+7bd5e7bb
+User
+9:06:36 PM [error] ❌ Error: Hostname/IP does not match certificate's altnames: Host: ep-lucky-dust-ael4bnje.c-2-pooler.us-east-2.aws.neon.tech. is not in the cert's altnames: DNS:*.us-east-2.aws.neon.tech
+2026-01-07 18:06:36.36
+7bd5e7bb
+User
+Error [ERR_TLS_CERT_ALTNAME_INVALID]: Hostname/IP does not match certificate's altnames: Host: ep-lucky-dust-ael4bnje.c-2-pooler.us-east-2.aws.neon.tech. is not in the cert's altnames: DNS:*.us-east-2.aws.neon.tech
+2026-01-07 18:06:36.36
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:28638
+2026-01-07 18:06:36.36
+7bd5e7bb
+User
+at /home/runner/workspace/dist/index.cjs:76:13326
+2026-01-07 18:06:36.36
+7bd5e7bb
+User
+9:06:36 PM [express] POST /api/auth/register 500 in 64ms
+2026-01-07 18:06:36.36
+7bd5e7bb
+User
+at async Sg.getUserByUsername (/home/runner/workspace/dist/index.cjs:76:41549)
+2026-01-07 18:06:36.36
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:48135
+2026-01-07 18:06:36.36
+7bd5e7bb
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+9:09:04 PM [error] ❌ Error: Hostname/IP does not match certificate's altnames: Host: ep-lucky-dust-ael4bnje.c-2-pooler.us-east-2.aws.neon.tech. is not in the cert's altnames: DNS:*.us-east-2.aws.neon.tech
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+9:09:04 PM [express] POST /api/auth/register 500 in 68ms
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+Error [ERR_TLS_CERT_ALTNAME_INVALID]: Hostname/IP does not match certificate's altnames: Host: ep-lucky-dust-ael4bnje.c-2-pooler.us-east-2.aws.neon.tech. is not in the cert's altnames: DNS:*.us-east-2.aws.neon.tech
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at async Sg.getUserByUsername (/home/runner/workspace/dist/index.cjs:76:41549)
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at /home/runner/workspace/dist/index.cjs:76:13326
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:28638
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:48135
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:48135
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:28638
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at /home/runner/workspace/dist/index.cjs:76:13326
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at async Sg.getUserByUsername (/home/runner/workspace/dist/index.cjs:76:41549)
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+Error [ERR_TLS_CERT_ALTNAME_INVALID]: Hostname/IP does not match certificate's altnames: Host: ep-lucky-dust-ael4bnje.c-2-pooler.us-east-2.aws.neon.tech. is not in the cert's altnames: DNS:*.us-east-2.aws.neon.tech
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:48135
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at async /home/runner/workspace/dist/index.cjs:76:28638
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at /home/runner/workspace/dist/index.cjs:76:13326
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at async Sg.getUserByUsername (/home/runner/workspace/dist/index.cjs:76:41549)
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-01-07 18:09:04.71
+7bd5e7bb
+User
+Error [ERR_TLS_CERT_ALTNAME_INVALID]: Hostname/IP does not match certificate's altnames: Host: ep-lucky-dust-ael4bnje.c-2-pooler.us-east-2.aws.neon.tech. is not in the cert's altnames: DNS:*.us-east-2.aws.neon.tech
