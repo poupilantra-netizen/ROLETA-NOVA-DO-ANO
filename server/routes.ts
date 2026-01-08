@@ -1278,7 +1278,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(pendingWithdrawals);
   });
 
-  app.post(api.admin.approveWithdrawal.path, requireAdmin, auditLog("APPROVE_WITHDRAWAL"), async (req, res) => {
+  app.post(api.admin.approveWithdrawal.path, requireAdmin, require2FA, auditLog("APPROVE_WITHDRAWAL"), async (req, res) => {
     const transactionId = parseInt(req.params.id);
     if (isNaN(transactionId)) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -1400,7 +1400,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.post(api.admin.rejectWithdrawal.path, requireAdmin, auditLog("REJECT_WITHDRAWAL"), async (req, res) => {
+  app.post(api.admin.rejectWithdrawal.path, requireAdmin, require2FA, auditLog("REJECT_WITHDRAWAL"), async (req, res) => {
     const transactionId = parseInt(req.params.id);
     if (isNaN(transactionId)) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -1438,7 +1438,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Aprovar depósito
-  app.post("/api/admin/deposits/:id/approve", requireAdmin, auditLog("APPROVE_DEPOSIT"), async (req, res) => {
+  app.post("/api/admin/deposits/:id/approve", requireAdmin, require2FA, auditLog("APPROVE_DEPOSIT"), async (req, res) => {
     const transactionId = parseInt(req.params.id);
     if (isNaN(transactionId)) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -1799,7 +1799,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     });
   });
 
-  app.put(api.admin.updateUser.path, requireAdmin, require2FA, async (req, res) => {
+  app.put(api.admin.updateUser.path, requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.id);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID inválido" });
@@ -1864,8 +1864,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  // Excluir usuario (admin com 2FA)
-  app.delete("/api/admin/users/:id", requireAdmin, require2FA, async (req, res) => {
+  // Excluir usuario
+  app.delete("/api/admin/users/:id", requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.id);
     const admin = req.user as any;
     

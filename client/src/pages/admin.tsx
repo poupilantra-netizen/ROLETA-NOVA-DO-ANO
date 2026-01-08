@@ -913,35 +913,18 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
   const { data, isLoading } = useUserDetails(userId);
   const { toast } = useToast();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [show2FADialog, setShow2FADialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleDeleteClick = () => {
-    setShowDeleteDialog(false);
-    setShow2FADialog(true);
-  };
-
-  const handleDelete = async (code: string) => {
+  const handleDelete = async () => {
     setIsDeleting(true);
     try {
       const response = await fetch(`/api/admin/users/${userId}`, {
         method: "DELETE",
-        headers: { "x-2fa-code": code },
         credentials: "include",
       });
       
       if (!response.ok) {
         const error = await response.json();
-        if (error.requires2FA) {
-          toast({
-            title: "Codigo 2FA invalido",
-            description: error.attemptsRemaining !== undefined 
-              ? `Tentativas restantes: ${error.attemptsRemaining}` 
-              : "Por favor, tente novamente.",
-            variant: "destructive",
-          });
-          return;
-        }
         throw new Error(error.message);
       }
 
@@ -949,7 +932,7 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
         title: "Usuario excluido",
         description: "O usuario foi excluido com sucesso.",
       });
-      setShow2FADialog(false);
+      setShowDeleteDialog(false);
       onBack();
     } catch (error: any) {
       toast({
@@ -1016,8 +999,8 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDeleteClick} className="bg-destructive text-destructive-foreground">
-                    Sim, excluir
+                  <AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="bg-destructive text-destructive-foreground">
+                    {isDeleting ? "Excluindo..." : "Sim, excluir"}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -1025,14 +1008,6 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
           )}
         </div>
       </div>
-
-      <TwoFactorVerifyDialog
-        open={show2FADialog}
-        onClose={() => setShow2FADialog(false)}
-        onVerify={handleDelete}
-        title="Confirmar exclusao"
-        description={`Digite o codigo do autenticador para excluir ${user.username}`}
-      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="border-border/50">
@@ -1222,8 +1197,6 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
   const { data, isLoading } = useUserDetails(userId);
   const updateUser = useUpdateUser();
   const { toast } = useToast();
-  const [show2FADialog, setShow2FADialog] = useState(false);
-  const [pendingUpdateData, setPendingUpdateData] = useState<Record<string, any> | null>(null);
   
   const [formData, setFormData] = useState({
     username: "",
@@ -1309,32 +1282,8 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
     }
 
     const updateData = buildUpdateData();
-    setPendingUpdateData(updateData);
-
     updateUser.mutate({ id: userId, data: updateData }, {
       onSuccess: () => onBack(),
-      onError: (error: any) => {
-        if (error.requires2FA) {
-          setShow2FADialog(true);
-        }
-      },
-    });
-  };
-
-  const handle2FAVerify = async (code: string) => {
-    if (!pendingUpdateData) return;
-    
-    return new Promise<void>((resolve, reject) => {
-      updateUser.mutate({ id: userId, data: pendingUpdateData, twoFactorCode: code }, {
-        onSuccess: () => {
-          setShow2FADialog(false);
-          onBack();
-          resolve();
-        },
-        onError: (error: any) => {
-          reject(new Error(error.message || "Codigo invalido"));
-        },
-      });
     });
   };
 
@@ -1506,14 +1455,6 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
           </CardContent>
         </Card>
       </div>
-
-      <TwoFactorVerifyDialog
-        open={show2FADialog}
-        onClose={() => setShow2FADialog(false)}
-        onVerify={handle2FAVerify}
-        title="Confirmar edicao de usuario"
-        description="Digite o codigo do autenticador para salvar as alteracoes"
-      />
     </div>
   );
 }
@@ -1918,6 +1859,8 @@ function DepositsView() {
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
+  const [show2FADialog, setShow2FADialog] = useState(false);
+  const [pendingAction, setPendingAction] = useState<{ type: "approve" | "reject"; id: number } | null>(null);
   const { toast } = useToast();
 
   const allDeposits = transactions?.filter((t) => t.type === "deposit") || [];
@@ -1930,13 +1873,11 @@ function DepositsView() {
     return matchesStatus && matchesSearch;
   });
 
-  // Paginacao
   const totalPages = Math.ceil(filteredDeposits.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const deposits = filteredDeposits.slice(startIndex, endIndex);
 
-  // Reset page when filter changes
   const handleFilterChange = (value: string) => {
     setStatusFilter(value);
     setCurrentPage(1);
@@ -1952,18 +1893,9 @@ function DepositsView() {
   const rejectedCount = allDeposits.filter(t => t.status === "rejected").length;
   const totalApproved = allDeposits.filter(t => t.status === "completed").reduce((sum, t) => sum + t.amount, 0);
 
-  const handleApproveDeposit = async (txId: number) => {
-    try {
-      const res = await fetch(`/api/admin/deposits/${txId}/approve`, { method: "POST" });
-      if (res.ok) {
-        toast({ title: "Deposito aprovado com sucesso!" });
-        refetch();
-      } else {
-        toast({ title: "Erro ao aprovar deposito", variant: "destructive" });
-      }
-    } catch {
-      toast({ title: "Erro ao aprovar deposito", variant: "destructive" });
-    }
+  const handleApproveClick = (id: number) => {
+    setPendingAction({ type: "approve", id });
+    setShow2FADialog(true);
   };
 
   const handleRejectDeposit = async (txId: number) => {
@@ -1977,6 +1909,33 @@ function DepositsView() {
       }
     } catch {
       toast({ title: "Erro ao rejeitar deposito", variant: "destructive" });
+    }
+  };
+
+  const handle2FAVerify = async (code: string) => {
+    if (!pendingAction) return;
+    
+    try {
+      const res = await fetch(`/api/admin/deposits/${pendingAction.id}/approve`, { 
+        method: "POST",
+        headers: { "x-2fa-code": code },
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        if (error.requires2FA) {
+          throw new Error(error.attemptsRemaining !== undefined 
+            ? `Codigo invalido. Tentativas restantes: ${error.attemptsRemaining}` 
+            : "Codigo invalido");
+        }
+        throw new Error(error.message || "Erro ao aprovar deposito");
+      }
+      toast({ title: "Deposito aprovado com sucesso!" });
+      setShow2FADialog(false);
+      setPendingAction(null);
+      refetch();
+    } catch (error: any) {
+      throw error;
     }
   };
 
@@ -2075,7 +2034,7 @@ function DepositsView() {
                           variant="outline"
                           size="sm"
                           className="border-green-500/50 text-green-500"
-                          onClick={() => handleApproveDeposit(tx.id)}
+                          onClick={() => handleApproveClick(tx.id)}
                           data-testid={`button-approve-deposit-mobile-${tx.id}`}
                         >
                           <CheckCircle className="w-4 h-4" />
@@ -2155,7 +2114,7 @@ function DepositsView() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleApproveDeposit(tx.id)}
+                              onClick={() => handleApproveClick(tx.id)}
                               data-testid={`button-approve-deposit-${tx.id}`}
                             >
                               <CheckCircle className="w-4 h-4 text-green-500" />
@@ -2267,6 +2226,17 @@ function DepositsView() {
           </Button>
         </div>
       </div>
+
+      <TwoFactorVerifyDialog
+        open={show2FADialog}
+        onClose={() => {
+          setShow2FADialog(false);
+          setPendingAction(null);
+        }}
+        onVerify={handle2FAVerify}
+        title="Aprovar Deposito"
+        description="Digite o codigo do autenticador para confirmar"
+      />
     </div>
   );
 }
@@ -2277,11 +2247,8 @@ function WithdrawalsView() {
   const { mutate: approve, isPending: isApproving } = useApproveWithdrawal();
   const { mutate: reject, isPending: isRejecting } = useRejectWithdrawal();
   const { toast } = useToast();
-  const [tokenDialog, setTokenDialog] = useState<{ open: boolean; withdrawalId: number | null }>({ 
-    open: false, 
-    withdrawalId: null 
-  });
-  const [securityToken, setSecurityToken] = useState("");
+  const [show2FADialog, setShow2FADialog] = useState(false);
+  const [pendingAction, setPendingAction] = useState<{ type: "approve" | "reject"; id: number } | null>(null);
   const [search, setSearch] = useState("");
 
   const withdrawals = allTransactions?.filter((t) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
@@ -2292,54 +2259,40 @@ function WithdrawalsView() {
     w.pixKey?.toLowerCase().includes(search.toLowerCase())
   );
 
-  // Filtrar saques pendentes tambem pela pesquisa
   const filteredPendingWithdrawals = pendingWithdrawals?.filter((w: any) => 
     w.username.toLowerCase().includes(search.toLowerCase()) ||
     w.id.toString().includes(search) ||
     w.pixKey?.toLowerCase().includes(search.toLowerCase())
   ) || [];
 
-  const handleApproveWithToken = async () => {
-    if (!securityToken.trim()) {
-      toast({
-        title: "Erro",
-        description: "Digite a senha de segurança",
-        variant: "destructive",
+  const handleApproveClick = (id: number) => {
+    setPendingAction({ type: "approve", id });
+    setShow2FADialog(true);
+  };
+
+  const handleRejectClick = (id: number) => {
+    setPendingAction({ type: "reject", id });
+    setShow2FADialog(true);
+  };
+
+  const handle2FAVerify = async (code: string) => {
+    if (!pendingAction) return;
+    
+    return new Promise<void>((resolve, reject) => {
+      const mutation = pendingAction.type === "approve" ? approve : reject;
+      mutation({ id: pendingAction.id, twoFactorCode: code }, {
+        onSuccess: () => {
+          setShow2FADialog(false);
+          setPendingAction(null);
+          resolve();
+        },
+        onError: (error: any) => {
+          reject(new Error(error.attemptsRemaining !== undefined 
+            ? `Codigo invalido. Tentativas restantes: ${error.attemptsRemaining}` 
+            : error.message || "Codigo invalido"));
+        },
       });
-      return;
-    }
-
-    try {
-      const res = await fetch("/api/admin/validate-security-token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: securityToken }),
-        credentials: "include",
-      });
-
-      const data = await res.json();
-
-      if (!data.valid) {
-        toast({
-          title: "Erro",
-          description: "Senha de segurança incorreta",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      if (tokenDialog.withdrawalId) {
-        approve(tokenDialog.withdrawalId);
-        setTokenDialog({ open: false, withdrawalId: null });
-        setSecurityToken("");
-      }
-    } catch (error: any) {
-      toast({
-        title: "Erro",
-        description: error.message || "Erro ao validar senha",
-        variant: "destructive",
-      });
-    }
+    });
   };
 
   if (pendingLoading || allLoading) {
@@ -2394,7 +2347,7 @@ function WithdrawalsView() {
                         size="sm"
                         variant="outline"
                         className="border-green-500/50 text-green-500"
-                        onClick={() => setTokenDialog({ open: true, withdrawalId: w.id })}
+                        onClick={() => handleApproveClick(w.id)}
                         disabled={isApproving || isRejecting}
                         data-testid={`button-approve-mobile-${w.id}`}
                       >
@@ -2404,7 +2357,7 @@ function WithdrawalsView() {
                         size="sm"
                         variant="outline"
                         className="border-red-500/50 text-red-500"
-                        onClick={() => reject(w.id)}
+                        onClick={() => handleRejectClick(w.id)}
                         disabled={isApproving || isRejecting}
                         data-testid={`button-reject-mobile-${w.id}`}
                       >
@@ -2455,7 +2408,7 @@ function WithdrawalsView() {
                             size="sm"
                             variant="outline"
                             className="border-green-500/50 text-green-500"
-                            onClick={() => setTokenDialog({ open: true, withdrawalId: w.id })}
+                            onClick={() => handleApproveClick(w.id)}
                             disabled={isApproving || isRejecting}
                             data-testid={`button-approve-${w.id}`}
                           >
@@ -2465,7 +2418,7 @@ function WithdrawalsView() {
                             size="sm"
                             variant="outline"
                             className="border-red-500/50 text-red-500"
-                            onClick={() => reject(w.id)}
+                            onClick={() => handleRejectClick(w.id)}
                             disabled={isApproving || isRejecting}
                             data-testid={`button-reject-${w.id}`}
                           >
@@ -2596,47 +2549,16 @@ function WithdrawalsView() {
         </CardContent>
       </Card>
 
-      {/* Modal de Validação de Token */}
-      <Dialog open={tokenDialog.open} onOpenChange={(open) => !open && setTokenDialog({ open: false, withdrawalId: null })}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Aprovação de Saque</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <p className="text-sm text-muted-foreground">
-              Digite a senha de segurança para aprovar este saque
-            </p>
-            <Input
-              type="password"
-              placeholder="Digite a senha"
-              value={securityToken}
-              onChange={(e) => setSecurityToken(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleApproveWithToken()}
-              data-testid="input-security-token"
-            />
-          </div>
-          <div className="flex gap-2">
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                setTokenDialog({ open: false, withdrawalId: null });
-                setSecurityToken("");
-              }}
-              className="flex-1"
-            >
-              Cancelar
-            </Button>
-            <Button 
-              onClick={handleApproveWithToken}
-              disabled={!securityToken.trim()}
-              className="flex-1"
-              data-testid="button-submit-approval"
-            >
-              Confirmar
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <TwoFactorVerifyDialog
+        open={show2FADialog}
+        onClose={() => {
+          setShow2FADialog(false);
+          setPendingAction(null);
+        }}
+        onVerify={handle2FAVerify}
+        title={pendingAction?.type === "approve" ? "Aprovar Saque" : "Rejeitar Saque"}
+        description="Digite o codigo do autenticador para confirmar"
+      />
     </div>
   );
 }

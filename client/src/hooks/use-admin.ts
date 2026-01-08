@@ -77,10 +77,20 @@ export function useApproveWithdrawal() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async ({ id, twoFactorCode }: { id: number; twoFactorCode: string }) => {
       const url = buildUrl(api.admin.approveWithdrawal.path, { id });
-      const res = await fetch(url, { method: api.admin.approveWithdrawal.method });
-      if (!res.ok) throw new Error("Failed to approve withdrawal");
+      const res = await fetch(url, { 
+        method: api.admin.approveWithdrawal.method,
+        headers: { "x-2fa-code": twoFactorCode },
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        if (error.requires2FA) {
+          throw { requires2FA: true, message: error.message, attemptsRemaining: error.attemptsRemaining };
+        }
+        throw new Error(error.message || "Failed to approve withdrawal");
+      }
       return api.admin.approveWithdrawal.responses[200].parse(await res.json());
     },
     onSuccess: () => {
@@ -97,10 +107,20 @@ export function useRejectWithdrawal() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async ({ id, twoFactorCode }: { id: number; twoFactorCode: string }) => {
       const url = buildUrl(api.admin.rejectWithdrawal.path, { id });
-      const res = await fetch(url, { method: api.admin.rejectWithdrawal.method });
-      if (!res.ok) throw new Error("Failed to reject withdrawal");
+      const res = await fetch(url, { 
+        method: api.admin.rejectWithdrawal.method,
+        headers: { "x-2fa-code": twoFactorCode },
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        if (error.requires2FA) {
+          throw { requires2FA: true, message: error.message, attemptsRemaining: error.attemptsRemaining };
+        }
+        throw new Error(error.message || "Failed to reject withdrawal");
+      }
       return api.admin.rejectWithdrawal.responses[200].parse(await res.json());
     },
     onSuccess: () => {
@@ -162,21 +182,13 @@ export function useUpdateUser() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, data, twoFactorCode }: { id: number; data: Record<string, any>; twoFactorCode?: string }) => {
+    mutationFn: async ({ id, data }: { id: number; data: Record<string, any> }) => {
       const url = buildUrl(api.admin.updateUser.path, { id });
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (twoFactorCode) {
-        headers['x-2fa-code'] = twoFactorCode;
-      }
       const res = await fetch(url, {
         method: 'PUT',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      if (res.status === 428) {
-        const json = await res.json();
-        throw { requires2FA: true, message: json.message };
-      }
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
         throw new Error(json.message || "Failed to update user");
@@ -189,7 +201,6 @@ export function useUpdateUser() {
       toast({ title: "Sucesso", description: "Usuario atualizado com sucesso." });
     },
     onError: (error: any) => {
-      if (error.requires2FA) return;
       toast({ title: "Erro", description: error.message || "Falha ao atualizar usuario.", variant: "destructive" });
     },
   });
