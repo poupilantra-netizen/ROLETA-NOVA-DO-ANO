@@ -65,6 +65,12 @@ Preferred communication style: Simple, everyday language.
 - **Response Sanitization**: `sanitizeUser()` removes password, twoFactorSecret, and twoFactorBackupCodes from all API responses
 - **Rate Limiting**: Multi-tier protection (login: 5/15min, register: 3/hour, financial: 10/min, admin: 50/min, global: 100/min)
 - **Security Headers**: Helmet middleware with environment-aware CSP
+- **Single Admin Protection**: Database-enforced limit of exactly 1 administrator
+  - Partial unique index prevents creating additional admins
+  - PostgreSQL triggers protect the admin from demotion/deletion
+  - One-time recovery token (64 hex chars) required for critical operations
+  - Token shown only once during lock - must be stored securely by operator
+  - Even direct database access cannot bypass protection without the token
 
 ### UI Libraries
 - Full shadcn/ui component suite (buttons, forms, dialogs, tables, etc.)
