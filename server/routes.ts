@@ -120,9 +120,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ✅ 100% Sincronizada com wheel-config.ts
   // ✅ Suporta prêmio "NADA"
   // ============================================
-  app.post(api.wheel.spin.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.post(api.wheel.spin.path, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -267,9 +265,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTA: Resgatar Prêmio
   // ✅ Não credita se for "NADA" (payout = 0)
   // ============================================
-  app.post(api.wheel.claimPrize.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.post(api.wheel.claimPrize.path, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -340,9 +336,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS: Carteira (Wallet)
   // ============================================
 
-  app.get(api.wallet.balance.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.get(api.wallet.balance.path, requireAuth, async (req, res) => {
     const user = req.user as any;
     const [userData] = await db
       .select()
@@ -361,9 +355,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Recarga de saldo DEMO (apenas para usuários DEMO)
   
-  app.post("/api/wallet/demo-reload", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.post("/api/wallet/demo-reload", requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -412,9 +404,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Saque simulado DEMO (apenas para usuários DEMO)
-  app.post("/api/wallet/demo-withdraw", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.post("/api/wallet/demo-withdraw", requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -487,9 +477,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.get(api.wallet.history.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.get(api.wallet.history.path, requireAuth, async (req, res) => {
     const user = req.user as any;
     const txs = await db
       .select()
@@ -505,9 +493,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS: Perfil do Usuario
   // ============================================
 
-  app.patch("/api/profile", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.patch("/api/profile", requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -543,9 +529,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.post("/api/profile/change-password", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.post("/api/profile/change-password", requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -598,9 +582,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.post(api.wallet.deposit.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.post(api.wallet.deposit.path, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -955,9 +937,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.post(api.wallet.withdraw.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.post(api.wallet.withdraw.path, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -1135,9 +1115,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS: Programa de Afiliados
   // ============================================
 
-  app.get(api.referral.stats.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.get(api.referral.stats.path, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     // Contar usuários referidos
@@ -1679,6 +1657,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   app.post(api.admin.createUser.path, requireAdmin, async (req, res) => {
+    const user = req.user as any;
     try {
       const validatedInput = api.admin.createUser.input.safeParse(req.body);
       if (!validatedInput.success) {
@@ -2157,13 +2136,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // GET: Obter configuração atual dos pesos
-  app.get(api.admin.wheelConfig.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin && !user.isManager) {
-      return res.status(403).json({ message: "Acesso negado" });
-    }
+  app.get(api.admin.wheelConfig.path, requireAdmin, async (req, res) => {
 
     try {
       // Retornar setores completos com pesos dinâmicos no formato correto
@@ -2206,14 +2179,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // PUT: Atualizar pesos
-  app.put(api.admin.updateWheelConfig.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin && !user.isManager) {
-      return res.status(403).json({ message: "Acesso negado" });
-    }
-
+  app.put(api.admin.updateWheelConfig.path, requireAdmin, async (req, res) => {
     try {
       const { wheelType, userType, weights } = req.body;
 
@@ -2287,9 +2253,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS: Afiliados (para o próprio afiliado)
   // ============================================
 
-  app.get(api.affiliate.stats.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.get(api.affiliate.stats.path, requireAuth, async (req, res) => {
     const user = req.user as any;
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 50;
@@ -2405,9 +2369,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(responseData);
   });
 
-  app.post(api.affiliate.withdraw.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.post(api.affiliate.withdraw.path, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -2475,9 +2437,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Histórico de saques do afiliado
-  app.get(api.affiliate.withdrawals.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.get(api.affiliate.withdrawals.path, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     const withdrawals = await db
@@ -2602,9 +2562,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Estatísticas do Gerente
-  app.get("/api/manager/stats", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.get("/api/manager/stats", requireAuth, async (req, res) => {
     const user = req.user as any;
 
     const [userData] = await db
@@ -2712,7 +2670,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         createdAt: u.createdAt,
       })),
       stats: {
-        totalAffiliates: affiliates.length,
+        totalAffiliates: affiliatesWithStats.length,
         totalEarnings: Number(managerEarnings[0]?.total) || 0,
         totalDistributed: Number(affiliateTotalDistributed[0]?.total) || 0,
       },
@@ -2720,9 +2678,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Link de convite do Gerente
-  app.get("/api/manager/invite-link", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.get("/api/manager/invite-link", requireAuth, async (req, res) => {
     const user = req.user as any;
 
     const [userData] = await db
@@ -2757,11 +2713,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Promover usuário a afiliado (gerente)
-  app.post("/api/manager/promote-affiliate/:userId", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.post("/api/manager/promote-affiliate/:userId", requireAuth, async (req, res) => {
     const manager = req.user as any;
     const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
 
     try {
       const { commission } = req.body;
@@ -2825,11 +2782,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Atualizar comissão de afiliado (gerente)
   app.put(
     "/api/manager/update-affiliate-commission/:affiliateId",
+    requireAuth,
     async (req, res) => {
-      if (!req.isAuthenticated()) return res.sendStatus(401);
-
       const manager = req.user as any;
       const affiliateId = parseInt(req.params.affiliateId);
+      if (isNaN(affiliateId)) {
+        return res.status(400).json({ message: "ID de afiliado inválido" });
+      }
 
       try {
         const { commission } = req.body;
@@ -3076,6 +3035,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Validate security token
   app.post("/api/admin/validate-security-token", requireAdmin, async (req, res) => {
+    const admin = req.user as any;
     try {
       const { token } = req.body;
 
@@ -3110,9 +3070,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Criar deposito PIX (gerar QR Code)
-  app.post("/api/deposits/create-pix", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.post("/api/deposits/create-pix", requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -3683,11 +3641,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Verificar status de deposito pendente com cache
-  app.get("/api/deposits/:id/status", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.get("/api/deposits/:id/status", requireAuth, async (req, res) => {
     const user = req.user as any;
     const depositId = parseInt(req.params.id);
+    if (isNaN(depositId)) {
+      return res.status(400).json({ message: "ID de depósito inválido" });
+    }
 
     const [transaction] = await db
       .select()
