@@ -1037,16 +1037,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS ADMIN - Gerenciar Skip Ratio
   // ============================================
 
-  app.put("/api/admin/set-skip-ratio/:userId", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const admin = req.user as any;
-    if (!admin.isAdmin) return res.sendStatus(403);
-
+  app.put("/api/admin/set-skip-ratio/:userId", requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.userId);
-    const { skipRatio } = req.body;
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
 
-    if (skipRatio < 0 || skipRatio > 100) {
+    const { skipRatio } = req.body;
+    if (typeof skipRatio !== "number" || skipRatio < 0 || skipRatio > 100) {
       return res
         .status(400)
         .json({ message: "Skip ratio deve ser entre 0 e 100" });
@@ -1072,13 +1070,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(updated);
   });
 
-  app.get("/api/admin/skip-stats/:userId", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const admin = req.user as any;
-    if (!admin.isAdmin) return res.sendStatus(403);
-
+  app.get("/api/admin/skip-stats/:userId", requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
 
     const [user] = await db.select().from(users).where(eq(users.id, userId));
 
@@ -1166,12 +1162,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS: Admin
   // ============================================
 
-  app.get(api.admin.users.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.get(api.admin.users.path, requireAdmin, async (req, res) => {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 50;
     const offset = (page - 1) * limit;
@@ -1256,12 +1247,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     });
   });
 
-  app.get(api.admin.transactions.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.get(api.admin.transactions.path, requireAdmin, async (req, res) => {
     const allTransactions = await db
       .select({
         id: transactions.id,
@@ -1287,12 +1273,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(allTransactions);
   });
 
-  app.get(api.admin.pendingWithdrawals.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.get(api.admin.pendingWithdrawals.path, requireAdmin, async (req, res) => {
     // Buscar saques pendentes de usuários E afiliados
     const pendingWithdrawals = await db
       .select({
@@ -1319,13 +1300,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(pendingWithdrawals);
   });
 
-  app.post(api.admin.approveWithdrawal.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.post(api.admin.approveWithdrawal.path, requireAdmin, async (req, res) => {
     const transactionId = parseInt(req.params.id);
+    if (isNaN(transactionId)) {
+      return res.status(400).json({ message: "ID de transação inválido" });
+    }
 
     const [transaction] = await db
       .select()
@@ -1443,13 +1422,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.post(api.admin.rejectWithdrawal.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.post(api.admin.rejectWithdrawal.path, requireAdmin, async (req, res) => {
     const transactionId = parseInt(req.params.id);
+    if (isNaN(transactionId)) {
+      return res.status(400).json({ message: "ID de transação inválido" });
+    }
 
     const [transaction] = await db
       .select()
@@ -1483,13 +1460,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Aprovar depósito
-  app.post("/api/admin/deposits/:id/approve", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.post("/api/admin/deposits/:id/approve", requireAdmin, async (req, res) => {
     const transactionId = parseInt(req.params.id);
+    if (isNaN(transactionId)) {
+      return res.status(400).json({ message: "ID de transação inválido" });
+    }
 
     const [transaction] = await db
       .select()
@@ -1664,13 +1639,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rejeitar depósito
-  app.post("/api/admin/deposits/:id/reject", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.post("/api/admin/deposits/:id/reject", requireAdmin, async (req, res) => {
     const transactionId = parseInt(req.params.id);
+    if (isNaN(transactionId)) {
+      return res.status(400).json({ message: "ID de transação inválido" });
+    }
 
     const [transaction] = await db
       .select()
@@ -1705,12 +1678,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({ ...transaction, status: "rejected" });
   });
 
-  app.post(api.admin.createUser.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.post(api.admin.createUser.path, requireAdmin, async (req, res) => {
     try {
       const validatedInput = api.admin.createUser.input.safeParse(req.body);
       if (!validatedInput.success) {
@@ -1762,13 +1730,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.get(api.admin.userDetails.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.get(api.admin.userDetails.path, requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.id);
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
 
     const [userData] = await db
       .select()
@@ -1854,12 +1820,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     });
   });
 
-  app.put(api.admin.updateUser.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.put(api.admin.updateUser.path, requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.id);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID inválido" });
@@ -1924,12 +1885,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.get(api.admin.stats.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.get(api.admin.stats.path, requireAdmin, async (req, res) => {
     // Período baseado no parâmetro da query
     const period = (req.query.period as string) || "all";
     const endDate = new Date();
@@ -2114,12 +2070,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(stats);
   });
 
-  app.get(api.admin.affiliates.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.get(api.admin.affiliates.path, requireAdmin, async (req, res) => {
     // Query otimizada - buscar afiliados com stats em uma única query
     const affiliatesWithStats = await db.execute(sql`
       SELECT 
@@ -2166,13 +2117,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Definir comissão do afiliado
-  app.put(api.admin.setAffiliateCommission.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.put(api.admin.setAffiliateCommission.path, requireAdmin, async (req, res) => {
     const affiliateId = parseInt(req.params.id);
+    if (isNaN(affiliateId)) {
+      return res.status(400).json({ message: "ID de afiliado inválido" });
+    }
 
     try {
       const { commission } = api.admin.setAffiliateCommission.input.parse(
@@ -2558,13 +2507,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Alternar modo DEMO de um usuário
-  app.post("/api/admin/toggle-demo/:userId", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.post("/api/admin/toggle-demo/:userId", requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
     const { isDemo, demoMultiplier } = req.body;
 
     const [updatedUser] = await db
@@ -2591,13 +2538,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Atualizar multiplicador DEMO
-  app.post("/api/admin/update-demo-multiplier/:userId", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.post("/api/admin/update-demo-multiplier/:userId", requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
     const { multiplier } = req.body;
 
     if (!multiplier || multiplier < 100 || multiplier > 1000) {
@@ -2622,13 +2567,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Ver probabilidades ajustadas para um usuário DEMO
   app.get(
     "/api/admin/demo-probabilities/:userId/:wheelType",
+    requireAdmin,
     async (req, res) => {
-      if (!req.isAuthenticated()) return res.sendStatus(401);
-
-      const user = req.user as any;
-      if (!user.isAdmin) return res.sendStatus(403);
-
       const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) {
+        return res.status(400).json({ message: "ID de usuário inválido" });
+      }
       const wheelType = req.params.wheelType as "small" | "big";
 
       const [userData] = await db
@@ -2941,16 +2885,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Promover usuário a gerente (admin)
-  app.put("/api/admin/set-manager-commission/:userId", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const admin = req.user as any;
-    if (!admin.isAdmin) return res.sendStatus(403);
-
+  app.put("/api/admin/set-manager-commission/:userId", requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
+    
     const { commission } = req.body;
-
-    if (commission === undefined || commission < 0 || commission > 100) {
+    if (typeof commission !== "number" || commission < 0 || commission > 100) {
       return res.status(400).json({ message: "Comissão inválida (0-100)" });
     }
 
@@ -2979,12 +2921,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Listar todos os gerentes (admin) - Query otimizada
-  app.get("/api/admin/managers", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const admin = req.user as any;
-    if (!admin.isAdmin) return res.sendStatus(403);
-
+  app.get("/api/admin/managers", requireAdmin, async (req, res) => {
     // Query otimizada - buscar gerentes com stats em uma única query
     const managersWithStats = await db.execute(sql`
       SELECT 
@@ -3031,13 +2968,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rebaixar gerente para usuário normal (admin)
-  app.put("/api/admin/demote-manager/:userId", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const admin = req.user as any;
-    if (!admin.isAdmin) return res.sendStatus(403);
-
+  app.put("/api/admin/demote-manager/:userId", requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
 
     const [updated] = await db
       .update(users)
@@ -3140,12 +3075,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Validate security token
-  app.post("/api/admin/validate-security-token", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const admin = req.user as any;
-    if (!admin.isAdmin) return res.sendStatus(403);
-
+  app.post("/api/admin/validate-security-token", requireAdmin, async (req, res) => {
     try {
       const { token } = req.body;
 
@@ -3797,12 +3727,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Buscar configuracao atual do gateway
-  app.get("/api/admin/payment-gateway", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.get("/api/admin/payment-gateway", requireAdmin, async (req, res) => {
     const [config] = await db
       .select()
       .from(paymentGatewayConfig)
@@ -3834,12 +3759,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Atualizar configuracao do gateway
-  app.put("/api/admin/payment-gateway", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
+  app.put("/api/admin/payment-gateway", requireAdmin, async (req, res) => {
     const admin = req.user as any;
-    if (!admin.isAdmin) return res.sendStatus(403);
-
     try {
       const { provider, clientId, clientSecret } = req.body;
 
@@ -3913,12 +3834,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Testar conexao com gateway
-  app.post("/api/admin/payment-gateway/test", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = req.user as any;
-    if (!user.isAdmin) return res.sendStatus(403);
-
+  app.post("/api/admin/payment-gateway/test", requireAdmin, async (req, res) => {
     try {
       const provider = await gatewayManager.getCurrentProvider();
 
