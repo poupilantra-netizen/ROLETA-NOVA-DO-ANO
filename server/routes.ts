@@ -1864,6 +1864,61 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
+  // Excluir usuario (admin com 2FA)
+  app.delete("/api/admin/users/:id", requireAdmin, require2FA, async (req, res) => {
+    const userId = parseInt(req.params.id);
+    const admin = req.user as any;
+    
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuario invalido" });
+    }
+
+    // Verificar se usuario existe
+    const [userToDelete] = await db.select().from(users).where(eq(users.id, userId));
+    
+    if (!userToDelete) {
+      return res.status(404).json({ message: "Usuario nao encontrado" });
+    }
+
+    // Nao permitir excluir admin
+    if (userToDelete.isAdmin) {
+      return res.status(403).json({ message: "Nao e possivel excluir um administrador" });
+    }
+
+    // Nao permitir excluir a si mesmo
+    if (userId === admin.id) {
+      return res.status(403).json({ message: "Nao e possivel excluir sua propria conta" });
+    }
+
+    try {
+      // Excluir dados relacionados primeiro (ordem importante)
+      await db.delete(spins).where(eq(spins.userId, userId));
+      await db.delete(transactions).where(eq(transactions.userId, userId));
+      
+      // Excluir usuario
+      const [deletedUser] = await db.delete(users).where(eq(users.id, userId)).returning();
+
+      console.log(JSON.stringify({
+        type: "AUDIT",
+        action: "USER_DELETED",
+        timestamp: new Date().toISOString(),
+        adminId: admin.id,
+        adminUsername: admin.username,
+        deletedUserId: userId,
+        deletedUsername: userToDelete.username,
+        ip: req.ip || req.socket.remoteAddress,
+      }));
+
+      res.json({ 
+        message: "Usuario excluido com sucesso",
+        deletedUser: { id: deletedUser.id, username: deletedUser.username }
+      });
+    } catch (error: any) {
+      console.error("❌ Erro ao excluir usuario:", error);
+      res.status(500).json({ message: "Erro ao excluir usuario" });
+    }
+  });
+
   app.get(api.admin.stats.path, requireAdmin, async (req, res) => {
     // Período baseado no parâmetro da query
     const period = (req.query.period as string) || "all";

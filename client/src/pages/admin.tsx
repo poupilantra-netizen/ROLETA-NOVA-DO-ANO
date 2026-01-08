@@ -64,6 +64,7 @@ import {
   Dices,
   Download,
   Shield,
+  Trash2,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -94,6 +95,7 @@ type AdminSection =
   | "gateway";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { TwoFactorVerifyDialog } from "@/components/two-factor-verify-dialog";
 
 function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -923,6 +925,56 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
 
 function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: () => void; onEdit: () => void }) {
   const { data, isLoading } = useUserDetails(userId);
+  const { toast } = useToast();
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [show2FADialog, setShow2FADialog] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteClick = () => {
+    setShowDeleteDialog(false);
+    setShow2FADialog(true);
+  };
+
+  const handleDelete = async (code: string) => {
+    setIsDeleting(true);
+    try {
+      const response = await fetch(`/api/admin/users/${userId}`, {
+        method: "DELETE",
+        headers: { "x-2fa-code": code },
+        credentials: "include",
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        if (error.requires2FA) {
+          toast({
+            title: "Codigo 2FA invalido",
+            description: error.attemptsRemaining !== undefined 
+              ? `Tentativas restantes: ${error.attemptsRemaining}` 
+              : "Por favor, tente novamente.",
+            variant: "destructive",
+          });
+          return;
+        }
+        throw new Error(error.message);
+      }
+
+      toast({
+        title: "Usuario excluido",
+        description: "O usuario foi excluido com sucesso.",
+      });
+      setShow2FADialog(false);
+      onBack();
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Erro ao excluir usuario.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -949,18 +1001,52 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <h2 className="text-xl font-semibold">Detalhes do Usuario</h2>
         </div>
-        <Button onClick={onEdit} data-testid="button-edit-user">
-          <Edit className="w-4 h-4 mr-2" />
-          Editar Usuario
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button onClick={onEdit} data-testid="button-edit-user">
+            <Edit className="w-4 h-4 mr-2" />
+            Editar Usuario
+          </Button>
+          {!user.isAdmin && (
+            <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" data-testid="button-delete-user">
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Excluir
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir usuario?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta acao nao pode ser desfeita. Isso excluira permanentemente a conta de <strong>{user.username}</strong> e todos os dados associados (transacoes, jogadas, etc).
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDeleteClick} className="bg-destructive text-destructive-foreground">
+                    Sim, excluir
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
       </div>
+
+      <TwoFactorVerifyDialog
+        open={show2FADialog}
+        onClose={() => setShow2FADialog(false)}
+        onVerify={handleDelete}
+        title="Confirmar exclusao"
+        description={`Digite o codigo do autenticador para excluir ${user.username}`}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="border-border/50">
