@@ -231,6 +231,9 @@ export function auditLog(action: string) {
   };
 }
 
+// Rate limit para tentativas de 2FA invalidas
+const twoFactorAttempts = new Map<number, { count: number; blockedUntil: number }>();
+
 // Middleware para exigir 2FA em operacoes sensiveis (admin)
 export function require2FA(req: Request, res: Response, next: NextFunction) {
   const user = req.user as any;
@@ -243,6 +246,19 @@ export function require2FA(req: Request, res: Response, next: NextFunction) {
   if (!user.twoFactorEnabled || !user.twoFactorSecret) {
     console.warn(`[SECURITY] Admin ${user.username} sem 2FA acessando operacao sensivel`);
     return next();
+  }
+
+  // Verificar se usuario esta bloqueado por tentativas invalidas
+  const now = Date.now();
+  const attempts = twoFactorAttempts.get(user.id);
+  if (attempts && attempts.blockedUntil > now) {
+    const remainingSeconds = Math.ceil((attempts.blockedUntil - now) / 1000);
+    console.warn(`[SECURITY] Admin ${user.username} bloqueado por tentativas 2FA invalidas`);
+    return res.status(429).json({ 
+      message: `Muitas tentativas invalidas. Tente novamente em ${remainingSeconds} segundos.`,
+      requires2FA: true,
+      blockedSeconds: remainingSeconds
+    });
   }
 
   // Verificar codigo 2FA no header ou body
@@ -258,11 +274,39 @@ export function require2FA(req: Request, res: Response, next: NextFunction) {
   const isValid = verifyTwoFactorCode(user.twoFactorSecret, code);
   
   if (!isValid) {
+    // Incrementar contador de tentativas invalidas
+    const current = twoFactorAttempts.get(user.id) || { count: 0, blockedUntil: 0 };
+    current.count++;
+    
+    // Bloquear apos 5 tentativas por 5 minutos
+    if (current.count >= 5) {
+      current.blockedUntil = now + (5 * 60 * 1000);
+      current.count = 0;
+      console.warn(`[SECURITY] Admin ${user.username} bloqueado por 5 minutos - muitas tentativas 2FA`);
+    }
+    
+    twoFactorAttempts.set(user.id, current);
+    
     return res.status(401).json({ 
       message: "Codigo 2FA invalido",
-      requires2FA: true 
+      requires2FA: true,
+      attemptsRemaining: 5 - current.count
     });
   }
+
+  // Limpar tentativas apos sucesso
+  twoFactorAttempts.delete(user.id);
+  
+  // Log de auditoria
+  console.log(JSON.stringify({
+    type: "AUDIT",
+    action: "2FA_VERIFIED",
+    timestamp: new Date().toISOString(),
+    userId: user.id,
+    username: user.username,
+    ip: req.ip || req.socket.remoteAddress,
+    path: req.path,
+  }));
 
   next();
 }
