@@ -1,11 +1,17 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import { Express } from "express";
+import { Express, Request, Response, NextFunction } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { User } from "@shared/schema";
+
+declare module "express-session" {
+  interface SessionData {
+    userRole?: string;
+  }
+}
 
 const scryptAsync = promisify(scrypt);
 
@@ -23,17 +29,28 @@ export async function comparePasswords(supplied: string, stored: string) {
 }
 
 export function setupAuth(app: Express) {
+  // CRITICAL: Require SESSION_SECRET in production
+  const sessionSecret = process.env.SESSION_SECRET;
+  if (!sessionSecret || sessionSecret.length < 32) {
+    throw new Error(
+      "SESSION_SECRET environment variable is required and must be at least 32 characters. " +
+      "Generate one with: openssl rand -hex 32"
+    );
+  }
+
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.SESSION_SECRET,
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
     store: storage.sessionStore,
     rolling: true,
+    name: "__Host-session", // Secure cookie name prefix
     cookie: {
       secure: app.get("env") === "production",
       httpOnly: true,
-      sameSite: "lax",
+      sameSite: "strict",
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      path: "/",
     },
   };
 
@@ -103,5 +120,38 @@ export function setupAuth(app: Express) {
   app.get("/api/auth/me", (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     res.json(req.user);
+  });
+}
+
+export async function regenerateSession(req: Request): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const user = req.user;
+    req.session.regenerate((err) => {
+      if (err) return reject(err);
+      req.login(user as User, (loginErr) => {
+        if (loginErr) return reject(loginErr);
+        resolve();
+      });
+    });
+  });
+}
+
+export function requireFreshUser(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  
+  const sessionUser = req.user as User;
+  storage.getUser(sessionUser.id).then((freshUser) => {
+    if (!freshUser) {
+      req.logout(() => {});
+      return res.sendStatus(401);
+    }
+    req.user = freshUser;
+    next();
+  }).catch(() => {
+    res.sendStatus(500);
   });
 }

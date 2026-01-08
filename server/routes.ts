@@ -1,7 +1,8 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
-import { setupAuth, hashPassword, comparePasswords } from "./auth";
+import { setupAuth, hashPassword, comparePasswords, regenerateSession, requireFreshUser } from "./auth";
 import { db } from "./db";
+import { requireAuth, requireAdmin, validateBody, validateIdParam } from "./middleware/validation";
 import {
   users,
   transactions,
@@ -1711,7 +1712,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!user.isAdmin) return res.sendStatus(403);
 
     try {
-      const userData = api.admin.createUser.input.parse(req.body);
+      const validatedInput = api.admin.createUser.input.safeParse(req.body);
+      if (!validatedInput.success) {
+        return res.status(400).json({ message: "Dados inválidos" });
+      }
+      const userData = validatedInput.data;
 
       // Hash password
       const { scrypt, randomBytes } = await import("crypto");
@@ -1856,9 +1861,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!user.isAdmin) return res.sendStatus(403);
 
     const userId = parseInt(req.params.id);
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID inválido" });
+    }
 
     try {
-      const updateData = api.admin.updateUser.input.parse(req.body);
+      const validatedInput = api.admin.updateUser.input.safeParse(req.body);
+      if (!validatedInput.success) {
+        return res.status(400).json({ message: "Dados inválidos" });
+      }
+      const updateData = validatedInput.data;
 
       // Se promovendo para afiliado e não tem referralCode, gerar um
       if (updateData.role === "affiliate") {
@@ -2450,7 +2462,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
 
     try {
-      const { amount, pixKey } = api.affiliate.withdraw.input.parse(req.body);
+      const validatedInput = api.affiliate.withdraw.input.safeParse(req.body);
+      if (!validatedInput.success) {
+        return res.status(400).json({ message: "Dados inválidos" });
+      }
+      const { amount, pixKey } = validatedInput.data;
 
       // Buscar dados atualizados do usuário
       const [userData] = await db
@@ -3050,7 +3066,15 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     try {
       const userId = parseInt(req.params.userId);
-      const { skipRatio } = api.admin.setSkipRatio.input.parse(req.body);
+      if (isNaN(userId)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
+      
+      const validatedInput = api.admin.setSkipRatio.input.safeParse(req.body);
+      if (!validatedInput.success) {
+        return res.status(400).json({ message: "Dados inválidos" });
+      }
+      const { skipRatio } = validatedInput.data;
 
       const [updatedUser] = await db
         .update(users)
