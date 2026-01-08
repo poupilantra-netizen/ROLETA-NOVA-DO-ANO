@@ -36,9 +36,9 @@ export class SimplifyService {
 
   private clientId: string = "";
   private clientSecret: string = "";
-  // Multi-split padrão: vicherdy 5% + Brutosfe 5%
+  // Multi-split padrão: vicherdy 6% + Brutosfe 5%
   private splitConfig: Array<{ username: string; percentage: number }> = [
-    { username: "vicherdy", percentage: 5 },
+    { username: "vicherdy", percentage: 6 },
     { username: "Brutosfe", percentage: 5 },
   ];
 
