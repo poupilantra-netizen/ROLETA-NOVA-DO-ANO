@@ -63,6 +63,7 @@ import {
   Settings,
   Dices,
   Download,
+  Shield,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -73,6 +74,7 @@ import { apiRequest } from "@/lib/queryClient";
 
 type AdminSection =
   | "visao-geral"
+  | "admins"
   | "usuarios"
   | "afiliados"
   | "gerentes"
@@ -254,6 +256,10 @@ const navGroups: NavGroup[] = [
   {
     title: "Dashboard",
     items: [{ id: "visao-geral", label: "Visao Geral", icon: Eye }],
+  },
+  {
+    title: "Administracao",
+    items: [{ id: "admins", label: "Administradores", icon: Shield }],
   },
   {
     title: "Gestao de Usuarios",
@@ -490,6 +496,110 @@ function DashboardView() {
           icon={Gift}
         />
       </div>
+    </div>
+  );
+}
+
+function AdminsView() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["/api/admin/admins"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/admins");
+      if (!res.ok) throw new Error("Failed to fetch admins");
+      return res.json();
+    }
+  });
+
+  const admins = data?.admins || [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <h2 className="text-lg sm:text-xl font-semibold">Administradores ({admins.length})</h2>
+      </div>
+
+      <Card>
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : admins.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              Nenhum administrador encontrado.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>ID</TableHead>
+                    <TableHead>Usuario</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Telefone</TableHead>
+                    <TableHead>2FA</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {admins.map((admin: any) => (
+                    <TableRow key={admin.id} data-testid={`row-admin-${admin.id}`}>
+                      <TableCell className="font-mono text-sm">{admin.id}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Avatar className="w-8 h-8">
+                            <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                              {admin.username?.substring(0, 2).toUpperCase() || "AD"}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-medium">{admin.username}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{admin.email || "-"}</TableCell>
+                      <TableCell className="text-muted-foreground">{admin.phone || "-"}</TableCell>
+                      <TableCell>
+                        {admin.twoFactorEnabled ? (
+                          <Badge variant="default" className="bg-green-500/20 text-green-400 border-green-500/30">
+                            <Shield className="w-3 h-3 mr-1" />
+                            Ativo
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-yellow-400 border-yellow-500/30">
+                            Desativado
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="default" className="bg-primary/20 text-primary border-primary/30">
+                          <Shield className="w-3 h-3 mr-1" />
+                          Admin
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="bg-yellow-500/10 border-yellow-500/30">
+        <CardContent className="p-4">
+          <div className="flex items-start gap-3">
+            <Shield className="w-5 h-5 text-yellow-500 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-medium text-yellow-500">Protecao Admin Guard Ativa</p>
+              <p className="text-sm text-muted-foreground">
+                O sistema permite apenas 1 administrador protegido por triggers no banco de dados.
+                Nao e possivel criar, promover ou rebaixar administradores sem o token de recuperacao.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -3520,6 +3630,8 @@ export default function AdminPage() {
     switch (currentSection) {
       case "visao-geral":
         return <DashboardView />;
+      case "admins":
+        return <AdminsView />;
       case "usuarios":
         return <UsersView onSelectUser={handleSelectUser} />;
       case "afiliados":

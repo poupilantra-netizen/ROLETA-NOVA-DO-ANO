@@ -2879,6 +2879,24 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(updated);
   });
 
+  // Listar todos os administradores
+  app.get("/api/admin/admins", requireAdmin, async (req, res) => {
+    const admins = await db
+      .select({
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        phone: users.phone,
+        twoFactorEnabled: users.twoFactorEnabled,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(eq(users.isAdmin, true))
+      .orderBy(users.createdAt);
+
+    res.json({ admins });
+  });
+
   // Listar todos os gerentes (admin) - Query otimizada
   app.get("/api/admin/managers", requireAdmin, async (req, res) => {
     // Query otimizada - buscar gerentes com stats em uma única query
