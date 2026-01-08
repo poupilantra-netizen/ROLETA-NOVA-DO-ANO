@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLogin, useRegister } from "@/hooks/use-auth";
+import { useLogin, useRegister, useVerify2FA } from "@/hooks/use-auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertUserSchema } from "@shared/schema";
@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Loader2, Gift, UserPlus, Sparkles } from "lucide-react";
+import { Loader2, Gift, UserPlus, Sparkles, Shield } from "lucide-react";
 import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
 import desktopBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766473556548.jpg";
 import bonusBanner from "@assets/gemini-image-2_BONIFICAÇÃO_EXCLUSIVA_Button_text_FAÇA_O_DEPOSI_1766559335988.jpg";
@@ -32,8 +32,14 @@ export default function AuthPage() {
   const refCode = urlParams.get("ref") || "";
   
   const [activeTab, setActiveTab] = useState(refCode ? "register" : "login");
-  const { mutate: login, isPending: isLoginPending } = useLogin();
+  const [show2FAInput, setShow2FAInput] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState("");
+  
+  const { mutate: login, isPending: isLoginPending } = useLogin({
+    onRequires2FA: () => setShow2FAInput(true),
+  });
   const { mutate: register, isPending: isRegisterPending } = useRegister();
+  const { mutate: verify2FA, isPending: isVerifying2FA } = useVerify2FA();
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -114,56 +120,105 @@ export default function AuthPage() {
               </TabsList>
 
               <TabsContent value="login" className="mt-0">
-                <Form {...loginForm}>
-                  <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
-                    <FormField
-                      control={loginForm.control}
-                      name="username"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm">Usuário</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="seu_usuario" 
-                              {...field} 
-                              className="bg-background/50 h-11 text-base" 
-                              data-testid="input-login-username"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={loginForm.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm">Senha</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="password" 
-                              placeholder="••••••••" 
-                              {...field} 
-                              className="bg-background/50 h-11 text-base" 
-                              data-testid="input-login-password"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <Button 
-                      type="submit" 
-                      className="w-full h-12 text-base font-bold" 
-                      variant="casino" 
-                      disabled={isLoginPending}
-                      data-testid="button-login"
+                {show2FAInput ? (
+                  <div className="space-y-4">
+                    <div className="text-center space-y-2">
+                      <Shield className="w-12 h-12 mx-auto text-[#C9A962]" />
+                      <h3 className="text-lg font-semibold">Verificacao 2FA</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Digite o codigo do seu aplicativo autenticador
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="2faCode" className="text-sm">Codigo de 6 digitos</Label>
+                      <Input
+                        id="2faCode"
+                        value={twoFactorCode}
+                        onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                        placeholder="000000"
+                        maxLength={8}
+                        className="bg-background/50 h-11 text-center font-mono text-lg tracking-widest"
+                        data-testid="input-2fa-code"
+                      />
+                      <p className="text-xs text-muted-foreground text-center">
+                        Ou use um codigo de backup
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      className="w-full h-12 text-base font-bold"
+                      variant="casino"
+                      disabled={isVerifying2FA || twoFactorCode.length < 6}
+                      onClick={() => verify2FA(twoFactorCode)}
+                      data-testid="button-verify-2fa"
                     >
-                      {isLoginPending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "ACESSAR CONTA"}
+                      {isVerifying2FA ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "VERIFICAR"}
                     </Button>
-                  </form>
-                </Form>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full"
+                      onClick={() => {
+                        setShow2FAInput(false);
+                        setTwoFactorCode("");
+                      }}
+                      data-testid="button-back-to-login"
+                    >
+                      Voltar
+                    </Button>
+                  </div>
+                ) : (
+                  <Form {...loginForm}>
+                    <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
+                      <FormField
+                        control={loginForm.control}
+                        name="username"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm">Usuário</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="seu_usuario" 
+                                {...field} 
+                                className="bg-background/50 h-11 text-base" 
+                                data-testid="input-login-username"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={loginForm.control}
+                        name="password"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm">Senha</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="password" 
+                                placeholder="••••••••" 
+                                {...field} 
+                                className="bg-background/50 h-11 text-base" 
+                                data-testid="input-login-password"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <Button 
+                        type="submit" 
+                        className="w-full h-12 text-base font-bold" 
+                        variant="casino" 
+                        disabled={isLoginPending}
+                        data-testid="button-login"
+                      >
+                        {isLoginPending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "ACESSAR CONTA"}
+                      </Button>
+                    </form>
+                  </Form>
+                )}
               </TabsContent>
 
               <TabsContent value="register" className="mt-0">

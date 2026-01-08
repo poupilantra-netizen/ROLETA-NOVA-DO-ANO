@@ -26,13 +26,17 @@ export function useUser() {
   });
 }
 
-export function useLogin() {
+type LoginResult = 
+  | { requires2FA: true; message: string }
+  | { requires2FA?: false; id: number; username: string; isAdmin: boolean; role: string };
+
+export function useLogin(options?: { onRequires2FA?: () => void }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
   return useMutation({
-    mutationFn: async (credentials: Pick<InsertUser, "username" | "password">) => {
+    mutationFn: async (credentials: Pick<InsertUser, "username" | "password">): Promise<LoginResult> => {
       const res = await fetch(api.auth.login.path, {
         method: api.auth.login.method,
         headers: { "Content-Type": "application/json" },
@@ -43,7 +47,55 @@ export function useLogin() {
         if (res.status === 401) throw new Error("Invalid username or password");
         throw new Error("Login failed");
       }
-      return api.auth.login.responses[200].parse(await res.json());
+      return res.json();
+    },
+    onSuccess: (result) => {
+      if ('requires2FA' in result && result.requires2FA) {
+        options?.onRequires2FA?.();
+        return;
+      }
+      
+      const user = result as { id: number; username: string; isAdmin: boolean; role: string };
+      clearPersistedCache();
+      queryClient.clear();
+      queryClient.setQueryData([api.auth.me.path], user);
+      
+      if (user.isAdmin) {
+        setLocation("/admin");
+      } else if (user.role === "manager") {
+        setLocation("/manager");
+      } else {
+        setLocation("/wallet");
+      }
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Login failed",
+        description: error.message,
+      });
+    },
+  });
+}
+
+export function useVerify2FA() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [, setLocation] = useLocation();
+
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const res = await fetch("/api/auth/2fa/verify-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Codigo invalido");
+      }
+      return res.json();
     },
     onSuccess: (user) => {
       clearPersistedCache();
@@ -61,7 +113,7 @@ export function useLogin() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Login failed",
+        title: "Codigo invalido",
         description: error.message,
       });
     },

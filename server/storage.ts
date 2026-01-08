@@ -408,6 +408,9 @@ export class DatabaseStorage implements IStorage {
     if (data.balanceDemo !== undefined) updateData.balanceDemo = data.balanceDemo;
     if (data.referralCode !== undefined) updateData.referralCode = data.referralCode;
     if (data.password !== undefined) updateData.password = data.password;
+    if (data.twoFactorSecret !== undefined) updateData.twoFactorSecret = data.twoFactorSecret;
+    if (data.twoFactorEnabled !== undefined) updateData.twoFactorEnabled = data.twoFactorEnabled;
+    if (data.twoFactorBackupCodes !== undefined) updateData.twoFactorBackupCodes = data.twoFactorBackupCodes;
 
     if (Object.keys(updateData).length === 0) {
       return user;

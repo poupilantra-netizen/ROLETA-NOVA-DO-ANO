@@ -9,6 +9,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { User, Lock, Phone, Mail, Save, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { TwoFactorSetup } from "@/components/two-factor-setup";
 
 export default function ProfilePage() {
   const { data: user } = useUser();
@@ -281,6 +282,8 @@ export default function ProfilePage() {
             </Button>
           </CardContent>
         </Card>
+
+        <TwoFactorSetup />
 
         <Card className="bg-gradient-to-br from-[#0a1628] to-[#0f1d32] border-white/10">
           <CardContent className="pt-4">

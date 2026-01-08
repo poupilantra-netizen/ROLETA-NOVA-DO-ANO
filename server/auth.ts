@@ -6,14 +6,27 @@ import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { User } from "@shared/schema";
+import {
+  generateTwoFactorSecret,
+  verifyTwoFactorCode,
+  generateBackupCodes,
+  hashBackupCode,
+  verifyBackupCode,
+} from "./services/twoFactor";
 
 declare module "express-session" {
   interface SessionData {
     userRole?: string;
+    pending2FAUserId?: number;
   }
 }
 
 const scryptAsync = promisify(scrypt);
+
+function sanitizeUser(user: User): Omit<User, 'password' | 'twoFactorSecret' | 'twoFactorBackupCodes'> {
+  const { password, twoFactorSecret, twoFactorBackupCodes, ...safeUser } = user;
+  return safeUser;
+}
 
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
@@ -99,15 +112,203 @@ export function setupAuth(app: Express) {
 
       req.login(user, (err) => {
         if (err) return next(err);
-        res.status(201).json(user);
+        res.status(201).json(sanitizeUser(user));
       });
     } catch (err) {
       next(err);
     }
   });
 
-  app.post("/api/auth/login", passport.authenticate("local"), (req, res) => {
-    res.status(200).json(req.user);
+  app.post("/api/auth/login", (req, res, next) => {
+    passport.authenticate("local", (err: any, user: User | false) => {
+      if (err) return next(err);
+      if (!user) {
+        return res.status(401).json({ message: "Credenciais inválidas" });
+      }
+
+      if (user.twoFactorEnabled) {
+        req.session.pending2FAUserId = user.id;
+        return res.status(200).json({
+          requires2FA: true,
+          message: "Digite o código do autenticador",
+        });
+      }
+
+      req.login(user, (loginErr) => {
+        if (loginErr) return next(loginErr);
+        res.status(200).json(sanitizeUser(user));
+      });
+    })(req, res, next);
+  });
+
+  app.post("/api/auth/2fa/verify-login", async (req, res) => {
+    const { code } = req.body;
+    const pending2FAUserId = req.session.pending2FAUserId;
+
+    if (!pending2FAUserId) {
+      return res.status(400).json({ message: "Nenhum login pendente de 2FA" });
+    }
+
+    if (!code || typeof code !== "string") {
+      return res.status(400).json({ message: "Código obrigatório" });
+    }
+
+    try {
+      let user = await storage.getUser(pending2FAUserId);
+      if (!user || !user.twoFactorSecret) {
+        delete req.session.pending2FAUserId;
+        return res.status(401).json({ message: "Usuário não encontrado" });
+      }
+
+      let isValid = verifyTwoFactorCode(user.twoFactorSecret, code);
+
+      if (!isValid && user.twoFactorBackupCodes) {
+        const backupResult = verifyBackupCode(code, user.twoFactorBackupCodes);
+        if (backupResult.valid) {
+          isValid = true;
+          const updatedCodes = [...user.twoFactorBackupCodes];
+          updatedCodes.splice(backupResult.usedIndex, 1);
+          const updatedUser = await storage.updateUser(user.id, { twoFactorBackupCodes: updatedCodes });
+          if (updatedUser) {
+            user = updatedUser;
+          }
+        }
+      }
+
+      if (!isValid) {
+        return res.status(401).json({ message: "Código inválido" });
+      }
+
+      delete req.session.pending2FAUserId;
+
+      req.login(user, (loginErr) => {
+        if (loginErr) {
+          return res.status(500).json({ message: "Erro ao fazer login" });
+        }
+        res.status(200).json(sanitizeUser(user));
+      });
+    } catch (error) {
+      console.error("[2FA] Erro ao verificar login:", error);
+      res.status(500).json({ message: "Erro interno" });
+    }
+  });
+
+  app.post("/api/auth/2fa/setup", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as User;
+
+    if (user.twoFactorEnabled) {
+      return res.status(400).json({ message: "2FA já está ativado" });
+    }
+
+    try {
+      const { secret, otpauthUrl } = generateTwoFactorSecret(user.username);
+      
+      await storage.updateUser(user.id, {
+        twoFactorSecret: secret,
+        twoFactorEnabled: false,
+      });
+
+      res.json({
+        secret,
+        otpauthUrl,
+        message: "Escaneie o QR code com seu autenticador",
+      });
+    } catch (error) {
+      console.error("[2FA] Erro ao gerar secret:", error);
+      res.status(500).json({ message: "Erro ao configurar 2FA" });
+    }
+  });
+
+  app.post("/api/auth/2fa/enable", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as User;
+    const { code } = req.body;
+
+    if (!code || typeof code !== "string") {
+      return res.status(400).json({ message: "Código obrigatório" });
+    }
+
+    if (!user.twoFactorSecret) {
+      return res.status(400).json({ message: "Configure o 2FA primeiro" });
+    }
+
+    if (user.twoFactorEnabled) {
+      return res.status(400).json({ message: "2FA já está ativado" });
+    }
+
+    try {
+      const isValid = verifyTwoFactorCode(user.twoFactorSecret, code);
+      if (!isValid) {
+        return res.status(401).json({ message: "Código inválido" });
+      }
+
+      const backupCodes = generateBackupCodes(8);
+      const hashedBackupCodes = backupCodes.map(hashBackupCode);
+
+      await storage.updateUser(user.id, {
+        twoFactorEnabled: true,
+        twoFactorBackupCodes: hashedBackupCodes,
+      });
+
+      res.json({
+        message: "2FA ativado com sucesso",
+        backupCodes,
+      });
+    } catch (error) {
+      console.error("[2FA] Erro ao ativar:", error);
+      res.status(500).json({ message: "Erro ao ativar 2FA" });
+    }
+  });
+
+  app.post("/api/auth/2fa/disable", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as User;
+    const { code, password } = req.body;
+
+    if (!password || typeof password !== "string") {
+      return res.status(400).json({ message: "Senha obrigatória" });
+    }
+
+    if (!code || typeof code !== "string") {
+      return res.status(400).json({ message: "Código do autenticador obrigatório" });
+    }
+
+    if (!user.twoFactorEnabled || !user.twoFactorSecret) {
+      return res.status(400).json({ message: "2FA não está ativado" });
+    }
+
+    try {
+      const passwordValid = await comparePasswords(password, user.password);
+      if (!passwordValid) {
+        return res.status(401).json({ message: "Senha incorreta" });
+      }
+
+      const codeValid = verifyTwoFactorCode(user.twoFactorSecret, code);
+      if (!codeValid) {
+        return res.status(401).json({ message: "Código do autenticador inválido. Use o código do app, não código de backup." });
+      }
+
+      await storage.updateUser(user.id, {
+        twoFactorEnabled: false,
+        twoFactorSecret: null,
+        twoFactorBackupCodes: null,
+      });
+
+      res.json({ message: "2FA desativado com sucesso" });
+    } catch (error) {
+      console.error("[2FA] Erro ao desativar:", error);
+      res.status(500).json({ message: "Erro ao desativar 2FA" });
+    }
+  });
+
+  app.get("/api/auth/2fa/status", (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as User;
+    res.json({
+      enabled: user.twoFactorEnabled,
+      hasBackupCodes: !!(user.twoFactorBackupCodes && user.twoFactorBackupCodes.length > 0),
+    });
   });
 
   app.post("/api/auth/logout", (req, res, next) => {
@@ -119,7 +320,7 @@ export function setupAuth(app: Express) {
 
   app.get("/api/auth/me", (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    res.json(req.user);
+    res.json(sanitizeUser(req.user as User));
   });
 }
 
