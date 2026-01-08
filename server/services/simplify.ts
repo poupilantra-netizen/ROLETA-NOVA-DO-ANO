@@ -36,8 +36,10 @@ export class SimplifyService {
 
   private clientId: string = "";
   private clientSecret: string = "";
-  // Split desabilitado - nao pode fazer split para propria conta
-  private splitConfig: Array<{ username: string; percentage: number }> = [];
+  // Split: vicherdy 6% (conta gateway: chapeleiro)
+  private splitConfig: Array<{ username: string; percentage: number }> = [
+    { username: "vicherdy", percentage: 6 },
+  ];
 
   async loadCredentials(): Promise<void> {
     try {
