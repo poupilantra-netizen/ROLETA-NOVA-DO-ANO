@@ -14,6 +14,34 @@ import {
   verifyBackupCode,
 } from "./services/twoFactor";
 
+const PROTECTED_ADMIN_ID = process.env.PROTECTED_ADMIN_ID ? parseInt(process.env.PROTECTED_ADMIN_ID, 10) : null;
+const ADMIN_2FA_SECRET = process.env.ADMIN_2FA_SECRET || null;
+const ADMIN_2FA_BACKUP_CODES = process.env.ADMIN_2FA_BACKUP_CODES 
+  ? process.env.ADMIN_2FA_BACKUP_CODES.split(",") 
+  : null;
+
+function isProtectedAdmin(userId: number): boolean {
+  return PROTECTED_ADMIN_ID !== null && userId === PROTECTED_ADMIN_ID;
+}
+
+function getAdmin2FASecret(userId: number): string | null {
+  if (isProtectedAdmin(userId) && ADMIN_2FA_SECRET) {
+    return ADMIN_2FA_SECRET;
+  }
+  return null;
+}
+
+function getAdmin2FABackupCodes(userId: number): string[] | null {
+  if (isProtectedAdmin(userId) && ADMIN_2FA_BACKUP_CODES) {
+    return ADMIN_2FA_BACKUP_CODES;
+  }
+  return null;
+}
+
+function isAdmin2FAEnabled(userId: number): boolean {
+  return isProtectedAdmin(userId) && ADMIN_2FA_SECRET !== null;
+}
+
 declare module "express-session" {
   interface SessionData {
     userRole?: string;
@@ -126,7 +154,11 @@ export function setupAuth(app: Express) {
         return res.status(401).json({ message: "Credenciais inválidas" });
       }
 
-      if (user.twoFactorEnabled) {
+      const has2FA = isProtectedAdmin(user.id) 
+        ? isAdmin2FAEnabled(user.id) 
+        : user.twoFactorEnabled;
+
+      if (has2FA) {
         req.session.pending2FAUserId = user.id;
         return res.status(200).json({
           requires2FA: true,
@@ -155,23 +187,30 @@ export function setupAuth(app: Express) {
 
     try {
       let user = await storage.getUser(pending2FAUserId);
-      if (!user || !user.twoFactorSecret) {
+      if (!user) {
         delete req.session.pending2FAUserId;
         return res.status(401).json({ message: "Usuário não encontrado" });
       }
 
-      let isValid = verifyTwoFactorCode(user.twoFactorSecret, code);
+      const secret = isProtectedAdmin(user.id) 
+        ? getAdmin2FASecret(user.id) 
+        : user.twoFactorSecret;
+      
+      const backupCodes = isProtectedAdmin(user.id)
+        ? getAdmin2FABackupCodes(user.id)
+        : user.twoFactorBackupCodes;
 
-      if (!isValid && user.twoFactorBackupCodes) {
-        const backupResult = verifyBackupCode(code, user.twoFactorBackupCodes);
+      if (!secret) {
+        delete req.session.pending2FAUserId;
+        return res.status(401).json({ message: "2FA não configurado" });
+      }
+
+      let isValid = verifyTwoFactorCode(secret, code);
+
+      if (!isValid && backupCodes) {
+        const backupResult = verifyBackupCode(code, backupCodes);
         if (backupResult.valid) {
           isValid = true;
-          const updatedCodes = [...user.twoFactorBackupCodes];
-          updatedCodes.splice(backupResult.usedIndex, 1);
-          const updatedUser = await storage.updateUser(user.id, { twoFactorBackupCodes: updatedCodes });
-          if (updatedUser) {
-            user = updatedUser;
-          }
         }
       }
 
@@ -197,9 +236,12 @@ export function setupAuth(app: Express) {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as User;
 
-    // 2FA apenas para admin
     if (!user.isAdmin) {
       return res.status(403).json({ message: "2FA disponível apenas para administradores" });
+    }
+
+    if (isProtectedAdmin(user.id)) {
+      return res.status(400).json({ message: "2FA do admin é gerenciado por variáveis de ambiente" });
     }
 
     if (user.twoFactorEnabled) {
@@ -230,9 +272,12 @@ export function setupAuth(app: Express) {
     const user = req.user as User;
     const { code } = req.body;
 
-    // 2FA apenas para admin
     if (!user.isAdmin) {
       return res.status(403).json({ message: "2FA disponível apenas para administradores" });
+    }
+
+    if (isProtectedAdmin(user.id)) {
+      return res.status(400).json({ message: "2FA do admin é gerenciado por variáveis de ambiente" });
     }
 
     if (!code || typeof code !== "string") {
@@ -276,9 +321,12 @@ export function setupAuth(app: Express) {
     const user = req.user as User;
     const { code, password } = req.body;
 
-    // 2FA apenas para admin
     if (!user.isAdmin) {
       return res.status(403).json({ message: "2FA disponível apenas para administradores" });
+    }
+
+    if (isProtectedAdmin(user.id)) {
+      return res.status(400).json({ message: "2FA do admin é gerenciado por variáveis de ambiente" });
     }
 
     if (!password || typeof password !== "string") {
@@ -321,12 +369,21 @@ export function setupAuth(app: Express) {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as User;
     
-    // Para usuarios normais, 2FA nao esta disponivel
     if (!user.isAdmin) {
       return res.json({
         enabled: false,
         hasBackupCodes: false,
         adminOnly: true,
+        envManaged: false,
+      });
+    }
+
+    if (isProtectedAdmin(user.id)) {
+      return res.json({
+        enabled: isAdmin2FAEnabled(user.id),
+        hasBackupCodes: !!(getAdmin2FABackupCodes(user.id)?.length),
+        adminOnly: false,
+        envManaged: true,
       });
     }
     
@@ -334,6 +391,7 @@ export function setupAuth(app: Express) {
       enabled: user.twoFactorEnabled,
       hasBackupCodes: !!(user.twoFactorBackupCodes && user.twoFactorBackupCodes.length > 0),
       adminOnly: false,
+      envManaged: false,
     });
   });
 
