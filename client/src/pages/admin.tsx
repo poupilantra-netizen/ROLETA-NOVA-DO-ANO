@@ -588,21 +588,7 @@ function AdminsView() {
         </CardContent>
       </Card>
 
-      <Card className="bg-yellow-500/10 border-yellow-500/30">
-        <CardContent className="p-4">
-          <div className="flex items-start gap-3">
-            <Shield className="w-5 h-5 text-yellow-500 mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-medium text-yellow-500">Protecao Admin Guard Ativa</p>
-              <p className="text-sm text-muted-foreground">
-                O sistema permite apenas 1 administrador protegido por triggers no banco de dados.
-                Nao e possivel criar, promover ou rebaixar administradores sem o token de recuperacao.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+      </div>
   );
 }
 
