@@ -197,6 +197,11 @@ export function setupAuth(app: Express) {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as User;
 
+    // 2FA apenas para admin
+    if (!user.isAdmin) {
+      return res.status(403).json({ message: "2FA disponível apenas para administradores" });
+    }
+
     if (user.twoFactorEnabled) {
       return res.status(400).json({ message: "2FA já está ativado" });
     }
@@ -224,6 +229,11 @@ export function setupAuth(app: Express) {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as User;
     const { code } = req.body;
+
+    // 2FA apenas para admin
+    if (!user.isAdmin) {
+      return res.status(403).json({ message: "2FA disponível apenas para administradores" });
+    }
 
     if (!code || typeof code !== "string") {
       return res.status(400).json({ message: "Código obrigatório" });
@@ -266,6 +276,11 @@ export function setupAuth(app: Express) {
     const user = req.user as User;
     const { code, password } = req.body;
 
+    // 2FA apenas para admin
+    if (!user.isAdmin) {
+      return res.status(403).json({ message: "2FA disponível apenas para administradores" });
+    }
+
     if (!password || typeof password !== "string") {
       return res.status(400).json({ message: "Senha obrigatória" });
     }
@@ -305,9 +320,20 @@ export function setupAuth(app: Express) {
   app.get("/api/auth/2fa/status", (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as User;
+    
+    // Para usuarios normais, 2FA nao esta disponivel
+    if (!user.isAdmin) {
+      return res.json({
+        enabled: false,
+        hasBackupCodes: false,
+        adminOnly: true,
+      });
+    }
+    
     res.json({
       enabled: user.twoFactorEnabled,
       hasBackupCodes: !!(user.twoFactorBackupCodes && user.twoFactorBackupCodes.length > 0),
+      adminOnly: false,
     });
   });
 
