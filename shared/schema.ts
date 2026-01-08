@@ -145,18 +145,6 @@ export const adminSecurityToken = pgTable("admin_security_token", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// Tabela de protecao do admin - garante apenas 1 admin no sistema
-// O admin protegido nao pode ser demovido ou excluido
-export const adminGuard = pgTable("admin_guard", {
-  id: serial("id").primaryKey(),
-  protectedAdminId: integer("protected_admin_id")
-    .references(() => users.id)
-    .notNull()
-    .unique(), // Apenas 1 registro permitido
-  tokenHash: text("token_hash").notNull(), // SHA256 do token secreto
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  lockedAt: timestamp("locked_at"), // Quando o sistema foi bloqueado
-});
 
 // === SCHEMAS ===
 
