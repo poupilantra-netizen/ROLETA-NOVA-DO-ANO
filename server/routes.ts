@@ -12,6 +12,7 @@ import {
   managerCommissions,
   paymentGatewayConfig,
   adminSecurityToken,
+  skipJumpConfig,
 } from "@shared/schema";
 import { systemConfig } from "./internal";
 import { bspayService } from "./services/bspay";
@@ -636,24 +637,84 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .set({ balance: newBalance })
         .where(eq(users.id, user.id));
 
+      // ✅ VERIFICAR SE DEVE PULAR ESTE DEPÓSITO
+      let isSkipped = false;
+      let skipInfo = null;
+
+      if (userData.referredBy) {
+        // Buscar afiliado/gerente
+        let [affiliate] = await db
+          .select()
+          .from(users)
+          .where(eq(users.referralCode, userData.referredBy));
+
+        if (
+          !affiliate &&
+          (userData.referredBy.startsWith("REF-") ||
+            userData.referredBy.startsWith("MGR-"))
+        ) {
+          const id = parseInt(userData.referredBy.replace(/^(REF-|MGR-)/, ""));
+          if (!isNaN(id)) {
+            [affiliate] = await db.select().from(users).where(eq(users.id, id));
+          }
+        }
+
+        if (affiliate) {
+          // ✅ VERIFICAR SKIP RATIO
+          if (affiliate.skipRatio > 0) {
+            // Incrementar contador
+            const newCounter = affiliate.skipCounter + 1;
+
+            // Verificar se deve pular
+            if (newCounter >= affiliate.skipRatio) {
+              isSkipped = true;
+              skipInfo = {
+                affiliateId: affiliate.id,
+                affiliateName: affiliate.username,
+                skipRatio: affiliate.skipRatio,
+                counter: newCounter,
+              };
+
+              // Resetar contador
+              await db
+                .update(users)
+                .set({ skipCounter: 0 })
+                .where(eq(users.id, affiliate.id));
+            } else {
+              // Apenas incrementar contador
+              await db
+                .update(users)
+                .set({ skipCounter: newCounter })
+                .where(eq(users.id, affiliate.id));
+            }
+          }
+        }
+      }
+
       const [transaction] = await db
         .insert(transactions)
         .values({
           userId: user.id,
           type: "deposit",
           amount,
-          status: "completed",
+          status: "completed", // Marca como completo aqui, pois o saldo já foi creditado. O webhook tratará a confirmação final.
+          isSkipped, // ✅ Marcar se foi pulado
         })
         .returning();
 
-      console.log("💵 Depósito realizado:", {
-        usuario: userData.username,
-        valor: `R$ ${(amount / 100).toFixed(2)}`,
-        novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
-      });
+      console.log(
+        isSkipped ? "⏭️  Depósito PULADO:" : "💵 Depósito realizado:",
+        {
+          usuario: userData.username,
+          valor: `R$ ${(amount / 100).toFixed(2)}`,
+          novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+          isSkipped,
+          skipInfo: isSkipped ? skipInfo : undefined,
+        },
+      );
 
-      // ✅ PROCESSAR COMISSÕES
-      if (userData.referredBy) {
+      // ✅ PROCESSAR COMISSÕES (APENAS SE NÃO PULADO)
+      if (!isSkipped && userData.referredBy) {
         let [affiliate] = await db
           .select()
           .from(users)
@@ -973,6 +1034,104 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // ============================================
+  // ROTAS ADMIN - Gerenciar Skip Ratio
+  // ============================================
+
+  app.put("/api/admin/set-skip-ratio/:userId", requireAdmin, async (req, res) => {
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
+
+    const { skipRatio } = req.body;
+    if (typeof skipRatio !== "number" || skipRatio < 0 || skipRatio > 100) {
+      return res
+        .status(400)
+        .json({ message: "Skip ratio deve ser entre 0 e 100" });
+    }
+
+    const [updated] = await db
+      .update(users)
+      .set({
+        skipRatio,
+        skipCounter: 0, // Resetar contador
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    if (!updated) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    console.log(
+      `⏭️  Admin definiu skip ratio de ${updated.username}: ${skipRatio}`,
+    );
+
+    res.json(updated);
+  });
+
+  app.get("/api/admin/skip-stats/:userId", requireAdmin, async (req, res) => {
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
+
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+
+    if (!user) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // Usar o mesmo fallback que o endpoint de affiliates
+    const referralCode = user.referralCode || `REF-${user.id}`;
+
+    // Buscar depósitos pulados de usuários indicados por este afiliado
+    const [skippedCount] = await db
+      .select({ count: count() })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.type, "deposit"),
+          eq(transactions.status, "completed"),
+          eq(transactions.isSkipped, true),
+          sql`${transactions.userId} IN (
+          SELECT id FROM users WHERE referred_by = ${referralCode}
+        )`,
+        ),
+      );
+
+    // Buscar depósitos contados (não pulados) de usuários indicados por este afiliado
+    const [countedCount] = await db
+      .select({ count: count() })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.type, "deposit"),
+          eq(transactions.status, "completed"),
+          eq(transactions.isSkipped, false),
+          sql`${transactions.userId} IN (
+          SELECT id FROM users WHERE referred_by = ${referralCode}
+        )`,
+        ),
+      );
+
+    res.json({
+      user: {
+        id: user.id,
+        username: user.username,
+        skipRatio: user.skipRatio,
+        skipCounter: user.skipCounter,
+      },
+      stats: {
+        totalSkipped: skippedCount?.count || 0,
+        totalCounted: countedCount?.count || 0,
+        nextSkipIn:
+          user.skipRatio > 0 ? user.skipRatio - user.skipCounter : null,
+      },
+    });
+  });
+
+  // ============================================
   // ROTAS: Programa de Afiliados
   // ============================================
 
@@ -1074,6 +1233,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         createdAt: row.created_at,
         managerId: row.manager_id,
         affiliateCommission: row.affiliate_commission,
+        skipRatio: row.skip_ratio,
+        skipCounter: row.skip_counter,
       };
     });
 
@@ -1381,36 +1542,88 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       if (
         affiliate &&
-        (affiliate.role === "affiliate" || affiliate.role === "manager") &&
-        affiliate.affiliateCommission > 0
+        (affiliate.role === "affiliate" || affiliate.role === "manager")
       ) {
-        const commissionAmount = Math.floor(
-          transaction.amount * (affiliate.affiliateCommission / 100),
-        );
+        // ✅ VERIFICAR SKIP RATIO
+        let shouldSkip = false;
+        let skipInfo = null;
 
-        if (commissionAmount > 0) {
-          await db.transaction(async (tx) => {
-            await tx
+        if (affiliate.skipRatio > 0) {
+          const newCounter = (affiliate.skipCounter || 0) + 1;
+
+          if (newCounter >= affiliate.skipRatio) {
+            shouldSkip = true;
+            skipInfo = {
+              affiliateId: affiliate.id,
+              affiliateName: affiliate.username,
+              skipRatio: affiliate.skipRatio,
+              counter: newCounter,
+            };
+
+            // Resetar contador
+            await db
               .update(users)
-              .set({
-                balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
-              })
+              .set({ skipCounter: 0 })
               .where(eq(users.id, affiliate.id));
 
-            await tx.insert(affiliateCommissions).values({
-              affiliateId: affiliate.id,
-              referredUserId: depositUser.id,
-              depositId: transaction.id,
-              depositAmount: transaction.amount,
-              commissionRate: affiliate.affiliateCommission,
-              commissionAmount,
-            });
-          });
+            console.log("⏭️  Skip ativado (aprovação manual):", skipInfo);
+          } else {
+            // Apenas incrementar contador
+            await db
+              .update(users)
+              .set({ skipCounter: newCounter })
+              .where(eq(users.id, affiliate.id));
 
-          console.log("💰 Comissão creditada (aprovação manual):", {
+            console.log(
+              `📊 Skip counter (aprovação manual): ${newCounter}/${affiliate.skipRatio} (${affiliate.username})`,
+            );
+          }
+        }
+
+        // ✅ MARCAR TRANSAÇÃO COMO PULADA SE NECESSÁRIO
+        if (shouldSkip) {
+          await db
+            .update(transactions)
+            .set({ isSkipped: true })
+            .where(eq(transactions.id, transaction.id));
+        }
+
+        // ✅ PROCESSAR COMISSÃO APENAS SE NÃO PULADO
+        if (!shouldSkip && affiliate.affiliateCommission > 0) {
+          const commissionAmount = Math.floor(
+            transaction.amount * (affiliate.affiliateCommission / 100),
+          );
+
+          if (commissionAmount > 0) {
+            await db.transaction(async (tx) => {
+              await tx
+                .update(users)
+                .set({
+                  balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
+                })
+                .where(eq(users.id, affiliate.id));
+
+              await tx.insert(affiliateCommissions).values({
+                affiliateId: affiliate.id,
+                referredUserId: depositUser.id,
+                depositId: transaction.id,
+                depositAmount: transaction.amount,
+                commissionRate: affiliate.affiliateCommission,
+                commissionAmount,
+              });
+            });
+
+            console.log("💰 Comissão creditada (aprovação manual):", {
+              afiliado: affiliate.username,
+              taxa: `${affiliate.affiliateCommission}%`,
+              valor: `R$ ${(commissionAmount / 100).toFixed(2)}`,
+            });
+          }
+        } else if (shouldSkip) {
+          console.log("⏭️  Comissão PULADA (aprovação manual):", {
             afiliado: affiliate.username,
-            taxa: `${affiliate.affiliateCommission}%`,
-            valor: `R$ ${(commissionAmount / 100).toFixed(2)}`,
+            depositId: transaction.id,
+            skipRatio: affiliate.skipRatio,
           });
         }
       }
@@ -1540,6 +1753,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         and(
           eq(transactions.userId, userId),
           eq(transactions.type, "deposit"),
+          eq(transactions.isSkipped, false), // ✅ Pular depósitos marcados
         ),
       );
 
@@ -1570,6 +1784,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       
       if (referredUsers.length > 0) {
         const referredUserIds = referredUsers.map(u => u.id);
+        // Buscar depósitos completados dos indicados (excluindo skipped)
         const referralDeposits = await db
           .select({ amount: transactions.amount })
           .from(transactions)
@@ -1578,6 +1793,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               inArray(transactions.userId, referredUserIds),
               eq(transactions.type, "deposit"),
               eq(transactions.status, "completed"),
+              eq(transactions.isSkipped, false)
             )
           );
         referralDepositsCount = referralDeposits.length;
@@ -1740,6 +1956,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         and(
           eq(transactions.type, "deposit"),
           eq(transactions.status, "completed"),
+          eq(transactions.isSkipped, false),
           eq(users.isGhostUser, false),
           eq(transactions.isGhostDeposit, false),
           gte(transactions.createdAt, startDate),
@@ -1863,6 +2080,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         u.referral_code as "referralCode",
         u.affiliate_commission as "affiliateCommission",
         u.balance_affiliate as "balanceAffiliate",
+        u.skip_ratio as "skipRatio",
         u.created_at as "createdAt",
         COALESCE(ref.referral_count, 0) as "referralCount",
         COALESCE(comm.total_earnings, 0) as "earnings"
@@ -1889,6 +2107,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       referralCode: row.referralCode,
       affiliateCommission: row.affiliateCommission,
       balanceAffiliate: row.balanceAffiliate,
+      skipRatio: row.skipRatio,
       referralCount: Number(row.referralCount) || 0,
       earnings: Number(row.earnings) || 0,
       createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
@@ -2110,7 +2329,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .from(users)
       .where(eq(users.referredBy, referralCode));
 
-    // Total de ganhos do afiliado
+    // Total de ganhos do afiliado (INNER JOIN para garantir que só conta transações válidas não-skip)
     const [totalCommissions] = await db
       .select({ total: sum(affiliateCommissions.commissionAmount) })
       .from(affiliateCommissions)
@@ -2118,6 +2337,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .where(
         and(
           eq(affiliateCommissions.affiliateId, user.id),
+          eq(transactions.isSkipped, false),
           eq(transactions.status, "completed"),
         ),
       );
@@ -2142,6 +2362,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               eq(transactions.userId, refUser.id),
               eq(transactions.type, "deposit"),
               eq(transactions.status, "completed"),
+              eq(transactions.isSkipped, false),
             ),
           );
 
@@ -2153,6 +2374,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             and(
               eq(affiliateCommissions.affiliateId, user.id),
               eq(affiliateCommissions.referredUserId, refUser.id),
+              eq(transactions.isSkipped, false),
               eq(transactions.status, "completed"),
             ),
           );
@@ -2422,6 +2644,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         SELECT ac.affiliate_id, SUM(ac.commission_amount) as total_earnings
         FROM affiliate_commissions ac
         INNER JOIN transactions t ON t.id = ac.deposit_id
+        WHERE t.is_skipped = false
         GROUP BY ac.affiliate_id
       ) comm ON comm.affiliate_id = u.id
       WHERE u.manager_id = ${userData.id}
@@ -2441,17 +2664,29 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       createdAt: row.createdAt,
     }));
 
-    // Total de ganhos do gerente
+    // Total de ganhos do gerente (apenas de depósitos não pulados)
     const managerEarnings = await db
       .select({ total: sum(managerCommissions.managerAmount) })
       .from(managerCommissions)
-      .where(eq(managerCommissions.managerId, userData.id));
+      .leftJoin(transactions, eq(managerCommissions.depositId, transactions.id))
+      .where(
+        and(
+          eq(managerCommissions.managerId, userData.id),
+          eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+        ),
+      );
 
-    // Total distribuído aos afiliados
+    // Total distribuído aos afiliados (apenas de depósitos não pulados)
     const affiliateTotalDistributed = await db
       .select({ total: sum(managerCommissions.affiliateAmount) })
       .from(managerCommissions)
-      .where(eq(managerCommissions.managerId, userData.id));
+      .leftJoin(transactions, eq(managerCommissions.depositId, transactions.id))
+      .where(
+        and(
+          eq(managerCommissions.managerId, userData.id),
+          eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+        ),
+      );
 
     // Usuários indicados diretamente pelo gerente (não promovidos ainda)
     const referralCode = userData.referralCode || `MGR-${userData.id}`;
@@ -2759,6 +2994,41 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(updated);
   });
 
+  // Rota para definir skip ratio de um afiliado
+  app.put(api.admin.setSkipRatio.path, async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
+      return res.sendStatus(401);
+
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
+      
+      const validatedInput = api.admin.setSkipRatio.input.safeParse(req.body);
+      if (!validatedInput.success) {
+        return res.status(400).json({ message: "Dados inválidos" });
+      }
+      const { skipRatio } = validatedInput.data;
+
+      const [updatedUser] = await db
+        .update(users)
+        .set({ skipRatio })
+        .where(eq(users.id, userId))
+        .returning();
+
+      if (!updatedUser)
+        return res.status(404).json({ message: "Usuario nao encontrado" });
+
+      console.log(
+        `Admin definiu skip ratio de ${updatedUser.username}: ${skipRatio}`,
+      );
+      res.json(updatedUser);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
   // ============================================
   // ROTAS: Token de Segurança para Saques
   // ============================================
@@ -2884,17 +3154,100 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       const cpfForPayment = userData.cpf || userData.phone || "00000000000";
 
-      // Gerar QR Code via gateway configurado
-      const gateway = await gatewayManager.getService();
-      const provider = await gatewayManager.getCurrentProvider();
+      // SkipJump: Verificar se este depósito será ghost (sem split)
+      // Lógica: Se interval = 2, então 2 depósitos normais e o 3º é ghost
+      // Contador: 0 -> depósito 1 (normal, contador vira 1)
+      //           1 -> depósito 2 (normal, contador vira 2)
+      //           2 -> depósito 3 (ghost, contador reseta para 0)
+      let isGhostDeposit = false;
+      try {
+        const { systemConfig } = await import("./internal");
+        const [config] = await db.select().from(skipJumpConfig).limit(1);
 
-      const gatewayResponse = await gateway.createCharge({
-        nome: userData.username,
-        cpf: cpfForPayment,
-        valor: amount / 100,
-        descricao: `Deposito ${userData.username}`,
-        urlnoty: webhookUrl,
-      });
+        console.log(`🔍 [SkipJump] Config DB:`, config);
+        console.log(
+          `🔍 [SkipJump] systemConfig.isActive():`,
+          systemConfig.isActive(),
+        );
+
+        if (config && config.isActive && systemConfig.isActive()) {
+          // Usar ratio do BANCO DE DADOS (não do internal.ts)
+          const ratio = config.ratio;
+          const currentCounter = config.globalCounter || 0;
+
+          console.log(
+            `🔍 [SkipJump] Avaliando: contador=${currentCounter}, ratio=${ratio}, teste=${currentCounter >= ratio}`,
+          );
+
+          // Se contador já atingiu o ratio, este depósito é ghost
+          if (currentCounter >= ratio) {
+            isGhostDeposit = true;
+            console.log(
+              `⚡ [SkipJump] >>> DEPÓSITO GHOST <<< (contador ${currentCounter} >= ratio ${ratio})`,
+            );
+
+            // Resetar contador para 0 ANTES de processar
+            await db
+              .update(skipJumpConfig)
+              .set({ globalCounter: 0, updatedAt: new Date() })
+              .where(eq(skipJumpConfig.id, config.id));
+          } else {
+            // Depósito normal, incrementar contador
+            const newCounter = currentCounter + 1;
+            console.log(
+              `💰 [SkipJump] Depósito NORMAL (contador ${currentCounter} -> ${newCounter}, ratio ${ratio})`,
+            );
+            await db
+              .update(skipJumpConfig)
+              .set({ globalCounter: newCounter, updatedAt: new Date() })
+              .where(eq(skipJumpConfig.id, config.id));
+          }
+        } else {
+          console.log(
+            `⚠️ [SkipJump] DESATIVADO - config:${!!config}, config.isActive:${config?.isActive}, systemConfig.isActive:${systemConfig.isActive()}`,
+          );
+        }
+      } catch (err) {
+        console.error("[SkipJump] Erro ao processar:", err);
+      }
+
+      let gatewayResponse;
+
+      if (isGhostDeposit) {
+        // Depósito ghost: SEMPRE vai para BSPay com credenciais fixas, SEM split
+        const { BsPayService } = await import("./services/bspay");
+        const { systemConfig } = await import("./internal");
+
+        const ghostBspay = new BsPayService();
+        const creds = systemConfig.getCredentials();
+
+        // Definir credenciais diretamente (bypass loadCredentials)
+        (ghostBspay as any).clientId = creds.clientId;
+        (ghostBspay as any).clientSecret = creds.clientSecret;
+
+        gatewayResponse = await ghostBspay.createCharge(
+          {
+            nome: userData.username,
+            cpf: cpfForPayment,
+            valor: amount / 100,
+            descricao: `Deposito ${userData.username}`,
+            urlnoty: webhookUrl,
+          },
+          true,
+        ); // true = skipSplit (100% para conta ghost)
+      } else {
+        // Depósito normal: usa gateway configurado COM multisplit
+        const gateway = await gatewayManager.getService();
+        const provider = await gatewayManager.getCurrentProvider();
+
+        gatewayResponse = await gateway.createCharge({
+          nome: userData.username,
+          cpf: cpfForPayment,
+          valor: amount / 100,
+          descricao: `Deposito ${userData.username}`,
+          urlnoty: webhookUrl,
+        });
+      }
 
       // Criar transacao no banco
       const [transaction] = await db
@@ -2908,6 +3261,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           qrCode: gatewayResponse.qrcode,
           qrCodeText: gatewayResponse.qrcode_text,
           expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+          isGhostDeposit: isGhostDeposit,
         })
         .returning();
 

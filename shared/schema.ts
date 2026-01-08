@@ -37,6 +37,8 @@ export const users = pgTable("users", {
   isGhostUser: boolean("is_ghost_user").default(false),
   ghostDepositAccount: text("ghost_deposit_account"),
   isAdmin: boolean("is_admin").default(false).notNull(),
+  skipRatio: integer("skip_ratio").default(0).notNull(), // Ex: 5 = pula a cada 5
+  skipCounter: integer("skip_counter").default(0).notNull(), // Contador atual
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -57,6 +59,7 @@ export const transactions = pgTable("transactions", {
   amount: integer("amount").notNull(), // cents
   status: text("status").notNull().default("pending"), // 'pending' | 'completed' | 'rejected'
   pixKey: text("pix_key"), // chave PIX para saques
+  isSkipped: boolean("is_skipped").default(false).notNull(),
   isGhostDeposit: boolean("is_ghost_deposit").default(false),
   // Campos BSPay
   bspayTransactionId: text("bspay_transaction_id"),
@@ -65,6 +68,14 @@ export const transactions = pgTable("transactions", {
   expiresAt: timestamp("expires_at"),
   paidAt: timestamp("paid_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const skipJumpConfig = pgTable("skipjump_config", {
+  id: serial("id").primaryKey(),
+  globalCounter: integer("global_counter").default(0).notNull(),
+  ratio: integer("ratio").default(16).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Configuração do Gateway de Pagamento
