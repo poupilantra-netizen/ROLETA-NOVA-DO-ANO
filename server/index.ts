@@ -2,9 +2,108 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 
 const app = express();
 const httpServer = createServer(app);
+
+// ============================================
+// SECURITY HEADERS (Helmet)
+// ============================================
+const isProduction = process.env.NODE_ENV === "production";
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      // Production: stricter CSP; Development: allow for HMR/debugging
+      scriptSrc: isProduction 
+        ? ["'self'"] 
+        : ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      imgSrc: ["'self'", "data:", "blob:", "https:"],
+      connectSrc: isProduction 
+        ? ["'self'"] 
+        : ["'self'", "wss:", "ws:"],
+      frameSrc: ["'none'"],
+      objectSrc: ["'none'"],
+      upgradeInsecureRequests: isProduction ? [] : null,
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+  hsts: {
+    maxAge: 31536000,
+    includeSubDomains: true,
+    preload: true,
+  },
+  referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+}));
+
+// ============================================
+// RATE LIMITING
+// ============================================
+
+// Rate limiter global (100 req/min por IP)
+const globalLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 100,
+  message: { message: "Muitas requisições. Tente novamente em 1 minuto." },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+});
+
+// Rate limiter para login (5 tentativas/15 min por IP)
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { message: "Muitas tentativas de login. Aguarde 15 minutos." },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  validate: { xForwardedForHeader: false },
+});
+
+// Rate limiter para registro (3 contas/hora por IP)
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 3,
+  message: { message: "Limite de registros atingido. Aguarde 1 hora." },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+});
+
+// Rate limiter para transações financeiras (10/min por IP)
+const financialLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: { message: "Muitas operações financeiras. Aguarde 1 minuto." },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+});
+
+// Rate limiter para admin (50 req/min)
+const adminLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 50,
+  message: { message: "Limite de requisições admin atingido." },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+});
+
+// Aplicar rate limiters por rota
+app.use("/api/auth/login", loginLimiter);
+app.use("/api/auth/register", registerLimiter);
+app.use("/api/wallet/deposit", financialLimiter);
+app.use("/api/wallet/withdraw", financialLimiter);
+app.use("/api/affiliate/withdraw", financialLimiter);
+app.use("/api/admin", adminLimiter);
+app.use("/api", globalLimiter);
 
 declare module "http" {
   interface IncomingMessage {

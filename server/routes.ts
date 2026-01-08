@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth, hashPassword, comparePasswords, regenerateSession, requireFreshUser } from "./auth";
 import { db } from "./db";
-import { requireAuth, requireAdmin, validateBody, validateIdParam } from "./middleware/validation";
+import { requireAuth, requireAdmin, validateBody, validateIdParam, webhookRateLimit, auditLog } from "./middleware/validation";
 import {
   users,
   transactions,
@@ -1278,7 +1278,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(pendingWithdrawals);
   });
 
-  app.post(api.admin.approveWithdrawal.path, requireAdmin, async (req, res) => {
+  app.post(api.admin.approveWithdrawal.path, requireAdmin, auditLog("APPROVE_WITHDRAWAL"), async (req, res) => {
     const transactionId = parseInt(req.params.id);
     if (isNaN(transactionId)) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -1400,7 +1400,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.post(api.admin.rejectWithdrawal.path, requireAdmin, async (req, res) => {
+  app.post(api.admin.rejectWithdrawal.path, requireAdmin, auditLog("REJECT_WITHDRAWAL"), async (req, res) => {
     const transactionId = parseInt(req.params.id);
     if (isNaN(transactionId)) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -1438,7 +1438,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Aprovar depósito
-  app.post("/api/admin/deposits/:id/approve", requireAdmin, async (req, res) => {
+  app.post("/api/admin/deposits/:id/approve", requireAdmin, auditLog("APPROVE_DEPOSIT"), async (req, res) => {
     const transactionId = parseInt(req.params.id);
     if (isNaN(transactionId)) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -1617,7 +1617,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rejeitar depósito
-  app.post("/api/admin/deposits/:id/reject", requireAdmin, async (req, res) => {
+  app.post("/api/admin/deposits/:id/reject", requireAdmin, auditLog("REJECT_DEPOSIT"), async (req, res) => {
     const transactionId = parseInt(req.params.id);
     if (isNaN(transactionId)) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -3239,8 +3239,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Webhook - recebe confirmacao de pagamento (BSPay ou SimplifyBR)
-  app.post("/api/deposits/webhook", async (req, res) => {
+  // Rate limiting: 100 req/min para prevenir abuso
+  app.post("/api/deposits/webhook", webhookRateLimit(100, 60000), async (req, res) => {
     try {
+      // Log de segurança para webhooks
+      console.log(JSON.stringify({
+        type: "WEBHOOK_RECEIVED",
+        timestamp: new Date().toISOString(),
+        ip: req.ip || req.socket.remoteAddress,
+        userAgent: req.headers["user-agent"],
+        contentLength: req.headers["content-length"],
+      }));
+
       // Detectar automaticamente o formato do webhook
       const isBsPayFormat = !!req.body?.requestBody;
       const detectedProvider = isBsPayFormat ? "bspay" : "simplify";
