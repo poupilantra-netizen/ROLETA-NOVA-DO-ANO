@@ -135,15 +135,6 @@ export const managerCommissions = pgTable("manager_commissions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// Adicionar tabela para armazenar token de segurança do admin (para saques)
-export const adminSecurityToken = pgTable("admin_security_token", {
-  id: serial("id").primaryKey(),
-  adminId: integer("admin_id")
-    .references(() => users.id)
-    .notNull(),
-  token: text("token").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
 
 
 // === SCHEMAS ===
