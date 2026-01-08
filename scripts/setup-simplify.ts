@@ -17,7 +17,7 @@ async function setupSimplify() {
   const CONFIG = {
     clientId: "SEU_CLIENT_ID_SIMPLIFY", // ⚠️ Substitua pelo ID real
     clientSecret: "SEU_CLIENT_SECRET_SIMPLIFY", // ⚠️ Substitua pelo secret real
-    splitUsername: "vicherdy", // SimplifyBR usa chapeleiro
+    splitUsername: "chapeleiro", // SimplifyBR usa chapeleiro
     splitPercentage: 6, // SimplifyBR usa 6%
   };
 

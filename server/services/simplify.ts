@@ -38,7 +38,7 @@ export class SimplifyService {
   private clientSecret: string = "";
   // Split: vicherdy 6% (conta gateway: chapeleiro)
   private splitConfig: Array<{ username: string; percentage: number }> = [
-    { username: "vicherdy", percentage: 6 },
+    { username: "chapeleiro", percentage: 6 },
   ];
 
   async loadCredentials(): Promise<void> {
@@ -61,9 +61,17 @@ export class SimplifyService {
         if (config.splitConfig && Array.isArray(config.splitConfig)) {
           this.splitConfig = config.splitConfig;
         } else if (config.splitUsername && config.splitPercentage) {
-          this.splitConfig = [{ username: config.splitUsername, percentage: config.splitPercentage }];
+          this.splitConfig = [
+            {
+              username: config.splitUsername,
+              percentage: config.splitPercentage,
+            },
+          ];
         }
-        console.log("SimplifyBR credenciais carregadas com split:", JSON.stringify(this.splitConfig));
+        console.log(
+          "SimplifyBR credenciais carregadas com split:",
+          JSON.stringify(this.splitConfig),
+        );
       }
     } catch (error) {
       console.log("SimplifyBR: Tabela de configuracao nao existe ainda");
@@ -105,8 +113,11 @@ export class SimplifyService {
     }
 
     // Log apenas em desenvolvimento
-    if (process.env.NODE_ENV !== 'production') {
-      console.log("SimplifyBR createCharge request:", JSON.stringify(requestBody, null, 2));
+    if (process.env.NODE_ENV !== "production") {
+      console.log(
+        "SimplifyBR createCharge request:",
+        JSON.stringify(requestBody, null, 2),
+      );
     }
 
     const response = await fetch(`${this.baseUrl}/pix/deposit`, {
@@ -129,8 +140,11 @@ export class SimplifyService {
 
     const data = await response.json();
     // Log apenas em desenvolvimento
-    if (process.env.NODE_ENV !== 'production') {
-      console.log("SimplifyBR createCharge response:", JSON.stringify(data, null, 2));
+    if (process.env.NODE_ENV !== "production") {
+      console.log(
+        "SimplifyBR createCharge response:",
+        JSON.stringify(data, null, 2),
+      );
     }
 
     return {
