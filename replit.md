@@ -52,10 +52,19 @@ Preferred communication style: Simple, everyday language.
 - PostgreSQL database (connection via `DATABASE_URL` environment variable)
 - Drizzle Kit for schema migrations (`npm run db:push`)
 
-### Authentication
+### Authentication & Security
 - express-session for session management
 - Passport.js with passport-local strategy
 - connect-pg-simple for PostgreSQL session storage
+- **Two-Factor Authentication (2FA)**: TOTP-based using `otpauth` library
+  - Compatible with Google Authenticator, Authy, and similar apps
+  - 6-digit codes with 30-second period, SHA1 algorithm
+  - 8 backup codes (SHA256 hashed) for account recovery
+  - Backup codes are consumed on use to prevent replay attacks
+  - Disabling 2FA requires password + TOTP code (backup codes not accepted)
+- **Response Sanitization**: `sanitizeUser()` removes password, twoFactorSecret, and twoFactorBackupCodes from all API responses
+- **Rate Limiting**: Multi-tier protection (login: 5/15min, register: 3/hour, financial: 10/min, admin: 50/min, global: 100/min)
+- **Security Headers**: Helmet middleware with environment-aware CSP
 
 ### UI Libraries
 - Full shadcn/ui component suite (buttons, forms, dialogs, tables, etc.)
