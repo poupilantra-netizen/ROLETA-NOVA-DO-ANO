@@ -229,31 +229,6 @@ export function useUpdateWheelConfig() {
   });
 }
 
-export function useSetSkipRatio() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
-    mutationFn: async ({ userId, skipRatio }: { userId: number; skipRatio: number }) => {
-      const url = buildUrl(api.admin.setSkipRatio.path, { userId });
-      const res = await fetch(url, {
-        method: api.admin.setSkipRatio.method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skipRatio }),
-      });
-      if (!res.ok) throw new Error("Failed to set skip ratio");
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.admin.affiliates.path] });
-      toast({ title: "Sucesso", description: "Skip Ratio definido com sucesso." });
-    },
-    onError: () => {
-      toast({ title: "Erro", description: "Falha ao definir skip ratio.", variant: "destructive" });
-    },
-  });
-}
-
 export function useSetAffiliateCommission() {
   const queryClient = useQueryClient();
   const { toast } = useToast();

@@ -198,7 +198,6 @@ export const api = {
             balanceAffiliate: z.number().nullable(),
             referralCount: z.number(),
             earnings: z.number(),
-            skipRatio: z.number().nullable(),
             createdAt: z.string(),
           }),
         ),
@@ -342,28 +341,6 @@ export const api = {
       }),
       responses: {
         200: z.custom<typeof users.$inferSelect>(),
-        404: errorSchemas.notFound,
-      },
-    },
-    setSkipRatio: {
-      method: "PUT" as const,
-      path: "/api/admin/set-skip-ratio/:userId",
-      input: z.object({
-        skipRatio: z.number().min(0).max(100),
-      }),
-      responses: {
-        200: z.custom<typeof users.$inferSelect>(),
-        404: errorSchemas.notFound,
-      },
-    },
-    affiliateSkipStats: {
-      method: "GET" as const,
-      path: "/api/admin/affiliate-skip-stats/:affiliateId",
-      responses: {
-        200: z.object({
-          countedDeposits: z.number(),
-          skippedDeposits: z.number(),
-        }),
         404: errorSchemas.notFound,
       },
     },
