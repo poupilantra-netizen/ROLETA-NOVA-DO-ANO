@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth, hashPassword, comparePasswords, regenerateSession, requireFreshUser } from "./auth";
 import { db } from "./db";
-import { requireAuth, requireAdmin, validateBody, validateIdParam, webhookRateLimit, auditLog } from "./middleware/validation";
+import { requireAuth, requireAdmin, validateBody, validateIdParam, webhookRateLimit, auditLog, require2FA } from "./middleware/validation";
 import {
   users,
   transactions,
@@ -1799,7 +1799,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     });
   });
 
-  app.put(api.admin.updateUser.path, requireAdmin, async (req, res) => {
+  app.put(api.admin.updateUser.path, requireAdmin, require2FA, async (req, res) => {
     const userId = parseInt(req.params.id);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID inválido" });
@@ -3783,7 +3783,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Atualizar configuracao do gateway
-  app.put("/api/admin/payment-gateway", requireAdmin, async (req, res) => {
+  app.put("/api/admin/payment-gateway", requireAdmin, require2FA, async (req, res) => {
     const admin = req.user as any;
     try {
       const { provider, clientId, clientSecret } = req.body;

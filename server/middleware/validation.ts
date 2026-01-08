@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { z, ZodSchema } from "zod";
 import crypto from "crypto";
+import { verifyTwoFactorCode } from "../services/twoFactor";
 
 export function validateBody<T extends ZodSchema>(schema: T) {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -228,4 +229,40 @@ export function auditLog(action: string) {
 
     next();
   };
+}
+
+// Middleware para exigir 2FA em operacoes sensiveis (admin)
+export function require2FA(req: Request, res: Response, next: NextFunction) {
+  const user = req.user as any;
+  
+  if (!user || !user.isAdmin) {
+    return res.status(403).json({ message: "Acesso negado" });
+  }
+
+  // Se admin nao tem 2FA ativado, permitir (mas recomendar ativar)
+  if (!user.twoFactorEnabled || !user.twoFactorSecret) {
+    console.warn(`[SECURITY] Admin ${user.username} sem 2FA acessando operacao sensivel`);
+    return next();
+  }
+
+  // Verificar codigo 2FA no header ou body
+  const code = req.headers["x-2fa-code"] as string || req.body?.twoFactorCode;
+  
+  if (!code) {
+    return res.status(428).json({ 
+      message: "Codigo 2FA obrigatorio para esta operacao",
+      requires2FA: true 
+    });
+  }
+
+  const isValid = verifyTwoFactorCode(user.twoFactorSecret, code);
+  
+  if (!isValid) {
+    return res.status(401).json({ 
+      message: "Codigo 2FA invalido",
+      requires2FA: true 
+    });
+  }
+
+  next();
 }

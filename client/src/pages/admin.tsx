@@ -92,6 +92,7 @@ type AdminSection =
   | "gateway";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { TwoFactorVerifyDialog } from "@/components/two-factor-verify-dialog";
 
 function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const createUser = useCreateUser();
@@ -1039,6 +1040,8 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
   const { data, isLoading } = useUserDetails(userId);
   const updateUser = useUpdateUser();
   const { toast } = useToast();
+  const [show2FADialog, setShow2FADialog] = useState(false);
+  const [pendingUpdateData, setPendingUpdateData] = useState<Record<string, any> | null>(null);
   
   const [formData, setFormData] = useState({
     username: "",
@@ -1093,19 +1096,8 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
 
   const user = data.user;
 
-  const handleSubmit = () => {
-    // Validar senhas
-    if (formData.password && formData.password !== formData.confirmPassword) {
-      toast({ 
-        title: "Erro", 
-        description: "As senhas não coincidem.", 
-        variant: "destructive" 
-      });
-      return;
-    }
-
+  const buildUpdateData = () => {
     const updateData: Record<string, any> = {};
-    
     if (formData.username !== user.username) updateData.username = formData.username;
     if (formData.email !== (user.email || "")) updateData.email = formData.email || null;
     if (formData.phone !== (user.phone || "")) updateData.phone = formData.phone || null;
@@ -1121,9 +1113,46 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
     if (formData.balanceDemo !== (user.balanceDemo || 0)) updateData.balanceDemo = formData.balanceDemo;
     if (formData.referralCode !== (user.referralCode || "")) updateData.referralCode = formData.referralCode || null;
     if (formData.isDemo !== (user.isDemo || false)) updateData.isDemo = formData.isDemo;
+    return updateData;
+  };
+
+  const handleSubmit = () => {
+    if (formData.password && formData.password !== formData.confirmPassword) {
+      toast({ 
+        title: "Erro", 
+        description: "As senhas não coincidem.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    const updateData = buildUpdateData();
+    setPendingUpdateData(updateData);
 
     updateUser.mutate({ id: userId, data: updateData }, {
       onSuccess: () => onBack(),
+      onError: (error: any) => {
+        if (error.requires2FA) {
+          setShow2FADialog(true);
+        }
+      },
+    });
+  };
+
+  const handle2FAVerify = async (code: string) => {
+    if (!pendingUpdateData) return;
+    
+    return new Promise<void>((resolve, reject) => {
+      updateUser.mutate({ id: userId, data: pendingUpdateData, twoFactorCode: code }, {
+        onSuccess: () => {
+          setShow2FADialog(false);
+          onBack();
+          resolve();
+        },
+        onError: (error: any) => {
+          reject(new Error(error.message || "Codigo invalido"));
+        },
+      });
     });
   };
 
@@ -1295,6 +1324,14 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
           </CardContent>
         </Card>
       </div>
+
+      <TwoFactorVerifyDialog
+        open={show2FADialog}
+        onClose={() => setShow2FADialog(false)}
+        onVerify={handle2FAVerify}
+        title="Confirmar edicao de usuario"
+        description="Digite o codigo do autenticador para salvar as alteracoes"
+      />
     </div>
   );
 }
@@ -3067,6 +3104,7 @@ function PaymentGatewayView() {
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [show2FADialog, setShow2FADialog] = useState(false);
 
   const { data: config, isLoading, refetch } = useQuery<{
     provider?: string;
@@ -3085,6 +3123,33 @@ function PaymentGatewayView() {
     }
   }, [config]);
 
+  const saveWithCode = async (twoFactorCode?: string) => {
+    const secretToSend = clientSecret.includes("*") ? "" : clientSecret;
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (twoFactorCode) {
+      headers["x-2fa-code"] = twoFactorCode;
+    }
+    
+    const res = await fetch("/api/admin/payment-gateway", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ provider, clientId, clientSecret: secretToSend }),
+      credentials: "include",
+    });
+    
+    if (res.status === 428) {
+      setShow2FADialog(true);
+      throw { requires2FA: true };
+    }
+    
+    if (!res.ok) {
+      const data = await res.json();
+      throw new Error(data.message || "Erro ao salvar");
+    }
+    
+    return res.json();
+  };
+
   const handleSave = async () => {
     if (!clientId) {
       toast({
@@ -3095,7 +3160,6 @@ function PaymentGatewayView() {
       return;
     }
     
-    // Client secret e obrigatorio apenas na primeira configuracao
     if (!clientSecret && !config?.isActive) {
       toast({
         title: "Erro",
@@ -3107,30 +3171,37 @@ function PaymentGatewayView() {
 
     setIsSaving(true);
     try {
-      // Se o secret contem asteriscos (mascarado), enviar vazio para manter o atual
-      const secretToSend = clientSecret.includes("*") ? "" : clientSecret;
-      
-      const res = await fetch("/api/admin/payment-gateway", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, clientId, clientSecret: secretToSend }),
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Erro ao salvar");
-      }
+      await saveWithCode();
       toast({
         title: "Sucesso",
         description: "Gateway atualizado com sucesso",
       });
       refetch();
     } catch (error: any) {
+      if (error.requires2FA) return;
       toast({
         title: "Erro",
         description: error.message,
         variant: "destructive",
       });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handle2FAVerify = async (code: string) => {
+    setIsSaving(true);
+    try {
+      await saveWithCode(code);
+      toast({
+        title: "Sucesso",
+        description: "Gateway atualizado com sucesso",
+      });
+      refetch();
+      setShow2FADialog(false);
+    } catch (error: any) {
+      if (error.requires2FA) return;
+      throw new Error(error.message || "Codigo invalido");
     } finally {
       setIsSaving(false);
     }
@@ -3263,6 +3334,14 @@ function PaymentGatewayView() {
           )}
         </CardContent>
       </Card>
+
+      <TwoFactorVerifyDialog
+        open={show2FADialog}
+        onClose={() => setShow2FADialog(false)}
+        onVerify={handle2FAVerify}
+        title="Confirmar alteracao do Gateway"
+        description="Digite o codigo do autenticador para alterar as configuracoes do gateway de pagamento"
+      />
     </div>
   );
 }

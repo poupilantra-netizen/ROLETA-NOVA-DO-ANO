@@ -162,14 +162,25 @@ export function useUpdateUser() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Record<string, any> }) => {
+    mutationFn: async ({ id, data, twoFactorCode }: { id: number; data: Record<string, any>; twoFactorCode?: string }) => {
       const url = buildUrl(api.admin.updateUser.path, { id });
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (twoFactorCode) {
+        headers['x-2fa-code'] = twoFactorCode;
+      }
       const res = await fetch(url, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error("Failed to update user");
+      if (res.status === 428) {
+        const json = await res.json();
+        throw { requires2FA: true, message: json.message };
+      }
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.message || "Failed to update user");
+      }
       return res.json();
     },
     onSuccess: (_, { id }) => {
@@ -177,8 +188,9 @@ export function useUpdateUser() {
       queryClient.invalidateQueries({ queryKey: [api.admin.userDetails.path, id] });
       toast({ title: "Sucesso", description: "Usuario atualizado com sucesso." });
     },
-    onError: () => {
-      toast({ title: "Erro", description: "Falha ao atualizar usuario.", variant: "destructive" });
+    onError: (error: any) => {
+      if (error.requires2FA) return;
+      toast({ title: "Erro", description: error.message || "Falha ao atualizar usuario.", variant: "destructive" });
     },
   });
 }
