@@ -960,7 +960,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
 
     try {
-      const { amount, pixKey } = api.wallet.withdraw.input.parse(req.body);
+      const validatedInput = api.wallet.withdraw.input.safeParse(req.body);
+      if (!validatedInput.success) {
+        return res.status(400).json({ message: "Dados inválidos" });
+      }
+      const { amount, pixKey } = validatedInput.data;
 
       if (amount <= 0) {
         return res.status(400).json({ message: "Valor inválido" });
