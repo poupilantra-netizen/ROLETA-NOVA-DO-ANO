@@ -125,7 +125,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
 
     try {
-      const { wheelType, betAmount } = api.wheel.spin.input.parse(req.body);
+      const validatedInput = api.wheel.spin.input.safeParse(req.body);
+      if (!validatedInput.success) {
+        return res.status(400).json({ message: "Dados inválidos" });
+      }
+      const { wheelType, betAmount } = validatedInput.data;
 
       // Validar bet amount por tipo de roleta
       if (wheelType === "small") {
@@ -268,7 +272,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
 
     try {
-      const { payout } = api.wheel.claimPrize.input.parse(req.body);
+      const validatedInput = api.wheel.claimPrize.input.safeParse(req.body);
+      if (!validatedInput.success) {
+        return res.status(400).json({ message: "Dados inválidos" });
+      }
+      const { payout } = validatedInput.data;
 
       // Se payout = 0, apenas retorna o saldo atual (NADA ou prêmio físico)
       if (payout <= 0) {
@@ -595,7 +603,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
 
     try {
-      const { amount } = api.wallet.deposit.input.parse(req.body);
+      const validatedInput = api.wallet.deposit.input.safeParse(req.body);
+      if (!validatedInput.success) {
+        return res.status(400).json({ message: "Dados inválidos" });
+      }
+      const { amount } = validatedInput.data;
 
       if (amount <= 0) {
         return res.status(400).json({ message: "Valor inválido" });
