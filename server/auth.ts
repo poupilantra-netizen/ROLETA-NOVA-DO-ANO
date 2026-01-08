@@ -16,9 +16,6 @@ import {
 
 const PROTECTED_ADMIN_ID = process.env.PROTECTED_ADMIN_ID ? parseInt(process.env.PROTECTED_ADMIN_ID, 10) : null;
 const ADMIN_2FA_SECRET = process.env.ADMIN_2FA_SECRET || null;
-const ADMIN_2FA_BACKUP_CODES = process.env.ADMIN_2FA_BACKUP_CODES 
-  ? process.env.ADMIN_2FA_BACKUP_CODES.split(",") 
-  : null;
 
 function isProtectedAdmin(userId: number): boolean {
   return PROTECTED_ADMIN_ID !== null && userId === PROTECTED_ADMIN_ID;
@@ -27,13 +24,6 @@ function isProtectedAdmin(userId: number): boolean {
 function getAdmin2FASecret(userId: number): string | null {
   if (isProtectedAdmin(userId) && ADMIN_2FA_SECRET) {
     return ADMIN_2FA_SECRET;
-  }
-  return null;
-}
-
-function getAdmin2FABackupCodes(userId: number): string[] | null {
-  if (isProtectedAdmin(userId) && ADMIN_2FA_BACKUP_CODES) {
-    return ADMIN_2FA_BACKUP_CODES;
   }
   return null;
 }
@@ -192,12 +182,13 @@ export function setupAuth(app: Express) {
         return res.status(401).json({ message: "Usuário não encontrado" });
       }
 
-      const secret = isProtectedAdmin(user.id) 
+      const isAdminEnvManaged = isProtectedAdmin(user.id);
+      const secret = isAdminEnvManaged 
         ? getAdmin2FASecret(user.id) 
         : user.twoFactorSecret;
       
-      const backupCodes = isProtectedAdmin(user.id)
-        ? getAdmin2FABackupCodes(user.id)
+      const backupCodes = isAdminEnvManaged
+        ? null
         : user.twoFactorBackupCodes;
 
       if (!secret) {
@@ -207,10 +198,13 @@ export function setupAuth(app: Express) {
 
       let isValid = verifyTwoFactorCode(secret, code);
 
-      if (!isValid && backupCodes) {
+      if (!isValid && backupCodes && !isAdminEnvManaged) {
         const backupResult = verifyBackupCode(code, backupCodes);
         if (backupResult.valid) {
           isValid = true;
+          const updatedCodes = [...backupCodes];
+          updatedCodes.splice(backupResult.usedIndex, 1);
+          await storage.updateUser(user.id, { twoFactorBackupCodes: updatedCodes });
         }
       }
 
@@ -381,7 +375,7 @@ export function setupAuth(app: Express) {
     if (isProtectedAdmin(user.id)) {
       return res.json({
         enabled: isAdmin2FAEnabled(user.id),
-        hasBackupCodes: !!(getAdmin2FABackupCodes(user.id)?.length),
+        hasBackupCodes: false,
         adminOnly: false,
         envManaged: true,
       });
