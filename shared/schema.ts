@@ -135,7 +135,7 @@ export const managerCommissions = pgTable("manager_commissions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// Adicionar tabela para armazenar token de segurança do admin
+// Adicionar tabela para armazenar token de segurança do admin (para saques)
 export const adminSecurityToken = pgTable("admin_security_token", {
   id: serial("id").primaryKey(),
   adminId: integer("admin_id")
@@ -143,6 +143,19 @@ export const adminSecurityToken = pgTable("admin_security_token", {
     .notNull(),
   token: text("token").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Tabela de protecao do admin - garante apenas 1 admin no sistema
+// O admin protegido nao pode ser demovido ou excluido
+export const adminGuard = pgTable("admin_guard", {
+  id: serial("id").primaryKey(),
+  protectedAdminId: integer("protected_admin_id")
+    .references(() => users.id)
+    .notNull()
+    .unique(), // Apenas 1 registro permitido
+  tokenHash: text("token_hash").notNull(), // SHA256 do token secreto
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  lockedAt: timestamp("locked_at"), // Quando o sistema foi bloqueado
 });
 
 // === SCHEMAS ===

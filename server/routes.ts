@@ -3066,6 +3066,61 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // ============================================
+  // ROTAS: Protecao do Admin (Single Admin Guard)
+  // ============================================
+  
+  const { lockAdmin, isSystemLocked, getProtectedAdminId, initializeAdminGuard } = await import("./services/adminGuard");
+  
+  // Inicializar triggers de protecao
+  try {
+    await initializeAdminGuard();
+  } catch (error) {
+    console.error("Erro ao inicializar admin guard:", error);
+  }
+
+  // Verificar status de protecao
+  app.get("/api/admin/guard/status", requireAdmin, async (req, res) => {
+    try {
+      const locked = await isSystemLocked();
+      const protectedId = await getProtectedAdminId();
+      const admin = req.user as any;
+      
+      res.json({
+        isLocked: locked,
+        protectedAdminId: protectedId,
+        isProtectedAdmin: protectedId === admin.id,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Bloquear sistema para proteger admin atual
+  app.post("/api/admin/guard/lock", requireAdmin, async (req, res) => {
+    const admin = req.user as any;
+    
+    try {
+      const result = await lockAdmin(admin.id);
+      
+      if (!result.success) {
+        return res.status(400).json({ message: result.error });
+      }
+
+      console.log(`[AdminGuard] Admin ${admin.id} (${admin.username}) protegido`);
+      
+      res.json({
+        message: "Sistema protegido. GUARDE ESTE TOKEN EM LOCAL SEGURO - ele sera exibido apenas uma vez!",
+        protected: true,
+        recoveryToken: result.token,
+        warning: "Este token e necessario para operacoes criticas. Nao sera possivel recupera-lo!",
+      });
+    } catch (error: any) {
+      console.error("Erro ao proteger admin:", error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // ============================================
   // ROTAS BSPAY - DEPOSITOS PIX
   // ============================================
 
