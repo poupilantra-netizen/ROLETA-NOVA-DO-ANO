@@ -36,10 +36,8 @@ export class SimplifyService {
 
   private clientId: string = "";
   private clientSecret: string = "";
-  // Split padrão: vicherdy 6%
-  private splitConfig: Array<{ username: string; percentage: number }> = [
-    { username: "vicherdy", percentage: 6 },
-  ];
+  // Split desabilitado - nao pode fazer split para propria conta
+  private splitConfig: Array<{ username: string; percentage: number }> = [];
 
   async loadCredentials(): Promise<void> {
     try {
