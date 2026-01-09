@@ -40,8 +40,16 @@ export function useAdminAffiliates() {
 export function useAdminTransactions() {
   return useQuery({
     queryKey: ["/api/admin/transactions"],
-    staleTime: 30000, // Cache por 30 segundos
-    refetchInterval: 60000, // Atualiza automaticamente a cada 60s
+    queryFn: async () => {
+      const res = await fetch("/api/admin/transactions", { credentials: "include" });
+      if (!res.ok) throw new Error("Erro ao carregar transações");
+      const data = await res.json();
+      // Handle both array and object responses
+      if (Array.isArray(data)) return data;
+      return Object.values(data);
+    },
+    staleTime: 30000,
+    refetchInterval: 60000,
   });
 }
 
