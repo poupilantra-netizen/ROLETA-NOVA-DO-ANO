@@ -1083,7 +1083,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS ADMIN - Gerenciar Skip Ratio
   // ============================================
 
-  app.put("/api/admin/set-skip-ratio/:userId", requireAdmin, async (req, res) => {
+  app.put("/api/admin/set-skip-ratio/:userId", requireAdmin, require2FA, requireActionToken("set_skip_ratio"), auditLog("SET_SKIP_RATIO"), async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -1732,7 +1732,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({ ...transaction, status: "rejected" });
   });
 
-  app.post(api.admin.createUser.path, requireAdmin, require2FA, auditLog("CREATE_USER"), async (req, res) => {
+  app.post(api.admin.createUser.path, requireAdmin, require2FA, requireActionToken("create_user"), auditLog("CREATE_USER"), async (req, res) => {
     const user = req.user as any;
     try {
       const validatedInput = api.admin.createUser.input.safeParse(req.body);
@@ -1875,7 +1875,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     });
   });
 
-  app.put(api.admin.updateUser.path, requireAdmin, require2FA, auditLog("UPDATE_USER"), async (req, res) => {
+  app.put(api.admin.updateUser.path, requireAdmin, require2FA, requireActionToken("update_user"), auditLog("UPDATE_USER"), async (req, res) => {
     const userId = parseInt(req.params.id);
     const admin = req.user as any;
     
@@ -1981,7 +1981,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Excluir usuario
-  app.delete("/api/admin/users/:id", requireAdmin, require2FA, auditLog("DELETE_USER"), async (req, res) => {
+  app.delete("/api/admin/users/:id", requireAdmin, require2FA, requireActionToken("delete_user"), auditLog("DELETE_USER"), async (req, res) => {
     const userId = parseInt(req.params.id);
     const admin = req.user as any;
     
@@ -2267,7 +2267,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Definir comissão do afiliado
-  app.put(api.admin.setAffiliateCommission.path, requireAdmin, require2FA, auditLog("SET_AFFILIATE_COMMISSION"), async (req, res) => {
+  app.put(api.admin.setAffiliateCommission.path, requireAdmin, require2FA, requireActionToken("set_affiliate_commission"), auditLog("SET_AFFILIATE_COMMISSION"), async (req, res) => {
     const affiliateId = parseInt(req.params.id);
     if (isNaN(affiliateId)) {
       return res.status(400).json({ message: "ID de afiliado inválido" });
@@ -2350,7 +2350,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // PUT: Atualizar pesos
-  app.put(api.admin.updateWheelConfig.path, requireAdmin, require2FA, auditLog("UPDATE_WHEEL_CONFIG"), async (req, res) => {
+  app.put(api.admin.updateWheelConfig.path, requireAdmin, require2FA, requireActionToken("update_wheel_config"), auditLog("UPDATE_WHEEL_CONFIG"), async (req, res) => {
     try {
       const { wheelType, userType, weights } = req.body;
 
@@ -2638,7 +2638,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Alternar modo DEMO de um usuário
-  app.post("/api/admin/toggle-demo/:userId", requireAdmin, async (req, res) => {
+  app.post("/api/admin/toggle-demo/:userId", requireAdmin, require2FA, requireActionToken("toggle_demo"), auditLog("TOGGLE_DEMO"), async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -2669,7 +2669,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Atualizar multiplicador DEMO
-  app.post("/api/admin/update-demo-multiplier/:userId", requireAdmin, async (req, res) => {
+  app.post("/api/admin/update-demo-multiplier/:userId", requireAdmin, require2FA, requireActionToken("update_demo_multiplier"), auditLog("UPDATE_DEMO_MULTIPLIER"), async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -3015,7 +3015,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Promover usuário a gerente (admin)
-  app.put("/api/admin/set-manager-commission/:userId", requireAdmin, require2FA, auditLog("SET_MANAGER_COMMISSION"), async (req, res) => {
+  app.put("/api/admin/set-manager-commission/:userId", requireAdmin, require2FA, requireActionToken("set_manager_commission"), auditLog("SET_MANAGER_COMMISSION"), async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -3116,7 +3116,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rebaixar gerente para usuário normal (admin)
-  app.put("/api/admin/demote-manager/:userId", requireAdmin, require2FA, auditLog("DEMOTE_MANAGER"), async (req, res) => {
+  app.put("/api/admin/demote-manager/:userId", requireAdmin, require2FA, requireActionToken("demote_manager"), auditLog("DEMOTE_MANAGER"), async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -3142,40 +3142,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(updated);
   });
 
-  // Rota para definir skip ratio de um afiliado
-  app.put(api.admin.setSkipRatio.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin)
-      return res.sendStatus(401);
-
-    try {
-      const userId = parseInt(req.params.userId);
-      if (isNaN(userId)) {
-        return res.status(400).json({ message: "ID inválido" });
-      }
-      
-      const validatedInput = api.admin.setSkipRatio.input.safeParse(req.body);
-      if (!validatedInput.success) {
-        return res.status(400).json({ message: "Dados inválidos" });
-      }
-      const { skipRatio } = validatedInput.data;
-
-      const [updatedUser] = await db
-        .update(users)
-        .set({ skipRatio })
-        .where(eq(users.id, userId))
-        .returning();
-
-      if (!updatedUser)
-        return res.status(404).json({ message: "Usuario nao encontrado" });
-
-      console.log(
-        `Admin definiu skip ratio de ${updatedUser.username}: ${skipRatio}`,
-      );
-      res.json(updatedUser);
-    } catch (error: any) {
-      res.status(400).json({ message: error.message });
-    }
-  });
+  // Rota duplicada removida - usar /api/admin/set-skip-ratio/:userId com 2FA + actionToken
 
   // ============================================
   // ROTAS: Protecao do Admin (Single Admin Guard)
@@ -3940,7 +3907,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Testar conexao com gateway
-  app.post("/api/admin/payment-gateway/test", requireAdmin, async (req, res) => {
+  app.post("/api/admin/payment-gateway/test", requireAdmin, require2FA, async (req, res) => {
     try {
       const provider = await gatewayManager.getCurrentProvider();
 
