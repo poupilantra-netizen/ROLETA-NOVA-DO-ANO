@@ -57,6 +57,7 @@ import {
 } from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { ROUTES } from "@shared/routes";
 import depositBannerImg from "@assets/download_1766560876251.jpg";
 
 const amountSchema = z.object({
@@ -122,8 +123,8 @@ export default function WalletPage() {
         amount: 0,
         expiresAt: "",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/wallet/balance"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/wallet/history"] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.wallet.balance] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.wallet.history] });
     }
   }, [depositStatus?.status, pixDialog.open]);
 

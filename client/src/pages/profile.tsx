@@ -7,6 +7,7 @@ import { useUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { ROUTES } from "@shared/routes";
 import { User, Lock, Phone, Mail, Save, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { TwoFactorSetup } from "@/components/two-factor-setup";
@@ -33,11 +34,11 @@ export default function ProfilePage() {
 
   const updateProfileMutation = useMutation({
     mutationFn: async (data: { fullName: string; email: string; phone: string }) => {
-      const response = await apiRequest("PATCH", "/api/profile", data);
+      const response = await apiRequest("PATCH", ROUTES.profile.update, data);
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.auth.me] });
       toast({
         title: "Perfil atualizado",
         description: "Seus dados foram salvos com sucesso.",
@@ -54,7 +55,7 @@ export default function ProfilePage() {
 
   const changePasswordMutation = useMutation({
     mutationFn: async (data: { currentPassword: string; newPassword: string }) => {
-      const response = await apiRequest("POST", "/api/profile/change-password", data);
+      const response = await apiRequest("POST", ROUTES.profile.changePassword, data);
       return response.json();
     },
     onSuccess: () => {

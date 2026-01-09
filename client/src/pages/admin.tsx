@@ -72,6 +72,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { ROUTES, API_PREFIX } from "@shared/routes";
 
 type AdminSection =
   | "visao-geral"
@@ -504,9 +505,9 @@ function DashboardView() {
 
 function AdminsView() {
   const { data, isLoading } = useQuery({
-    queryKey: ["/api/admin/admins"],
+    queryKey: [ROUTES.admin.admins],
     queryFn: async () => {
-      const res = await fetch("/api/admin/admins");
+      const res = await fetch(ROUTES.admin.admins);
       if (!res.ok) throw new Error("Failed to fetch admins");
       return res.json();
     }
@@ -607,11 +608,11 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
   }, [search]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["/api/admin/users", page, debouncedSearch],
+    queryKey: [ROUTES.admin.users, page, debouncedSearch],
     queryFn: async () => {
       const params = new URLSearchParams({ page: String(page), limit: "50" });
       if (debouncedSearch) params.append("search", debouncedSearch);
-      const res = await fetch(`/api/admin/users?${params}`);
+      const res = await fetch(`${ROUTES.admin.users}?${params}`);
       if (!res.ok) throw new Error("Failed to fetch users");
       return res.json();
     }
@@ -918,7 +919,7 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      const response = await fetch(`/api/admin/users/${userId}`, {
+      const response = await fetch(ROUTES.admin.user(userId), {
         method: "DELETE",
         credentials: "include",
       });
@@ -1468,7 +1469,7 @@ function SkipStatsButton({ affiliateId }: { affiliateId: number }) {
     if (stats) return;
     setIsLoading(true);
     try {
-      const response = await apiRequest("GET", `/api/admin/skip-stats/${affiliateId}`);
+      const response = await apiRequest("GET", ROUTES.admin.affiliateSkipStats(affiliateId));
       const data = await response.json();
       setStats(data.stats);
     } catch {
@@ -1898,7 +1899,7 @@ function DepositsView() {
     // First get CSRF token
     let csrfToken: string | null = null;
     try {
-      const csrfRes = await fetch('/api/csrf-token', { credentials: 'include' });
+      const csrfRes = await fetch(ROUTES.auth.csrfToken, { credentials: 'include' });
       if (csrfRes.ok) {
         const csrfData = await csrfRes.json();
         csrfToken = csrfData.csrfToken;
@@ -1910,7 +1911,7 @@ function DepositsView() {
       headers['x-csrf-token'] = csrfToken;
     }
     
-    const res = await fetch('/api/admin/action-token', {
+    const res = await fetch(ROUTES.auth.actionToken, {
       method: 'POST',
       headers,
       credentials: 'include',
@@ -1926,7 +1927,7 @@ function DepositsView() {
 
   const getCsrfToken = async (): Promise<string | null> => {
     try {
-      const res = await fetch('/api/csrf-token', { credentials: 'include' });
+      const res = await fetch(ROUTES.auth.csrfToken, { credentials: 'include' });
       if (res.ok) {
         const data = await res.json();
         return data.csrfToken;
@@ -1942,7 +1943,7 @@ function DepositsView() {
       const headers: Record<string, string> = { "x-action-token": actionToken };
       if (csrfToken) headers["x-csrf-token"] = csrfToken;
       
-      const res = await fetch(`/api/admin/deposits/${txId}/reject`, { 
+      const res = await fetch(ROUTES.admin.rejectDeposit(txId), { 
         method: "POST",
         headers,
         credentials: "include",
@@ -1970,7 +1971,7 @@ function DepositsView() {
       };
       if (csrfToken) headers["x-csrf-token"] = csrfToken;
       
-      const res = await fetch(`/api/admin/deposits/${pendingAction.id}/approve`, { 
+      const res = await fetch(ROUTES.admin.approveDeposit(pendingAction.id), { 
         method: "POST",
         headers,
         credentials: "include",
@@ -2925,12 +2926,12 @@ function ManagersView() {
   
   const { data: users } = useAdminUsers();
   const { data: managers, isLoading, refetch } = useQuery<any[]>({
-    queryKey: ["/api/admin/managers"],
+    queryKey: [ROUTES.admin.managers],
   });
 
   const handleSetManager = async (userId: number, commission: number) => {
     try {
-      const res = await fetch(`/api/admin/set-manager-commission/${userId}`, {
+      const res = await fetch(ROUTES.admin.setManagerCommission(userId), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ commission }),
@@ -2952,7 +2953,7 @@ function ManagersView() {
     const value = parseInt(commissionValue) || 0;
     if (value >= 0 && value <= 100) {
       try {
-        const res = await fetch(`/api/admin/set-manager-commission/${managerId}`, {
+        const res = await fetch(ROUTES.admin.setManagerCommission(managerId), {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ commission: value }),
@@ -2970,7 +2971,7 @@ function ManagersView() {
 
   const handleDemote = async (userId: number) => {
     try {
-      const res = await fetch(`/api/admin/demote-manager/${userId}`, { method: "PUT" });
+      const res = await fetch(ROUTES.admin.demoteManager(userId), { method: "PUT" });
       if (res.ok) {
         toast({ title: "Sucesso", description: "Gerente rebaixado para usuario." });
         refetch();
@@ -3266,7 +3267,7 @@ function PaymentGatewayView() {
     clientSecret?: string;
     isActive?: boolean;
   }>({
-    queryKey: ["/api/admin/payment-gateway"],
+    queryKey: [ROUTES.admin.paymentGateway],
   });
 
   useEffect(() => {
@@ -3284,7 +3285,7 @@ function PaymentGatewayView() {
       headers["x-2fa-code"] = twoFactorCode;
     }
     
-    const res = await fetch("/api/admin/payment-gateway", {
+    const res = await fetch(ROUTES.admin.paymentGateway, {
       method: "PUT",
       headers,
       body: JSON.stringify({ provider, clientId, clientSecret: secretToSend }),
@@ -3365,7 +3366,7 @@ function PaymentGatewayView() {
     setIsTesting(true);
     setTestResult(null);
     try {
-      const res = await fetch("/api/admin/payment-gateway/test", {
+      const res = await fetch(ROUTES.admin.testPaymentGateway, {
         method: "POST",
         credentials: "include",
       });
@@ -3554,7 +3555,7 @@ function GenerateSecurityTokenButton() {
 
   const generateToken = async () => {
     try {
-      const res = await fetch("/api/admin/generate-security-token", {
+      const res = await fetch(`/api/${API_PREFIX}/adm/generate-security-token`, {
         method: "POST",
         credentials: "include",
       });

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useUser } from "@/hooks/use-auth";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { ROUTES } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -89,23 +90,23 @@ export default function ManagerPanel() {
   const [withdrawDialog, setWithdrawDialog] = useState(false);
 
   const { data: stats, isLoading: statsLoading } = useQuery<ManagerStats>({
-    queryKey: ["/api/manager/stats"],
+    queryKey: [ROUTES.manager.stats],
     enabled: !!user && user.role === "manager",
   });
 
   const { data: inviteLink } = useQuery<InviteLinkData>({
-    queryKey: ["/api/manager/invite-link"],
+    queryKey: [ROUTES.manager.inviteLink],
     enabled: !!user && user.role === "manager",
   });
 
   const { data: withdrawals, refetch: refetchWithdrawals } = useQuery<any[]>({
-    queryKey: ["/api/affiliate/withdrawals"],
+    queryKey: [ROUTES.affiliate.withdrawals],
     enabled: !!user && user.role === "manager",
   });
 
   const withdrawMutation = useMutation({
     mutationFn: async (amount: number) => {
-      const response = await apiRequest("POST", "/api/affiliate/withdraw", { amount });
+      const response = await apiRequest("POST", ROUTES.affiliate.withdraw, { amount });
       return response.json();
     },
     onSuccess: () => {
@@ -115,7 +116,7 @@ export default function ManagerPanel() {
       });
       setWithdrawDialog(false);
       setWithdrawAmount("");
-      queryClient.invalidateQueries({ queryKey: ["/api/manager/stats"] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.manager.stats] });
       refetchWithdrawals();
     },
     onError: (error: any) => {
@@ -129,7 +130,7 @@ export default function ManagerPanel() {
 
   const promoteMutation = useMutation({
     mutationFn: async ({ userId, commission }: { userId: string; commission: number }) => {
-      const response = await apiRequest("POST", `/api/manager/promote-affiliate/${userId}`, { commission });
+      const response = await apiRequest("POST", ROUTES.manager.promoteAffiliate(userId), { commission });
       return response.json();
     },
     onSuccess: () => {
@@ -137,7 +138,7 @@ export default function ManagerPanel() {
         title: "Sucesso",
         description: "Usuario promovido a afiliado!",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/manager/stats"] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.manager.stats] });
       setPromoteDialog({ open: false, userId: "", username: "" });
     },
     onError: (error: any) => {
@@ -151,7 +152,7 @@ export default function ManagerPanel() {
 
   const updateCommissionMutation = useMutation({
     mutationFn: async ({ affiliateId, commission }: { affiliateId: string; commission: number }) => {
-      const response = await apiRequest("PUT", `/api/manager/update-affiliate-commission/${affiliateId}`, { commission });
+      const response = await apiRequest("PUT", ROUTES.manager.affiliates + `/${affiliateId}/commission`, { commission });
       return response.json();
     },
     onSuccess: () => {
@@ -159,7 +160,7 @@ export default function ManagerPanel() {
         title: "Sucesso",
         description: "Comissao atualizada!",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/manager/stats"] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.manager.stats] });
       setEditDialog({ open: false, affiliateId: "", username: "", currentCommission: 0 });
     },
     onError: (error: any) => {

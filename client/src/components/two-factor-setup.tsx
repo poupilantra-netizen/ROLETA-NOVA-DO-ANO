@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { ROUTES } from "@shared/routes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,12 +29,12 @@ export function TwoFactorSetup() {
   const [copiedSecret, setCopiedSecret] = useState(false);
 
   const { data: status, isLoading: statusLoading } = useQuery<{ enabled: boolean; hasBackupCodes: boolean }>({
-    queryKey: ["/api/auth/2fa/status"],
+    queryKey: [ROUTES.auth.setup2FA + "/status"],
   });
 
   const setupMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/auth/2fa/setup");
+      const response = await apiRequest("POST", ROUTES.auth.setup2FA);
       return response.json();
     },
     onSuccess: (data) => {
@@ -50,7 +51,7 @@ export function TwoFactorSetup() {
 
   const enableMutation = useMutation({
     mutationFn: async (code: string) => {
-      const response = await apiRequest("POST", "/api/auth/2fa/enable", { code });
+      const response = await apiRequest("POST", ROUTES.auth.setup2FA + "/enable", { code });
       return response.json();
     },
     onSuccess: (data) => {
@@ -58,8 +59,8 @@ export function TwoFactorSetup() {
       setShowBackupDialog(true);
       setSetupData(null);
       setVerifyCode("");
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/2fa/status"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.auth.setup2FA + "/status"] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.auth.me] });
       toast({
         title: "2FA Ativado",
         description: "Autenticacao de dois fatores foi ativada com sucesso.",
@@ -76,14 +77,14 @@ export function TwoFactorSetup() {
 
   const disableMutation = useMutation({
     mutationFn: async (data: { code: string; password: string }) => {
-      const response = await apiRequest("POST", "/api/auth/2fa/disable", data);
+      const response = await apiRequest("POST", ROUTES.auth.disable2FA, data);
       return response.json();
     },
     onSuccess: () => {
       setDisableCode("");
       setDisablePassword("");
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/2fa/status"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.auth.setup2FA + "/status"] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.auth.me] });
       toast({
         title: "2FA Desativado",
         description: "Autenticacao de dois fatores foi desativada.",

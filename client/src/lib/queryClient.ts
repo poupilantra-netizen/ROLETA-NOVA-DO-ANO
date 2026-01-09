@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { ROUTES, API_PREFIX } from "@shared/routes";
 
 const CACHE_KEY = "roleta2026_query_cache";
 const CACHE_VERSION = 1;
@@ -73,7 +74,7 @@ async function getCsrfToken(): Promise<string | null> {
   }
   
   try {
-    const res = await fetch('/api/csrf-token', { credentials: 'include' });
+    const res = await fetch(ROUTES.auth.csrfToken, { credentials: 'include' });
     if (res.ok) {
       const data = await res.json();
       cachedCsrfToken = data.csrfToken;
@@ -97,7 +98,7 @@ export async function apiRequest(
     ...customHeaders,
   };
   
-  if (url.includes('/api/admin') && method !== 'GET') {
+  if (url.includes(`/api/${API_PREFIX}/adm`) && method !== 'GET') {
     const csrfToken = await getCsrfToken();
     if (csrfToken) {
       headers['x-csrf-token'] = csrfToken;

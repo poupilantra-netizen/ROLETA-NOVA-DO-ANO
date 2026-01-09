@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@shared/routes";
+import { api, ROUTES } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 
 export function useBalance() {
@@ -109,7 +109,7 @@ export function usePixDeposit() {
       amount: number;
       expiresAt: string;
     }> => {
-      const res = await fetch("/api/deposits/create-pix", {
+      const res = await fetch(ROUTES.deposits.create, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amount }),
@@ -133,10 +133,10 @@ export function usePixDeposit() {
 
 export function useCheckDepositStatus(transactionId: string | null) {
   return useQuery({
-    queryKey: ["/api/deposits", transactionId, "status"],
+    queryKey: [ROUTES.deposits.create, transactionId, "status"],
     queryFn: async () => {
       if (!transactionId) return null;
-      const res = await fetch(`/api/deposits/${encodeURIComponent(transactionId)}/status`, {
+      const res = await fetch(ROUTES.deposits.status(transactionId), {
         credentials: "include",
       });
       if (!res.ok) return null;
@@ -194,7 +194,7 @@ export function useDemoReload() {
 
   return useMutation({
     mutationFn: async () => {
-      const res = await fetch("/api/wallet/demo-reload", {
+      const res = await fetch(ROUTES.wallet.demoReload, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
@@ -234,7 +234,7 @@ export function useDemoWithdraw() {
       amount: number;
       pixKey: string;
     }) => {
-      const res = await fetch("/api/wallet/demo-withdraw", {
+      const res = await fetch(ROUTES.wallet.demoWithdraw, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amount, pixKey }),

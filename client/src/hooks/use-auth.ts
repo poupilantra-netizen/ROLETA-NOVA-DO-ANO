@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, type InsertUser } from "@shared/routes";
+import { api, ROUTES, type InsertUser } from "@shared/routes";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 
@@ -85,7 +85,7 @@ export function useVerify2FA() {
 
   return useMutation({
     mutationFn: async (code: string) => {
-      const res = await fetch("/api/auth/2fa/verify-login", {
+      const res = await fetch(ROUTES.auth.verify2FA, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code }),

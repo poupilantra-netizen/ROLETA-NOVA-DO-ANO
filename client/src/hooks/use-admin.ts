@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl } from "@shared/routes";
+import { api, buildUrl, ROUTES, API_PREFIX } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 
 export function useAdminStats(period: string = "all") {
@@ -39,9 +39,9 @@ export function useAdminAffiliates() {
 
 export function useAdminTransactions() {
   return useQuery({
-    queryKey: ["/api/admin/transactions"],
+    queryKey: [ROUTES.admin.transactions],
     queryFn: async () => {
-      const res = await fetch("/api/admin/transactions", { credentials: "include" });
+      const res = await fetch(ROUTES.admin.transactions, { credentials: "include" });
       if (!res.ok) throw new Error("Erro ao carregar transações");
       const data = await res.json();
       // Handle both array and object responses
@@ -56,9 +56,9 @@ export function useAdminTransactions() {
 // Hook específico para depósitos com cache otimizado
 export function useAdminDeposits() {
   return useQuery({
-    queryKey: ["/api/admin/deposits"],
+    queryKey: [ROUTES.admin.deposits],
     queryFn: async () => {
-      const res = await fetch("/api/admin/transactions", {
+      const res = await fetch(ROUTES.admin.transactions, {
         credentials: "include",
       });
       if (!res.ok) throw new Error("Erro ao carregar depósitos");
@@ -90,7 +90,7 @@ async function getCsrfToken(): Promise<string | null> {
   }
   
   try {
-    const res = await fetch('/api/csrf-token', { credentials: 'include' });
+    const res = await fetch(ROUTES.auth.csrfToken, { credentials: 'include' });
     if (res.ok) {
       const data = await res.json();
       cachedCsrfToken = data.csrfToken;
@@ -110,7 +110,7 @@ async function getActionToken(action: string, targetId: string): Promise<string>
     headers['x-csrf-token'] = csrfToken;
   }
   
-  const res = await fetch('/api/admin/action-token', {
+  const res = await fetch(ROUTES.auth.actionToken, {
     method: 'POST',
     headers,
     credentials: 'include',
