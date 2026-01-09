@@ -307,6 +307,15 @@ function formatCurrency(cents: number): string {
   return `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
 }
 
+function formatDate(dateStr: string | Date | null | undefined, includeTime = false): string {
+  if (!dateStr) return "-";
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return "-";
+  return includeTime 
+    ? date.toLocaleString("pt-BR") 
+    : date.toLocaleDateString("pt-BR");
+}
+
 function StatCard({
   title,
   value,
@@ -1142,7 +1151,7 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
                           {tx.status === 'completed' ? 'Aprovado' : tx.status === 'pending' ? 'Pendente' : 'Cancelado'}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm">{new Date(tx.createdAt).toLocaleDateString("pt-BR")}</TableCell>
+                      <TableCell className="text-sm">{formatDate(tx.createdAt)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -1176,7 +1185,7 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
                           {tx.status === 'completed' ? 'Aprovado' : tx.status === 'pending' ? 'Pendente' : 'Rejeitado'}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm">{new Date(tx.createdAt).toLocaleDateString("pt-BR")}</TableCell>
+                      <TableCell className="text-sm">{formatDate(tx.createdAt)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -2075,7 +2084,7 @@ function DepositsView() {
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <p className="font-mono text-lg font-bold text-green-500">{formatCurrency(tx.amount)}</p>
-                      <p className="text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleString("pt-BR")}</p>
+                      <p className="text-xs text-muted-foreground">{formatDate(tx.createdAt, true)}</p>
                     </div>
                     {tx.status === "pending" && (
                       <div className="flex items-center gap-1">
@@ -2153,7 +2162,7 @@ function DepositsView() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground text-sm">
-                        {new Date(tx.createdAt).toLocaleString("pt-BR")}
+                        {formatDate(tx.createdAt, true)}
                       </TableCell>
                       <TableCell>
                         {tx.status === "pending" && (
@@ -2516,7 +2525,7 @@ function WithdrawalsView() {
                           </div>
                         )}
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleDateString("pt-BR")}</p>
+                          <p className="text-xs text-muted-foreground">{formatDate(tx.createdAt)}</p>
                           <p className="font-mono text-lg font-bold text-red-500">{formatCurrency(tx.amount)}</p>
                         </div>
                       </div>
@@ -2572,7 +2581,7 @@ function WithdrawalsView() {
                           </Badge>
                         </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
-                          {new Date(tx.createdAt).toLocaleDateString("pt-BR")}
+                          {formatDate(tx.createdAt)}
                         </TableCell>
                       </TableRow>
                     ))
