@@ -1,0 +1,116 @@
+2026-01-09 09:58:46.12
+d96fce01
+User
+12:58:46 PM [express] GET /api/wallet/balance 304 in 93ms
+2026-01-09 09:58:46.51
+d96fce01
+User
+12:58:46 PM [express] GET /api/affiliate/stats 200 in 512ms
+2026-01-09 09:58:51.90
+d96fce01
+User
+12:58:51 PM [express] GET /api/admin/affiliates 200 in 112ms
+2026-01-09 09:58:54.02
+d96fce01
+User
+12:58:54 PM [express] GET /api/wallet/balance 304 in 85ms
+2026-01-09 09:58:56.95
+d96fce01
+User
+12:58:56 PM [express] GET /api/wallet/balance 304 in 89ms
+2026-01-09 09:59:02.07
+d96fce01
+User
+[SECURITY] Invalid origin/referer - Origin: undefined, Referer: undefined, IP: 136.111.203.8
+2026-01-09 09:59:02.07
+d96fce01
+User
+12:59:02 PM [express] POST /api/deposits/webhook 403 in 1ms
+2026-01-09 09:59:07.91
+d96fce01
+User
+12:59:07 PM [express] GET /api/auth/me 304 in 64ms
+2026-01-09 09:59:07.92
+d96fce01
+User
+12:59:07 PM [express] GET /api/wallet/balance 304 in 87ms
+2026-01-09 09:59:16.62
+d96fce01
+User
+12:59:16 PM [express] GET /api/wallet/balance 304 in 93ms
+2026-01-09 09:59:16.62
+d96fce01
+User
+12:59:16 PM [express] GET /api/wallet/history 304 in 92ms
+2026-01-09 09:59:17.00
+d96fce01
+User
+12:59:17 PM [express] GET /api/admin/withdrawals/pending 200 in 111ms
+2026-01-09 09:59:17.00
+d96fce01
+User
+12:59:17 PM [express] GET /api/admin/transactions 200 in 118ms
+2026-01-09 09:59:24.69
+d96fce01
+User
+12:59:24 PM [express] GET /api/wallet/history 304 in 85ms
+2026-01-09 09:59:24.69
+d96fce01
+User
+12:59:24 PM [express] GET /api/wallet/balance 304 in 85ms
+2026-01-09 09:59:35.05
+d96fce01
+User
+12:59:35 PM [express] GET /api/wallet/history 304 in 83ms
+2026-01-09 09:59:35.06
+d96fce01
+User
+12:59:35 PM [express] GET /api/wallet/balance 304 in 87ms
+2026-01-09 09:59:39.81
+d96fce01
+User
+12:59:39 PM [express] GET /api/auth/me 304 in 62ms
+2026-01-09 09:59:39.82
+d96fce01
+User
+12:59:39 PM [express] GET /api/auth/2fa/status 200 in 63ms
+2026-01-09 10:00:04.46
+d96fce01
+User
+1:00:04 PM [express] POST /api/auth/logout 200 in 108ms
+2026-01-09 10:00:11.44
+d96fce01
+User
+1:00:11 PM [express] GET /api/auth/me 401 in 1ms
+2026-01-09 10:01:06.70
+d96fce01
+User
+1:01:06 PM [express] GET /api/wallet/balance 200 in 83ms
+2026-01-09 10:01:06.83
+d96fce01
+User
+1:01:06 PM [express] GET /api/auth/me 304 in 196ms
+2026-01-09 10:01:11.13
+d96fce01
+User
+1:01:11 PM [express] GET /api/auth/me 401 in 43ms
+2026-01-09 10:01:11.17
+d96fce01
+User
+1:01:11 PM [express] POST /api/auth/logout 200 in 109ms
+2026-01-09 10:01:15.47
+d96fce01
+User
+1:01:15 PM [express] POST /api/auth/login 200 in 112ms
+2026-01-09 10:01:21.99
+d96fce01
+User
+1:01:21 PM [express] POST /api/auth/register 400 in 67ms
+2026-01-09 10:01:23.41
+d96fce01
+User
+1:01:23 PM [express] GET /api/auth/me 401 in 1ms
+2026-01-09 10:01:27.33
+d96fce01
+User
+1:01:27 PM [express] GET /api/auth/me 401 in 42ms
