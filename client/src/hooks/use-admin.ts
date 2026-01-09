@@ -74,9 +74,11 @@ export function usePendingWithdrawals() {
   return useQuery({
     queryKey: [api.admin.pendingWithdrawals.path],
     queryFn: async () => {
-      const res = await fetch(api.admin.pendingWithdrawals.path);
+      const res = await fetch(api.admin.pendingWithdrawals.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch pending withdrawals");
-      return api.admin.pendingWithdrawals.responses[200].parse(await res.json());
+      const data = await res.json();
+      if (Array.isArray(data)) return data;
+      return Object.values(data);
     },
   });
 }
