@@ -229,21 +229,27 @@ export function useCreateUser() {
       role?: string;
       balance?: number;
       isDemo?: boolean;
+      twoFactorCode?: string;
     }) => {
+      const { twoFactorCode, ...userData } = data;
       const actionToken = await getActionToken('create_user', 'new');
       const csrfToken = await getCsrfToken();
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       headers['x-action-token'] = actionToken;
       if (csrfToken) headers['x-csrf-token'] = csrfToken;
+      if (twoFactorCode) headers['x-2fa-code'] = twoFactorCode;
       
       const res = await fetch(api.admin.createUser.path, {
         method: 'POST',
         headers,
         credentials: 'include',
-        body: JSON.stringify(data),
+        body: JSON.stringify(userData),
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
+        if (json.requires2FA) {
+          throw { requires2FA: true, message: json.message };
+        }
         throw new Error(json.message || "Failed to create user");
       }
       return res.json();
