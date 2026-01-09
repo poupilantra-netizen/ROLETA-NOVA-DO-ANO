@@ -3285,6 +3285,19 @@ function PaymentGatewayView() {
       headers["x-2fa-code"] = twoFactorCode;
     }
     
+    // Obter token CSRF
+    try {
+      const csrfRes = await fetch(ROUTES.auth.csrfToken, { credentials: 'include' });
+      if (csrfRes.ok) {
+        const csrfData = await csrfRes.json();
+        if (csrfData.csrfToken) {
+          headers['x-csrf-token'] = csrfData.csrfToken;
+        }
+      }
+    } catch (e) {
+      console.error('Erro ao obter CSRF token:', e);
+    }
+    
     const res = await fetch(ROUTES.admin.paymentGateway, {
       method: "PUT",
       headers,
