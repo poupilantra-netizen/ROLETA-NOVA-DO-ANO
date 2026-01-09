@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, ROUTES, type InsertUser } from "@shared/routes";
+import { api, ROUTES } from "@shared/routes";
+import type { InsertUser } from "@shared/schema";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 
@@ -134,11 +135,12 @@ export function useRegister() {
       });
 
       if (!res.ok) {
-        if (res.status === 400) {
-          const error = api.auth.register.responses[400].parse(await res.json());
-          throw new Error(error.message);
+        try {
+          const errorData = await res.json();
+          throw new Error(errorData.message || "Falha no cadastro");
+        } catch {
+          throw new Error("Falha no cadastro");
         }
-        throw new Error("Registration failed");
       }
       return api.auth.register.responses[201].parse(await res.json());
     },
@@ -149,7 +151,7 @@ export function useRegister() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Registration failed",
+        title: "Erro",
         description: error.message,
       });
     },

@@ -133,16 +133,34 @@ export function setupAuth(app: Express) {
       if (typeof username !== 'string' || typeof password !== 'string') {
         return res.status(400).json({ message: "Dados inválidos" });
       }
+
+      const trimmedUsername = username.trim();
       
-      const existingUser = await storage.getUserByUsername(username);
+      if (trimmedUsername.includes(' ')) {
+        return res.status(400).json({ message: "Nome de usuário não pode conter espaços" });
+      }
+      
+      if (trimmedUsername.length < 3) {
+        return res.status(400).json({ message: "Nome de usuário deve ter pelo menos 3 caracteres" });
+      }
+      
+      if (trimmedUsername.length > 30) {
+        return res.status(400).json({ message: "Nome de usuário deve ter no máximo 30 caracteres" });
+      }
+      
+      if (!/^[a-zA-Z0-9_]+$/.test(trimmedUsername)) {
+        return res.status(400).json({ message: "Nome de usuário só pode conter letras, números e _" });
+      }
+      
+      const existingUser = await storage.getUserByUsername(trimmedUsername);
       if (existingUser) {
-        return res.status(400).send("Username already exists");
+        return res.status(400).json({ message: "Este nome de usuário já existe" });
       }
 
       const hashedPassword = await hashPassword(password);
       
       const user = await storage.createUser({
-        username: username.trim(),
+        username: trimmedUsername,
         password: hashedPassword,
         referredBy: typeof referredBy === 'string' ? referredBy.trim() : undefined,
       });
