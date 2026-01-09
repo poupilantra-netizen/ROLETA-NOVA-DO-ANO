@@ -1616,7 +1616,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rejeitar depósito
-  app.post("/api/admin/deposits/:id/reject", requireAdmin, auditLog("REJECT_DEPOSIT"), async (req, res) => {
+  app.post("/api/admin/deposits/:id/reject", requireAdmin, require2FA, auditLog("REJECT_DEPOSIT"), async (req, res) => {
     const transactionId = parseInt(req.params.id);
     if (isNaN(transactionId)) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -1655,7 +1655,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({ ...transaction, status: "rejected" });
   });
 
-  app.post(api.admin.createUser.path, requireAdmin, async (req, res) => {
+  app.post(api.admin.createUser.path, requireAdmin, require2FA, auditLog("CREATE_USER"), async (req, res) => {
     const user = req.user as any;
     try {
       const validatedInput = api.admin.createUser.input.safeParse(req.body);
@@ -1798,10 +1798,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     });
   });
 
-  app.put(api.admin.updateUser.path, requireAdmin, async (req, res) => {
+  app.put(api.admin.updateUser.path, requireAdmin, require2FA, auditLog("UPDATE_USER"), async (req, res) => {
     const userId = parseInt(req.params.id);
+    const admin = req.user as any;
+    
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID inválido" });
+    }
+
+    // Verificar se está tentando modificar o admin protegido
+    const PROTECTED_ADMIN_ID = process.env.PROTECTED_ADMIN_ID ? parseInt(process.env.PROTECTED_ADMIN_ID, 10) : null;
+    if (PROTECTED_ADMIN_ID && userId === PROTECTED_ADMIN_ID && admin.id !== PROTECTED_ADMIN_ID) {
+      console.warn(`[SECURITY] Tentativa de modificar admin protegido por ${admin.username}`);
+      return res.status(403).json({ message: "Não é possível modificar o administrador protegido" });
     }
 
     try {
@@ -1810,6 +1819,37 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(400).json({ message: "Dados inválidos" });
       }
       const updateData = validatedInput.data;
+
+      // SEGURANÇA: Bloquear mudanças de role para admin/manager sem token de recuperação
+      const sensitiveRoles = ["admin", "manager"];
+      if (updateData.role && sensitiveRoles.includes(updateData.role)) {
+        const recoveryToken = req.headers["x-recovery-token"] as string;
+        const ADMIN_RECOVERY_TOKEN = process.env.ADMIN_RECOVERY_TOKEN;
+        
+        if (!recoveryToken || recoveryToken !== ADMIN_RECOVERY_TOKEN) {
+          console.warn(`[SECURITY] Tentativa de promover usuário ${userId} para ${updateData.role} sem token de recuperação por ${admin.username}`);
+          return res.status(403).json({ 
+            message: "Token de recuperação necessário para promover usuários a roles privilegiados",
+            requiresRecoveryToken: true
+          });
+        }
+        
+        console.log(`[SECURITY] Admin ${admin.username} promoveu usuário ${userId} para ${updateData.role} com token de recuperação`);
+      }
+
+      // SEGURANÇA: Bloquear mudanças de isAdmin
+      if ('isAdmin' in updateData) {
+        const recoveryToken = req.headers["x-recovery-token"] as string;
+        const ADMIN_RECOVERY_TOKEN = process.env.ADMIN_RECOVERY_TOKEN;
+        
+        if (!recoveryToken || recoveryToken !== ADMIN_RECOVERY_TOKEN) {
+          console.warn(`[SECURITY] Tentativa de alterar isAdmin do usuário ${userId} sem token de recuperação por ${admin.username}`);
+          return res.status(403).json({ 
+            message: "Token de recuperação necessário para alterar status de administrador",
+            requiresRecoveryToken: true
+          });
+        }
+      }
 
       // Se promovendo para afiliado e não tem referralCode, gerar um
       if (updateData.role === "affiliate") {
@@ -1864,7 +1904,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Excluir usuario
-  app.delete("/api/admin/users/:id", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/users/:id", requireAdmin, require2FA, auditLog("DELETE_USER"), async (req, res) => {
     const userId = parseInt(req.params.id);
     const admin = req.user as any;
     
@@ -2150,7 +2190,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Definir comissão do afiliado
-  app.put(api.admin.setAffiliateCommission.path, requireAdmin, async (req, res) => {
+  app.put(api.admin.setAffiliateCommission.path, requireAdmin, require2FA, auditLog("SET_AFFILIATE_COMMISSION"), async (req, res) => {
     const affiliateId = parseInt(req.params.id);
     if (isNaN(affiliateId)) {
       return res.status(400).json({ message: "ID de afiliado inválido" });
@@ -2233,7 +2273,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // PUT: Atualizar pesos
-  app.put(api.admin.updateWheelConfig.path, requireAdmin, async (req, res) => {
+  app.put(api.admin.updateWheelConfig.path, requireAdmin, require2FA, auditLog("UPDATE_WHEEL_CONFIG"), async (req, res) => {
     try {
       const { wheelType, userType, weights } = req.body;
 
@@ -2898,7 +2938,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Promover usuário a gerente (admin)
-  app.put("/api/admin/set-manager-commission/:userId", requireAdmin, async (req, res) => {
+  app.put("/api/admin/set-manager-commission/:userId", requireAdmin, require2FA, auditLog("SET_MANAGER_COMMISSION"), async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -2999,7 +3039,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rebaixar gerente para usuário normal (admin)
-  app.put("/api/admin/demote-manager/:userId", requireAdmin, async (req, res) => {
+  app.put("/api/admin/demote-manager/:userId", requireAdmin, require2FA, auditLog("DEMOTE_MANAGER"), async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });

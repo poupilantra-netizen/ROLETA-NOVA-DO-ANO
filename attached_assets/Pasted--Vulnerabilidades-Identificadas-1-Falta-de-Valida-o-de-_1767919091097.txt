@@ -1,0 +1,53 @@
+### *Vulnerabilidades Identificadas:*
+
+1. Falta de Validação de Token de Segurança nas Rotas Críticas
+   - A rota PUT /api/admin/users/:id (linha 1798) permite atualizar usuários, incluindo o campo role, sem validar o token de segurança
+   - Embora exista um sistema de tokens de segurança (adminSecurityToken), ele não é validado nas rotas de atualização de usuários
+
+2. Escalação de Privilégios via API
+   - O atacante conseguiu alterar o role do usuário hacktest123 para admin através da rota de atualização
+   - Logs mostram: ✏️ Usuário atualizado: { userId: 10069, username: 'hacktest123', campos: [ 'role' ] }
+
+3. Ausência de Validação de Token nas Rotas de Saque
+   - As rotas POST /api/admin/approve-withdrawal/:id não validam o token de segurança
+   - Permitiu aprovação de saques sem a validação adicional necessária
+
+### *Sequência do Ataque (baseada nos logs):*
+
+1. 13:16:28 - Atacante atualizou o usuário hacktest123 alterando o campo role
+2. 13:16:29 - Verificou os dados do usuário e listou usuários admin
+3. 13:51:50 - Fez login como admin: [SECURITY] Admin logado - IP: 168.194.136.249, Usuario: adm_1767891005981
+4. 13:51:50-55 - Acessou rotas administrativas (pending-withdrawals, payment-gateway, stats)
+
+### *Possíveis Vetores de Ataque:*
+
+1. Token de Sessão Comprometido - Atacante pode ter obtido um token de sessão válido de admin
+2. Bypass de Autenticação - Explorou alguma falha na validação de autenticação
+3. Credenciais Vazadas - Obteve credenciais de admin através de outros meios
+
+### *Recomendações de Correção:*
+
+1. Implementar Validação de Token de Segurança:
+typescript
+// Adicionar validação em todas as rotas críticas
+const [storedToken] = await db
+  .select()
+  .from(adminSecurityToken)
+  .where(eq(adminSecurityToken.adminId, admin.id));
+
+if (!storedToken || storedToken.token !== req.body.securityToken) {
+  return res.status(403).json({ message: "Token de segurança inválido" });
+}
+
+
+2. Adicionar Log de Auditoria Detalhado:
+typescript
+// Log todas as alterações críticas
+console.log([AUDIT] ${admin.username} alterou role de ${targetUser.username} de ${oldRole} para ${newRole});
+
+
+3. Implementar Rate Limiting nas Rotas Admin
+4. Adicionar Validação de IP para Operações Críticas
+5. Implementar Notificações de Segurança para Alterações de Role
+
+As alterações que você já fez (2FA, migração de banco e servidor) são excelentes medidas preventivas. O problema principal foi a falta de validação do token de segurança nas rotas de atualização de usuários.
