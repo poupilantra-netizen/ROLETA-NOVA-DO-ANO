@@ -1943,7 +1943,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     };
 
     res.json({
-      user: userData,
+      user: { ...userData, realId: userData.id },
       stats,
       recentDeposits: userDeposits.slice(-10).reverse(),
       recentWithdrawals: userWithdrawals.slice(-10).reverse(),
