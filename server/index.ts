@@ -67,12 +67,11 @@ const loginLimiter = rateLimit({
   validate: { xForwardedForHeader: false },
 });
 
-// Rate limiter para registro (3 contas/hora por IP)
+// Rate limiter para registro (DESATIVADO - sem limite)
 const registerLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 3,
-  message: { message: "Limite de registros atingido. Aguarde 1 hora." },
-  standardHeaders: true,
+  windowMs: 60 * 1000,
+  max: 0, // 0 = ilimitado
+  standardHeaders: false,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
 });
