@@ -228,13 +228,24 @@ export function useCreateUser() {
       phone?: string;
       role?: string;
       balance?: number;
+      isDemo?: boolean;
     }) => {
+      const actionToken = await getActionToken('create_user', 'new');
+      const csrfToken = await getCsrfToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      headers['x-action-token'] = actionToken;
+      if (csrfToken) headers['x-csrf-token'] = csrfToken;
+      
       const res = await fetch(api.admin.createUser.path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        credentials: 'include',
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error("Failed to create user");
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.message || "Failed to create user");
+      }
       return res.json();
     },
     onSuccess: () => {
