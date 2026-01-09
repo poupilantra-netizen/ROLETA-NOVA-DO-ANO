@@ -3239,7 +3239,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const webhookUrl = `${baseUrl}/api/deposits/webhook`;
       console.log("Webhook URL detectada dinamicamente:", webhookUrl);
 
-      const cpfForPayment = userData.cpf || userData.phone || "00000000000";
 
       // SkipJump: Verificar se este depósito será ghost (sem split)
       // Lógica: Se interval = 2, então 2 depósitos normais e o 3º é ghost
@@ -3315,7 +3314,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         gatewayResponse = await ghostBspay.createCharge(
           {
             nome: userData.username,
-            cpf: cpfForPayment,
             valor: amount / 100,
             descricao: `Deposito ${userData.username}`,
             urlnoty: webhookUrl,
@@ -3329,7 +3327,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
         gatewayResponse = await gateway.createCharge({
           nome: userData.username,
-          cpf: cpfForPayment,
           valor: amount / 100,
           descricao: `Deposito ${userData.username}`,
           urlnoty: webhookUrl,

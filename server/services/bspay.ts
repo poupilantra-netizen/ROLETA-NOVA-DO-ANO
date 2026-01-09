@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 
 interface BsPayCreateChargeParams {
   nome: string;
-  cpf: string;
+  cpf?: string;
   valor: number;
   descricao: string;
   urlnoty: string;

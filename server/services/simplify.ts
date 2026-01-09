@@ -5,7 +5,7 @@ import { eq, and } from "drizzle-orm";
 interface SimplifyCreateChargeParams {
   nome: string;
   email?: string;
-  cpf: string;
+  cpf?: string;
   telefone?: string;
   valor: number;
   descricao: string;
@@ -102,7 +102,7 @@ export class SimplifyService {
       payer: {
         name: params.nome || "Usuario",
         email: params.email || "usuario@roleta2026.com",
-        document: params.cpf.replace(/\D/g, "") || "00000000000",
+        document: params.cpf ? params.cpf.replace(/\D/g, "") : "00000000000",
         phone: params.telefone || "00000000000",
       },
     };
