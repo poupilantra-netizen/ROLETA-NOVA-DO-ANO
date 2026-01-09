@@ -5,12 +5,18 @@ const BLOCKED_USER_AGENTS = [
   'wget',
   'python-requests',
   'httpie',
-  'insomnia'
+  'insomnia',
+  'postman'
 ];
+
+const ALLOWED_HOSTS = (process.env.ALLOWED_HOSTS || '').split(',').filter(Boolean);
 
 const ALLOWED_ORIGINS = [
   process.env.FRONTEND_URL,
+  ...ALLOWED_HOSTS.map(h => `https://${h}`),
+  ...ALLOWED_HOSTS.map(h => `https://www.${h}`),
   process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER?.toLowerCase()}.repl.co` : null,
+  process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null,
   'http://localhost:5000',
   'http://0.0.0.0:5000'
 ].filter(Boolean) as string[];
