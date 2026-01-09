@@ -3466,11 +3466,14 @@ function PaymentGatewayView() {
                 type="password"
                 value={clientSecret}
                 onChange={(e) => setClientSecret(e.target.value)}
-                placeholder="seu_client_secret"
+                placeholder={config?.isActive ? "••••••••••••••••••••" : "seu_client_secret"}
                 data-testid="input-gateway-client-secret"
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Para alterar, limpe e digite o novo secret
+                {config?.isActive && clientSecret.includes("*") 
+                  ? "Secret configurado. Para alterar, limpe o campo e digite o novo."
+                  : "Para alterar, limpe e digite o novo secret"
+                }
               </p>
             </div>
 
