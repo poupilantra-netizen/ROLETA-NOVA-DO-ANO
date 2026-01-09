@@ -70,9 +70,12 @@ Preferred communication style: Simple, everyday language.
   - `ADMIN_RECOVERY_TOKEN`: Required for privilege escalation (role changes to admin/manager)
 - **Critical Route Protection**:
   - All sensitive admin routes require 2FA verification
+  - **Action Token System**: One-time tokens required for ALL admin mutations (createUser, updateUser, deleteUser, setAffiliateCommission, setSkipRatio, toggleDemo, updateDemoMultiplier, updateWheelConfig, setManagerCommission, demoteManager)
+  - Tokens bound to: action type, target ID, user ID, IP address, 5-minute expiry
   - Audit logging on all mutations (user CRUD, withdrawals, deposits, commissions)
   - Role/isAdmin changes require recovery token in addition to 2FA
   - Protected admin cannot be modified by other admin accounts
+  - **Balance Field Protection**: balance, balanceRollover, balanceBonus, balanceBlocked, balanceAffiliate, balanceDemo fields REMOVED from admin createUser/updateUser schemas - balances can only be modified through dedicated financial workflows (deposits/withdrawals)
 - **API Security**:
   - ID encryption using AES-256-GCM (server/utils/crypto.ts)
   - Origin validation blocks requests from curl/Postman in production
