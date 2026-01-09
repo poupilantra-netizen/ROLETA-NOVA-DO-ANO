@@ -131,7 +131,6 @@ export function CanvasWheel({
   useEffect(() => {
     if (targetAngle === null || !spinning || !isActive) return;
 
-    console.log("🎯 Target Angle recebido do backend:", targetAngle);
 
     // ✅ CORREÇÃO CRÍTICA: Contabilizar a rotação acumulada
     // Rotação atual em graus e radianos
@@ -159,16 +158,6 @@ export function CanvasWheel({
     // Calcular rotação final
     const finalRotation = current + fullRotations + angleToRotateBackRad;
 
-    console.log("📊 Cálculos da Animação:", {
-      currentRotationDeg: currentDeg,
-      currentNormalizedDeg: currentDegNormalized,
-      whereIsNowDeg: whereIsNowDeg,
-      angleToRotateBackDeg: angleToRotateBackDeg,
-      numSpins,
-      targetAngleDeg: targetAngle,
-      finalRotationDeg: (finalRotation * 180) / Math.PI,
-      direction: "rotate considering current position",
-    });
 
     animationStartRotationRef.current = current;
     targetRotationRef.current = finalRotation;

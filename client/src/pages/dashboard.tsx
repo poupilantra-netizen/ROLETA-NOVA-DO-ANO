@@ -122,7 +122,6 @@ export default function Dashboard() {
         { wheelType: activeWheel, betAmount },
         {
           onSuccess: (result) => {
-            console.log("🎰 Resultado do spin:", result);
 
             setPrizeResult({
               label: result.prizeLabel,

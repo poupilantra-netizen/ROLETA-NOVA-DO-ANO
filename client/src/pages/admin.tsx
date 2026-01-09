@@ -1471,8 +1471,8 @@ function SkipStatsButton({ affiliateId }: { affiliateId: number }) {
       const response = await apiRequest("GET", `/api/admin/skip-stats/${affiliateId}`);
       const data = await response.json();
       setStats(data.stats);
-    } catch (error) {
-      console.error("Erro ao buscar stats de skip:", error);
+    } catch {
+      // Silent fail
     } finally {
       setIsLoading(false);
     }
