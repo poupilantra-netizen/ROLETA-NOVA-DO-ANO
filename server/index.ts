@@ -96,13 +96,9 @@ const adminLimiter = rateLimit({
 });
 
 // Aplicar rate limiters por rota (usando rotas ofuscadas)
+// TODOS OS RATE LIMITS REMOVIDOS - solicitação do admin
+// Apenas login mantém limite para segurança contra brute force
 app.use(ROUTES.auth.login, loginLimiter);
-// Registro sem limite - removido por solicitação do admin
-app.use(ROUTES.wallet.deposit, financialLimiter);
-app.use(ROUTES.wallet.withdraw, financialLimiter);
-app.use(ROUTES.affiliate.withdraw, financialLimiter);
-app.use(`/api/${API_PREFIX}/adm`, adminLimiter);
-app.use("/api", globalLimiter);
 
 declare module "http" {
   interface IncomingMessage {
