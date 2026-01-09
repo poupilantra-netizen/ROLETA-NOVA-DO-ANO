@@ -232,7 +232,7 @@ export function useCreateUser() {
       twoFactorCode?: string;
     }) => {
       const { twoFactorCode, ...userData } = data;
-      const actionToken = await getActionToken('create_user', 'new');
+      const actionToken = await getActionToken('create_user', 'system');
       const csrfToken = await getCsrfToken();
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       headers['x-action-token'] = actionToken;
