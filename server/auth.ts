@@ -165,9 +165,20 @@ export function setupAuth(app: Express) {
         });
       }
 
-      req.login(user, (loginErr) => {
-        if (loginErr) return next(loginErr);
-        res.status(200).json(sanitizeUser(user));
+      // SEGURANÇA: Regenerar sessão após login para prevenir session fixation
+      const oldSession = req.session;
+      req.session.regenerate((regenerateErr) => {
+        if (regenerateErr) return next(regenerateErr);
+        
+        // Restaurar dados essenciais da sessão antiga
+        if (oldSession.csrfToken) {
+          req.session.csrfToken = oldSession.csrfToken;
+        }
+        
+        req.login(user, (loginErr) => {
+          if (loginErr) return next(loginErr);
+          res.status(200).json(sanitizeUser(user));
+        });
       });
     })(req, res, next);
   });
@@ -215,13 +226,25 @@ export function setupAuth(app: Express) {
         return res.status(401).json({ message: "Código inválido" });
       }
 
-      delete req.session.pending2FAUserId;
-
-      req.login(user, (loginErr) => {
-        if (loginErr) {
-          return res.status(500).json({ message: "Erro ao fazer login" });
+      // SEGURANÇA: Regenerar sessão após 2FA para prevenir session fixation
+      const oldCsrfToken = req.session.csrfToken;
+      req.session.regenerate((regenerateErr) => {
+        if (regenerateErr) {
+          console.error("[2FA] Erro ao regenerar sessão:", regenerateErr);
+          return res.status(500).json({ message: "Erro interno" });
         }
-        res.status(200).json(sanitizeUser(user));
+        
+        // Restaurar CSRF token
+        if (oldCsrfToken) {
+          req.session.csrfToken = oldCsrfToken;
+        }
+        
+        req.login(user, (loginErr) => {
+          if (loginErr) {
+            return res.status(500).json({ message: "Erro ao fazer login" });
+          }
+          res.status(200).json(sanitizeUser(user));
+        });
       });
     } catch (error) {
       console.error("[2FA] Erro ao verificar login:", error);

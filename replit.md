@@ -70,6 +70,7 @@ Preferred communication style: Simple, everyday language.
   - `ADMIN_RECOVERY_TOKEN`: Required for privilege escalation (role changes to admin/manager)
   - **Single Admin Enforcement**: AdminGuard on startup automatically demotes any unauthorized admins, ensuring only PROTECTED_ADMIN_ID retains admin status
   - **Register Route Hardening**: Public registration only passes whitelisted fields (username, password, referredBy) and hardcodes isAdmin=false, role='user'
+  - **Session Fixation Protection**: Sessions are regenerated after successful login and 2FA verification
 - **Critical Route Protection**:
   - All sensitive admin routes require 2FA verification
   - **Action Token System**: One-time tokens required for ALL admin mutations (createUser, updateUser, deleteUser, setAffiliateCommission, setSkipRatio, toggleDemo, updateDemoMultiplier, updateWheelConfig, setManagerCommission, demoteManager)
