@@ -1020,7 +1020,7 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
             <div className="space-y-3">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">ID:</span>
-                <span className="font-mono">{user.realId || user.id}</span>
+                <span className="font-mono">{user.numericRef || user.id}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Nome:</span>
