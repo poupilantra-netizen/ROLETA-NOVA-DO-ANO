@@ -904,15 +904,7 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      const response = await fetch(ROUTES.admin.user(userId), {
-        method: "DELETE",
-        credentials: "include",
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message);
-      }
+      await apiRequest("DELETE", ROUTES.admin.deleteUser(userId));
 
       toast({
         title: "Usuario excluido",
