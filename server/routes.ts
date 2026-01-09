@@ -1422,7 +1422,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       userRole: w.userRole,
     }));
 
-    res.json(encryptedWithdrawals);
+    console.log("[DEBUG] Pending withdrawals response:", JSON.stringify(encryptedWithdrawals[0]));
+    res.setHeader('Content-Type', 'application/json');
+    res.send(JSON.stringify(encryptedWithdrawals));
   });
 
   app.post(api.admin.approveWithdrawal.path, requireAdmin, require2FA, requireActionToken("approve_withdrawal"), auditLog("APPROVE_WITHDRAWAL"), async (req, res) => {
