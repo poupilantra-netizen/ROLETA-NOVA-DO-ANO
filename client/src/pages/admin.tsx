@@ -275,26 +275,7 @@ const navGroups: NavGroup[] = [
       { id: "comissoes", label: "Comissoes", icon: Percent },
     ],
   },
-  {
-    title: "Conteudo",
-    items: [
-      { id: "categorias", label: "Categorias", icon: FolderOpen },
-      { id: "raspadinhas", label: "Raspadinhas", icon: Ticket },
-      { id: "bonus", label: "Bonus", icon: Gift },
-      { id: "baus", label: "Baus de Afiliados", icon: Package },
-      { id: "funil", label: "Funil Demo", icon: Workflow },
-      { id: "entregas", label: "Entregas", icon: Truck },
-      { id: "historico", label: "Historico", icon: History },
-    ],
-  },
-  {
-    title: "Customizacao",
-    items: [
-      { id: "banners", label: "Banners", icon: ImageIcon },
-      { id: "stories", label: "Stories", icon: BookOpen },
-    ],
-  },
-  {
+    {
     title: "Configuracoes",
     items: [
       { id: "chances", label: "Chances da Roleta", icon: Dices },
