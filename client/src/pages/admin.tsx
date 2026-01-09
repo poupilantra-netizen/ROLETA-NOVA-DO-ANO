@@ -536,7 +536,6 @@ function AdminsView() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>ID</TableHead>
                     <TableHead>Usuario</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Telefone</TableHead>
@@ -547,7 +546,6 @@ function AdminsView() {
                 <TableBody>
                   {admins.map((admin: any) => (
                     <TableRow key={admin.id} data-testid={`row-admin-${admin.id}`}>
-                      <TableCell className="font-mono text-sm">{admin.id}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Avatar className="w-8 h-8">
@@ -709,7 +707,6 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
                     </Avatar>
                     <div className="min-w-0">
                       <p className="font-semibold truncate">{user.username}</p>
-                      <p className="text-xs text-muted-foreground">ID: {user.id}</p>
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1">
@@ -798,7 +795,6 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
             <Table className="min-w-[800px]">
               <TableHeader className="sticky top-0 bg-card z-10 shadow-sm">
                 <TableRow className="border-border/50">
-                  <TableHead>ID</TableHead>
                   <TableHead>Usuario</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Saldo</TableHead>
@@ -810,7 +806,6 @@ function UsersView({ onSelectUser }: { onSelectUser: (userId: number) => void })
             <TableBody>
               {users?.map((user: any) => (
                 <TableRow key={user.id} className="border-border/50" data-testid={`row-user-${user.id}`}>
-                  <TableCell className="font-mono text-xs">{user.id}</TableCell>
                   <TableCell className="font-medium">{user.username}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{user.email || "-"}</TableCell>
                   <TableCell className="font-mono">
@@ -3018,7 +3013,6 @@ function ManagersView() {
                       </Avatar>
                       <div className="min-w-0">
                         <p className="font-semibold truncate">{manager.username}</p>
-                        <p className="text-xs text-muted-foreground">ID: {manager.id}</p>
                       </div>
                     </div>
                     <Badge variant="default" className="text-xs bg-purple-500">Gerente</Badge>
@@ -3103,7 +3097,6 @@ function ManagersView() {
             <Table className="min-w-[700px]">
               <TableHeader>
                 <TableRow className="border-border/50">
-                  <TableHead>ID</TableHead>
                   <TableHead>Usuario</TableHead>
                   <TableHead>Telefone</TableHead>
                   <TableHead>Codigo</TableHead>
@@ -3116,14 +3109,13 @@ function ManagersView() {
               <TableBody>
                 {managers?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                       Nenhum gerente cadastrado. Clique em "Adicionar Gerente" para promover um usuario.
                     </TableCell>
                   </TableRow>
                 ) : (
                   managers?.map((manager: any) => (
                     <TableRow key={manager.id} className="border-border/50" data-testid={`row-manager-${manager.id}`}>
-                      <TableCell className="font-mono text-xs">{manager.id}</TableCell>
                       <TableCell className="font-medium">{manager.username}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{manager.phone || "-"}</TableCell>
                       <TableCell className="font-mono text-xs">{manager.referralCode || "-"}</TableCell>
