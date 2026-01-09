@@ -4,6 +4,7 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import { ROUTES, API_PREFIX } from "@shared/routes";
 
 const app = express();
 const httpServer = createServer(app);
@@ -96,13 +97,13 @@ const adminLimiter = rateLimit({
   validate: { xForwardedForHeader: false },
 });
 
-// Aplicar rate limiters por rota
-app.use("/api/auth/login", loginLimiter);
-app.use("/api/auth/register", registerLimiter);
-app.use("/api/wallet/deposit", financialLimiter);
-app.use("/api/wallet/withdraw", financialLimiter);
-app.use("/api/affiliate/withdraw", financialLimiter);
-app.use("/api/admin", adminLimiter);
+// Aplicar rate limiters por rota (usando rotas ofuscadas)
+app.use(ROUTES.auth.login, loginLimiter);
+app.use(ROUTES.auth.register, registerLimiter);
+app.use(ROUTES.wallet.deposit, financialLimiter);
+app.use(ROUTES.wallet.withdraw, financialLimiter);
+app.use(ROUTES.affiliate.withdraw, financialLimiter);
+app.use(`/api/${API_PREFIX}/adm`, adminLimiter);
 app.use("/api", globalLimiter);
 
 declare module "http" {
@@ -149,7 +150,7 @@ app.use((req, res, next) => {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
 
       // ✅ Log especial para spins (apenas se sucesso e tem prizeLabel)
-      if (path === "/api/wheel/spin" && res.statusCode === 200 && capturedJsonResponse?.prizeLabel) {
+      if (path === ROUTES.wheel.spin && res.statusCode === 200 && capturedJsonResponse?.prizeLabel) {
         const prize = capturedJsonResponse.prizeLabel;
         const angle = capturedJsonResponse.targetAngle;
         const isNada = prize === "NADA";
@@ -208,7 +209,7 @@ app.use((req, res, next) => {
       log(`🚀 Servidor rodando na porta ${port}`);
       log(`📊 Roleta com NADA configurada e pronta!`);
       log(`🔍 Acesse: http://localhost:${port}`);
-      log(`🧪 Debug: http://localhost:${port}/api/wheel/test-sync`);
+      log(`🧪 Debug: http://localhost:${port}${ROUTES.wheel.testSync}`);
     },
   );
 })();

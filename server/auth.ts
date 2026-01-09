@@ -6,6 +6,7 @@ import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { User } from "@shared/schema";
+import { ROUTES } from "@shared/routes";
 import {
   generateTwoFactorSecret,
   verifyTwoFactorCode,
@@ -115,7 +116,7 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/auth/register", async (req, res, next) => {
+  app.post(ROUTES.auth.register, async (req, res, next) => {
     try {
       const existingUser = await storage.getUserByUsername(req.body.username);
       if (existingUser) {
@@ -137,7 +138,7 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/auth/login", (req, res, next) => {
+  app.post(ROUTES.auth.login, (req, res, next) => {
     passport.authenticate("local", (err: any, user: User | false) => {
       if (err) return next(err);
       if (!user) {
@@ -159,7 +160,7 @@ export function setupAuth(app: Express) {
     })(req, res, next);
   });
 
-  app.post("/api/auth/2fa/verify-login", async (req, res) => {
+  app.post(ROUTES.auth.verify2FA, async (req, res) => {
     const { code } = req.body;
     const pending2FAUserId = req.session.pending2FAUserId;
 
@@ -216,7 +217,7 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/auth/2fa/setup", async (req, res) => {
+  app.post(ROUTES.auth.setup2FA, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as User;
 
@@ -247,7 +248,7 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/auth/2fa/enable", async (req, res) => {
+  app.post(`${ROUTES.auth.setup2FA}/enable`, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as User;
     const { code } = req.body;
@@ -292,7 +293,7 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/auth/2fa/disable", async (req, res) => {
+  app.post(ROUTES.auth.disable2FA, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as User;
     const { code, password } = req.body;
@@ -337,7 +338,7 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.get("/api/auth/2fa/status", (req, res) => {
+  app.get(`${ROUTES.auth.setup2FA}/status`, (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as User;
     
@@ -356,14 +357,14 @@ export function setupAuth(app: Express) {
     });
   });
 
-  app.post("/api/auth/logout", (req, res, next) => {
+  app.post(ROUTES.auth.logout, (req, res, next) => {
     req.logout((err) => {
       if (err) return next(err);
       res.sendStatus(200);
     });
   });
 
-  app.get("/api/auth/me", (req, res) => {
+  app.get(ROUTES.auth.me, (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     res.json(sanitizeUser(req.user as User));
   });

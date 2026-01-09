@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
+import { ROUTES } from '@shared/routes';
 
 declare module 'express-session' {
   interface SessionData {
@@ -10,9 +11,9 @@ declare module 'express-session' {
 
 const CSRF_TOKEN_EXPIRY = 3600000;
 const EXEMPT_PATHS = [
-  '/api/auth/login',
-  '/api/auth/register',
-  '/api/auth/logout',
+  ROUTES.auth.login,
+  ROUTES.auth.register,
+  ROUTES.auth.logout,
   '/api/user'
 ];
 

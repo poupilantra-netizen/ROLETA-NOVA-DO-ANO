@@ -62,7 +62,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Apply CSRF protection to admin mutation routes
-  app.use('/api/admin', (req: Request, res: Response, next: NextFunction) => {
+  app.use(`/api/${API_PREFIX}/adm`, (req: Request, res: Response, next: NextFunction) => {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
       return next();
     }
@@ -70,7 +70,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Hide admin routes from non-admins (return 404 instead of 403)
-  app.use('/api/admin', hideAdminRoutesFromNonAdmins);
+  app.use(`/api/${API_PREFIX}/adm`, hideAdminRoutesFromNonAdmins);
 
   // Generate action token for critical operations
   app.post(ROUTES.auth.actionToken, requireAdmin, (req: Request, res: Response) => {

@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import { API_PREFIX } from '@shared/routes';
 
 const BLOCKED_USER_AGENTS = [
   'curl',
@@ -22,7 +23,7 @@ const ALLOWED_ORIGINS = [
 ].filter(Boolean) as string[];
 
 export function validateApiOrigin(req: Request, res: Response, next: NextFunction) {
-  if (req.method === 'GET' || req.path.startsWith('/api/auth')) {
+  if (req.method === 'GET' || req.path.startsWith(`/api/${API_PREFIX}/u`)) {
     return next();
   }
   
