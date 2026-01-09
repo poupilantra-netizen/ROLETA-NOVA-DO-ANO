@@ -12,8 +12,13 @@ export function sanitizeApiResponse(req: Request, res: Response, next: NextFunct
   
   // Also wrap res.send for JSON objects
   res.send = function(data: any) {
-    // If it's an object (not string/buffer), sanitize it
+    // If it's an object or array (not string/buffer), sanitize it
     if (data && typeof data === 'object' && !Buffer.isBuffer(data)) {
+      // Preserve array structure - sanitize each item but keep as array
+      if (Array.isArray(data)) {
+        const sanitizedArray = data.map(item => sanitizeResponse(item, true));
+        return originalJson(sanitizedArray);
+      }
       const sanitized = sanitizeResponse(data, true);
       return originalJson(sanitized);
     }
