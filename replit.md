@@ -77,6 +77,7 @@ Preferred communication style: Simple, everyday language.
   - Protected admin cannot be modified by other admin accounts
   - **Balance Field Protection**: balance, balanceRollover, balanceBonus, balanceBlocked, balanceAffiliate, balanceDemo fields REMOVED from admin createUser/updateUser schemas - balances can only be modified through dedicated financial workflows (deposits/withdrawals)
 - **API Security**:
+  - **Route Obfuscation**: All API routes use secret prefix defined in `shared/routes.ts` with mapped short names (auth→u, wallet→w, deposits→d, withdrawals→x, wheel→r, profile→p, affiliate→a, manager→m, admin→adm)
   - ID encryption using AES-256-GCM (server/utils/crypto.ts)
   - Origin validation blocks requests from curl/Postman in production
   - CSRF token protection for all POST/PUT/DELETE requests
