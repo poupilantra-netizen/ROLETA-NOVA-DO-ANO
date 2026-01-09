@@ -1,0 +1,113 @@
+## *1. Ziggy (Recomendado para seu caso)*
+
+bash
+npm install ziggy-js
+
+
+typescript
+// server/routes/ziggy.ts
+import { Router } from 'express';
+
+const router = Router();
+
+// Gerar rotas apenas para usuários autenticados
+router.get('/ziggy', (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({});
+  }
+
+  const user = req.user as any;
+  
+  // Rotas básicas para todos
+  let routes = {
+    'wheel.spin': { uri: 'api/wheel/spin', methods: ['POST'] },
+    'wallet.balance': { uri: 'api/wallet/balance', methods: ['GET'] },
+  };
+
+  // Rotas admin apenas para admins
+  if (user.isAdmin) {
+    routes = {
+      ...routes,
+      'admin.users.update': { 
+        uri: 'api/admin/users/{id}', 
+        methods: ['PUT'],
+        bindings: { id: 'encrypted' } // Indica que ID é criptografado
+      },
+      'admin.withdrawals.approve': { 
+        uri: 'api/admin/withdrawals/{id}/approve', 
+        methods: ['POST'] 
+      },
+    };
+  }
+
+  res.json({ routes });
+});
+
+export default router;
+
+
+typescript
+// client/utils/ziggy.ts
+class ZiggyRoute {
+  private routes: any = {};
+  
+  async loadRoutes() {
+    const response = await fetch('/api/ziggy');
+    const data = await response.json();
+    this.routes = data.routes || {};
+  }
+
+  route(name: string, params: any = {}) {
+    const route = this.routes[name];
+    if (!route) throw new Error(Route ${name} not found);
+    
+    let uri = route.uri;
+    
+    // Substituir parâmetros e criptografar se necessário
+    Object.keys(params).forEach(key => {
+      let value = params[key];
+      
+      // Criptografar IDs se necessário
+      if (route.bindings?.[key] === 'encrypted') {
+        value = this.encryptId(value);
+      }
+      
+      uri = uri.replace({${key}}, value);
+    });
+    
+    return /api/${uri};
+  }
+
+  private encryptId(id: number): string {
+    // Implementar criptografia simples no frontend
+    return btoa(id.toString()).replace(/[+=]/g, '');
+  }
+}
+
+export const ziggy = new ZiggyRoute();
+
+
+## *2. Uso no Frontend*
+
+typescript
+// client/components/AdminPanel.tsx
+import { ziggy } from '../utils/ziggy';
+
+// Carregar rotas na inicialização
+useEffect(() => {
+  ziggy.loadRoutes();
+}, []);
+
+// Usar rotas
+const updateUser = async (userId: number, data: any) => {
+  const url = ziggy.route('admin.users.update', { id: userId });
+  
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': csrfToken, // Token CSRF
+    },
+    body: JSON.stringify(data)
+  });
+};
