@@ -1,0 +1,140 @@
+2026-01-09 19:35:19.98
+721d7b38
+User
+10:35:19 PM [express] POST /api/x7k9m2/r/play/claim 200 in 158ms
+2026-01-09 19:35:20.33
+721d7b38
+User
+10:35:20 PM [express] GET /api/x7k9m2/w/info 200 in 127ms
+2026-01-09 19:35:23.09
+721d7b38
+User
+🎰 Luisacsilva: R$ 10
+2026-01-09 19:35:23.12
+721d7b38
+User
+10:35:23 PM [express] POST /api/x7k9m2/r/play 200 in 190ms :: R$ 10
+2026-01-09 19:35:23.52
+721d7b38
+User
+10:35:23 PM [express] GET /api/x7k9m2/w/info 200 in 126ms
+2026-01-09 19:35:26.94
+721d7b38
+User
+10:35:26 PM [express] GET /api/x7k9m2/w/info 304 in 120ms
+2026-01-09 19:35:26.97
+721d7b38
+User
+10:35:26 PM [express] GET /api/x7k9m2/w/log 304 in 154ms
+2026-01-09 19:35:27.11
+721d7b38
+User
+10:35:27 PM [express] GET /api/x7k9m2/u/current 200 in 286ms
+2026-01-09 19:35:29.96
+721d7b38
+User
+10:35:29 PM [express] POST /api/x7k9m2/u/create 201 in 196ms
+2026-01-09 19:35:30.39
+721d7b38
+User
+10:35:30 PM [express] GET /api/x7k9m2/w/info 200 in 122ms
+2026-01-09 19:35:30.43
+721d7b38
+User
+10:35:30 PM [express] GET /api/x7k9m2/w/log 200 in 166ms
+2026-01-09 19:35:31.10
+721d7b38
+User
+usuario: 'Luisacsilva',
+2026-01-09 19:35:31.10
+721d7b38
+User
+}
+2026-01-09 19:35:31.10
+721d7b38
+User
+novoSaldo: 'R$ 28.00',
+2026-01-09 19:35:31.10
+721d7b38
+User
+payout: 'R$ 10.00',
+2026-01-09 19:35:31.10
+721d7b38
+User
+💰 Prêmio resgatado: {
+2026-01-09 19:35:31.10
+721d7b38
+User
+isDemo: false
+2026-01-09 19:35:31.14
+721d7b38
+User
+10:35:31 PM [express] POST /api/x7k9m2/r/play/claim 200 in 159ms
+2026-01-09 19:35:31.48
+721d7b38
+User
+10:35:31 PM [express] GET /api/x7k9m2/w/info 200 in 128ms
+2026-01-09 19:35:35.26
+721d7b38
+User
+🎰 Luisacsilva: R$ 3
+2026-01-09 19:35:35.30
+721d7b38
+User
+10:35:35 PM [express] POST /api/x7k9m2/r/play 200 in 189ms :: R$ 3
+2026-01-09 19:35:35.64
+721d7b38
+User
+10:35:35 PM [express] GET /api/x7k9m2/w/info 200 in 132ms
+2026-01-09 19:35:37.68
+721d7b38
+User
+Webhook URL detectada dinamicamente: https://roleta2026.com/api/x7k9m2/d/hook
+2026-01-09 19:35:37.68
+721d7b38
+User
+SimplifyBR credenciais carregadas com split: [{"username":"chapeleiro","percentage":6}]
+2026-01-09 19:35:37.72
+721d7b38
+User
+}
+2026-01-09 19:35:37.72
+721d7b38
+User
+globalCounter: 0,
+2026-01-09 19:35:37.72
+721d7b38
+User
+🔍 [SkipJump] Config DB: {
+2026-01-09 19:35:37.72
+721d7b38
+User
+updatedAt: 2026-01-06T18:31:19.048Z
+2026-01-09 19:35:37.72
+721d7b38
+User
+ratio: 25,
+2026-01-09 19:35:37.72
+721d7b38
+User
+isActive: false,
+2026-01-09 19:35:37.72
+721d7b38
+User
+⚠️ [SkipJump] DESATIVADO - config:true, config.isActive:false, systemConfig.isActive:true
+2026-01-09 19:35:37.72
+721d7b38
+User
+id: 1,
+2026-01-09 19:35:37.72
+721d7b38
+User
+🔍 [SkipJump] systemConfig.isActive(): true
+2026-01-09 19:35:37.78
+721d7b38
+User
+SimplifyBR credenciais carregadas com split: [{"username":"chapeleiro","percentage":6}]
+2026-01-09 19:35:37.84
+721d7b38
+User
+SimplifyBR credenciais carregadas com split: [{"username":"chapeleiro","percentage":6}]

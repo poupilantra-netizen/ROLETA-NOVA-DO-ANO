@@ -1,0 +1,120 @@
+2026-01-09 19:41:08.05
+721d7b38
+User
+10:41:08 PM [express] GET /api/x7k9m2/d/fb7d5de7f698fe517c1746a670100df8:60695b3713b4e735c048cc336d90b1e5:781fe7f6/check 200 in 127ms
+2026-01-09 19:41:08.48
+721d7b38
+User
+10:41:08 PM [express] GET /api/x7k9m2/w/info 200 in 125ms
+2026-01-09 19:41:08.51
+721d7b38
+User
+10:41:08 PM [express] GET /api/x7k9m2/w/log 200 in 153ms
+2026-01-09 19:41:09.24
+721d7b38
+User
+10:41:09 PM [express] POST /api/x7k9m2/d/new 200 in 1772ms
+2026-01-09 19:41:09.62
+721d7b38
+User
+10:41:09 PM [express] GET /api/x7k9m2/d/db425df55386bc1c72c699205fab21c8:2439c1f5f5a9a838e87d99d70a7b6e28:c7a06ff5/check 200 in 124ms
+2026-01-09 19:41:12.43
+721d7b38
+User
+10:41:12 PM [express] GET /api/x7k9m2/u/current 401 in 1ms
+2026-01-09 19:41:14.11
+721d7b38
+User
+payout: 'R$ 3.00',
+2026-01-09 19:41:14.11
+721d7b38
+User
+isDemo: false
+2026-01-09 19:41:14.11
+721d7b38
+User
+usuario: 'Estefanie0112',
+2026-01-09 19:41:14.11
+721d7b38
+User
+💰 Prêmio resgatado: {
+2026-01-09 19:41:14.11
+721d7b38
+User
+}
+2026-01-09 19:41:14.11
+721d7b38
+User
+novoSaldo: 'R$ 9.00',
+2026-01-09 19:41:14.14
+721d7b38
+User
+10:41:14 PM [express] POST /api/x7k9m2/r/play/claim 200 in 155ms
+2026-01-09 19:41:14.55
+721d7b38
+User
+10:41:14 PM [express] GET /api/x7k9m2/w/info 200 in 126ms
+2026-01-09 19:41:14.87
+721d7b38
+User
+🎰 Estefanie0112: R$ 0,50
+2026-01-09 19:41:14.91
+721d7b38
+User
+10:41:14 PM [express] POST /api/x7k9m2/r/play 200 in 190ms :: R$ 0,50
+2026-01-09 19:41:15.25
+721d7b38
+User
+10:41:15 PM [express] GET /api/x7k9m2/w/info 200 in 124ms
+2026-01-09 19:41:17.49
+721d7b38
+User
+"traceparent": "00-a0f338786ffda1ae6aee243f27761da6-10f088cee9d71736-00",
+2026-01-09 19:41:17.49
+721d7b38
+User
+"x-replit-user-teams": "",
+2026-01-09 19:41:17.49
+721d7b38
+User
+"server-timing": "depproxy;dur=1767998477461, pid1req;dur=1767998477495",
+2026-01-09 19:41:17.49
+721d7b38
+User
+Body: {
+2026-01-09 19:41:17.49
+721d7b38
+User
+}
+2026-01-09 19:41:17.49
+721d7b38
+User
+"x-replit-user-name": "",
+2026-01-09 19:41:17.49
+721d7b38
+User
+"x-replit-user-profile-image": "",
+2026-01-09 19:41:17.49
+721d7b38
+User
+Webhook simplify processando: {
+2026-01-09 19:41:17.49
+721d7b38
+User
+"x-forwarded-proto": "https",
+2026-01-09 19:41:17.49
+721d7b38
+User
+[API Security] Webhook request allowed: /x7k9m2/d/hook
+2026-01-09 19:41:17.49
+721d7b38
+User
+"x-forwarded-for": "173.224.122.248, 34.111.179.208, 35.191.76.211,34.68.0.113",
+2026-01-09 19:41:17.49
+721d7b38
+User
+"x-replit-user-roles": "",
+2026-01-09 19:41:17.49
+721d7b38
+User
+"x-replit-user-url": ""
