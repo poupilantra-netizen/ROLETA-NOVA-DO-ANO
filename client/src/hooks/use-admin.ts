@@ -133,13 +133,17 @@ export function useApproveWithdrawal() {
   return useMutation({
     mutationFn: async ({ id, twoFactorCode }: { id: string; twoFactorCode: string }) => {
       const actionToken = await getActionToken('approve_withdrawal', id);
+      const csrfToken = await getCsrfToken();
       const url = buildUrl(api.admin.approveWithdrawal.path, { id });
+      const headers: Record<string, string> = { 
+        "x-2fa-code": twoFactorCode,
+        "x-action-token": actionToken,
+      };
+      if (csrfToken) headers["x-csrf-token"] = csrfToken;
+      
       const res = await fetch(url, { 
         method: api.admin.approveWithdrawal.method,
-        headers: { 
-          "x-2fa-code": twoFactorCode,
-          "x-action-token": actionToken,
-        },
+        headers,
         credentials: "include",
       });
       if (!res.ok) {
@@ -167,13 +171,17 @@ export function useRejectWithdrawal() {
   return useMutation({
     mutationFn: async ({ id, twoFactorCode }: { id: string; twoFactorCode: string }) => {
       const actionToken = await getActionToken('reject_withdrawal', id);
+      const csrfToken = await getCsrfToken();
       const url = buildUrl(api.admin.rejectWithdrawal.path, { id });
+      const headers: Record<string, string> = { 
+        "x-2fa-code": twoFactorCode,
+        "x-action-token": actionToken,
+      };
+      if (csrfToken) headers["x-csrf-token"] = csrfToken;
+      
       const res = await fetch(url, { 
         method: api.admin.rejectWithdrawal.method,
-        headers: { 
-          "x-2fa-code": twoFactorCode,
-          "x-action-token": actionToken,
-        },
+        headers,
         credentials: "include",
       });
       if (!res.ok) {
