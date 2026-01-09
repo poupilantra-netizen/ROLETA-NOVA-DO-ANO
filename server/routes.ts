@@ -2268,7 +2268,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
     }));
 
-    res.json(result);
+    res.json({ affiliates: result });
   });
 
   // Definir comissão do afiliado

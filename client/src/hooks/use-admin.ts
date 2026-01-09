@@ -31,7 +31,8 @@ export function useAdminAffiliates() {
     queryFn: async () => {
       const res = await fetch(api.admin.affiliates.path);
       if (!res.ok) throw new Error("Failed to fetch affiliates");
-      return api.admin.affiliates.responses[200].parse(await res.json());
+      const data = await res.json();
+      return data.affiliates || [];
     },
   });
 }
