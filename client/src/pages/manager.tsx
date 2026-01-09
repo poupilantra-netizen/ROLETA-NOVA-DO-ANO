@@ -40,14 +40,14 @@ import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_backgro
 
 interface ManagerStats {
   manager: {
-    id: number;
+    id: string;
     username: string;
     referralCode: string;
     managerCommission: number;
     balanceAffiliate: number;
   };
   affiliates: Array<{
-    id: number;
+    id: string;
     username: string;
     phone: string;
     email: string | null;
@@ -59,7 +59,7 @@ interface ManagerStats {
     createdAt: string;
   }>;
   potentialAffiliates: Array<{
-    id: number;
+    id: string;
     username: string;
     phone: string;
     email: string | null;
@@ -81,9 +81,9 @@ export default function ManagerPanel() {
   const { data: user, isLoading: userLoading } = useUser();
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
-  const [promoteDialog, setPromoteDialog] = useState<{ open: boolean; userId: number; username: string }>({ open: false, userId: 0, username: "" });
+  const [promoteDialog, setPromoteDialog] = useState<{ open: boolean; userId: string; username: string }>({ open: false, userId: "", username: "" });
   const [promoteCommission, setPromoteCommission] = useState(50);
-  const [editDialog, setEditDialog] = useState<{ open: boolean; affiliateId: number; username: string; currentCommission: number }>({ open: false, affiliateId: 0, username: "", currentCommission: 0 });
+  const [editDialog, setEditDialog] = useState<{ open: boolean; affiliateId: string; username: string; currentCommission: number }>({ open: false, affiliateId: "", username: "", currentCommission: 0 });
   const [newCommission, setNewCommission] = useState(50);
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawDialog, setWithdrawDialog] = useState(false);
@@ -128,7 +128,7 @@ export default function ManagerPanel() {
   });
 
   const promoteMutation = useMutation({
-    mutationFn: async ({ userId, commission }: { userId: number; commission: number }) => {
+    mutationFn: async ({ userId, commission }: { userId: string; commission: number }) => {
       const response = await apiRequest("POST", `/api/manager/promote-affiliate/${userId}`, { commission });
       return response.json();
     },
@@ -138,7 +138,7 @@ export default function ManagerPanel() {
         description: "Usuario promovido a afiliado!",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/manager/stats"] });
-      setPromoteDialog({ open: false, userId: 0, username: "" });
+      setPromoteDialog({ open: false, userId: "", username: "" });
     },
     onError: (error: any) => {
       toast({
@@ -150,7 +150,7 @@ export default function ManagerPanel() {
   });
 
   const updateCommissionMutation = useMutation({
-    mutationFn: async ({ affiliateId, commission }: { affiliateId: number; commission: number }) => {
+    mutationFn: async ({ affiliateId, commission }: { affiliateId: string; commission: number }) => {
       const response = await apiRequest("PUT", `/api/manager/update-affiliate-commission/${affiliateId}`, { commission });
       return response.json();
     },
@@ -160,7 +160,7 @@ export default function ManagerPanel() {
         description: "Comissao atualizada!",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/manager/stats"] });
-      setEditDialog({ open: false, affiliateId: 0, username: "", currentCommission: 0 });
+      setEditDialog({ open: false, affiliateId: "", username: "", currentCommission: 0 });
     },
     onError: (error: any) => {
       toast({
@@ -558,7 +558,7 @@ export default function ManagerPanel() {
             <DialogFooter className="flex-col sm:flex-row gap-2">
               <Button 
                 variant="outline" 
-                onClick={() => setPromoteDialog({ open: false, userId: 0, username: "" })}
+                onClick={() => setPromoteDialog({ open: false, userId: "", username: "" })}
                 className="w-full sm:w-auto"
               >
                 Cancelar
@@ -609,7 +609,7 @@ export default function ManagerPanel() {
             <DialogFooter className="flex-col sm:flex-row gap-2">
               <Button 
                 variant="outline" 
-                onClick={() => setEditDialog({ open: false, affiliateId: 0, username: "", currentCommission: 0 })}
+                onClick={() => setEditDialog({ open: false, affiliateId: "", username: "", currentCommission: 0 })}
                 className="w-full sm:w-auto"
               >
                 Cancelar

@@ -279,7 +279,7 @@ export function useSetSkipRatio() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ userId, skipRatio }: { userId: number; skipRatio: number }) => {
+    mutationFn: async ({ userId, skipRatio }: { userId: string; skipRatio: number }) => {
       const url = buildUrl(api.admin.setSkipRatio.path, { userId });
       const res = await fetch(url, {
         method: api.admin.setSkipRatio.method,
@@ -304,7 +304,7 @@ export function useSetAffiliateCommission() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, commission }: { id: number; commission: number }) => {
+    mutationFn: async ({ id, commission }: { id: string; commission: number }) => {
       const url = buildUrl(api.admin.setAffiliateCommission.path, { id });
       const res = await fetch(url, {
         method: 'PUT',

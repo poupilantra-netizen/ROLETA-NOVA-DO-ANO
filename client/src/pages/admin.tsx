@@ -1520,10 +1520,10 @@ function AffiliatesView() {
   const setSkipRatio = useSetSkipRatio();
   const { toast } = useToast();
 
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [commissionValue, setCommissionValue] = useState<string>("");
   
-  const [editingSkipId, setEditingSkipId] = useState<number | null>(null);
+  const [editingSkipId, setEditingSkipId] = useState<string | null>(null);
   const [skipValue, setSkipValue] = useState<string>("");
   const [search, setSearch] = useState("");
 
@@ -1534,12 +1534,12 @@ function AffiliatesView() {
     a.id.toString().includes(search)
   );
 
-  const handleEditCommission = (id: number, currentCommission: number) => {
+  const handleEditCommission = (id: string, currentCommission: number) => {
     setEditingId(id);
     setCommissionValue(currentCommission.toString());
   };
 
-  const handleSaveCommission = (id: number) => {
+  const handleSaveCommission = (id: string) => {
     const value = parseInt(commissionValue) || 0;
     if (value >= 0 && value <= 100) {
       setCommission.mutate({ id, commission: value });
@@ -1547,12 +1547,12 @@ function AffiliatesView() {
     }
   };
 
-  const handleEditSkipRatio = (id: number, currentSkip: number) => {
+  const handleEditSkipRatio = (id: string, currentSkip: number) => {
     setEditingSkipId(id);
     setSkipValue(currentSkip.toString());
   };
 
-  const handleSaveSkipRatio = (userId: number) => {
+  const handleSaveSkipRatio = (userId: string) => {
     const value = parseInt(skipValue) || 0;
     if (value >= 0 && value <= 100) {
       setSkipRatio.mutate({ userId, skipRatio: value });
