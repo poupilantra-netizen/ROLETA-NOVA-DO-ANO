@@ -59,16 +59,20 @@ Preferred communication style: Simple, everyday language.
 - **Two-Factor Authentication (2FA)**: TOTP-based using `otpauth` library
   - Compatible with Google Authenticator, Authy, and similar apps
   - 6-digit codes with 30-second period, SHA1 algorithm
-  - **Admin 2FA managed via environment variables** (not database) for enhanced security
-  - Admin only uses TOTP codes (no backup codes to prevent replay attacks)
+  - 8 backup codes (SHA256 hashed) for account recovery
+  - Backup codes are consumed on use to prevent replay attacks
+  - Admin can configure 2FA via UI with QR code
 - **Response Sanitization**: `sanitizeUser()` removes password, twoFactorSecret, and twoFactorBackupCodes from all API responses
 - **Rate Limiting**: Multi-tier protection (login: 5/15min, register: 3/hour, financial: 10/min, admin: 50/min, global: 100/min)
 - **Security Headers**: Helmet middleware with environment-aware CSP
-- **Single Admin Protection**: All admin security data stored in environment variables (not database)
-  - `PROTECTED_ADMIN_ID`: Admin user ID
-  - `ADMIN_RECOVERY_TOKEN`: Recovery token for critical operations
-  - `ADMIN_2FA_SECRET`: TOTP secret for admin authentication
-  - No sensitive security data in database - all managed via Replit secrets
+- **Admin Protection**: 
+  - `PROTECTED_ADMIN_ID`: Protects admin from modification by other admins
+  - `ADMIN_RECOVERY_TOKEN`: Required for privilege escalation (role changes to admin/manager)
+- **Critical Route Protection**:
+  - All sensitive admin routes require 2FA verification
+  - Audit logging on all mutations (user CRUD, withdrawals, deposits, commissions)
+  - Role/isAdmin changes require recovery token in addition to 2FA
+  - Protected admin cannot be modified by other admin accounts
 
 ### UI Libraries
 - Full shadcn/ui component suite (buttons, forms, dialogs, tables, etc.)
