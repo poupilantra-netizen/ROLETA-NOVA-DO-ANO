@@ -88,7 +88,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       'delete_user', 'update_user', 'create_user',
       'set_skip_ratio', 'toggle_demo', 'update_demo_multiplier',
       'set_affiliate_commission', 'update_wheel_config',
-      'set_manager_commission', 'demote_manager'
+      'set_manager_commission', 'demote_manager',
+      'promote_affiliate', 'update_affiliate_commission'
     ];
     
     if (!validActions.includes(action)) {
@@ -2889,30 +2890,46 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     });
   });
 
-  // Promover usuário a afiliado (gerente)
-  app.post("/api/manager/promote-affiliate/:userId", requireAuth, async (req, res) => {
+  // Rate limiter para operações de gerente (máximo 5 por hora)
+  const managerMutationLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    message: { message: "Limite de operações excedido. Tente novamente em 1 hora." },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
+  // Middleware para verificar se é gerente válido
+  const requireManager = async (req: Request, res: Response, next: NextFunction) => {
+    const user = req.user as any;
+    if (!user) return res.status(401).json({ message: "Não autorizado" });
+    
+    const [managerData] = await db.select().from(users).where(eq(users.id, user.id));
+    if (!managerData || managerData.role !== "manager") {
+      console.warn(`[SECURITY] Tentativa de acesso a rota de gerente por ${user.username} (role: ${user.role})`);
+      return res.status(403).json({ message: "Acesso negado" });
+    }
+    
+    (req as any).managerData = managerData;
+    next();
+  };
+
+  // Promover usuário a afiliado (gerente) - PROTEÇÃO MÁXIMA
+  app.post("/api/manager/promote-affiliate/:userId", requireAuth, require2FA, requireManager, requireActionToken("promote_affiliate"), managerMutationLimiter, auditLog("MANAGER_PROMOTE_AFFILIATE"), async (req, res) => {
     const manager = req.user as any;
+    const managerData = (req as any).managerData;
     const userId = parseInt(req.params.userId);
+    
     if (isNaN(userId)) {
-      return res.status(400).json({ message: "ID de usuário inválido" });
+      console.warn(`[SECURITY] Gerente ${manager.username} tentou promover com ID inválido`);
+      return res.status(400).json({ message: "Operação inválida" });
     }
 
     try {
       const { commission } = req.body;
 
       if (commission === undefined || commission < 0 || commission > 100) {
-        return res.status(400).json({ message: "Comissão inválida (0-100)" });
-      }
-
-      const [managerData] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, manager.id));
-
-      if (!managerData || managerData.role !== "manager") {
-        return res
-          .status(403)
-          .json({ message: "Apenas gerentes podem promover afiliados" });
+        return res.status(400).json({ message: "Dados inválidos" });
       }
 
       const [userToPromote] = await db
@@ -2924,13 +2941,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(404).json({ message: "Usuário não encontrado" });
       }
 
-      const managerRefCode =
-        managerData.referralCode || `MGR-${managerData.id}`;
+      const managerRefCode = managerData.referralCode || `MGR-${managerData.id}`;
       if (userToPromote.referredBy !== managerRefCode) {
+        console.warn(`[SECURITY] Gerente ${managerData.username} tentou promover usuário ${userToPromote.username} que NÃO foi convidado por ele (IP: ${req.ip})`);
         return res.status(403).json({
-          message: "Você só pode promover usuários que você convidou",
+          message: "Operação não permitida",
         });
       }
+
+      // Delay anti-timing attack
+      await new Promise(resolve => setTimeout(resolve, 100 + Math.random() * 200));
 
       const affiliateCode = `AFF-${userId}`;
 
@@ -2946,7 +2966,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .returning();
 
       console.log(
-        `👔 Gerente ${managerData.username} promoveu ${updatedUser.username} a afiliado (${commission}%)`,
+        `🔒 [CRITICAL] Gerente ${managerData.username} (ID: ${managerData.id}, IP: ${req.ip}) promoveu ${updatedUser.username} (ID: ${userId}) a AFILIADO (${commission}%)`,
       );
 
       res.json(updatedUser);
@@ -2956,31 +2976,30 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  // Atualizar comissão de afiliado (gerente)
+  // Atualizar comissão de afiliado (gerente) - PROTEÇÃO MÁXIMA
   app.put(
     "/api/manager/update-affiliate-commission/:affiliateId",
     requireAuth,
+    require2FA,
+    requireManager,
+    requireActionToken("update_affiliate_commission"),
+    managerMutationLimiter,
+    auditLog("MANAGER_UPDATE_AFFILIATE_COMMISSION"),
     async (req, res) => {
       const manager = req.user as any;
+      const managerData = (req as any).managerData;
       const affiliateId = parseInt(req.params.affiliateId);
+      
       if (isNaN(affiliateId)) {
-        return res.status(400).json({ message: "ID de afiliado inválido" });
+        console.warn(`[SECURITY] Gerente ${manager.username} tentou atualizar comissão com ID inválido`);
+        return res.status(400).json({ message: "Operação inválida" });
       }
 
       try {
         const { commission } = req.body;
 
         if (commission === undefined || commission < 0 || commission > 100) {
-          return res.status(400).json({ message: "Comissão inválida (0-100)" });
-        }
-
-        const [managerData] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, manager.id));
-
-        if (!managerData || managerData.role !== "manager") {
-          return res.status(403).json({ message: "Apenas gerentes" });
+          return res.status(400).json({ message: "Dados inválidos" });
         }
 
         const [affiliate] = await db
@@ -2993,10 +3012,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         }
 
         if (affiliate.managerId !== managerData.id) {
+          console.warn(`[SECURITY] Gerente ${managerData.username} tentou alterar comissão de afiliado ${affiliate.username} que NÃO pertence a ele (IP: ${req.ip})`);
           return res.status(403).json({
-            message: "Este afiliado não pertence a você",
+            message: "Operação não permitida",
           });
         }
+
+        // Delay anti-timing attack
+        await new Promise(resolve => setTimeout(resolve, 100 + Math.random() * 200));
 
         const [updated] = await db
           .update(users)
@@ -3005,7 +3028,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .returning();
 
         console.log(
-          `👔 Gerente ${managerData.username} atualizou comissão de ${updated.username} para ${commission}%`,
+          `🔒 [CRITICAL] Gerente ${managerData.username} (ID: ${managerData.id}, IP: ${req.ip}) atualizou comissão de ${updated.username} (ID: ${affiliateId}) para ${commission}%`,
         );
 
         res.json(updated);
