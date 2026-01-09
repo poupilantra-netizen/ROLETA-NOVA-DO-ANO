@@ -137,13 +137,19 @@ function consoleWarning() {
 }
 
 export function initDevToolsProtection() {
-  if (import.meta.env.DEV) {
-    console.log('[DevTools Protection] Desativado em desenvolvimento');
-    return;
-  }
-
   document.addEventListener('keydown', blockKeyboard, true);
   document.addEventListener('contextmenu', blockContextMenu, true);
+  
+  window.addEventListener('keydown', blockKeyboard, true);
+  window.addEventListener('contextmenu', blockContextMenu, true);
+  
+  document.oncontextmenu = () => false;
+  document.onkeydown = (e) => {
+    if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && e.key === 'I')) {
+      e.preventDefault();
+      return false;
+    }
+  };
   
   detectViaConsoleLog();
   detectViaToString();
