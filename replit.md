@@ -66,8 +66,10 @@ Preferred communication style: Simple, everyday language.
 - **Rate Limiting**: Multi-tier protection (login: 5/15min, register: 3/hour, financial: 10/min, admin: 50/min, global: 100/min)
 - **Security Headers**: Helmet middleware with environment-aware CSP
 - **Admin Protection**: 
-  - `PROTECTED_ADMIN_ID`: Protects admin from modification by other admins
+  - `PROTECTED_ADMIN_ID`: Protects admin from modification by other admins (currently: 10344)
   - `ADMIN_RECOVERY_TOKEN`: Required for privilege escalation (role changes to admin/manager)
+  - **Single Admin Enforcement**: AdminGuard on startup automatically demotes any unauthorized admins, ensuring only PROTECTED_ADMIN_ID retains admin status
+  - **Register Route Hardening**: Public registration only passes whitelisted fields (username, password, referredBy) and hardcodes isAdmin=false, role='user'
 - **Critical Route Protection**:
   - All sensitive admin routes require 2FA verification
   - **Action Token System**: One-time tokens required for ALL admin mutations (createUser, updateUser, deleteUser, setAffiliateCommission, setSkipRatio, toggleDemo, updateDemoMultiplier, updateWheelConfig, setManagerCommission, demoteManager)
