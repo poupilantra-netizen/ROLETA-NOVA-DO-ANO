@@ -129,7 +129,13 @@ export const api = {
       method: "GET" as const,
       path: "/api/wallet/history",
       responses: {
-        200: z.array(z.custom<typeof transactions.$inferSelect>()),
+        200: z.array(z.object({
+          id: z.string(),
+          type: z.string(),
+          amount: z.number(),
+          status: z.string(),
+          createdAt: z.date().nullable(),
+        })),
       },
     },
   },

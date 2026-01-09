@@ -541,7 +541,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .orderBy(desc(transactions.createdAt))
       .limit(50);
 
-    res.json(txs);
+    // Sanitize response - encrypt IDs and remove sensitive fields
+    const sanitizedTxs = txs.map(tx => ({
+      id: encryptId(tx.id),
+      type: tx.type,
+      amount: tx.amount,
+      status: tx.status,
+      createdAt: tx.createdAt,
+    }));
+
+    res.json(sanitizedTxs);
   });
 
   // ============================================
