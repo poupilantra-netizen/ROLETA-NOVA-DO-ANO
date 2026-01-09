@@ -644,9 +644,9 @@ export default function WalletPage() {
               )}
             </div>
 
-            {pixDialog.expiresAt && (
+            {pixDialog.expiresAt && !isNaN(new Date(pixDialog.expiresAt).getTime()) && (
               <p className="text-xs text-muted-foreground">
-                Expira em: {new Date(pixDialog.expiresAt).toLocaleTimeString()}
+                Expira em: {new Date(pixDialog.expiresAt).toLocaleTimeString("pt-BR")}
               </p>
             )}
 
