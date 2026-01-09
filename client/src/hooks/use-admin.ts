@@ -253,10 +253,15 @@ export function useUpdateUser() {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Record<string, any> }) => {
+      const csrfToken = await getCsrfToken();
       const url = buildUrl(api.admin.updateUser.path, { id });
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (csrfToken) headers['x-csrf-token'] = csrfToken;
+      
       const res = await fetch(url, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        credentials: 'include',
         body: JSON.stringify(data),
       });
       if (!res.ok) {
