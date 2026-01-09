@@ -905,7 +905,7 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
     const csrfRes = await fetch(ROUTES.auth.csrfToken, { credentials: 'include' });
     const csrfData = await csrfRes.json();
     
-    const res = await fetch(ROUTES.admin.actionToken, {
+    const res = await fetch(ROUTES.auth.actionToken, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
