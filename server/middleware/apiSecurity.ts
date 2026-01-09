@@ -28,8 +28,20 @@ const ALLOWED_ORIGINS = [
 // Log allowed origins on startup for debugging
 console.log('[API Security] Allowed origins:', ALLOWED_ORIGINS);
 
+// Paths that should skip origin validation (server-to-server webhooks)
+const WEBHOOK_PATHS = [
+  `/api/${API_PREFIX}/d/hook`,  // SimplifyBR/BSPay deposit webhook
+];
+
 export function validateApiOrigin(req: Request, res: Response, next: NextFunction) {
+  // Skip validation for GET requests and auth routes
   if (req.method === 'GET' || req.path.startsWith(`/api/${API_PREFIX}/u`)) {
+    return next();
+  }
+  
+  // Skip validation for webhook endpoints (server-to-server)
+  if (WEBHOOK_PATHS.some(path => req.path === path || req.path.endsWith('/hook'))) {
+    console.log(`[API Security] Webhook request allowed: ${req.path}`);
     return next();
   }
   
