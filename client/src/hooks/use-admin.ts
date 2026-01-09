@@ -72,16 +72,34 @@ export function usePendingWithdrawals() {
   });
 }
 
+async function getActionToken(action: string, targetId: string): Promise<string> {
+  const res = await fetch('/api/admin/action-token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ action, targetId }),
+  });
+  if (!res.ok) {
+    throw new Error('Falha ao obter token de ação');
+  }
+  const data = await res.json();
+  return data.actionToken;
+}
+
 export function useApproveWithdrawal() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   return useMutation({
     mutationFn: async ({ id, twoFactorCode }: { id: string; twoFactorCode: string }) => {
+      const actionToken = await getActionToken('approve_withdrawal', id);
       const url = buildUrl(api.admin.approveWithdrawal.path, { id });
       const res = await fetch(url, { 
         method: api.admin.approveWithdrawal.method,
-        headers: { "x-2fa-code": twoFactorCode },
+        headers: { 
+          "x-2fa-code": twoFactorCode,
+          "x-action-token": actionToken,
+        },
         credentials: "include",
       });
       if (!res.ok) {
@@ -108,10 +126,14 @@ export function useRejectWithdrawal() {
 
   return useMutation({
     mutationFn: async ({ id, twoFactorCode }: { id: string; twoFactorCode: string }) => {
+      const actionToken = await getActionToken('reject_withdrawal', id);
       const url = buildUrl(api.admin.rejectWithdrawal.path, { id });
       const res = await fetch(url, { 
         method: api.admin.rejectWithdrawal.method,
-        headers: { "x-2fa-code": twoFactorCode },
+        headers: { 
+          "x-2fa-code": twoFactorCode,
+          "x-action-token": actionToken,
+        },
         credentials: "include",
       });
       if (!res.ok) {

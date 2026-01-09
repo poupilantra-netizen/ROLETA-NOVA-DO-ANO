@@ -6,6 +6,7 @@ import { requireAuth, requireAdmin, validateBody, validateIdParam, webhookRateLi
 import { validateApiOrigin, addSecurityHeaders } from "./middleware/apiSecurity";
 import { generateCSRFToken, csrfProtection, refreshCSRFToken } from "./middleware/csrf";
 import { encryptId, decryptId } from "./utils/crypto";
+import { generateActionToken, requireActionToken, hideAdminRoutesFromNonAdmins } from "./middleware/actionToken";
 import {
   users,
   transactions,
@@ -62,6 +63,39 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return next();
     }
     return csrfProtection(req, res, next);
+  });
+
+  // Hide admin routes from non-admins (return 404 instead of 403)
+  app.use('/api/admin', hideAdminRoutesFromNonAdmins);
+
+  // Generate action token for critical operations
+  app.post('/api/admin/action-token', requireAdmin, (req: Request, res: Response) => {
+    const user = req.user as any;
+    const { action, targetId } = req.body;
+    
+    if (!action || !targetId) {
+      return res.status(400).json({ message: 'Ação e ID do alvo são obrigatórios' });
+    }
+    
+    const validActions = [
+      'approve_withdrawal', 'reject_withdrawal',
+      'approve_deposit', 'reject_deposit',
+      'delete_user', 'update_user'
+    ];
+    
+    if (!validActions.includes(action)) {
+      return res.status(400).json({ message: 'Ação inválida' });
+    }
+    
+    const token = generateActionToken(
+      action,
+      targetId.toString(),
+      user.id,
+      req.ip || '',
+      req.headers['user-agent'] || ''
+    );
+    
+    res.json({ actionToken: token, expiresIn: 300 });
   });
 
   // ============================================
@@ -1309,7 +1343,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(encryptedWithdrawals);
   });
 
-  app.post(api.admin.approveWithdrawal.path, requireAdmin, require2FA, auditLog("APPROVE_WITHDRAWAL"), async (req, res) => {
+  app.post(api.admin.approveWithdrawal.path, requireAdmin, require2FA, requireActionToken("approve_withdrawal"), auditLog("APPROVE_WITHDRAWAL"), async (req, res) => {
     const transactionId = decryptId(req.params.id);
     if (transactionId === null) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -1431,7 +1465,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.post(api.admin.rejectWithdrawal.path, requireAdmin, require2FA, auditLog("REJECT_WITHDRAWAL"), async (req, res) => {
+  app.post(api.admin.rejectWithdrawal.path, requireAdmin, require2FA, requireActionToken("reject_withdrawal"), auditLog("REJECT_WITHDRAWAL"), async (req, res) => {
     const transactionId = decryptId(req.params.id);
     if (transactionId === null) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -1469,7 +1503,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Aprovar depósito
-  app.post("/api/admin/deposits/:id/approve", requireAdmin, require2FA, auditLog("APPROVE_DEPOSIT"), async (req, res) => {
+  app.post("/api/admin/deposits/:id/approve", requireAdmin, require2FA, requireActionToken("approve_deposit"), auditLog("APPROVE_DEPOSIT"), async (req, res) => {
     const transactionId = decryptId(req.params.id);
     if (transactionId === null) {
       return res.status(400).json({ message: "ID de transação inválido" });
@@ -1648,7 +1682,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rejeitar depósito
-  app.post("/api/admin/deposits/:id/reject", requireAdmin, require2FA, auditLog("REJECT_DEPOSIT"), async (req, res) => {
+  app.post("/api/admin/deposits/:id/reject", requireAdmin, require2FA, requireActionToken("reject_deposit"), auditLog("REJECT_DEPOSIT"), async (req, res) => {
     const transactionId = decryptId(req.params.id);
     if (transactionId === null) {
       return res.status(400).json({ message: "ID de transação inválido" });

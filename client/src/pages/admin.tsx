@@ -1897,9 +1897,26 @@ function DepositsView() {
     setShow2FADialog(true);
   };
 
+  const getActionToken = async (action: string, targetId: string) => {
+    const res = await fetch('/api/admin/action-token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ action, targetId }),
+    });
+    if (!res.ok) throw new Error('Falha ao obter token de ação');
+    const data = await res.json();
+    return data.actionToken;
+  };
+
   const handleRejectDeposit = async (txId: string) => {
     try {
-      const res = await fetch(`/api/admin/deposits/${txId}/reject`, { method: "POST" });
+      const actionToken = await getActionToken('reject_deposit', txId);
+      const res = await fetch(`/api/admin/deposits/${txId}/reject`, { 
+        method: "POST",
+        headers: { "x-action-token": actionToken },
+        credentials: "include",
+      });
       if (res.ok) {
         toast({ title: "Deposito rejeitado!" });
         refetch();
@@ -1915,9 +1932,13 @@ function DepositsView() {
     if (!pendingAction) return;
     
     try {
+      const actionToken = await getActionToken('approve_deposit', pendingAction.id);
       const res = await fetch(`/api/admin/deposits/${pendingAction.id}/approve`, { 
         method: "POST",
-        headers: { "x-2fa-code": code },
+        headers: { 
+          "x-2fa-code": code,
+          "x-action-token": actionToken,
+        },
         credentials: "include",
       });
       if (!res.ok) {
