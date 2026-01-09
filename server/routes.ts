@@ -1113,8 +1113,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   app.put(`/api/${API_PREFIX}/adm/users/:userId/skip`, requireAdmin, require2FA, requireActionToken("set_skip_ratio"), auditLog("SET_SKIP_RATIO"), async (req, res) => {
-    const userId = parseInt(req.params.userId);
-    if (isNaN(userId)) {
+    const userId = decryptId(req.params.userId);
+    if (!userId) {
       return res.status(400).json({ message: "ID de usuário inválido" });
     }
 
@@ -1146,8 +1146,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   app.get(`/api/${API_PREFIX}/adm/users/:userId/skipinfo`, requireAdmin, async (req, res) => {
-    const userId = parseInt(req.params.userId);
-    if (isNaN(userId)) {
+    const userId = decryptId(req.params.userId);
+    if (!userId) {
       return res.status(400).json({ message: "ID de usuário inválido" });
     }
 
@@ -1868,8 +1868,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   app.get(api.admin.userDetails.path, requireAdmin, async (req, res) => {
-    const userId = parseInt(req.params.id);
-    if (isNaN(userId)) {
+    const userId = decryptId(req.params.id);
+    if (!userId) {
       return res.status(400).json({ message: "ID de usuário inválido" });
     }
 
@@ -1951,10 +1951,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   app.put(api.admin.updateUser.path, requireAdmin, require2FA, requireActionToken("update_user"), auditLog("UPDATE_USER"), async (req, res) => {
-    const userId = parseInt(req.params.id);
+    const userId = decryptId(req.params.id);
     const admin = req.user as any;
     
-    if (isNaN(userId)) {
+    if (!userId) {
       return res.status(400).json({ message: "ID inválido" });
     }
 
@@ -2057,10 +2057,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Excluir usuario
   app.delete(`/api/${API_PREFIX}/adm/users/:id/remove`, requireAdmin, require2FA, requireActionToken("delete_user"), auditLog("DELETE_USER"), async (req, res) => {
-    const userId = parseInt(req.params.id);
+    const userId = decryptId(req.params.id);
     const admin = req.user as any;
     
-    if (isNaN(userId)) {
+    if (!userId) {
       return res.status(400).json({ message: "ID de usuario invalido" });
     }
 
@@ -2334,8 +2334,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Definir comissão do afiliado
   app.put(api.admin.setAffiliateCommission.path, requireAdmin, require2FA, requireActionToken("set_affiliate_commission"), auditLog("SET_AFFILIATE_COMMISSION"), async (req, res) => {
-    const affiliateId = parseInt(req.params.id);
-    if (isNaN(affiliateId)) {
+    const affiliateId = decryptId(req.params.id);
+    if (!affiliateId) {
       return res.status(400).json({ message: "ID de afiliado inválido" });
     }
 
@@ -2704,8 +2704,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Alternar modo DEMO de um usuário
   app.post(`/api/${API_PREFIX}/adm/users/:userId/demo`, requireAdmin, require2FA, requireActionToken("toggle_demo"), auditLog("TOGGLE_DEMO"), async (req, res) => {
-    const userId = parseInt(req.params.userId);
-    if (isNaN(userId)) {
+    const userId = decryptId(req.params.userId);
+    if (!userId) {
       return res.status(400).json({ message: "ID de usuário inválido" });
     }
     const { isDemo, demoMultiplier } = req.body;
@@ -2735,8 +2735,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Atualizar multiplicador DEMO
   app.post(`/api/${API_PREFIX}/adm/users/:userId/mult`, requireAdmin, require2FA, requireActionToken("update_demo_multiplier"), auditLog("UPDATE_DEMO_MULTIPLIER"), async (req, res) => {
-    const userId = parseInt(req.params.userId);
-    if (isNaN(userId)) {
+    const userId = decryptId(req.params.userId);
+    if (!userId) {
       return res.status(400).json({ message: "ID de usuário inválido" });
     }
     const { multiplier } = req.body;
@@ -2765,8 +2765,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     `/api/${API_PREFIX}/adm/demo-prob/:userId/:wheelType`,
     requireAdmin,
     async (req, res) => {
-      const userId = parseInt(req.params.userId);
-      if (isNaN(userId)) {
+      const userId = decryptId(req.params.userId);
+      if (!userId) {
         return res.status(400).json({ message: "ID de usuário inválido" });
       }
       const wheelType = req.params.wheelType as "small" | "big";
@@ -2976,9 +2976,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   app.post(`/api/${API_PREFIX}/m/promote/:userId`, requireAuth, require2FA, requireManager, requireActionToken("promote_affiliate"), managerMutationLimiter, auditLog("MANAGER_PROMOTE_AFFILIATE"), async (req, res) => {
     const manager = req.user as any;
     const managerData = (req as any).managerData;
-    const userId = parseInt(req.params.userId);
+    const userId = decryptId(req.params.userId);
     
-    if (isNaN(userId)) {
+    if (!userId) {
       console.warn(`[SECURITY] Gerente ${manager.username} tentou promover com ID inválido`);
       return res.status(400).json({ message: "Operação inválida" });
     }
@@ -3046,9 +3046,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     async (req, res) => {
       const manager = req.user as any;
       const managerData = (req as any).managerData;
-      const affiliateId = parseInt(req.params.affiliateId);
+      const affiliateId = decryptId(req.params.affiliateId);
       
-      if (isNaN(affiliateId)) {
+      if (!affiliateId) {
         console.warn(`[SECURITY] Gerente ${manager.username} tentou atualizar comissão com ID inválido`);
         return res.status(400).json({ message: "Operação inválida" });
       }
@@ -3114,10 +3114,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Requer: Admin + 2FA + ActionToken + RecoveryToken + Rate Limit
   app.put(`/api/${API_PREFIX}/adm/users/:userId/mgr`, requireAdmin, require2FA, requireActionToken("set_manager_commission"), managerOperationLimiter, auditLog("PROMOTE_TO_MANAGER"), async (req, res) => {
     const admin = req.user as any;
-    const userId = parseInt(req.params.userId);
+    const userId = decryptId(req.params.userId);
     
     // Validação básica
-    if (isNaN(userId)) {
+    if (!userId) {
       console.warn(`[SECURITY] Tentativa de promoção com ID inválido por ${admin.username}`);
       return res.status(400).json({ message: "Operação inválida" });
     }
@@ -3251,9 +3251,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Rebaixar gerente para usuário normal (PROTEÇÃO MÁXIMA)
   app.put(`/api/${API_PREFIX}/adm/users/:userId/demgr`, requireAdmin, require2FA, requireActionToken("demote_manager"), managerOperationLimiter, auditLog("DEMOTE_MANAGER"), async (req, res) => {
     const admin = req.user as any;
-    const userId = parseInt(req.params.userId);
+    const userId = decryptId(req.params.userId);
     
-    if (isNaN(userId)) {
+    if (!userId) {
       console.warn(`[SECURITY] Tentativa de rebaixamento com ID inválido por ${admin.username}`);
       return res.status(400).json({ message: "Operação inválida" });
     }
