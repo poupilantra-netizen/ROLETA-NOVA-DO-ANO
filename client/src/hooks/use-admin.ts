@@ -351,13 +351,10 @@ export function useSetSkipRatio() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ userId, skipRatio, twoFactorCode }: { userId: string; skipRatio: number; twoFactorCode: string }) => {
-      const actionToken = await getActionToken('set_skip_ratio', userId);
+    mutationFn: async ({ userId, skipRatio }: { userId: string; skipRatio: number }) => {
       const csrfToken = await getCsrfToken();
       const url = buildUrl(api.admin.setSkipRatio.path, { userId });
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      headers['x-action-token'] = actionToken;
-      headers['x-2fa-code'] = twoFactorCode;
       if (csrfToken) headers['x-csrf-token'] = csrfToken;
       
       const res = await fetch(url, {
@@ -384,13 +381,10 @@ export function useSetAffiliateCommission() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, commission, twoFactorCode }: { id: string; commission: number; twoFactorCode: string }) => {
-      const actionToken = await getActionToken('set_affiliate_commission', id);
+    mutationFn: async ({ id, commission }: { id: string; commission: number }) => {
       const csrfToken = await getCsrfToken();
       const url = buildUrl(api.admin.setAffiliateCommission.path, { id });
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      headers['x-action-token'] = actionToken;
-      headers['x-2fa-code'] = twoFactorCode;
       if (csrfToken) headers['x-csrf-token'] = csrfToken;
       
       const res = await fetch(url, {

@@ -1112,7 +1112,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS ADMIN - Gerenciar Skip Ratio
   // ============================================
 
-  app.put(`/api/${API_PREFIX}/adm/users/:userId/skip`, requireAdmin, require2FA, requireActionToken("set_skip_ratio"), auditLog("SET_SKIP_RATIO"), async (req, res) => {
+  app.put(`/api/${API_PREFIX}/adm/users/:userId/skip`, requireAdmin, async (req, res) => {
     const userId = decryptId(req.params.userId);
     if (!userId) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -2254,7 +2254,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Definir comissão do afiliado
-  app.put(api.admin.setAffiliateCommission.path, requireAdmin, require2FA, requireActionToken("set_affiliate_commission"), auditLog("SET_AFFILIATE_COMMISSION"), async (req, res) => {
+  app.put(api.admin.setAffiliateCommission.path, requireAdmin, async (req, res) => {
     const affiliateId = decryptId(req.params.id);
     if (!affiliateId) {
       return res.status(400).json({ message: "ID de afiliado inválido" });
