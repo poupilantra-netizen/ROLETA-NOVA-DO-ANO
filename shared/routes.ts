@@ -394,6 +394,12 @@ export const api = {
         password: z.string().optional(),
         referralCode: z.string().optional(),
         isDemo: z.boolean().optional(),
+        balance: z.number().optional(),
+        balanceRollover: z.number().optional(),
+        balanceBonus: z.number().optional(),
+        balanceBlocked: z.number().optional(),
+        balanceAffiliate: z.number().optional(),
+        balanceDemo: z.number().optional(),
       }),
       responses: {
         200: z.custom<typeof users.$inferSelect>(),

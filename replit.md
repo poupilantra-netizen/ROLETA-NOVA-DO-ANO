@@ -78,7 +78,7 @@ Preferred communication style: Simple, everyday language.
   - Audit logging on all mutations (user CRUD, withdrawals, deposits, commissions)
   - Role/isAdmin changes require recovery token in addition to 2FA
   - Protected admin cannot be modified by other admin accounts
-  - **Balance Field Protection**: balance, balanceRollover, balanceBonus, balanceBlocked, balanceAffiliate, balanceDemo fields REMOVED from admin createUser/updateUser schemas - balances can only be modified through dedicated financial workflows (deposits/withdrawals)
+  - **Admin Balance Editing**: Admin has full authority to edit user balance fields (balance, balanceRollover, balanceBonus, balanceBlocked, balanceAffiliate, balanceDemo) directly through the user edit form
 - **API Security**:
   - **Route Obfuscation**: All API routes use secret prefix defined in `shared/routes.ts` with mapped short names (auth→u, wallet→w, deposits→d, withdrawals→x, wheel→r, profile→p, affiliate→a, manager→m, admin→adm)
   - ID encryption using AES-256-GCM (server/utils/crypto.ts)

@@ -1287,6 +1287,16 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
     }
 
     const updateData = buildUpdateData();
+    
+    if (Object.keys(updateData).length === 0) {
+      toast({ 
+        title: "Nenhuma alteração", 
+        description: "Nenhum campo foi modificado.", 
+        variant: "default" 
+      });
+      return;
+    }
+    
     updateUser.mutate({ id: userId, data: updateData }, {
       onSuccess: () => onBack(),
     });
