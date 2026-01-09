@@ -73,6 +73,11 @@ Preferred communication style: Simple, everyday language.
   - Audit logging on all mutations (user CRUD, withdrawals, deposits, commissions)
   - Role/isAdmin changes require recovery token in addition to 2FA
   - Protected admin cannot be modified by other admin accounts
+- **API Security**:
+  - ID encryption using AES-256-GCM (server/utils/crypto.ts)
+  - Origin validation blocks requests from curl/Postman in production
+  - CSRF token protection for all POST/PUT/DELETE requests
+  - Security headers (X-Content-Type-Options, X-Frame-Options, X-XSS-Protection)
 
 ### UI Libraries
 - Full shadcn/ui component suite (buttons, forms, dialogs, tables, etc.)

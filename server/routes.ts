@@ -3,6 +3,9 @@ import { createServer, type Server } from "http";
 import { setupAuth, hashPassword, comparePasswords, regenerateSession, requireFreshUser } from "./auth";
 import { db } from "./db";
 import { requireAuth, requireAdmin, validateBody, validateIdParam, webhookRateLimit, auditLog, require2FA } from "./middleware/validation";
+import { validateApiOrigin, addSecurityHeaders } from "./middleware/apiSecurity";
+import { generateCSRFToken, csrfProtection, refreshCSRFToken } from "./middleware/csrf";
+import { encryptId, decryptId } from "./utils/crypto";
 import {
   users,
   transactions,
@@ -41,6 +44,17 @@ import {
 
 export async function registerRoutes(httpServer: Server, app: Express) {
   setupAuth(app);
+
+  // Security middlewares
+  app.use(addSecurityHeaders);
+  app.use('/api', validateApiOrigin);
+  app.use('/api', refreshCSRFToken);
+
+  // CSRF Token endpoint
+  app.get('/api/csrf-token', requireAuth, (req: Request, res: Response) => {
+    const token = generateCSRFToken(req);
+    res.json({ csrfToken: token });
+  });
 
   // ============================================
   // CARREGAR CREDENCIAIS DO GATEWAY ATIVO AO INICIAR
