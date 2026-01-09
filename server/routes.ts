@@ -75,14 +75,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     const { action, targetId } = req.body;
     
-    if (!action || !targetId) {
-      return res.status(400).json({ message: 'Ação e ID do alvo são obrigatórios' });
+    if (!action) {
+      return res.status(400).json({ message: 'Ação é obrigatória' });
     }
+    
+    const effectiveTargetId = targetId || 'system';
     
     const validActions = [
       'approve_withdrawal', 'reject_withdrawal',
       'approve_deposit', 'reject_deposit',
-      'delete_user', 'update_user'
+      'delete_user', 'update_user', 'create_user',
+      'set_skip_ratio', 'toggle_demo', 'update_demo_multiplier',
+      'set_affiliate_commission', 'update_wheel_config',
+      'set_manager_commission', 'demote_manager'
     ];
     
     if (!validActions.includes(action)) {
@@ -91,7 +96,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     
     const token = generateActionToken(
       action,
-      targetId.toString(),
+      effectiveTargetId.toString(),
       user.id,
       req.ip || '',
       req.headers['user-agent'] || ''

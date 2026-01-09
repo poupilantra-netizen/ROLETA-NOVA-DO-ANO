@@ -106,11 +106,7 @@ export function requireActionToken(action: string) {
       });
     }
     
-    const targetId = req.params.id || req.params.userId || req.body?.id;
-    
-    if (!targetId) {
-      return res.status(400).json({ message: 'ID do alvo não encontrado' });
-    }
+    const targetId = req.params.id || req.params.userId || req.body?.id || req.body?.targetId || 'system';
     
     const result = validateActionToken(
       token,
