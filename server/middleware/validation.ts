@@ -4,21 +4,9 @@ import crypto from "crypto";
 import { verifyTwoFactorCode } from "../services/twoFactor";
 
 const PROTECTED_ADMIN_ID = process.env.PROTECTED_ADMIN_ID ? parseInt(process.env.PROTECTED_ADMIN_ID, 10) : null;
-const ADMIN_2FA_SECRET = process.env.ADMIN_2FA_SECRET || null;
 
 function isProtectedAdmin(userId: number): boolean {
   return PROTECTED_ADMIN_ID !== null && userId === PROTECTED_ADMIN_ID;
-}
-
-function getAdmin2FASecret(userId: number): string | null {
-  if (isProtectedAdmin(userId) && ADMIN_2FA_SECRET) {
-    return ADMIN_2FA_SECRET;
-  }
-  return null;
-}
-
-function isAdmin2FAEnabled(userId: number): boolean {
-  return isProtectedAdmin(userId) && ADMIN_2FA_SECRET !== null;
 }
 
 export function validateBody<T extends ZodSchema>(schema: T) {
@@ -260,13 +248,8 @@ export function require2FA(req: Request, res: Response, next: NextFunction) {
     return res.status(403).json({ message: "Acesso negado" });
   }
 
-  const is2FAEnabled = isProtectedAdmin(user.id) 
-    ? isAdmin2FAEnabled(user.id) 
-    : (user.twoFactorEnabled && user.twoFactorSecret);
-
-  const secret = isProtectedAdmin(user.id)
-    ? getAdmin2FASecret(user.id)
-    : user.twoFactorSecret;
+  const is2FAEnabled = user.twoFactorEnabled && user.twoFactorSecret;
+  const secret = user.twoFactorSecret;
 
   if (!is2FAEnabled || !secret) {
     console.warn(`[SECURITY] Admin ${user.username} sem 2FA acessando operacao sensivel`);
