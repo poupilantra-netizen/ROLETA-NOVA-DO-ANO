@@ -1,3 +1,67 @@
+let devToolsDetected = false;
+let detectionCount = 0;
+const DETECTION_THRESHOLD = 5;
+
+function freezeApp() {
+  if (devToolsDetected) return;
+  devToolsDetected = true;
+  
+  document.body.innerHTML = `
+    <div style="
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      color: #ff0000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+      font-size: 24px;
+      z-index: 999999;
+      user-select: none;
+    ">
+      <div style="font-size: 64px; margin-bottom: 20px;">⚠️</div>
+      <div>ACESSO BLOQUEADO</div>
+      <div style="font-size: 14px; margin-top: 10px; color: #666;">
+        Ferramentas de desenvolvedor detectadas
+      </div>
+      <div style="font-size: 12px; margin-top: 20px; color: #444;">
+        Feche o DevTools e recarregue a página
+      </div>
+    </div>
+  `;
+  
+  document.body.style.overflow = 'hidden';
+}
+
+function detectViaConsoleGetter() {
+  const element = document.createElement('div');
+  let accessed = false;
+  
+  Object.defineProperty(element, 'id', {
+    get: function() {
+      if (!accessed) {
+        accessed = true;
+        detectionCount++;
+        if (detectionCount >= DETECTION_THRESHOLD) {
+          freezeApp();
+        }
+      }
+      return 'detector';
+    }
+  });
+  
+  setInterval(() => {
+    accessed = false;
+    console.log('%c', element);
+    console.clear();
+  }, 2000);
+}
+
 function blockKeyboard(e: KeyboardEvent) {
   if (
     e.key === 'F12' ||
@@ -43,6 +107,8 @@ export function initDevToolsProtection() {
       return false;
     }
   };
+  
+  detectViaConsoleGetter();
   
   setInterval(consoleWarning, 3000);
   consoleWarning();
