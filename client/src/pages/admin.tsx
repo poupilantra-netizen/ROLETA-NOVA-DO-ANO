@@ -904,7 +904,8 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      await apiRequest("DELETE", ROUTES.admin.deleteUser(userId));
+      const encryptedId = data?.user?.encryptedId || String(userId);
+      await apiRequest("DELETE", ROUTES.admin.deleteUser(encryptedId));
 
       toast({
         title: "Usuario excluido",
@@ -1167,6 +1168,7 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
           </CardContent>
         </Card>
       </div>
+
     </div>
   );
 }

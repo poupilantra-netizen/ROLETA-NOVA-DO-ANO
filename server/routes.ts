@@ -1950,7 +1950,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     });
   });
 
-  app.put(api.admin.updateUser.path, requireAdmin, require2FA, requireActionToken("update_user"), auditLog("UPDATE_USER"), async (req, res) => {
+  app.put(api.admin.updateUser.path, requireAdmin, requireActionToken("update_user"), auditLog("UPDATE_USER"), async (req, res) => {
     const userId = decryptId(req.params.id);
     const admin = req.user as any;
     
@@ -2056,7 +2056,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Excluir usuario
-  app.delete(`/api/${API_PREFIX}/adm/users/:id/remove`, requireAdmin, require2FA, requireActionToken("delete_user"), auditLog("DELETE_USER"), async (req, res) => {
+  app.delete(`/api/${API_PREFIX}/adm/users/:id/remove`, requireAdmin, requireActionToken("delete_user"), auditLog("DELETE_USER"), async (req, res) => {
     const userId = decryptId(req.params.id);
     const admin = req.user as any;
     
