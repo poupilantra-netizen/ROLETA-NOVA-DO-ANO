@@ -567,16 +567,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         type: "deposit" as const,
         amount: d.amount,
         status: d.status,
-        createdAt: d.createdAt,
+        createdAt: d.createdAt ? d.createdAt.toISOString() : null,
       })),
       ...userWithdrawals.map(w => ({
         ref: hashToken(`wd:${w.id}:${w.createdAt}:${user.id}`).slice(0, 12),
         type: w.withdrawalType === "affiliate" ? "affiliate_withdrawal" as const : "withdrawal" as const,
         amount: w.amount,
         status: w.status,
-        createdAt: w.createdAt,
+        createdAt: w.createdAt ? w.createdAt.toISOString() : null,
       })),
-    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    ].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
      .slice(0, 50);
 
     res.json(combined);
@@ -1358,6 +1358,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .orderBy(desc(withdrawals.createdAt))
       .limit(100);
 
+    // Debug: log first deposit to check createdAt format
+    if (allDeposits.length > 0) {
+      console.log("[DEBUG] First deposit createdAt:", allDeposits[0].createdAt, "type:", typeof allDeposits[0].createdAt);
+    }
+
     // Combine and sort
     const allTransactions = [
       ...allDeposits.map(d => ({
@@ -1367,7 +1372,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         amount: d.amount,
         status: d.status,
         pixKey: null,
-        createdAt: d.createdAt,
+        createdAt: d.createdAt ? d.createdAt.toISOString() : null,
         username: d.username,
       })),
       ...allWithdrawals.map(w => ({
@@ -1377,10 +1382,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         amount: w.amount,
         status: w.status,
         pixKey: w.pixKey,
-        createdAt: w.createdAt,
+        createdAt: w.createdAt ? w.createdAt.toISOString() : null,
         username: w.username,
       })),
-    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    ].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
      .slice(0, 100);
 
     res.json(allTransactions);
@@ -1412,7 +1417,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       amount: w.amount,
       status: w.status,
       pixKey: w.pixKey,
-      createdAt: w.createdAt,
+      createdAt: w.createdAt ? w.createdAt.toISOString() : null,
       username: w.username,
       userRole: w.userRole,
     }));
