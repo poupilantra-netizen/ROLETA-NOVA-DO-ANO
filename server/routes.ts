@@ -5,7 +5,8 @@ import { db } from "./db";
 import { requireAuth, requireAdmin, validateBody, validateIdParam, webhookRateLimit, auditLog, require2FA } from "./middleware/validation";
 import { validateApiOrigin, addSecurityHeaders } from "./middleware/apiSecurity";
 import { generateCSRFToken, csrfProtection, refreshCSRFToken } from "./middleware/csrf";
-import { encryptId, decryptId, hashToken } from "./utils/crypto";
+import { encryptId, decryptId, hashToken, sanitizeResponse, createRef } from "./utils/crypto";
+import { sanitizeApiResponse } from "./middleware/responseEncryption";
 import { generateActionToken, requireActionToken, hideAdminRoutesFromNonAdmins } from "./middleware/actionToken";
 import {
   users,
@@ -50,6 +51,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   app.use(addSecurityHeaders);
   app.use('/api', validateApiOrigin);
   app.use('/api', refreshCSRFToken);
+  app.use('/api', sanitizeApiResponse);
 
   // CSRF Token endpoint
   app.get('/api/csrf-token', requireAuth, (req: Request, res: Response) => {
