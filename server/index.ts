@@ -46,10 +46,10 @@ app.use(helmet({
 // RATE LIMITING
 // ============================================
 
-// Rate limiter global (100 req/min por IP)
+// Rate limiter global (500 req/min por IP)
 const globalLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 100,
+  max: 500,
   message: { message: "Muitas requisições. Tente novamente em 1 minuto." },
   standardHeaders: true,
   legacyHeaders: false,
