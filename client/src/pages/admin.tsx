@@ -1603,7 +1603,6 @@ function AffiliatesView() {
                       </Avatar>
                       <div className="min-w-0">
                         <p className="font-semibold truncate">{affiliate.username}</p>
-                        <p className="text-xs text-muted-foreground">ID: {affiliate.id}</p>
                       </div>
                     </div>
                     <Badge variant="outline" className="text-xs">Afiliado</Badge>
@@ -1729,7 +1728,6 @@ function AffiliatesView() {
             <Table className="min-w-[800px]">
               <TableHeader>
                 <TableRow className="border-border/50">
-                  <TableHead>ID</TableHead>
                   <TableHead>Usuario</TableHead>
                   <TableHead>Telefone</TableHead>
                   <TableHead>Codigo</TableHead>
@@ -1744,14 +1742,13 @@ function AffiliatesView() {
               <TableBody>
                 {filteredAffiliates?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                       {search ? "Nenhum afiliado encontrado com esse filtro." : "Nenhum afiliado encontrado. Para adicionar um afiliado, va em Usuarios e edite o usuario para mudar a funcao para 'Afiliado'."}
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredAffiliates?.map((affiliate: any) => (
                     <TableRow key={affiliate.id} className="border-border/50" data-testid={`row-affiliate-${affiliate.id}`}>
-                      <TableCell className="font-mono text-xs">{affiliate.id}</TableCell>
                       <TableCell className="font-medium">{affiliate.username}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{affiliate.phone || "-"}</TableCell>
                       <TableCell className="font-mono text-xs">
@@ -2636,7 +2633,6 @@ function CommissionsView() {
             <Table className="min-w-[600px]">
               <TableHeader>
                 <TableRow className="border-border/50">
-                  <TableHead>ID</TableHead>
                   <TableHead>Afiliado</TableHead>
                   <TableHead className="hidden sm:table-cell">Indicados</TableHead>
                   <TableHead>Comissao %</TableHead>
@@ -2647,7 +2643,7 @@ function CommissionsView() {
               <TableBody>
                 {!affiliates || affiliates.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                       Nenhum afiliado encontrado.
                     </TableCell>
                   </TableRow>
@@ -2658,7 +2654,6 @@ function CommissionsView() {
                       className="border-border/50" 
                       data-testid={`row-affiliate-commission-${affiliate.id}`}
                     >
-                      <TableCell className="font-mono text-xs">{affiliate.id}</TableCell>
                       <TableCell className="font-medium">{affiliate.username}</TableCell>
                       <TableCell className="hidden sm:table-cell">
                         <Badge variant="secondary">{affiliate.referralCount}</Badge>
