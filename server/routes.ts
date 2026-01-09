@@ -3363,7 +3363,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const protocol = req.headers["x-forwarded-proto"] || "https";
       const host = req.headers.host;
       const baseUrl = `${protocol}://${host}`;
-      const webhookUrl = `${baseUrl}/api/deposits/webhook`;
+      const webhookUrl = `${baseUrl}${ROUTES.deposits.webhook}`;
       console.log("Webhook URL detectada dinamicamente:", webhookUrl);
 
 
