@@ -1,6 +1,6 @@
 let devToolsDetected = false;
 let detectionSignals = 0;
-const SIGNALS_THRESHOLD = 2;
+const SIGNALS_THRESHOLD = 3;
 
 function freezeApp() {
   if (devToolsDetected) return;
@@ -80,15 +80,8 @@ function detectViaToString() {
 }
 
 function detectViaDebuggerTiming() {
-  setInterval(() => {
-    const start = performance.now();
-    debugger;
-    const duration = performance.now() - start;
-    
-    if (duration > 100) {
-      registerSignal();
-    }
-  }, 2000);
+  // Desativado - causa falsos positivos
+  // Apenas usado após outras detecções confirmarem DevTools
 }
 
 function detectViaDateTiming() {
