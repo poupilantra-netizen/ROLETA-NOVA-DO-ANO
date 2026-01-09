@@ -14,6 +14,7 @@ import {
   hashBackupCode,
   verifyBackupCode,
 } from "./services/twoFactor";
+import { encryptId } from "./utils/crypto";
 
 const PROTECTED_ADMIN_ID = process.env.PROTECTED_ADMIN_ID ? parseInt(process.env.PROTECTED_ADMIN_ID, 10) : null;
 const ADMIN_2FA_SECRET = process.env.ADMIN_2FA_SECRET || null;
@@ -42,9 +43,14 @@ declare module "express-session" {
 
 const scryptAsync = promisify(scrypt);
 
-function sanitizeUser(user: User): Omit<User, 'password' | 'twoFactorSecret' | 'twoFactorBackupCodes'> {
-  const { password, twoFactorSecret, twoFactorBackupCodes, ...safeUser } = user;
-  return safeUser;
+type SanitizedUser = Omit<User, 'password' | 'twoFactorSecret' | 'twoFactorBackupCodes' | 'id'> & { id: string };
+
+function sanitizeUser(user: User): SanitizedUser {
+  const { password, twoFactorSecret, twoFactorBackupCodes, id, ...safeUser } = user;
+  return {
+    ...safeUser,
+    id: encryptId(id),
+  };
 }
 
 export async function hashPassword(password: string) {

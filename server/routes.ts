@@ -613,7 +613,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         dados: updateData,
       });
 
-      res.json(updatedUser);
+      res.json(sanitizeResponse(updatedUser));
     } catch (error: any) {
       console.error("Erro ao atualizar perfil:", error);
       res
@@ -1288,7 +1288,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const ghostTotal = Number(row.ghost_total || 0);
       const visibleBalance = Math.max(0, row.balance - ghostTotal);
       return {
-        id: row.id,
+        id: encryptId(row.id),
         username: row.username,
         email: row.email,
         phone: row.phone,
@@ -1302,7 +1302,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         referralCode: row.referral_code,
         referredBy: row.referred_by,
         createdAt: row.created_at,
-        managerId: row.manager_id,
+        managerId: row.manager_id ? encryptId(row.manager_id) : null,
         affiliateCommission: row.affiliate_commission,
         skipRatio: row.skip_ratio,
         skipCounter: row.skip_counter,
@@ -1367,7 +1367,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const allTransactions = [
       ...allDeposits.map(d => ({
         id: encryptId(d.id),
-        userId: d.userId,
+        userId: d.userId ? encryptId(d.userId) : null,
         type: "deposit" as const,
         amount: d.amount,
         status: d.status,
@@ -1377,7 +1377,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       })),
       ...allWithdrawals.map(w => ({
         id: encryptId(w.id),
-        userId: w.userId,
+        userId: w.userId ? encryptId(w.userId) : null,
         type: w.withdrawalType === "affiliate" ? "affiliate_withdrawal" as const : "withdrawal" as const,
         amount: w.amount,
         status: w.status,
@@ -1412,7 +1412,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     const encryptedWithdrawals = pendingWithdrawals.map(w => ({
       id: encryptId(w.id),
-      userId: w.userId,
+      userId: w.userId ? encryptId(w.userId) : null,
       type: w.withdrawalType === "affiliate" ? "affiliate_withdrawal" : "withdrawal",
       amount: w.amount,
       status: w.status,
@@ -2046,7 +2046,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         campos: Object.keys(updateData),
       });
 
-      res.json(updatedUser);
+      res.json(sanitizeResponse(updatedUser));
     } catch (error: any) {
       console.error("❌ Erro ao atualizar usuário:", error);
       res.status(400).json({
@@ -2358,7 +2358,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         `🎯 Comissão do afiliado ${updatedUser.username} definida para ${commission}%`,
       );
 
-      res.json(updatedUser);
+      res.json(sanitizeResponse(updatedUser));
     } catch (error: any) {
       console.error("❌ Erro ao definir comissão:", error);
       res
@@ -2730,7 +2730,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       multiplicador: `${(updatedUser.demoMultiplier / 100).toFixed(1)}x`,
     });
 
-    res.json(updatedUser);
+    res.json(sanitizeResponse(updatedUser));
   });
 
   // Atualizar multiplicador DEMO
@@ -2757,7 +2757,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
 
-    res.json(updatedUser);
+    res.json(sanitizeResponse(updatedUser));
   });
 
   // Ver probabilidades ajustadas para um usuário DEMO
@@ -2782,7 +2782,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       res.json({
         usuario: {
-          id: userData.id,
+          id: encryptId(userData.id),
           username: userData.username,
           isDemo: userData.isDemo,
           multiplicador: userData.demoMultiplier,
@@ -3027,7 +3027,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         `🔒 [CRITICAL] Gerente ${managerData.username} (ID: ${managerData.id}, IP: ${req.ip}) promoveu ${updatedUser.username} (ID: ${userId}) a AFILIADO (${commission}%)`,
       );
 
-      res.json(updatedUser);
+      res.json(sanitizeResponse(updatedUser));
     } catch (error: any) {
       console.error("❌ Erro ao promover afiliado:", error);
       res.status(400).json({ message: error.message });
