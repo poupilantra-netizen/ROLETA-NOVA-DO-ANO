@@ -1798,6 +1798,25 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
       const userData = validatedInput.data;
 
+      // SEGURANÇA: Bloquear criação de admin/manager sem token de recuperação
+      const sensitiveRoles = ["admin", "manager"];
+      let finalRole = userData.role || "user";
+      
+      if (sensitiveRoles.includes(finalRole)) {
+        const recoveryToken = req.headers["x-recovery-token"] as string;
+        const ADMIN_RECOVERY_TOKEN = process.env.ADMIN_RECOVERY_TOKEN;
+        
+        if (!recoveryToken || recoveryToken !== ADMIN_RECOVERY_TOKEN) {
+          console.warn(`[SECURITY] Tentativa de criar usuario ${finalRole} sem token de recuperação por ${user.username}`);
+          return res.status(403).json({
+            message: "Criação de admin/manager requer token de recuperação",
+          });
+        }
+      }
+      
+      // SEGURANÇA: Nunca permitir isAdmin via payload - apenas via role
+      // E role="admin" já está bloqueado acima sem recovery token
+
       // Hash password
       const { scrypt, randomBytes } = await import("crypto");
       const { promisify } = await import("util");
@@ -1808,7 +1827,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Generate referral code for affiliates
       let referralCode = null;
-      if (userData.role === "affiliate") {
+      if (finalRole === "affiliate") {
         referralCode = `REF-${Date.now()}`;
       }
 
@@ -1819,10 +1838,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           password: hashedPassword,
           email: userData.email || null,
           phone: userData.phone || null,
-          role: userData.role || "user",
-          balance: userData.balance || 0,
+          role: finalRole,
           referralCode,
-          isAdmin: userData.role === "admin",
+          isAdmin: finalRole === "admin",
           isDemo: userData.isDemo || false,
         })
         .returning();

@@ -19,22 +19,38 @@ export async function initializeAdminGuard(): Promise<void> {
   const client = await pool.connect();
   try {
     // Verificar quantos admins existem
-    const result = await client.query(`SELECT COUNT(*) as count FROM users WHERE is_admin = true`);
-    const adminCount = parseInt(result.rows[0]?.count || '0');
+    const result = await client.query(`SELECT id, username FROM users WHERE is_admin = true`);
+    const admins = result.rows;
+    const adminCount = admins.length;
     
     if (adminCount > 1) {
-      console.log(`[AdminGuard] ${adminCount} admins encontrados - pulando restricao de admin unico`);
-    } else {
-      // Apenas criar index se tiver 0 ou 1 admin
-      try {
-        await client.query(`
-          CREATE UNIQUE INDEX IF NOT EXISTS users_single_admin_idx 
-          ON users (is_admin) 
-          WHERE is_admin = true
-        `);
-      } catch (e) {
-        // Index já existe ou conflito - ignorar
+      console.log(`[AdminGuard] ALERTA: ${adminCount} admins encontrados!`);
+      
+      // Se temos um admin protegido definido, remover is_admin de todos os outros
+      if (PROTECTED_ADMIN_ID) {
+        const unauthorizedAdmins = admins.filter((a: any) => a.id !== PROTECTED_ADMIN_ID);
+        if (unauthorizedAdmins.length > 0) {
+          console.log(`[AdminGuard] Removendo privilégios de ${unauthorizedAdmins.length} admins não autorizados...`);
+          await client.query(`
+            UPDATE users SET is_admin = false, role = 'user' 
+            WHERE is_admin = true AND id != $1
+          `, [PROTECTED_ADMIN_ID]);
+          console.log(`[AdminGuard] ✅ Admins não autorizados removidos: ${unauthorizedAdmins.map((a: any) => a.username).join(', ')}`);
+        }
+      } else {
+        console.warn("[AdminGuard] AVISO: Múltiplos admins mas PROTECTED_ADMIN_ID não definido!");
       }
+    }
+    
+    // Sempre tentar criar o index de admin único (se já existe, ignora)
+    try {
+      await client.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS users_single_admin_idx 
+        ON users (is_admin) 
+        WHERE is_admin = true
+      `);
+    } catch (e) {
+      // Index já existe ou conflito - ignorar
     }
 
     // Limpar triggers antigos

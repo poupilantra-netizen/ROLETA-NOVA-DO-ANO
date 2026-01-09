@@ -118,15 +118,27 @@ export function setupAuth(app: Express) {
 
   app.post(ROUTES.auth.register, async (req, res, next) => {
     try {
-      const existingUser = await storage.getUserByUsername(req.body.username);
+      const { username, password, referredBy } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ message: "Usuário e senha obrigatórios" });
+      }
+      
+      if (typeof username !== 'string' || typeof password !== 'string') {
+        return res.status(400).json({ message: "Dados inválidos" });
+      }
+      
+      const existingUser = await storage.getUserByUsername(username);
       if (existingUser) {
         return res.status(400).send("Username already exists");
       }
 
-      const hashedPassword = await hashPassword(req.body.password);
+      const hashedPassword = await hashPassword(password);
+      
       const user = await storage.createUser({
-        ...req.body,
+        username: username.trim(),
         password: hashedPassword,
+        referredBy: typeof referredBy === 'string' ? referredBy.trim() : undefined,
       });
 
       req.login(user, (err) => {
