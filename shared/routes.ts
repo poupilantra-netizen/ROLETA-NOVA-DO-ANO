@@ -130,7 +130,7 @@ export const api = {
       path: "/api/wallet/history",
       responses: {
         200: z.array(z.object({
-          id: z.string(),
+          ref: z.string(),
           type: z.string(),
           amount: z.number(),
           status: z.string(),

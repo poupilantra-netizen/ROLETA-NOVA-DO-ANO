@@ -5,7 +5,7 @@ import { db } from "./db";
 import { requireAuth, requireAdmin, validateBody, validateIdParam, webhookRateLimit, auditLog, require2FA } from "./middleware/validation";
 import { validateApiOrigin, addSecurityHeaders } from "./middleware/apiSecurity";
 import { generateCSRFToken, csrfProtection, refreshCSRFToken } from "./middleware/csrf";
-import { encryptId, decryptId } from "./utils/crypto";
+import { encryptId, decryptId, hashToken } from "./utils/crypto";
 import { generateActionToken, requireActionToken, hideAdminRoutesFromNonAdmins } from "./middleware/actionToken";
 import {
   users,
@@ -541,9 +541,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .orderBy(desc(transactions.createdAt))
       .limit(50);
 
-    // Sanitize response - encrypt IDs and remove sensitive fields
-    const sanitizedTxs = txs.map(tx => ({
-      id: encryptId(tx.id),
+    // Sanitize response - remove all IDs and sensitive fields, add hash reference for React keys
+    const sanitizedTxs = txs.map((tx, index) => ({
+      ref: hashToken(`${tx.id}:${tx.createdAt}:${user.id}`).slice(0, 12),
       type: tx.type,
       amount: tx.amount,
       status: tx.status,

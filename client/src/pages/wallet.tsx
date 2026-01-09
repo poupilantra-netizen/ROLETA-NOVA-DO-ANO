@@ -513,7 +513,7 @@ export default function WalletPage() {
                   ) : (
                     transactions?.map((tx) => (
                       <TableRow
-                        key={tx.id}
+                        key={tx.ref}
                         className="border-white/10 hover:bg-white/5"
                       >
                         <TableCell className="capitalize font-medium">
@@ -553,7 +553,7 @@ export default function WalletPage() {
                           </span>
                         </TableCell>
                         <TableCell className="text-right text-muted-foreground">
-                          {new Date(tx.createdAt).toLocaleDateString()}
+                          {tx.createdAt ? new Date(tx.createdAt).toLocaleDateString() : '-'}
                         </TableCell>
                       </TableRow>
                     ))
