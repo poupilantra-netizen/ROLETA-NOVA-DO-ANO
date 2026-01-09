@@ -110,7 +110,6 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
     role: "user",
     balance: 0,
     isDemo: false,
-    twoFactorCode: "",
   });
 
   const handleSubmit = () => {
@@ -118,14 +117,6 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
       toast({
         title: "Erro",
         description: "Nome de usuario e senha sao obrigatorios.",
-        variant: "destructive",
-      });
-      return;
-    }
-    if (!formData.twoFactorCode) {
-      toast({
-        title: "Erro",
-        description: "Codigo 2FA e obrigatorio.",
         variant: "destructive",
       });
       return;
@@ -142,17 +133,7 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           role: "user",
           balance: 0,
           isDemo: false,
-          twoFactorCode: "",
         });
-      },
-      onError: (error: any) => {
-        if (error.requires2FA) {
-          toast({
-            title: "Erro 2FA",
-            description: "Codigo 2FA invalido ou expirado.",
-            variant: "destructive",
-          });
-        }
       },
     });
   };
@@ -237,17 +218,6 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
               <Label htmlFor="isDemo" className="cursor-pointer font-medium">Usuario DEMO</Label>
               <p className="text-xs text-muted-foreground">Ganhos maiores, sem deposito/saque</p>
             </div>
-          </div>
-          <div>
-            <Label>Codigo 2FA *</Label>
-            <Input
-              value={formData.twoFactorCode}
-              onChange={(e) => setFormData({ ...formData, twoFactorCode: e.target.value })}
-              placeholder="000000"
-              maxLength={6}
-              data-testid="input-create-2fa"
-            />
-            <p className="text-xs text-muted-foreground mt-1">Codigo do seu autenticador</p>
           </div>
           <div className="flex gap-2 pt-4">
             <Button

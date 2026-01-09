@@ -1717,7 +1717,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({ ...deposit, status: "rejected" });
   });
 
-  app.post(api.admin.createUser.path, requireAdmin, require2FA, requireActionToken("create_user"), auditLog("CREATE_USER"), async (req, res) => {
+  app.post(api.admin.createUser.path, requireAdmin, requireActionToken("create_user"), auditLog("CREATE_USER"), async (req, res) => {
     const user = req.user as any;
     try {
       const validatedInput = api.admin.createUser.input.safeParse(req.body);
