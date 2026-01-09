@@ -1,0 +1,116 @@
+## *Melhorias de Segurança Focadas:*
+
+### *1. Middleware de Segurança (Implementação Imediata)*
+
+typescript
+// server/middleware/security.ts
+export function secureAdminRoutes(req: any, res: any, next: any) {
+  // Validar origem
+  const referer = req.headers.referer;
+  if (!referer?.includes(process.env.FRONTEND_URL)) {
+    return res.status(403).json({ message: 'Acesso negado' });
+  }
+
+  // Bloquear ferramentas
+  const ua = req.headers['user-agent'] || '';
+  if (/curl|postman|wget|python|node/i.test(ua)) {
+    return res.status(403).json({ message: 'Acesso negado' });
+  }
+
+  next();
+}
+
+// Aplicar em todas as rotas admin
+app.use('/api/admin', secureAdminRoutes);
+
+
+### *2. Token de Segurança Obrigatório*
+
+typescript
+// Modificar rotas críticas existentes
+app.put(api.admin.updateUser.path, async (req, res) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  
+  const user = req.user as any;
+  if (!user.isAdmin) return res.sendStatus(403);
+
+  // ADICIONAR: Validação de token de segurança
+  const { securityToken, ...updateData } = req.body;
+  
+  const [storedToken] = await db
+    .select()
+    .from(adminSecurityToken)
+    .where(eq(adminSecurityToken.adminId, user.id));
+
+  if (!storedToken || storedToken.token !== securityToken) {
+    return res.status(403).json({ message: 'Token de segurança obrigatório' });
+  }
+
+  // Resto da lógica existente...
+});
+
+
+### *3. Rate Limiting Específico*
+
+typescript
+// server/middleware/rateLimiting.ts
+const adminLimiter = new Map<string, number[]>();
+
+export function limitAdminActions(req: any, res: any, next: any) {
+  const key = ${req.ip}:${req.user?.id};
+  const now = Date.now();
+  const attempts = adminLimiter.get(key) || [];
+  
+  // Últimos 5 minutos
+  const recent = attempts.filter(time => now - time < 300000);
+  
+  if (recent.length >= 20) { // 20 ações por 5min
+    return res.status(429).json({ message: 'Limite excedido' });
+  }
+  
+  recent.push(now);
+  adminLimiter.set(key, recent);
+  next();
+}
+
+
+### *4. Implementação Mínima (Hoje mesmo)*
+
+typescript
+// server/routes.ts - Adicionar no início das rotas admin
+app.use('/api/admin', (req, res, next) => {
+  // 1. Validar referer
+  if (!req.headers.referer?.includes('roleta2026.com')) {
+    return res.status(403).json({ message: 'Acesso negado' });
+  }
+  
+  // 2. Bloquear ferramentas
+  const ua = req.headers['user-agent'] || '';
+  if (/curl|postman|wget|insomnia/i.test(ua)) {
+    return res.status(403).json({ message: 'Acesso negado' });
+  }
+  
+  // 3. Rate limit básico
+  const ip = req.ip;
+  const key = admin_${ip};
+  const count = (global as any)[key] || 0;
+  
+  if (count > 50) { // 50 requests por restart
+    return res.status(429).json({ message: 'Limite excedido' });
+  }
+  
+  (global as any)[key] = count + 1;
+  next();
+});
+
+
+## *Conclusão:*
+
+Seu sistema já é bem arquitetado. Foque em:
+
+1. Middleware de segurança (implementar hoje)
+2. Token obrigatório nas rotas críticas
+3. Rate limiting específico
+4. Logs de auditoria detalhados
+
+Não precisa de Wayfinder/Ziggy - seu shared/routes.ts já resolve o problema de forma mais elegante.
