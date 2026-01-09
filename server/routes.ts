@@ -3353,7 +3353,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .returning();
 
       res.json({
-        transactionId: transaction.id,
+        transactionId: encryptId(transaction.id),
         qrCode: gatewayResponse.qrcode,
         qrCodeText: gatewayResponse.qrcode_text,
         amount,
@@ -3782,8 +3782,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // Verificar status de deposito pendente com cache
   app.get("/api/deposits/:id/status", requireAuth, async (req, res) => {
     const user = req.user as any;
-    const depositId = parseInt(req.params.id);
-    if (isNaN(depositId)) {
+    const depositId = decryptId(req.params.id);
+    if (depositId === null) {
       return res.status(400).json({ message: "ID de depósito inválido" });
     }
 
@@ -3811,7 +3811,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     res.json({
-      id: transaction.id,
+      id: encryptId(transaction.id),
       amount: transaction.amount,
       status: transaction.status,
       expiresAt: transaction.expiresAt,

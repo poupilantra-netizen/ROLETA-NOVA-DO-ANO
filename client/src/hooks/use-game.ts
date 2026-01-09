@@ -103,7 +103,7 @@ export function usePixDeposit() {
     mutationFn: async (
       amount: number,
     ): Promise<{
-      transactionId: number;
+      transactionId: string;
       qrCode: string;
       qrCodeText: string;
       amount: number;
@@ -131,17 +131,17 @@ export function usePixDeposit() {
   });
 }
 
-export function useCheckDepositStatus(transactionId: number | null) {
+export function useCheckDepositStatus(transactionId: string | null) {
   return useQuery({
     queryKey: ["/api/deposits", transactionId, "status"],
     queryFn: async () => {
       if (!transactionId) return null;
-      const res = await fetch(`/api/deposits/${transactionId}/status`, {
+      const res = await fetch(`/api/deposits/${encodeURIComponent(transactionId)}/status`, {
         credentials: "include",
       });
       if (!res.ok) return null;
       return res.json() as Promise<{
-        id: number;
+        id: string;
         amount: number;
         status: string;
         expiresAt: string;

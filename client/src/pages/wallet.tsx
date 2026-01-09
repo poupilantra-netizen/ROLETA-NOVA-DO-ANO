@@ -89,7 +89,7 @@ export default function WalletPage() {
 
   const [pixDialog, setPixDialog] = useState<{
     open: boolean;
-    transactionId: number | null;
+    transactionId: string | null;
     qrCode: string;
     qrCodeText: string;
     amount: number;
