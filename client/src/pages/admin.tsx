@@ -2401,6 +2401,12 @@ function WithdrawalsView() {
                     </div>
                     <p className="font-mono text-lg font-bold text-red-500 flex-shrink-0">{formatCurrency(w.amount)}</p>
                   </div>
+                  {w.pixKey && (
+                    <div className="bg-muted/50 rounded p-2 mb-2">
+                      <p className="text-xs text-muted-foreground">Chave PIX:</p>
+                      <p className="font-mono text-sm break-all">{w.pixKey}</p>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-2 mt-3">
                     <p className="text-xs text-muted-foreground">{new Date(w.createdAt).toLocaleDateString("pt-BR")}</p>
                     <div className="flex items-center gap-2">
