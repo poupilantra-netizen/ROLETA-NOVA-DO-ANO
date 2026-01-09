@@ -1269,7 +1269,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .orderBy(desc(transactions.createdAt))
       .limit(100);
 
-    res.json(allTransactions);
+    const encryptedTransactions = allTransactions.map(tx => ({
+      ...tx,
+      id: encryptId(tx.id),
+    }));
+
+    res.json(encryptedTransactions);
   });
 
   app.get(api.admin.pendingWithdrawals.path, requireAdmin, async (req, res) => {
@@ -1296,12 +1301,17 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       )
       .orderBy(desc(transactions.createdAt));
 
-    res.json(pendingWithdrawals);
+    const encryptedWithdrawals = pendingWithdrawals.map(tx => ({
+      ...tx,
+      id: encryptId(tx.id),
+    }));
+
+    res.json(encryptedWithdrawals);
   });
 
   app.post(api.admin.approveWithdrawal.path, requireAdmin, require2FA, auditLog("APPROVE_WITHDRAWAL"), async (req, res) => {
-    const transactionId = parseInt(req.params.id);
-    if (isNaN(transactionId)) {
+    const transactionId = decryptId(req.params.id);
+    if (transactionId === null) {
       return res.status(400).json({ message: "ID de transação inválido" });
     }
 
@@ -1422,8 +1432,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   app.post(api.admin.rejectWithdrawal.path, requireAdmin, require2FA, auditLog("REJECT_WITHDRAWAL"), async (req, res) => {
-    const transactionId = parseInt(req.params.id);
-    if (isNaN(transactionId)) {
+    const transactionId = decryptId(req.params.id);
+    if (transactionId === null) {
       return res.status(400).json({ message: "ID de transação inválido" });
     }
 
@@ -1460,8 +1470,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Aprovar depósito
   app.post("/api/admin/deposits/:id/approve", requireAdmin, require2FA, auditLog("APPROVE_DEPOSIT"), async (req, res) => {
-    const transactionId = parseInt(req.params.id);
-    if (isNaN(transactionId)) {
+    const transactionId = decryptId(req.params.id);
+    if (transactionId === null) {
       return res.status(400).json({ message: "ID de transação inválido" });
     }
 
@@ -1639,8 +1649,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Rejeitar depósito
   app.post("/api/admin/deposits/:id/reject", requireAdmin, require2FA, auditLog("REJECT_DEPOSIT"), async (req, res) => {
-    const transactionId = parseInt(req.params.id);
-    if (isNaN(transactionId)) {
+    const transactionId = decryptId(req.params.id);
+    if (transactionId === null) {
       return res.status(400).json({ message: "ID de transação inválido" });
     }
 

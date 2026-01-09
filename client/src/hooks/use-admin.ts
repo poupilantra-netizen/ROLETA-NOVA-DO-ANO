@@ -77,7 +77,7 @@ export function useApproveWithdrawal() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, twoFactorCode }: { id: number; twoFactorCode: string }) => {
+    mutationFn: async ({ id, twoFactorCode }: { id: string; twoFactorCode: string }) => {
       const url = buildUrl(api.admin.approveWithdrawal.path, { id });
       const res = await fetch(url, { 
         method: api.admin.approveWithdrawal.method,
@@ -107,7 +107,7 @@ export function useRejectWithdrawal() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, twoFactorCode }: { id: number; twoFactorCode: string }) => {
+    mutationFn: async ({ id, twoFactorCode }: { id: string; twoFactorCode: string }) => {
       const url = buildUrl(api.admin.rejectWithdrawal.path, { id });
       const res = await fetch(url, { 
         method: api.admin.rejectWithdrawal.method,

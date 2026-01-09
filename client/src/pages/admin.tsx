@@ -1130,16 +1130,16 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
               <Table>
                 <TableHeader>
                   <TableRow className="border-border/50">
-                    <TableHead>ID</TableHead>
+                    <TableHead>Ref</TableHead>
                     <TableHead>Valor</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Data</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {recentDeposits.map((tx: any) => (
+                  {recentDeposits.map((tx: any, index: number) => (
                     <TableRow key={tx.id} className="border-border/50">
-                      <TableCell className="font-mono text-xs">{tx.id}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">#{index + 1}</TableCell>
                       <TableCell className="font-mono text-green-500">{formatCurrency(tx.amount)}</TableCell>
                       <TableCell>
                         <Badge variant={tx.status === 'completed' ? 'default' : tx.status === 'pending' ? 'secondary' : 'destructive'}>
@@ -1164,16 +1164,16 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
               <Table>
                 <TableHeader>
                   <TableRow className="border-border/50">
-                    <TableHead>ID</TableHead>
+                    <TableHead>Ref</TableHead>
                     <TableHead>Valor</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Data</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {recentWithdrawals.map((tx: any) => (
+                  {recentWithdrawals.map((tx: any, index: number) => (
                     <TableRow key={tx.id} className="border-border/50">
-                      <TableCell className="font-mono text-xs">{tx.id}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">#{index + 1}</TableCell>
                       <TableCell className="font-mono text-red-500">{formatCurrency(tx.amount)}</TableCell>
                       <TableCell>
                         <Badge variant={tx.status === 'completed' ? 'default' : tx.status === 'pending' ? 'secondary' : 'destructive'}>
@@ -1860,16 +1860,15 @@ function DepositsView() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [show2FADialog, setShow2FADialog] = useState(false);
-  const [pendingAction, setPendingAction] = useState<{ type: "approve" | "reject"; id: number } | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ type: "approve" | "reject"; id: string } | null>(null);
   const { toast } = useToast();
 
-  const allDeposits = transactions?.filter((t) => t.type === "deposit") || [];
+  const allDeposits = transactions?.filter((t: any) => t.type === "deposit") || [];
   
-  const filteredDeposits = allDeposits.filter((tx) => {
+  const filteredDeposits = allDeposits.filter((tx: any) => {
     const matchesStatus = statusFilter === "all" || tx.status === statusFilter;
     const matchesSearch = search === "" || 
-      tx.username.toLowerCase().includes(search.toLowerCase()) ||
-      tx.id.toString().includes(search);
+      tx.username.toLowerCase().includes(search.toLowerCase());
     return matchesStatus && matchesSearch;
   });
 
@@ -1893,12 +1892,12 @@ function DepositsView() {
   const rejectedCount = allDeposits.filter(t => t.status === "rejected").length;
   const totalApproved = allDeposits.filter(t => t.status === "completed").reduce((sum, t) => sum + t.amount, 0);
 
-  const handleApproveClick = (id: number) => {
+  const handleApproveClick = (id: string) => {
     setPendingAction({ type: "approve", id });
     setShow2FADialog(true);
   };
 
-  const handleRejectDeposit = async (txId: number) => {
+  const handleRejectDeposit = async (txId: string) => {
     try {
       const res = await fetch(`/api/admin/deposits/${txId}/reject`, { method: "POST" });
       if (res.ok) {
@@ -2248,29 +2247,27 @@ function WithdrawalsView() {
   const { mutate: reject, isPending: isRejecting } = useRejectWithdrawal();
   const { toast } = useToast();
   const [show2FADialog, setShow2FADialog] = useState(false);
-  const [pendingAction, setPendingAction] = useState<{ type: "approve" | "reject"; id: number } | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ type: "approve" | "reject"; id: string } | null>(null);
   const [search, setSearch] = useState("");
 
-  const withdrawals = allTransactions?.filter((t) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
+  const withdrawals = allTransactions?.filter((t: any) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
   
-  const filteredWithdrawals = withdrawals.filter(w => 
+  const filteredWithdrawals = withdrawals.filter((w: any) => 
     w.username.toLowerCase().includes(search.toLowerCase()) ||
-    w.id.toString().includes(search) ||
     w.pixKey?.toLowerCase().includes(search.toLowerCase())
   );
 
   const filteredPendingWithdrawals = pendingWithdrawals?.filter((w: any) => 
     w.username.toLowerCase().includes(search.toLowerCase()) ||
-    w.id.toString().includes(search) ||
     w.pixKey?.toLowerCase().includes(search.toLowerCase())
   ) || [];
 
-  const handleApproveClick = (id: number) => {
+  const handleApproveClick = (id: string) => {
     setPendingAction({ type: "approve", id });
     setShow2FADialog(true);
   };
 
-  const handleRejectClick = (id: number) => {
+  const handleRejectClick = (id: string) => {
     setPendingAction({ type: "reject", id });
     setShow2FADialog(true);
   };
