@@ -2301,7 +2301,7 @@ function WithdrawalsView() {
   const { data: pendingWithdrawals, isLoading: pendingLoading } = usePendingWithdrawals();
   const { data: allTransactions, isLoading: allLoading } = useAdminTransactions();
   const { mutate: approve, isPending: isApproving } = useApproveWithdrawal();
-  const { mutate: reject, isPending: isRejecting } = useRejectWithdrawal();
+  const { mutate: rejectWithdrawal, isPending: isRejecting } = useRejectWithdrawal();
   const { toast } = useToast();
   const [show2FADialog, setShow2FADialog] = useState(false);
   const [pendingAction, setPendingAction] = useState<{ type: "approve" | "reject"; id: string } | null>(null);
@@ -2332,8 +2332,8 @@ function WithdrawalsView() {
   const handle2FAVerify = async (code: string) => {
     if (!pendingAction) return;
     
-    return new Promise<void>((resolve, reject) => {
-      const mutation = pendingAction.type === "approve" ? approve : reject;
+    return new Promise<void>((resolve, promiseReject) => {
+      const mutation = pendingAction.type === "approve" ? approve : rejectWithdrawal;
       mutation({ id: pendingAction.id, twoFactorCode: code }, {
         onSuccess: () => {
           setShow2FADialog(false);
@@ -2341,7 +2341,7 @@ function WithdrawalsView() {
           resolve();
         },
         onError: (error: any) => {
-          reject(new Error(error.attemptsRemaining !== undefined 
+          promiseReject(new Error(error.attemptsRemaining !== undefined 
             ? `Codigo invalido. Tentativas restantes: ${error.attemptsRemaining}` 
             : error.message || "Codigo invalido"));
         },
