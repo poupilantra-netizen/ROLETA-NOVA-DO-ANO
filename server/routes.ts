@@ -1446,106 +1446,27 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(400).json({ message: "Saque já foi processado" });
     }
 
-    // Buscar dados do usuario para o pagamento
-    const [withdrawUser] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, withdrawal.userId));
-
-    if (!withdrawUser) {
-      return res.status(404).json({ message: "Usuário não encontrado" });
-    }
-
-    // Verificar se tem chave PIX
-    if (!withdrawal.pixKey) {
-      return res
-        .status(400)
-        .json({ message: "Chave PIX não informada no saque" });
-    }
-
-    // ✅ SAQUES SEMPRE VIA SIMPLIFY
-    try {
-      // Carregar credenciais do SimplifyBR
-      await simplifyService.loadCredentials();
-
-      if (!simplifyService.isConfigured()) {
-        return res.status(400).json({
-          message:
-            "SimplifyBR não está configurado. Configure as credenciais no painel.",
-        });
-      }
-
-      // Detectar tipo de chave PIX
-      let pixKeyType: "cpf" | "cnpj" | "email" | "phone" | "random" = "random";
-      const pixKey = withdrawal.pixKey.replace(/\D/g, "");
-
-      if (/^\d{11}$/.test(pixKey)) {
-        pixKeyType = "cpf";
-      } else if (/^\d{14}$/.test(pixKey)) {
-        pixKeyType = "cnpj";
-      } else if (withdrawal.pixKey.includes("@")) {
-        pixKeyType = "email";
-      } else if (/^\+?\d{10,13}$/.test(pixKey)) {
-        pixKeyType = "phone";
-      }
-
-      const externalId = `SAQUE-${withdrawalId}-${Date.now()}`;
-      const amountInReais = withdrawal.amount / 100;
-
-      console.log(`🔄 Processando saque via SIMPLIFY:`, {
-        withdrawalId,
-        userId: withdrawal.userId,
-        valor: `R$ ${amountInReais.toFixed(2)}`,
-        pixKey: withdrawal.pixKey,
-        pixKeyType,
-      });
-
-      const paymentResult = await simplifyService.makePayment({
-        amount: amountInReais,
-        pixKey: withdrawal.pixKey,
-        pixKeyType,
-        name: withdrawUser.fullName || withdrawUser.username,
-        document: withdrawUser.cpf || pixKey,
-        externalId,
-        description: `Saque PREMIOS 2026 #${withdrawalId}`,
-      });
-
-      // Atualizar saque com sucesso
-      await db
-        .update(withdrawals)
-        .set({
-          status: "completed",
-          processedAt: new Date(),
-        })
-        .where(eq(withdrawals.id, withdrawalId));
-
-      console.log(`✅ Saque aprovado e pago via SIMPLIFY:`, {
-        withdrawalId,
-        gatewayTransactionId: paymentResult.transactionId,
-        userId: withdrawal.userId,
-        valor: `R$ ${amountInReais.toFixed(2)}`,
-      });
-
-      res.json({
-        ...withdrawal,
+    // Aprovar saque manualmente (admin fará o pagamento PIX manualmente)
+    await db
+      .update(withdrawals)
+      .set({
         status: "completed",
-        paymentStatus: paymentResult.status,
-        message: "Pagamento enviado via PIX (SimplifyBR)",
-      });
-    } catch (error: any) {
-      console.error(`❌ Erro ao processar saque via SIMPLIFY:`, error.message);
+        processedAt: new Date(),
+      })
+      .where(eq(withdrawals.id, withdrawalId));
 
-      // Marcar como erro mas nao devolver saldo (admin pode tentar novamente)
-      await db
-        .update(withdrawals)
-        .set({ status: "failed" })
-        .where(eq(withdrawals.id, withdrawalId));
+    console.log(`✅ Saque aprovado (pagamento manual):`, {
+      withdrawalId,
+      userId: withdrawal.userId,
+      valor: `R$ ${(withdrawal.amount / 100).toFixed(2)}`,
+      pixKey: withdrawal.pixKey,
+    });
 
-      return res.status(500).json({
-        message: `Erro no saque via SimplifyBR: ${error.message}`,
-        error: error.message,
-      });
-    }
+    res.json({
+      ...withdrawal,
+      status: "completed",
+      message: "Saque aprovado - realize o pagamento PIX manualmente",
+    });
   });
 
   app.post(api.admin.rejectWithdrawal.path, requireAdmin, require2FA, requireActionToken("reject_withdrawal"), auditLog("REJECT_WITHDRAWAL"), async (req, res) => {
