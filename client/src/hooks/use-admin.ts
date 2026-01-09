@@ -351,11 +351,19 @@ export function useSetSkipRatio() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ userId, skipRatio }: { userId: string; skipRatio: number }) => {
+    mutationFn: async ({ userId, skipRatio, twoFactorCode }: { userId: string; skipRatio: number; twoFactorCode: string }) => {
+      const actionToken = await getActionToken('set_skip_ratio', userId);
+      const csrfToken = await getCsrfToken();
       const url = buildUrl(api.admin.setSkipRatio.path, { userId });
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      headers['x-action-token'] = actionToken;
+      headers['x-2fa-code'] = twoFactorCode;
+      if (csrfToken) headers['x-csrf-token'] = csrfToken;
+      
       const res = await fetch(url, {
         method: api.admin.setSkipRatio.method,
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        credentials: 'include',
         body: JSON.stringify({ skipRatio }),
       });
       if (!res.ok) throw new Error("Failed to set skip ratio");
@@ -376,11 +384,19 @@ export function useSetAffiliateCommission() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, commission }: { id: string; commission: number }) => {
+    mutationFn: async ({ id, commission, twoFactorCode }: { id: string; commission: number; twoFactorCode: string }) => {
+      const actionToken = await getActionToken('set_affiliate_commission', id);
+      const csrfToken = await getCsrfToken();
       const url = buildUrl(api.admin.setAffiliateCommission.path, { id });
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      headers['x-action-token'] = actionToken;
+      headers['x-2fa-code'] = twoFactorCode;
+      if (csrfToken) headers['x-csrf-token'] = csrfToken;
+      
       const res = await fetch(url, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        credentials: 'include',
         body: JSON.stringify({ commission }),
       });
       if (!res.ok) throw new Error("Failed to set commission");
