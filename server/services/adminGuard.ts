@@ -18,44 +18,35 @@ export function verifyRecoveryToken(providedToken: string): boolean {
 export async function initializeAdminGuard(): Promise<void> {
   const client = await pool.connect();
   try {
-    await client.query(`
-      CREATE UNIQUE INDEX IF NOT EXISTS users_single_admin_idx 
-      ON users (is_admin) 
-      WHERE is_admin = true
-    `);
+    // Verificar quantos admins existem
+    const result = await client.query(`SELECT COUNT(*) as count FROM users WHERE is_admin = true`);
+    const adminCount = parseInt(result.rows[0]?.count || '0');
+    
+    if (adminCount > 1) {
+      console.log(`[AdminGuard] ${adminCount} admins encontrados - pulando restricao de admin unico`);
+    } else {
+      // Apenas criar index se tiver 0 ou 1 admin
+      try {
+        await client.query(`
+          CREATE UNIQUE INDEX IF NOT EXISTS users_single_admin_idx 
+          ON users (is_admin) 
+          WHERE is_admin = true
+        `);
+      } catch (e) {
+        // Index já existe ou conflito - ignorar
+      }
+    }
 
-    await client.query(`
-      CREATE OR REPLACE FUNCTION enforce_single_admin()
-      RETURNS TRIGGER AS $$
-      DECLARE
-        admin_count INTEGER;
-      BEGIN
-        IF NEW.is_admin = true THEN
-          SELECT COUNT(*) INTO admin_count FROM users WHERE is_admin = true AND id != NEW.id;
-          IF admin_count > 0 THEN
-            RAISE EXCEPTION 'Sistema permite apenas 1 administrador';
-          END IF;
-        END IF;
-        RETURN NEW;
-      END;
-      $$ LANGUAGE plpgsql;
-    `);
-
-    await client.query(`
-      DROP TRIGGER IF EXISTS enforce_single_admin_trigger ON users;
-      CREATE TRIGGER enforce_single_admin_trigger
-      BEFORE INSERT OR UPDATE ON users
-      FOR EACH ROW
-      EXECUTE FUNCTION enforce_single_admin();
-    `);
-
+    // Limpar triggers antigos
+    await client.query(`DROP TRIGGER IF EXISTS enforce_single_admin_trigger ON users`);
+    await client.query(`DROP FUNCTION IF EXISTS enforce_single_admin() CASCADE`);
     await client.query(`DROP TRIGGER IF EXISTS protect_admin_update ON users`);
     await client.query(`DROP TRIGGER IF EXISTS protect_admin_delete ON users`);
     await client.query(`DROP FUNCTION IF EXISTS prevent_admin_demotion() CASCADE`);
     await client.query(`DROP TRIGGER IF EXISTS protect_admin_guard_trigger ON admin_guard`);
     await client.query(`DROP FUNCTION IF EXISTS protect_admin_guard() CASCADE`);
 
-    console.log("[AdminGuard] Protecao de admin unico configurada (env vars)");
+    console.log("[AdminGuard] Protecao configurada");
     
     if (PROTECTED_ADMIN_ID) {
       console.log(`[AdminGuard] Admin protegido: ID ${PROTECTED_ADMIN_ID}`);

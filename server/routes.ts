@@ -11,7 +11,8 @@ import { sanitizeApiResponse } from "./middleware/responseEncryption";
 import { generateActionToken, requireActionToken, hideAdminRoutesFromNonAdmins } from "./middleware/actionToken";
 import {
   users,
-  transactions,
+  deposits,
+  withdrawals,
   spins,
   wheelConfig,
   affiliateCommissions,
@@ -509,15 +510,15 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .set({ balanceDemo: newBalanceDemo })
         .where(eq(users.id, user.id));
 
-      // Criar transação simulada (já aprovada)
-      const [transaction] = await db
-        .insert(transactions)
+      // Criar saque simulado (já aprovado)
+      const [withdrawal] = await db
+        .insert(withdrawals)
         .values({
           userId: user.id,
-          type: "withdrawal",
           amount,
-          status: "completed", // Já aprovado automaticamente
+          status: "completed",
           pixKey,
+          withdrawalType: "user",
         })
         .returning();
 
@@ -529,7 +530,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       });
 
       res.status(201).json({
-        transaction,
+        withdrawal,
         newBalance: newBalanceDemo,
         message: "Saque processado com sucesso!",
       });
@@ -543,23 +544,42 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   app.get(api.wallet.history.path, requireAuth, async (req, res) => {
     const user = req.user as any;
-    const txs = await db
+    
+    // Query both deposits and withdrawals
+    const userDeposits = await db
       .select()
-      .from(transactions)
-      .where(eq(transactions.userId, user.id))
-      .orderBy(desc(transactions.createdAt))
+      .from(deposits)
+      .where(eq(deposits.userId, user.id))
+      .orderBy(desc(deposits.createdAt))
       .limit(50);
 
-    // Sanitize response - remove all IDs and sensitive fields, add hash reference for React keys
-    const sanitizedTxs = txs.map((tx, index) => ({
-      ref: hashToken(`${tx.id}:${tx.createdAt}:${user.id}`).slice(0, 12),
-      type: tx.type,
-      amount: tx.amount,
-      status: tx.status,
-      createdAt: tx.createdAt,
-    }));
+    const userWithdrawals = await db
+      .select()
+      .from(withdrawals)
+      .where(eq(withdrawals.userId, user.id))
+      .orderBy(desc(withdrawals.createdAt))
+      .limit(50);
 
-    res.json(sanitizedTxs);
+    // Combine and sort by createdAt
+    const combined = [
+      ...userDeposits.map(d => ({
+        ref: hashToken(`dep:${d.id}:${d.createdAt}:${user.id}`).slice(0, 12),
+        type: "deposit" as const,
+        amount: d.amount,
+        status: d.status,
+        createdAt: d.createdAt,
+      })),
+      ...userWithdrawals.map(w => ({
+        ref: hashToken(`wd:${w.id}:${w.createdAt}:${user.id}`).slice(0, 12),
+        type: w.withdrawalType === "affiliate" ? "affiliate_withdrawal" as const : "withdrawal" as const,
+        amount: w.amount,
+        status: w.status,
+        createdAt: w.createdAt,
+      })),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+     .slice(0, 50);
+
+    res.json(combined);
   });
 
   // ============================================
@@ -746,16 +766,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         }
       }
 
-      const [transaction] = await db
-        .insert(transactions)
+      const [deposit] = await db
+        .insert(deposits)
         .values({
           userId: user.id,
-          type: "deposit",
           amount,
-          status: "completed", // Marca como completo aqui, pois o saldo já foi creditado. O webhook tratará a confirmação final.
-          isSkipped, // ✅ Marcar se foi pulado
+          status: "completed",
+          isSkipped,
         })
         .returning();
+    
+    // Use deposit variable name but keep transaction alias for downstream commission code
+    const transaction = deposit;
 
       console.log(
         isSkipped ? "⏭️  Depósito PULADO:" : "💵 Depósito realizado:",
@@ -1059,14 +1081,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .set({ balance: newBalance })
         .where(eq(users.id, user.id));
 
-      const [transaction] = await db
-        .insert(transactions)
+      const [withdrawal] = await db
+        .insert(withdrawals)
         .values({
           userId: user.id,
-          type: "withdrawal",
           amount,
           status: "pending",
           pixKey: pixKey || null,
+          withdrawalType: "user",
         })
         .returning();
 
@@ -1077,7 +1099,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         pixKey: pixKey || "não informado",
       });
 
-      res.status(201).json(transaction);
+      res.status(201).json(withdrawal);
     } catch (error: any) {
       console.error("❌ Erro no saque:", error);
       res.status(400).json({
@@ -1141,13 +1163,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     // Buscar depósitos pulados de usuários indicados por este afiliado
     const [skippedCount] = await db
       .select({ count: count() })
-      .from(transactions)
+      .from(deposits)
       .where(
         and(
-          eq(transactions.type, "deposit"),
-          eq(transactions.status, "completed"),
-          eq(transactions.isSkipped, true),
-          sql`${transactions.userId} IN (
+          eq(deposits.status, "completed"),
+          eq(deposits.isSkipped, true),
+          sql`${deposits.userId} IN (
           SELECT id FROM users WHERE referred_by = ${referralCode}
         )`,
         ),
@@ -1156,13 +1177,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     // Buscar depósitos contados (não pulados) de usuários indicados por este afiliado
     const [countedCount] = await db
       .select({ count: count() })
-      .from(transactions)
+      .from(deposits)
       .where(
         and(
-          eq(transactions.type, "deposit"),
-          eq(transactions.status, "completed"),
-          eq(transactions.isSkipped, false),
-          sql`${transactions.userId} IN (
+          eq(deposits.status, "completed"),
+          eq(deposits.isSkipped, false),
+          sql`${deposits.userId} IN (
           SELECT id FROM users WHERE referred_by = ${referralCode}
         )`,
         ),
@@ -1249,8 +1269,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       FROM users u
       LEFT JOIN (
         SELECT user_id, SUM(amount) as total
-        FROM transactions
-        WHERE type = 'deposit' AND status = 'completed' AND is_ghost_deposit = true
+        FROM deposits
+        WHERE status = 'completed' AND is_ghost_deposit = true
         GROUP BY user_id
       ) ghost ON ghost.user_id = u.id
       WHERE u.is_ghost_user = false
@@ -1299,102 +1319,141 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   app.get(api.admin.transactions.path, requireAdmin, async (req, res) => {
-    const allTransactions = await db
+    // Query deposits
+    const allDeposits = await db
       .select({
-        id: transactions.id,
-        userId: transactions.userId,
-        type: transactions.type,
-        amount: transactions.amount,
-        status: transactions.status,
-        pixKey: transactions.pixKey,
-        createdAt: transactions.createdAt,
+        id: deposits.id,
+        userId: deposits.userId,
+        amount: deposits.amount,
+        status: deposits.status,
+        createdAt: deposits.createdAt,
         username: users.username,
       })
-      .from(transactions)
-      .leftJoin(users, eq(transactions.userId, users.id))
+      .from(deposits)
+      .leftJoin(users, eq(deposits.userId, users.id))
       .where(
         and(
           eq(users.isGhostUser, false),
-          eq(transactions.isGhostDeposit, false),
+          eq(deposits.isGhostDeposit, false),
         ),
       )
-      .orderBy(desc(transactions.createdAt))
+      .orderBy(desc(deposits.createdAt))
       .limit(100);
 
-    const encryptedTransactions = allTransactions.map(tx => ({
-      ...tx,
-      id: encryptId(tx.id),
-    }));
+    // Query withdrawals
+    const allWithdrawals = await db
+      .select({
+        id: withdrawals.id,
+        userId: withdrawals.userId,
+        amount: withdrawals.amount,
+        status: withdrawals.status,
+        pixKey: withdrawals.pixKey,
+        withdrawalType: withdrawals.withdrawalType,
+        createdAt: withdrawals.createdAt,
+        username: users.username,
+      })
+      .from(withdrawals)
+      .leftJoin(users, eq(withdrawals.userId, users.id))
+      .where(eq(users.isGhostUser, false))
+      .orderBy(desc(withdrawals.createdAt))
+      .limit(100);
 
-    res.json(encryptedTransactions);
+    // Combine and sort
+    const allTransactions = [
+      ...allDeposits.map(d => ({
+        id: encryptId(d.id),
+        userId: d.userId,
+        type: "deposit" as const,
+        amount: d.amount,
+        status: d.status,
+        pixKey: null,
+        createdAt: d.createdAt,
+        username: d.username,
+      })),
+      ...allWithdrawals.map(w => ({
+        id: encryptId(w.id),
+        userId: w.userId,
+        type: w.withdrawalType === "affiliate" ? "affiliate_withdrawal" as const : "withdrawal" as const,
+        amount: w.amount,
+        status: w.status,
+        pixKey: w.pixKey,
+        createdAt: w.createdAt,
+        username: w.username,
+      })),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+     .slice(0, 100);
+
+    res.json(allTransactions);
   });
 
   app.get(api.admin.pendingWithdrawals.path, requireAdmin, async (req, res) => {
     // Buscar saques pendentes de usuários E afiliados
     const pendingWithdrawals = await db
       .select({
-        id: transactions.id,
-        userId: transactions.userId,
-        type: transactions.type,
-        amount: transactions.amount,
-        status: transactions.status,
-        pixKey: transactions.pixKey,
-        createdAt: transactions.createdAt,
+        id: withdrawals.id,
+        userId: withdrawals.userId,
+        withdrawalType: withdrawals.withdrawalType,
+        amount: withdrawals.amount,
+        status: withdrawals.status,
+        pixKey: withdrawals.pixKey,
+        createdAt: withdrawals.createdAt,
         username: users.username,
         userRole: users.role,
       })
-      .from(transactions)
-      .leftJoin(users, eq(transactions.userId, users.id))
-      .where(
-        and(
-          sql`${transactions.type} IN ('withdrawal', 'affiliate_withdrawal')`,
-          eq(transactions.status, "pending"),
-        ),
-      )
-      .orderBy(desc(transactions.createdAt));
+      .from(withdrawals)
+      .leftJoin(users, eq(withdrawals.userId, users.id))
+      .where(eq(withdrawals.status, "pending"))
+      .orderBy(desc(withdrawals.createdAt));
 
-    const encryptedWithdrawals = pendingWithdrawals.map(tx => ({
-      ...tx,
-      id: encryptId(tx.id),
+    const encryptedWithdrawals = pendingWithdrawals.map(w => ({
+      id: encryptId(w.id),
+      userId: w.userId,
+      type: w.withdrawalType === "affiliate" ? "affiliate_withdrawal" : "withdrawal",
+      amount: w.amount,
+      status: w.status,
+      pixKey: w.pixKey,
+      createdAt: w.createdAt,
+      username: w.username,
+      userRole: w.userRole,
     }));
 
     res.json(encryptedWithdrawals);
   });
 
   app.post(api.admin.approveWithdrawal.path, requireAdmin, require2FA, requireActionToken("approve_withdrawal"), auditLog("APPROVE_WITHDRAWAL"), async (req, res) => {
-    const transactionId = decryptId(req.params.id);
-    if (transactionId === null) {
-      return res.status(400).json({ message: "ID de transação inválido" });
+    const withdrawalId = decryptId(req.params.id);
+    if (withdrawalId === null) {
+      return res.status(400).json({ message: "ID de saque inválido" });
     }
 
-    const [transaction] = await db
+    const [withdrawal] = await db
       .select()
-      .from(transactions)
-      .where(eq(transactions.id, transactionId));
+      .from(withdrawals)
+      .where(eq(withdrawals.id, withdrawalId));
 
-    if (!transaction) {
-      return res.status(404).json({ message: "Transação não encontrada" });
+    if (!withdrawal) {
+      return res.status(404).json({ message: "Saque não encontrado" });
     }
 
-    if (transaction.status !== "pending") {
-      return res.status(400).json({ message: "Transação já foi processada" });
+    if (withdrawal.status !== "pending") {
+      return res.status(400).json({ message: "Saque já foi processado" });
     }
 
     // Buscar dados do usuario para o pagamento
     const [withdrawUser] = await db
       .select()
       .from(users)
-      .where(eq(users.id, transaction.userId));
+      .where(eq(users.id, withdrawal.userId));
 
     if (!withdrawUser) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
 
     // Verificar se tem chave PIX
-    if (!transaction.pixKey) {
+    if (!withdrawal.pixKey) {
       return res
         .status(400)
-        .json({ message: "Chave PIX não informada na transação" });
+        .json({ message: "Chave PIX não informada no saque" });
     }
 
     // ✅ SAQUES SEMPRE VIA SIMPLIFY
@@ -1411,58 +1470,57 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Detectar tipo de chave PIX
       let pixKeyType: "cpf" | "cnpj" | "email" | "phone" | "random" = "random";
-      const pixKey = transaction.pixKey.replace(/\D/g, "");
+      const pixKey = withdrawal.pixKey.replace(/\D/g, "");
 
       if (/^\d{11}$/.test(pixKey)) {
         pixKeyType = "cpf";
       } else if (/^\d{14}$/.test(pixKey)) {
         pixKeyType = "cnpj";
-      } else if (transaction.pixKey.includes("@")) {
+      } else if (withdrawal.pixKey.includes("@")) {
         pixKeyType = "email";
       } else if (/^\+?\d{10,13}$/.test(pixKey)) {
         pixKeyType = "phone";
       }
 
-      const externalId = `SAQUE-${transactionId}-${Date.now()}`;
-      const amountInReais = transaction.amount / 100;
+      const externalId = `SAQUE-${withdrawalId}-${Date.now()}`;
+      const amountInReais = withdrawal.amount / 100;
 
       console.log(`🔄 Processando saque via SIMPLIFY:`, {
-        transactionId,
-        userId: transaction.userId,
+        withdrawalId,
+        userId: withdrawal.userId,
         valor: `R$ ${amountInReais.toFixed(2)}`,
-        pixKey: transaction.pixKey,
+        pixKey: withdrawal.pixKey,
         pixKeyType,
       });
 
       const paymentResult = await simplifyService.makePayment({
         amount: amountInReais,
-        pixKey: transaction.pixKey,
+        pixKey: withdrawal.pixKey,
         pixKeyType,
         name: withdrawUser.fullName || withdrawUser.username,
         document: withdrawUser.cpf || pixKey,
         externalId,
-        description: `Saque PREMIOS 2026 #${transactionId}`,
+        description: `Saque PREMIOS 2026 #${withdrawalId}`,
       });
 
-      // Atualizar transacao com sucesso
+      // Atualizar saque com sucesso
       await db
-        .update(transactions)
+        .update(withdrawals)
         .set({
           status: "completed",
-          bspayTransactionId: paymentResult.transactionId,
-          paidAt: new Date(),
+          processedAt: new Date(),
         })
-        .where(eq(transactions.id, transactionId));
+        .where(eq(withdrawals.id, withdrawalId));
 
       console.log(`✅ Saque aprovado e pago via SIMPLIFY:`, {
-        transactionId,
+        withdrawalId,
         gatewayTransactionId: paymentResult.transactionId,
-        userId: transaction.userId,
+        userId: withdrawal.userId,
         valor: `R$ ${amountInReais.toFixed(2)}`,
       });
 
       res.json({
-        ...transaction,
+        ...withdrawal,
         status: "completed",
         paymentStatus: paymentResult.status,
         message: "Pagamento enviado via PIX (SimplifyBR)",
@@ -1472,9 +1530,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Marcar como erro mas nao devolver saldo (admin pode tentar novamente)
       await db
-        .update(transactions)
+        .update(withdrawals)
         .set({ status: "failed" })
-        .where(eq(transactions.id, transactionId));
+        .where(eq(withdrawals.id, withdrawalId));
 
       return res.status(500).json({
         message: `Erro no saque via SimplifyBR: ${error.message}`,
@@ -1484,63 +1542,59 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   app.post(api.admin.rejectWithdrawal.path, requireAdmin, require2FA, requireActionToken("reject_withdrawal"), auditLog("REJECT_WITHDRAWAL"), async (req, res) => {
-    const transactionId = decryptId(req.params.id);
-    if (transactionId === null) {
-      return res.status(400).json({ message: "ID de transação inválido" });
+    const withdrawalId = decryptId(req.params.id);
+    if (withdrawalId === null) {
+      return res.status(400).json({ message: "ID de saque inválido" });
     }
 
-    const [transaction] = await db
+    const [withdrawal] = await db
       .select()
-      .from(transactions)
-      .where(eq(transactions.id, transactionId));
+      .from(withdrawals)
+      .where(eq(withdrawals.id, withdrawalId));
 
-    if (!transaction) {
-      return res.status(404).json({ message: "Transação não encontrada" });
+    if (!withdrawal) {
+      return res.status(404).json({ message: "Saque não encontrado" });
     }
 
     // Devolver o valor ao saldo do usuário
     await db
       .update(users)
       .set({
-        balance: sql`${users.balance} + ${transaction.amount}`,
+        balance: sql`${users.balance} + ${withdrawal.amount}`,
       })
-      .where(eq(users.id, transaction.userId));
+      .where(eq(users.id, withdrawal.userId));
 
     await db
-      .update(transactions)
+      .update(withdrawals)
       .set({ status: "rejected" })
-      .where(eq(transactions.id, transactionId));
+      .where(eq(withdrawals.id, withdrawalId));
 
     console.log("❌ Saque rejeitado:", {
-      transactionId,
-      userId: transaction.userId,
-      valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
+      withdrawalId,
+      userId: withdrawal.userId,
+      valor: `R$ ${(withdrawal.amount / 100).toFixed(2)}`,
     });
 
-    res.json({ ...transaction, status: "rejected" });
+    res.json({ ...withdrawal, status: "rejected" });
   });
 
   // Aprovar depósito
   app.post("/api/admin/deposits/:id/approve", requireAdmin, require2FA, requireActionToken("approve_deposit"), auditLog("APPROVE_DEPOSIT"), async (req, res) => {
-    const transactionId = decryptId(req.params.id);
-    if (transactionId === null) {
-      return res.status(400).json({ message: "ID de transação inválido" });
+    const depositId = decryptId(req.params.id);
+    if (depositId === null) {
+      return res.status(400).json({ message: "ID de depósito inválido" });
     }
 
-    const [transaction] = await db
+    const [deposit] = await db
       .select()
-      .from(transactions)
-      .where(eq(transactions.id, transactionId));
+      .from(deposits)
+      .where(eq(deposits.id, depositId));
 
-    if (!transaction) {
-      return res.status(404).json({ message: "Transação não encontrada" });
+    if (!deposit) {
+      return res.status(404).json({ message: "Depósito não encontrado" });
     }
 
-    if (transaction.type !== "deposit") {
-      return res.status(400).json({ message: "Transação não é um depósito" });
-    }
-
-    if (transaction.status !== "pending") {
+    if (deposit.status !== "pending") {
       return res
         .status(400)
         .json({ message: "Apenas depósitos pendentes podem ser aprovados" });
@@ -1548,23 +1602,23 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     // Atualizar status para aprovado
     await db
-      .update(transactions)
-      .set({ status: "completed" })
-      .where(eq(transactions.id, transactionId));
+      .update(deposits)
+      .set({ status: "completed", paidAt: new Date() })
+      .where(eq(deposits.id, depositId));
 
     // Adicionar saldo ao usuário
     await db
       .update(users)
       .set({
-        balance: sql`${users.balance} + ${transaction.amount}`,
+        balance: sql`${users.balance} + ${deposit.amount}`,
       })
-      .where(eq(users.id, transaction.userId));
+      .where(eq(users.id, deposit.userId));
 
     // ✅ PROCESSAR SKIP E COMISSÃO
     const [depositUser] = await db
       .select()
       .from(users)
-      .where(eq(users.id, transaction.userId));
+      .where(eq(users.id, deposit.userId));
 
     if (depositUser?.referredBy) {
       // Buscar afiliado/gerente
@@ -1641,18 +1695,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           }
         }
 
-        // ✅ MARCAR TRANSAÇÃO COMO PULADA SE NECESSÁRIO
+        // ✅ MARCAR DEPÓSITO COMO PULADO SE NECESSÁRIO
         if (shouldSkip) {
           await db
-            .update(transactions)
+            .update(deposits)
             .set({ isSkipped: true })
-            .where(eq(transactions.id, transaction.id));
+            .where(eq(deposits.id, deposit.id));
         }
 
         // ✅ PROCESSAR COMISSÃO APENAS SE NÃO PULADO
         if (!shouldSkip && affiliate.affiliateCommission > 0) {
           const commissionAmount = Math.floor(
-            transaction.amount * (affiliate.affiliateCommission / 100),
+            deposit.amount * (affiliate.affiliateCommission / 100),
           );
 
           if (commissionAmount > 0) {
@@ -1667,8 +1721,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               await tx.insert(affiliateCommissions).values({
                 affiliateId: affiliate.id,
                 referredUserId: depositUser.id,
-                depositId: transaction.id,
-                depositAmount: transaction.amount,
+                depositId: deposit.id,
+                depositAmount: deposit.amount,
                 commissionRate: affiliate.affiliateCommission,
                 commissionAmount,
               });
@@ -1683,7 +1737,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         } else if (shouldSkip) {
           console.log("⏭️  Comissão PULADA (aprovação manual):", {
             afiliado: affiliate.username,
-            depositId: transaction.id,
+            depositId: deposit.id,
             skipRatio: affiliate.skipRatio,
           });
         }
@@ -1691,52 +1745,48 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     console.log("✅ Depósito aprovado:", {
-      transactionId,
-      userId: transaction.userId,
-      valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
+      depositId,
+      userId: deposit.userId,
+      valor: `R$ ${(deposit.amount / 100).toFixed(2)}`,
     });
 
-    res.json({ ...transaction, status: "completed" });
+    res.json({ ...deposit, status: "completed" });
   });
 
   // Rejeitar depósito
   app.post("/api/admin/deposits/:id/reject", requireAdmin, require2FA, requireActionToken("reject_deposit"), auditLog("REJECT_DEPOSIT"), async (req, res) => {
-    const transactionId = decryptId(req.params.id);
-    if (transactionId === null) {
-      return res.status(400).json({ message: "ID de transação inválido" });
+    const depositId = decryptId(req.params.id);
+    if (depositId === null) {
+      return res.status(400).json({ message: "ID de depósito inválido" });
     }
 
-    const [transaction] = await db
+    const [deposit] = await db
       .select()
-      .from(transactions)
-      .where(eq(transactions.id, transactionId));
+      .from(deposits)
+      .where(eq(deposits.id, depositId));
 
-    if (!transaction) {
-      return res.status(404).json({ message: "Transação não encontrada" });
+    if (!deposit) {
+      return res.status(404).json({ message: "Depósito não encontrado" });
     }
 
-    if (transaction.type !== "deposit") {
-      return res.status(400).json({ message: "Transação não é um depósito" });
-    }
-
-    if (transaction.status !== "pending") {
+    if (deposit.status !== "pending") {
       return res
         .status(400)
         .json({ message: "Apenas depósitos pendentes podem ser rejeitados" });
     }
 
     await db
-      .update(transactions)
+      .update(deposits)
       .set({ status: "rejected" })
-      .where(eq(transactions.id, transactionId));
+      .where(eq(deposits.id, depositId));
 
     console.log("❌ Depósito rejeitado:", {
-      transactionId,
-      userId: transaction.userId,
-      valor: `R$ ${(transaction.amount / 100).toFixed(2)}`,
+      depositId,
+      userId: deposit.userId,
+      valor: `R$ ${(deposit.amount / 100).toFixed(2)}`,
     });
 
-    res.json({ ...transaction, status: "rejected" });
+    res.json({ ...deposit, status: "rejected" });
   });
 
   app.post(api.admin.createUser.path, requireAdmin, require2FA, requireActionToken("create_user"), auditLog("CREATE_USER"), async (req, res) => {
@@ -1808,26 +1858,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     // Estatísticas do usuário
-    const deposits = await db
+    const userDeposits = await db
       .select()
-      .from(transactions)
+      .from(deposits)
       .where(
         and(
-          eq(transactions.userId, userId),
-          eq(transactions.type, "deposit"),
-          eq(transactions.isSkipped, false), // ✅ Pular depósitos marcados
+          eq(deposits.userId, userId),
+          eq(deposits.isSkipped, false),
         ),
       );
 
-    const withdrawals = await db
+    const userWithdrawals = await db
       .select()
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.userId, userId),
-          eq(transactions.type, "withdrawal"),
-        ),
-      );
+      .from(withdrawals)
+      .where(eq(withdrawals.userId, userId));
 
     const userSpins = await db
       .select()
@@ -1848,14 +1892,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         const referredUserIds = referredUsers.map(u => u.id);
         // Buscar depósitos completados dos indicados (excluindo skipped)
         const referralDeposits = await db
-          .select({ amount: transactions.amount })
-          .from(transactions)
+          .select({ amount: deposits.amount })
+          .from(deposits)
           .where(
             and(
-              inArray(transactions.userId, referredUserIds),
-              eq(transactions.type, "deposit"),
-              eq(transactions.status, "completed"),
-              eq(transactions.isSkipped, false)
+              inArray(deposits.userId, referredUserIds),
+              eq(deposits.status, "completed"),
+              eq(deposits.isSkipped, false)
             )
           );
         referralDepositsCount = referralDeposits.length;
@@ -1864,10 +1907,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     const stats = {
-      totalDeposits: deposits.length,
-      totalWithdrawals: withdrawals.length,
-      totalDepositValue: deposits.reduce((acc, t) => acc + t.amount, 0),
-      totalWithdrawalValue: withdrawals.reduce((acc, t) => acc + t.amount, 0),
+      totalDeposits: userDeposits.length,
+      totalWithdrawals: userWithdrawals.length,
+      totalDepositValue: userDeposits.reduce((acc, t) => acc + t.amount, 0),
+      totalWithdrawalValue: userWithdrawals.reduce((acc, t) => acc + t.amount, 0),
       scratchCardsPurchased: userSpins.length,
       prizesWon: userSpins.reduce((acc, s) => acc + s.payout, 0),
       referralDepositsTotal,
@@ -1877,8 +1920,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({
       user: userData,
       stats,
-      recentDeposits: deposits.slice(-10).reverse(),
-      recentWithdrawals: withdrawals.slice(-10).reverse(),
+      recentDeposits: userDeposits.slice(-10).reverse(),
+      recentWithdrawals: userWithdrawals.slice(-10).reverse(),
     });
   });
 
@@ -2016,7 +2059,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     try {
       // Excluir dados relacionados primeiro (ordem importante)
       await db.delete(spins).where(eq(spins.userId, userId));
-      await db.delete(transactions).where(eq(transactions.userId, userId));
+      await db.delete(deposits).where(eq(deposits.userId, userId));
+      await db.delete(withdrawals).where(eq(withdrawals.userId, userId));
       
       // Excluir usuario
       const [deletedUser] = await db.delete(users).where(eq(users.id, userId)).returning();
@@ -2089,15 +2133,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     // Depósitos gerados (todos os depósitos no período)
     const depositsGeneratedResult = await db
-      .select({ total: sum(transactions.amount), count: count() })
-      .from(transactions)
-      .leftJoin(users, eq(transactions.userId, users.id))
+      .select({ total: sum(deposits.amount), count: count() })
+      .from(deposits)
+      .leftJoin(users, eq(deposits.userId, users.id))
       .where(
         and(
-          eq(transactions.type, "deposit"),
           eq(users.isGhostUser, false),
-          eq(transactions.isGhostDeposit, false),
-          gte(transactions.createdAt, startDate),
+          eq(deposits.isGhostDeposit, false),
+          gte(deposits.createdAt, startDate),
         ),
       );
     const depositsGenerated = Number(depositsGeneratedResult[0]?.total) || 0;
@@ -2106,17 +2149,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     // Depósitos pagos (aprovados)
     const depositsPaidResult = await db
-      .select({ total: sum(transactions.amount), count: count() })
-      .from(transactions)
-      .leftJoin(users, eq(transactions.userId, users.id))
+      .select({ total: sum(deposits.amount), count: count() })
+      .from(deposits)
+      .leftJoin(users, eq(deposits.userId, users.id))
       .where(
         and(
-          eq(transactions.type, "deposit"),
-          eq(transactions.status, "completed"),
-          eq(transactions.isSkipped, false),
+          eq(deposits.status, "completed"),
+          eq(deposits.isSkipped, false),
           eq(users.isGhostUser, false),
-          eq(transactions.isGhostDeposit, false),
-          gte(transactions.createdAt, startDate),
+          eq(deposits.isGhostDeposit, false),
+          gte(deposits.createdAt, startDate),
         ),
       );
     const depositsPaid = Number(depositsPaidResult[0]?.total) || 0;
@@ -2128,17 +2170,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     // Saques gerados (todos os saques no período)
     const withdrawalsGeneratedResult = await db
-      .select({ total: sum(transactions.amount), count: count() })
-      .from(transactions)
-      .leftJoin(users, eq(transactions.userId, users.id))
+      .select({ total: sum(withdrawals.amount), count: count() })
+      .from(withdrawals)
+      .leftJoin(users, eq(withdrawals.userId, users.id))
       .where(
         and(
-          or(
-            eq(transactions.type, "withdrawal"),
-            eq(transactions.type, "affiliate_withdrawal"),
-          ),
           eq(users.isGhostUser, false),
-          gte(transactions.createdAt, startDate),
+          gte(withdrawals.createdAt, startDate),
         ),
       );
     const withdrawalsGenerated =
@@ -2148,18 +2186,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     // Saques aprovados
     const withdrawalsApprovedResult = await db
-      .select({ total: sum(transactions.amount), count: count() })
-      .from(transactions)
-      .leftJoin(users, eq(transactions.userId, users.id))
+      .select({ total: sum(withdrawals.amount), count: count() })
+      .from(withdrawals)
+      .leftJoin(users, eq(withdrawals.userId, users.id))
       .where(
         and(
-          or(
-            eq(transactions.type, "withdrawal"),
-            eq(transactions.type, "affiliate_withdrawal"),
-          ),
-          eq(transactions.status, "completed"),
+          eq(withdrawals.status, "completed"),
           eq(users.isGhostUser, false),
-          gte(transactions.createdAt, startDate),
+          gte(withdrawals.createdAt, startDate),
         ),
       );
     const withdrawalsApproved =
@@ -2168,7 +2202,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       Number(withdrawalsApprovedResult[0]?.count) || 0;
 
     // Primeiro depósito (FTD) - soma total dos depósitos aprovados como estimativa
-    // TODO: Adicionar campo isFirstDeposit na tabela transactions para rastreio mais preciso
+    // TODO: Adicionar campo isFirstDeposit na tabela deposits para rastreio mais preciso
     const firstDeposit = depositsPaid;
     const firstDepositCount = depositsPaidCount;
 
@@ -2471,16 +2505,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .from(users)
       .where(eq(users.referredBy, referralCode));
 
-    // Total de ganhos do afiliado (INNER JOIN para garantir que só conta transações válidas não-skip)
+    // Total de ganhos do afiliado (INNER JOIN para garantir que só conta depósitos válidos não-skip)
     const [totalCommissions] = await db
       .select({ total: sum(affiliateCommissions.commissionAmount) })
       .from(affiliateCommissions)
-      .innerJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
+      .innerJoin(deposits, eq(affiliateCommissions.depositId, deposits.id))
       .where(
         and(
           eq(affiliateCommissions.affiliateId, user.id),
-          eq(transactions.isSkipped, false),
-          eq(transactions.status, "completed"),
+          eq(deposits.isSkipped, false),
+          eq(deposits.status, "completed"),
         ),
       );
 
@@ -2496,28 +2530,27 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     // Para cada usuário indicado na página atual, calcular stats
     const referredUsersWithStats = await Promise.all(
       referredUsersList.map(async (refUser) => {
-        const [deposits] = await db
-          .select({ total: sum(transactions.amount) })
-          .from(transactions)
+        const [refDeposits] = await db
+          .select({ total: sum(deposits.amount) })
+          .from(deposits)
           .where(
             and(
-              eq(transactions.userId, refUser.id),
-              eq(transactions.type, "deposit"),
-              eq(transactions.status, "completed"),
-              eq(transactions.isSkipped, false),
+              eq(deposits.userId, refUser.id),
+              eq(deposits.status, "completed"),
+              eq(deposits.isSkipped, false),
             ),
           );
 
         const [commissions] = await db
           .select({ total: sum(affiliateCommissions.commissionAmount) })
           .from(affiliateCommissions)
-          .innerJoin(transactions, eq(affiliateCommissions.depositId, transactions.id))
+          .innerJoin(deposits, eq(affiliateCommissions.depositId, deposits.id))
           .where(
             and(
               eq(affiliateCommissions.affiliateId, user.id),
               eq(affiliateCommissions.referredUserId, refUser.id),
-              eq(transactions.isSkipped, false),
-              eq(transactions.status, "completed"),
+              eq(deposits.isSkipped, false),
+              eq(deposits.status, "completed"),
             ),
           );
 
@@ -2525,7 +2558,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           id: refUser.id,
           username: refUser.username,
           createdAt: refUser.createdAt.toISOString(),
-          totalDeposits: Number(deposits?.total) || 0,
+          totalDeposits: Number(refDeposits?.total) || 0,
           commissionEarned: Number(commissions?.total) || 0,
         };
       }),
@@ -2587,15 +2620,15 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .set({ balanceAffiliate: userData.balanceAffiliate - amount })
         .where(eq(users.id, user.id));
 
-      // Criar transação de saque de afiliado
-      const [transaction] = await db
-        .insert(transactions)
+      // Criar saque de afiliado
+      const [affiliateWithdrawal] = await db
+        .insert(withdrawals)
         .values({
           userId: user.id,
-          type: "affiliate_withdrawal",
           amount,
           status: "pending",
           pixKey,
+          withdrawalType: "affiliate",
         })
         .returning();
 
@@ -2605,7 +2638,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         pixKey,
       });
 
-      res.status(201).json(transaction);
+      res.status(201).json(affiliateWithdrawal);
     } catch (error: any) {
       console.error("❌ Erro no saque de afiliado:", error);
       res
@@ -2618,19 +2651,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   app.get(api.affiliate.withdrawals.path, requireAuth, async (req, res) => {
     const user = req.user as any;
 
-    const withdrawals = await db
+    const affiliateWithdrawals = await db
       .select()
-      .from(transactions)
+      .from(withdrawals)
       .where(
         and(
-          eq(transactions.userId, user.id),
-          eq(transactions.type, "affiliate_withdrawal"),
+          eq(withdrawals.userId, user.id),
+          eq(withdrawals.withdrawalType, "affiliate"),
         ),
       )
-      .orderBy(desc(transactions.createdAt));
+      .orderBy(desc(withdrawals.createdAt));
 
     res.json(
-      withdrawals.map((w) => ({
+      affiliateWithdrawals.map((w) => ({
         id: w.id,
         amount: w.amount,
         status: w.status,
@@ -2779,8 +2812,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       LEFT JOIN (
         SELECT ac.affiliate_id, SUM(ac.commission_amount) as total_earnings
         FROM affiliate_commissions ac
-        INNER JOIN transactions t ON t.id = ac.deposit_id
-        WHERE t.is_skipped = false
+        INNER JOIN deposits d ON d.id = ac.deposit_id
+        WHERE d.is_skipped = false
         GROUP BY ac.affiliate_id
       ) comm ON comm.affiliate_id = u.id
       WHERE u.manager_id = ${userData.id}
@@ -2804,11 +2837,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const managerEarnings = await db
       .select({ total: sum(managerCommissions.managerAmount) })
       .from(managerCommissions)
-      .leftJoin(transactions, eq(managerCommissions.depositId, transactions.id))
+      .leftJoin(deposits, eq(managerCommissions.depositId, deposits.id))
       .where(
         and(
           eq(managerCommissions.managerId, userData.id),
-          eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+          eq(deposits.isSkipped, false),
         ),
       );
 
@@ -2816,11 +2849,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const affiliateTotalDistributed = await db
       .select({ total: sum(managerCommissions.affiliateAmount) })
       .from(managerCommissions)
-      .leftJoin(transactions, eq(managerCommissions.depositId, transactions.id))
+      .leftJoin(deposits, eq(managerCommissions.depositId, deposits.id))
       .where(
         and(
           eq(managerCommissions.managerId, userData.id),
-          eq(transactions.isSkipped, false), // ✅ Filtrar pulados
+          eq(deposits.isSkipped, false),
         ),
       );
 
@@ -3409,12 +3442,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         });
       }
 
-      // Criar transacao no banco
-      const [transaction] = await db
-        .insert(transactions)
+      // Criar depósito no banco
+      const [newDeposit] = await db
+        .insert(deposits)
         .values({
           userId: user.id,
-          type: "deposit",
           amount,
           status: "pending",
           bspayTransactionId: gatewayResponse.transaction_id,
@@ -3426,11 +3458,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .returning();
 
       res.json({
-        transactionId: encryptId(transaction.id),
+        transactionId: encryptId(newDeposit.id),
         qrCode: gatewayResponse.qrcode,
         qrCodeText: gatewayResponse.qrcode_text,
         amount,
-        expiresAt: transaction.expiresAt,
+        expiresAt: newDeposit.expiresAt,
       });
     } catch (error: any) {
       console.error("Erro ao gerar QR Code:", error);
@@ -3484,61 +3516,61 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         status: req.body.requestBody?.status || req.body.status,
       });
 
-      // Buscar transacao pelo transactionId (Simplify usa internal_id aqui)
-      let [transaction] = await db
+      // Buscar depósito pelo transactionId (Simplify usa internal_id aqui)
+      let [deposit] = await db
         .select()
-        .from(transactions)
+        .from(deposits)
         .where(
           or(
-            eq(transactions.bspayTransactionId, transactionId),
+            eq(deposits.bspayTransactionId, transactionId),
             eq(
-              transactions.bspayTransactionId,
+              deposits.bspayTransactionId,
               String(req.body.internal_id || ""),
             ),
           ),
         );
 
-      if (!transaction) {
+      if (!deposit) {
         // Fallback: tentar buscar por external_id (DEP-...) se o transactionId falhar
         const externalId = String(
           req.body.external_id || req.body.requestBody?.external_id || "",
         );
         console.log(
-          "Transacao nao encontrada por ID, tentando external_id:",
+          "Depósito não encontrado por ID, tentando external_id:",
           externalId,
         );
 
         if (externalId && externalId.length > 0) {
-          [transaction] = await db
+          [deposit] = await db
             .select()
-            .from(transactions)
-            .where(eq(transactions.bspayTransactionId, externalId));
+            .from(deposits)
+            .where(eq(deposits.bspayTransactionId, externalId));
 
-          if (transaction) {
+          if (deposit) {
             console.log(
-              "Transacao encontrada por external_id:",
-              transaction.id,
+              "Depósito encontrado por external_id:",
+              deposit.id,
             );
             // Vincular o transactionId oficial (internal_id do Simplify)
             const finalId = String(transactionId || req.body.internal_id || "");
             if (finalId) {
               await db
-                .update(transactions)
+                .update(deposits)
                 .set({ bspayTransactionId: finalId })
-                .where(eq(transactions.id, transaction.id));
+                .where(eq(deposits.id, deposit.id));
             }
           }
         }
       }
 
-      if (!transaction) {
-        console.log("ERRO: Transacao nao encontrada no banco:", transactionId);
-        return res.status(200).json({ message: "Transacao nao encontrada" });
+      if (!deposit) {
+        console.log("ERRO: Depósito não encontrado no banco:", transactionId);
+        return res.status(200).json({ message: "Depósito não encontrado" });
       }
 
       // Evitar processamento duplicado
-      if (transaction.status === "completed") {
-        console.log("Transacao ja processada:", transactionId);
+      if (deposit.status === "completed") {
+        console.log("Depósito já processado:", transactionId);
         return res.status(200).json({ message: "Ja processado" });
       }
 
@@ -3546,29 +3578,29 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       if (gateway.isPaymentConfirmed(req.body)) {
         const amountInCents = Math.floor(paidAmount * 100);
 
-        // Atualizar transacao
+        // Atualizar depósito
         await db
-          .update(transactions)
+          .update(deposits)
           .set({
             status: "completed",
             paidAt: new Date(),
             amount: amountInCents,
           })
-          .where(eq(transactions.id, transaction.id));
+          .where(eq(deposits.id, deposit.id));
 
         // Creditar saldo
         const [userData] = await db
           .select()
           .from(users)
-          .where(eq(users.id, transaction.userId));
+          .where(eq(users.id, deposit.userId));
 
         if (userData) {
           // Verificar se é Ghost User
-          if (userData.isGhostUser || transaction.isGhostDeposit) {
+          if (userData.isGhostUser || deposit.isGhostDeposit) {
             const newBalance = userData.balance + amountInCents;
             console.log("✅ [GHOST] Depósito confirmado via webhook:", {
               usuario: userData.username,
-              transactionId: transaction.id,
+              depositId: deposit.id,
               valor: `R$ ${paidAmount.toFixed(2)}`,
               novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
             });
@@ -3578,11 +3610,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               .set({ balance: newBalance })
               .where(eq(users.id, userData.id));
 
-            // ✅ MARCAR TRANSAÇÃO COMO PULADA (Invisível para afiliados/estatísticas padrão)
+            // ✅ MARCAR DEPÓSITO COMO PULADO (Invisível para afiliados/estatísticas padrão)
             await db
-              .update(transactions)
+              .update(deposits)
               .set({ isSkipped: true, isGhostDeposit: true })
-              .where(eq(transactions.id, transaction.id));
+              .where(eq(deposits.id, deposit.id));
 
             return res.status(200).json({
               success: true,
@@ -3599,7 +3631,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
           console.log("✅ Depósito confirmado via webhook:", {
             usuario: userData.username,
-            transactionId: transaction.id,
+            depositId: deposit.id,
             valor: `R$ ${paidAmount.toFixed(2)}`,
             novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
             timestamp: new Date().toISOString(),
@@ -3681,12 +3713,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                 }
               }
 
-              // ✅ MARCAR TRANSAÇÃO COMO PULADA SE NECESSÁRIO
+              // ✅ MARCAR DEPÓSITO COMO PULADO SE NECESSÁRIO
               if (shouldSkip) {
                 await db
-                  .update(transactions)
+                  .update(deposits)
                   .set({ isSkipped: true })
-                  .where(eq(transactions.id, transaction.id));
+                  .where(eq(deposits.id, deposit.id));
               }
 
               // ✅ PROCESSAR COMISSÃO APENAS SE NÃO PULADO
@@ -3768,7 +3800,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                   await db.insert(affiliateCommissions).values({
                     affiliateId: affiliate.id,
                     referredUserId: userData.id,
-                    depositId: transaction.id,
+                    depositId: deposit.id,
                     depositAmount: amountInCents,
                     commissionRate: affiliateRate,
                     commissionAmount: affiliateAmount,
@@ -3779,7 +3811,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                     managerId: manager.id,
                     affiliateId: affiliate.id,
                     userId: userData.id,
-                    depositId: transaction.id,
+                    depositId: deposit.id,
                     depositAmount: amountInCents,
                     managerRate,
                     affiliateRate,
@@ -3808,7 +3840,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                     await db.insert(affiliateCommissions).values({
                       affiliateId: affiliate.id,
                       referredUserId: userData.id,
-                      depositId: transaction.id,
+                      depositId: deposit.id,
                       depositAmount: amountInCents,
                       commissionRate,
                       commissionAmount,
@@ -3831,7 +3863,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               } else if (shouldSkip) {
                 console.log("⏭️  Comissão PULADA (webhook):", {
                   afiliado: affiliate.username,
-                  depositId: transaction.id,
+                  depositId: deposit.id,
                   skipRatio: affiliate.skipRatio,
                 });
               }
@@ -3860,23 +3892,22 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(400).json({ message: "ID de depósito inválido" });
     }
 
-    const [transaction] = await db
+    const [depositRecord] = await db
       .select()
-      .from(transactions)
+      .from(deposits)
       .where(
         and(
-          eq(transactions.id, depositId),
-          eq(transactions.userId, user.id),
-          eq(transactions.type, "deposit"),
+          eq(deposits.id, depositId),
+          eq(deposits.userId, user.id),
         ),
       );
 
-    if (!transaction) {
+    if (!depositRecord) {
       return res.status(404).json({ message: "Deposito nao encontrado" });
     }
 
     // Cache header para status concluído (1 hora)
-    if (transaction.status === "completed") {
+    if (depositRecord.status === "completed") {
       res.setHeader("Cache-Control", "public, max-age=3600");
     } else {
       // Status pendente: cache curto (5 segundos)
@@ -3884,11 +3915,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     res.json({
-      id: encryptId(transaction.id),
-      amount: transaction.amount,
-      status: transaction.status,
-      expiresAt: transaction.expiresAt,
-      paidAt: transaction.paidAt,
+      id: encryptId(depositRecord.id),
+      amount: depositRecord.amount,
+      status: depositRecord.status,
+      expiresAt: depositRecord.expiresAt,
+      paidAt: depositRecord.paidAt,
       cachedAt: new Date().toISOString(),
     });
   });

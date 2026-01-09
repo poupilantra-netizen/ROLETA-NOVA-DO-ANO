@@ -1,22 +1,35 @@
-import { users, spins, transactions, type User, type InsertUser, type Spin, type InsertSpin, type Transaction, type InsertTransaction } from "@shared/schema";
+import { 
+  users, spins, deposits, withdrawals,
+  type User, type InsertUser, type Spin, type InsertSpin, 
+  type Deposit, type InsertDeposit, type Withdrawal, type InsertWithdrawal
+} from "@shared/schema";
 import { db } from "./db";
-import { eq, sql, desc } from "drizzle-orm";
+import { eq, sql, desc, and } from "drizzle-orm";
 
 export interface IStorage {
   // User
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  updateBalance(userId: number, amountCents: number): Promise<User>; // amount can be negative
+  updateBalance(userId: number, amountCents: number): Promise<User>;
   
   // Spin
   createSpin(spin: InsertSpin & { userId: number, prizeLabel: string, payout: number }): Promise<Spin>;
   getUserSpins(userId: number): Promise<Spin[]>;
   
-  // Transactions
-  createTransaction(transaction: InsertTransaction & { userId: number, status?: string }): Promise<Transaction>;
-  getUserTransactions(userId: number): Promise<Transaction[]>;
-  updateTransactionStatus(id: number, status: string): Promise<Transaction>;
+  // Deposits
+  createDeposit(deposit: Omit<InsertDeposit, 'id' | 'createdAt'>): Promise<Deposit>;
+  getDeposit(id: number): Promise<Deposit | undefined>;
+  getUserDeposits(userId: number): Promise<Deposit[]>;
+  updateDepositStatus(id: number, status: string, paidAt?: Date): Promise<Deposit>;
+  getPendingDeposits(): Promise<(Deposit & { username: string })[]>;
+  
+  // Withdrawals
+  createWithdrawal(withdrawal: Omit<InsertWithdrawal, 'id' | 'createdAt'>): Promise<Withdrawal>;
+  getWithdrawal(id: number): Promise<Withdrawal | undefined>;
+  getUserWithdrawals(userId: number): Promise<Withdrawal[]>;
+  updateWithdrawalStatus(id: number, status: string, processedBy?: number): Promise<Withdrawal>;
+  getPendingWithdrawals(): Promise<(Withdrawal & { username: string })[]>;
   
   // Referrals
   getReferralStats(userId: number): Promise<{ count: number, earnings: number }>;
@@ -42,8 +55,8 @@ export interface IStorage {
   }>;
   getAllUsers(): Promise<User[]>;
   getAffiliates(): Promise<{ id: number; username: string; referralCode: string | null; referralCount: number; earnings: number; createdAt: Date }[]>;
-  getAllTransactions(): Promise<(Transaction & { username: string })[]>;
-  getPendingWithdrawals(): Promise<(Transaction & { username: string })[]>;
+  getAllDeposits(): Promise<(Deposit & { username: string })[]>;
+  getAllWithdrawals(): Promise<(Withdrawal & { username: string })[]>;
   getUserDetails(userId: number): Promise<{
     user: User;
     stats: {
@@ -54,8 +67,8 @@ export interface IStorage {
       scratchCardsPurchased: number;
       prizesWon: number;
     };
-    recentDeposits: Transaction[];
-    recentWithdrawals: Transaction[];
+    recentDeposits: Deposit[];
+    recentWithdrawals: Withdrawal[];
   } | null>;
   updateUser(userId: number, data: Partial<User> & { password?: string }): Promise<User | null>;
   
@@ -77,7 +90,6 @@ export class DatabaseStorage implements IStorage {
       pool,
       createTableIfMissing: true,
       errorLog: (error: Error) => {
-        // Log but don't crash on session store errors
         console.error('Session store error (may auto-recover):', error.message);
       },
     });
@@ -100,7 +112,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateBalance(userId: number, amountCents: number): Promise<User> {
-    // In a real app, use transactions to ensure atomic updates
     const [user] = await db.update(users)
       .set({ balance: sql`${users.balance} + ${amountCents}` })
       .where(eq(users.id, userId))
@@ -118,44 +129,109 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(spins).where(eq(spins.userId, userId)).orderBy(desc(spins.createdAt));
   }
 
-  // Transactions
-  async createTransaction(transaction: InsertTransaction & { userId: number, status?: string }): Promise<Transaction> {
-    const [newTx] = await db.insert(transactions).values(transaction).returning();
-    return newTx;
+  // Deposits
+  async createDeposit(deposit: Omit<InsertDeposit, 'id' | 'createdAt'>): Promise<Deposit> {
+    const [newDeposit] = await db.insert(deposits).values(deposit).returning();
+    return newDeposit;
   }
 
-  async getUserTransactions(userId: number): Promise<Transaction[]> {
-    return await db.select().from(transactions).where(eq(transactions.userId, userId)).orderBy(desc(transactions.createdAt));
+  async getDeposit(id: number): Promise<Deposit | undefined> {
+    const [deposit] = await db.select().from(deposits).where(eq(deposits.id, id));
+    return deposit;
   }
 
-  async updateTransactionStatus(id: number, status: string): Promise<Transaction> {
-    const [updated] = await db.update(transactions)
-      .set({ status })
-      .where(eq(transactions.id, id))
+  async getUserDeposits(userId: number): Promise<Deposit[]> {
+    return await db.select().from(deposits).where(eq(deposits.userId, userId)).orderBy(desc(deposits.createdAt));
+  }
+
+  async updateDepositStatus(id: number, status: string, paidAt?: Date): Promise<Deposit> {
+    const updateData: any = { status };
+    if (paidAt) updateData.paidAt = paidAt;
+    
+    const [updated] = await db.update(deposits)
+      .set(updateData)
+      .where(eq(deposits.id, id))
       .returning();
     return updated;
   }
 
+  async getPendingDeposits(): Promise<(Deposit & { username: string })[]> {
+    return await db.select({
+      id: deposits.id,
+      userId: deposits.userId,
+      amount: deposits.amount,
+      status: deposits.status,
+      isSkipped: deposits.isSkipped,
+      isGhostDeposit: deposits.isGhostDeposit,
+      bspayTransactionId: deposits.bspayTransactionId,
+      qrCode: deposits.qrCode,
+      qrCodeText: deposits.qrCodeText,
+      expiresAt: deposits.expiresAt,
+      paidAt: deposits.paidAt,
+      createdAt: deposits.createdAt,
+      username: users.username,
+    })
+    .from(deposits)
+    .innerJoin(users, eq(deposits.userId, users.id))
+    .where(eq(deposits.status, 'pending'))
+    .orderBy(desc(deposits.createdAt));
+  }
+
+  // Withdrawals
+  async createWithdrawal(withdrawal: Omit<InsertWithdrawal, 'id' | 'createdAt'>): Promise<Withdrawal> {
+    const [newWithdrawal] = await db.insert(withdrawals).values(withdrawal).returning();
+    return newWithdrawal;
+  }
+
+  async getWithdrawal(id: number): Promise<Withdrawal | undefined> {
+    const [withdrawal] = await db.select().from(withdrawals).where(eq(withdrawals.id, id));
+    return withdrawal;
+  }
+
+  async getUserWithdrawals(userId: number): Promise<Withdrawal[]> {
+    return await db.select().from(withdrawals).where(eq(withdrawals.userId, userId)).orderBy(desc(withdrawals.createdAt));
+  }
+
+  async updateWithdrawalStatus(id: number, status: string, processedBy?: number): Promise<Withdrawal> {
+    const updateData: any = { status, processedAt: new Date() };
+    if (processedBy) updateData.processedBy = processedBy;
+    
+    const [updated] = await db.update(withdrawals)
+      .set(updateData)
+      .where(eq(withdrawals.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getPendingWithdrawals(): Promise<(Withdrawal & { username: string })[]> {
+    return await db.select({
+      id: withdrawals.id,
+      userId: withdrawals.userId,
+      amount: withdrawals.amount,
+      status: withdrawals.status,
+      pixKey: withdrawals.pixKey,
+      withdrawalType: withdrawals.withdrawalType,
+      processedAt: withdrawals.processedAt,
+      processedBy: withdrawals.processedBy,
+      createdAt: withdrawals.createdAt,
+      username: users.username,
+    })
+    .from(withdrawals)
+    .innerJoin(users, eq(withdrawals.userId, users.id))
+    .where(eq(withdrawals.status, 'pending'))
+    .orderBy(desc(withdrawals.createdAt));
+  }
+
   // Referrals
   async getReferralStats(userId: number): Promise<{ count: number, earnings: number }> {
-    // Placeholder logic for earnings calculation (assumes referral_bonus transactions exist)
     const user = await this.getUser(userId);
     if (!user || !user.referralCode) return { count: 0, earnings: 0 };
 
     const referredUsers = await db.select().from(users).where(eq(users.referredBy, user.referralCode));
     
-    // Calculate total earnings from referral bonuses
-    const bonuses = await db.select().from(transactions)
-      .where(eq(transactions.userId, userId))
-      //.where(eq(transactions.type, 'referral_bonus')); // You might want to filter strictly by type in real implementation
-
-    const earnings = bonuses
-      .filter(t => t.type === 'referral_bonus')
-      .reduce((sum, t) => sum + t.amount, 0);
-
     return {
       count: referredUsers.length,
-      earnings: earnings,
+      earnings: user.balanceAffiliate || 0,
     };
   }
 
@@ -188,29 +264,23 @@ export class DatabaseStorage implements IStorage {
       .from(users)
       .where(sql`${users.createdAt} >= ${thirtyDaysAgo}`);
     
-    const [deposits] = await db.select({ sum: sql<number>`sum(amount)` })
-      .from(transactions)
-      .where(eq(transactions.type, 'deposit'));
+    const [depositsTotal] = await db.select({ sum: sql<number>`sum(amount)` })
+      .from(deposits);
     
     const [completedDeposits] = await db.select({ sum: sql<number>`sum(amount)` })
-      .from(transactions)
-      .where(sql`${transactions.type} = 'deposit' AND ${transactions.status} = 'completed'`);
+      .from(deposits)
+      .where(eq(deposits.status, 'completed'));
     
-    const [withdrawals] = await db.select({ sum: sql<number>`sum(amount)` })
-      .from(transactions)
-      .where(eq(transactions.type, 'withdraw'));
+    const [withdrawalsTotal] = await db.select({ sum: sql<number>`sum(amount)` })
+      .from(withdrawals);
     
     const [approvedWithdrawals] = await db.select({ sum: sql<number>`sum(amount)` })
-      .from(transactions)
-      .where(sql`${transactions.type} = 'withdraw' AND ${transactions.status} = 'completed'`);
+      .from(withdrawals)
+      .where(eq(withdrawals.status, 'completed'));
     
     const [affiliatesCount] = await db.select({ count: sql<number>`count(*)` })
       .from(users)
       .where(sql`${users.referralCode} IS NOT NULL`);
-    
-    const [commissions] = await db.select({ sum: sql<number>`sum(amount)` })
-      .from(transactions)
-      .where(eq(transactions.type, 'referral_bonus'));
     
     const [prizePayouts] = await db.select({ sum: sql<number>`sum(payout)` })
       .from(spins);
@@ -220,28 +290,28 @@ export class DatabaseStorage implements IStorage {
     const totalPrizes = Number(prizePayouts.sum || 0);
     const profit = totalDeposited - totalWithdrawn - totalPrizes;
     
-    const depositCount = await db.select({ count: sql<number>`count(*)` })
-      .from(transactions)
-      .where(sql`${transactions.type} = 'deposit' AND ${transactions.status} = 'completed'`);
+    const [depositCount] = await db.select({ count: sql<number>`count(*)` })
+      .from(deposits)
+      .where(eq(deposits.status, 'completed'));
     
-    const ticketMedio = depositCount[0].count > 0 ? totalDeposited / Number(depositCount[0].count) : 0;
+    const ticketMedio = Number(depositCount.count) > 0 ? totalDeposited / Number(depositCount.count) : 0;
 
     return {
       totalUsers: Number(usersCount.count),
       newUsersInPeriod: Number(newUsers.count),
       totalSpins: Number(spinsCount.count),
       totalDeposited,
-      depositsGenerated: Number(deposits.sum || 0),
+      depositsGenerated: Number(depositsTotal.sum || 0),
       depositsPaid: totalDeposited,
       ticketMedio,
       totalWithdrawn,
-      withdrawalsGenerated: Number(withdrawals.sum || 0),
+      withdrawalsGenerated: Number(withdrawalsTotal.sum || 0),
       withdrawalsApproved: totalWithdrawn,
       firstDeposit: 0,
       profit,
       totalAffiliates: Number(affiliatesCount.count),
-      commissionsPaid: Number(commissions.sum || 0),
-      scratchCardsSold: Number(prizePayouts.sum || 0),
+      commissionsPaid: 0,
+      scratchCardsSold: Number(spinsCount.count),
       prizesPaid: totalPrizes,
     };
   }
@@ -261,7 +331,6 @@ export class DatabaseStorage implements IStorage {
     }
 
     const referralCodes = affiliateUsers.map(a => a.referralCode).filter(Boolean) as string[];
-    const affiliateIds = affiliateUsers.map(a => a.id);
 
     const referredCounts = await db.select({
       referredBy: users.referredBy,
@@ -271,56 +340,55 @@ export class DatabaseStorage implements IStorage {
       .where(sql`${users.referredBy} IN (${sql.join(referralCodes.map(c => sql`${c}`), sql`, `)})`)
       .groupBy(users.referredBy);
 
-    const earningsData = await db.select({
-      userId: transactions.userId,
-      sum: sql<number>`sum(amount)`
-    })
-      .from(transactions)
-      .where(sql`${transactions.userId} IN (${sql.join(affiliateIds.map(id => sql`${id}`), sql`, `)}) AND ${transactions.type} = 'referral_bonus'`)
-      .groupBy(transactions.userId);
-
     const countMap = new Map(referredCounts.map(r => [r.referredBy, Number(r.count)]));
-    const earningsMap = new Map(earningsData.map(e => [e.userId, Number(e.sum || 0)]));
 
     return affiliateUsers.map(affiliate => ({
       id: affiliate.id,
       username: affiliate.username,
       referralCode: affiliate.referralCode,
       referralCount: countMap.get(affiliate.referralCode!) || 0,
-      earnings: earningsMap.get(affiliate.id) || 0,
+      earnings: affiliate.balanceAffiliate || 0,
       createdAt: affiliate.createdAt,
     }));
   }
 
-  async getAllTransactions(): Promise<(Transaction & { username: string })[]> {
+  async getAllDeposits(): Promise<(Deposit & { username: string })[]> {
     return await db.select({
-      id: transactions.id,
-      userId: transactions.userId,
-      type: transactions.type,
-      amount: transactions.amount,
-      status: transactions.status,
-      createdAt: transactions.createdAt,
-      username: users.username
+      id: deposits.id,
+      userId: deposits.userId,
+      amount: deposits.amount,
+      status: deposits.status,
+      isSkipped: deposits.isSkipped,
+      isGhostDeposit: deposits.isGhostDeposit,
+      bspayTransactionId: deposits.bspayTransactionId,
+      qrCode: deposits.qrCode,
+      qrCodeText: deposits.qrCodeText,
+      expiresAt: deposits.expiresAt,
+      paidAt: deposits.paidAt,
+      createdAt: deposits.createdAt,
+      username: users.username,
     })
-    .from(transactions)
-    .innerJoin(users, eq(transactions.userId, users.id))
-    .orderBy(desc(transactions.createdAt));
+    .from(deposits)
+    .innerJoin(users, eq(deposits.userId, users.id))
+    .orderBy(desc(deposits.createdAt));
   }
 
-  async getPendingWithdrawals(): Promise<(Transaction & { username: string })[]> {
+  async getAllWithdrawals(): Promise<(Withdrawal & { username: string })[]> {
     return await db.select({
-      id: transactions.id,
-      userId: transactions.userId,
-      type: transactions.type,
-      amount: transactions.amount,
-      status: transactions.status,
-      createdAt: transactions.createdAt,
-      username: users.username
+      id: withdrawals.id,
+      userId: withdrawals.userId,
+      amount: withdrawals.amount,
+      status: withdrawals.status,
+      pixKey: withdrawals.pixKey,
+      withdrawalType: withdrawals.withdrawalType,
+      processedAt: withdrawals.processedAt,
+      processedBy: withdrawals.processedBy,
+      createdAt: withdrawals.createdAt,
+      username: users.username,
     })
-    .from(transactions)
-    .innerJoin(users, eq(transactions.userId, users.id))
-    .where(sql`${transactions.status} = 'pending' AND ${transactions.type} = 'withdraw'`)
-    .orderBy(desc(transactions.createdAt));
+    .from(withdrawals)
+    .innerJoin(users, eq(withdrawals.userId, users.id))
+    .orderBy(desc(withdrawals.createdAt));
   }
 
   async getUserDetails(userId: number): Promise<{
@@ -333,8 +401,8 @@ export class DatabaseStorage implements IStorage {
       scratchCardsPurchased: number;
       prizesWon: number;
     };
-    recentDeposits: Transaction[];
-    recentWithdrawals: Transaction[];
+    recentDeposits: Deposit[];
+    recentWithdrawals: Withdrawal[];
   } | null> {
     const user = await this.getUser(userId);
     if (!user) return null;
@@ -343,15 +411,15 @@ export class DatabaseStorage implements IStorage {
       count: sql<number>`count(*)`,
       sum: sql<number>`coalesce(sum(amount), 0)`
     })
-    .from(transactions)
-    .where(sql`${transactions.userId} = ${userId} AND ${transactions.type} = 'deposit'`);
+    .from(deposits)
+    .where(eq(deposits.userId, userId));
 
     const [withdrawalStats] = await db.select({
       count: sql<number>`count(*)`,
       sum: sql<number>`coalesce(sum(amount), 0)`
     })
-    .from(transactions)
-    .where(sql`${transactions.userId} = ${userId} AND ${transactions.type} = 'withdraw'`);
+    .from(withdrawals)
+    .where(eq(withdrawals.userId, userId));
 
     const [spinStats] = await db.select({
       count: sql<number>`count(*)`,
@@ -361,15 +429,15 @@ export class DatabaseStorage implements IStorage {
     .where(eq(spins.userId, userId));
 
     const recentDeposits = await db.select()
-      .from(transactions)
-      .where(sql`${transactions.userId} = ${userId} AND ${transactions.type} = 'deposit'`)
-      .orderBy(desc(transactions.createdAt))
+      .from(deposits)
+      .where(eq(deposits.userId, userId))
+      .orderBy(desc(deposits.createdAt))
       .limit(10);
 
     const recentWithdrawals = await db.select()
-      .from(transactions)
-      .where(sql`${transactions.userId} = ${userId} AND ${transactions.type} = 'withdraw'`)
-      .orderBy(desc(transactions.createdAt))
+      .from(withdrawals)
+      .where(eq(withdrawals.userId, userId))
+      .orderBy(desc(withdrawals.createdAt))
       .limit(10);
 
     return {
