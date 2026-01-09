@@ -73,15 +73,44 @@ export function usePendingWithdrawals() {
   });
 }
 
+let cachedCsrfToken: string | null = null;
+let csrfTokenExpiry: number = 0;
+
+async function getCsrfToken(): Promise<string | null> {
+  if (cachedCsrfToken && Date.now() < csrfTokenExpiry) {
+    return cachedCsrfToken;
+  }
+  
+  try {
+    const res = await fetch('/api/csrf-token', { credentials: 'include' });
+    if (res.ok) {
+      const data = await res.json();
+      cachedCsrfToken = data.csrfToken;
+      csrfTokenExpiry = Date.now() + 3000000;
+      return cachedCsrfToken;
+    }
+  } catch {
+    // Ignore errors
+  }
+  return null;
+}
+
 async function getActionToken(action: string, targetId: string): Promise<string> {
+  const csrfToken = await getCsrfToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
+  
   const res = await fetch('/api/admin/action-token', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     credentials: 'include',
     body: JSON.stringify({ action, targetId }),
   });
   if (!res.ok) {
-    throw new Error('Falha ao obter token de ação');
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error.message || 'Falha ao obter token de ação');
   }
   const data = await res.json();
   return data.actionToken;
