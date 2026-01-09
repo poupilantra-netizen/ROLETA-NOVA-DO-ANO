@@ -1895,13 +1895,31 @@ function DepositsView() {
   };
 
   const getActionToken = async (action: string, targetId: string) => {
+    // First get CSRF token
+    let csrfToken: string | null = null;
+    try {
+      const csrfRes = await fetch('/api/csrf-token', { credentials: 'include' });
+      if (csrfRes.ok) {
+        const csrfData = await csrfRes.json();
+        csrfToken = csrfData.csrfToken;
+      }
+    } catch {}
+    
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (csrfToken) {
+      headers['x-csrf-token'] = csrfToken;
+    }
+    
     const res = await fetch('/api/admin/action-token', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       credentials: 'include',
       body: JSON.stringify({ action, targetId }),
     });
-    if (!res.ok) throw new Error('Falha ao obter token de ação');
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({}));
+      throw new Error(error.message || 'Falha ao obter token de ação');
+    }
     const data = await res.json();
     return data.actionToken;
   };
