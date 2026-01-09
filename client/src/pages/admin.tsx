@@ -2067,7 +2067,6 @@ function DepositsView() {
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="min-w-0">
                       <p className="font-semibold truncate">{tx.username}</p>
-                      <p className="text-xs text-muted-foreground">ID: {tx.id}</p>
                     </div>
                     <Badge
                       variant={
@@ -2120,7 +2119,6 @@ function DepositsView() {
             <Table className="min-w-[600px]">
               <TableHeader>
                 <TableRow className="border-border/50">
-                  <TableHead>ID</TableHead>
                   <TableHead>Usuario</TableHead>
                   <TableHead>Valor</TableHead>
                   <TableHead>Status</TableHead>
@@ -2131,14 +2129,13 @@ function DepositsView() {
               <TableBody>
                 {deposits.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                       Nenhum deposito encontrado.
                     </TableCell>
                   </TableRow>
                 ) : (
                   deposits.map((tx) => (
                     <TableRow key={tx.id} className="border-border/50" data-testid={`row-deposit-${tx.id}`}>
-                      <TableCell className="font-mono text-xs">{tx.id}</TableCell>
                       <TableCell className="font-medium">{tx.username}</TableCell>
                       <TableCell className="font-mono text-green-500">
                         {formatCurrency(tx.amount)}
@@ -2384,12 +2381,9 @@ function WithdrawalsView() {
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="min-w-0">
                       <p className="font-semibold truncate">{w.username}</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-muted-foreground">ID: {w.id}</span>
-                        <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"} className="text-xs">
-                          {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
-                        </Badge>
-                      </div>
+                      <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"} className="text-xs mt-1">
+                        {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                      </Badge>
                     </div>
                     <p className="font-mono text-lg font-bold text-red-500 flex-shrink-0">{formatCurrency(w.amount)}</p>
                   </div>
@@ -2427,7 +2421,6 @@ function WithdrawalsView() {
               <Table className="min-w-[600px]">
                 <TableHeader>
                   <TableRow className="border-border/50">
-                    <TableHead>ID</TableHead>
                     <TableHead>Usuario</TableHead>
                     <TableHead>Origem</TableHead>
                     <TableHead>Chave PIX</TableHead>
@@ -2439,7 +2432,6 @@ function WithdrawalsView() {
                 <TableBody>
                   {filteredPendingWithdrawals.map((w: any) => (
                     <TableRow key={w.id} className="border-border/50" data-testid={`row-pending-withdrawal-${w.id}`}>
-                      <TableCell className="font-mono text-xs">{w.id}</TableCell>
                       <TableCell className="font-medium">{w.username}</TableCell>
                       <TableCell>
                         <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
@@ -2510,12 +2502,9 @@ function WithdrawalsView() {
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
                           <p className="font-semibold truncate">{tx.username}</p>
-                          <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            <span className="text-xs text-muted-foreground">ID: {tx.id}</span>
-                            <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"} className="text-xs">
-                              {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
-                            </Badge>
-                          </div>
+                          <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"} className="text-xs mt-1">
+                            {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                          </Badge>
                         </div>
                         <Badge
                           variant={tx.status === "completed" ? "default" : tx.status === "pending" ? "secondary" : "destructive"}
@@ -2550,7 +2539,6 @@ function WithdrawalsView() {
               <Table className="min-w-[700px]">
                 <TableHeader>
                   <TableRow className="border-border/50">
-                    <TableHead>ID</TableHead>
                     <TableHead>Usuario</TableHead>
                     <TableHead>Origem</TableHead>
                     <TableHead>Chave PIX</TableHead>
@@ -2562,14 +2550,13 @@ function WithdrawalsView() {
                 <TableBody>
                   {filteredWithdrawals.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                         {search ? "Nenhum saque encontrado com esse filtro." : "Nenhum saque encontrado."}
                       </TableCell>
                     </TableRow>
                   ) : (
                     filteredWithdrawals.map((tx) => (
                       <TableRow key={tx.id} className="border-border/50" data-testid={`row-withdrawal-${tx.id}`}>
-                        <TableCell className="font-mono text-xs">{tx.id}</TableCell>
                         <TableCell className="font-medium">{tx.username}</TableCell>
                         <TableCell>
                           <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
