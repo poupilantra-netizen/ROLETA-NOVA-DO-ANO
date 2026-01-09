@@ -99,6 +99,20 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { TwoFactorVerifyDialog } from "@/components/two-factor-verify-dialog";
 
+function detectPixKeyType(pixKey: string): string {
+  if (!pixKey) return "";
+  const cleaned = pixKey.replace(/\D/g, "");
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pixKey)) return "Email";
+  if (cleaned.length === 11 && /^\d{11}$/.test(cleaned)) {
+    if (/^[1-9]\d{10}$/.test(cleaned)) return "Telefone";
+    return "CPF";
+  }
+  if (cleaned.length === 14 && /^\d{14}$/.test(cleaned)) return "CNPJ";
+  if (/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(pixKey)) return "Chave Aleatoria";
+  if (cleaned.length > 0 && cleaned.length <= 11) return "CPF";
+  return "Chave";
+}
+
 function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const createUser = useCreateUser();
   const { toast } = useToast();
@@ -2403,7 +2417,7 @@ function WithdrawalsView() {
                   </div>
                   {w.pixKey && (
                     <div className="bg-muted/50 rounded p-2 mb-2">
-                      <p className="text-xs text-muted-foreground">Chave PIX:</p>
+                      <p className="text-xs text-muted-foreground">Chave PIX ({detectPixKeyType(w.pixKey)}):</p>
                       <p className="font-mono text-sm break-all">{w.pixKey}</p>
                     </div>
                   )}
@@ -2458,8 +2472,13 @@ function WithdrawalsView() {
                           {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground max-w-[200px] truncate">
-                        {w.pixKey || "-"}
+                      <TableCell className="font-mono text-xs text-muted-foreground max-w-[200px]">
+                        {w.pixKey ? (
+                          <div>
+                            <span className="text-primary text-[10px] uppercase">{detectPixKeyType(w.pixKey)}</span>
+                            <p className="truncate">{w.pixKey}</p>
+                          </div>
+                        ) : "-"}
                       </TableCell>
                       <TableCell className="font-mono text-red-500">
                         {formatCurrency(w.amount)}
@@ -2536,7 +2555,7 @@ function WithdrawalsView() {
                       <div className="flex flex-col gap-2 mt-2">
                         {tx.pixKey && (
                           <div className="bg-muted/30 rounded p-2 border border-border/50">
-                            <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Chave PIX</p>
+                            <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Chave PIX ({detectPixKeyType(tx.pixKey)})</p>
                             <p className="font-mono text-xs break-all text-foreground">{tx.pixKey}</p>
                           </div>
                         )}
@@ -2583,8 +2602,13 @@ function WithdrawalsView() {
                             {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                           </Badge>
                         </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground max-w-[200px] truncate">
-                          {tx.pixKey || "-"}
+                        <TableCell className="font-mono text-xs text-muted-foreground max-w-[200px]">
+                          {tx.pixKey ? (
+                            <div>
+                              <span className="text-primary text-[10px] uppercase">{detectPixKeyType(tx.pixKey)}</span>
+                              <p className="truncate">{tx.pixKey}</p>
+                            </div>
+                          ) : "-"}
                         </TableCell>
                         <TableCell className="font-mono text-red-500">
                           {formatCurrency(tx.amount)}
