@@ -1,5 +1,6 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
+import rateLimit from "express-rate-limit";
 import { setupAuth, hashPassword, comparePasswords, regenerateSession, requireFreshUser } from "./auth";
 import { db } from "./db";
 import { requireAuth, requireAdmin, validateBody, validateIdParam, webhookRateLimit, auditLog, require2FA } from "./middleware/validation";
@@ -3016,20 +3017,66 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   );
 
   // ============================================
-  // ROTAS ADMIN - GERENCIAMENTO DE GERENTES
+  // ROTAS ADMIN - GERENCIAMENTO DE GERENTES (PROTECAO MAXIMA)
   // ============================================
 
-  // Promover usuário a gerente (admin)
-  app.put("/api/admin/set-manager-commission/:userId", requireAdmin, require2FA, requireActionToken("set_manager_commission"), auditLog("SET_MANAGER_COMMISSION"), async (req, res) => {
+  // Rate limiter específico para operações de gerente (máximo 3 por hora)
+  const managerOperationLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hora
+    max: 3,
+    message: { message: "Limite de operações de gerente excedido. Tente novamente em 1 hora." },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
+  // Promover usuário a gerente (PROTEÇÃO MÁXIMA)
+  // Requer: Admin + 2FA + ActionToken + RecoveryToken + Rate Limit
+  app.put("/api/admin/set-manager-commission/:userId", requireAdmin, require2FA, requireActionToken("set_manager_commission"), managerOperationLimiter, auditLog("PROMOTE_TO_MANAGER"), async (req, res) => {
+    const admin = req.user as any;
     const userId = parseInt(req.params.userId);
+    
+    // Validação básica
     if (isNaN(userId)) {
-      return res.status(400).json({ message: "ID de usuário inválido" });
+      console.warn(`[SECURITY] Tentativa de promoção com ID inválido por ${admin.username}`);
+      return res.status(400).json({ message: "Operação inválida" });
+    }
+    
+    // SEGURANÇA: Exigir recovery token para promover a gerente
+    const recoveryToken = req.headers['x-recovery-token'] as string;
+    const ADMIN_RECOVERY_TOKEN = process.env.ADMIN_RECOVERY_TOKEN;
+    
+    if (!ADMIN_RECOVERY_TOKEN) {
+      console.error("[SECURITY] ADMIN_RECOVERY_TOKEN não configurado");
+      return res.status(500).json({ message: "Sistema não configurado para esta operação" });
+    }
+    
+    if (!recoveryToken || recoveryToken !== ADMIN_RECOVERY_TOKEN) {
+      console.warn(`[SECURITY] Tentativa de promoção a gerente SEM recovery token válido por ${admin.username} (IP: ${req.ip})`);
+      return res.status(403).json({ 
+        message: "Token de recuperação obrigatório para esta operação",
+        requiresRecoveryToken: true 
+      });
     }
     
     const { commission } = req.body;
     if (typeof commission !== "number" || commission < 0 || commission > 100) {
-      return res.status(400).json({ message: "Comissão inválida (0-100)" });
+      return res.status(400).json({ message: "Dados inválidos" });
     }
+
+    // Verificar se usuário existe e não é admin protegido
+    const [targetUser] = await db.select().from(users).where(eq(users.id, userId));
+    if (!targetUser) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+    
+    const PROTECTED_ADMIN_ID = process.env.PROTECTED_ADMIN_ID ? parseInt(process.env.PROTECTED_ADMIN_ID, 10) : null;
+    if (PROTECTED_ADMIN_ID && userId === PROTECTED_ADMIN_ID) {
+      console.warn(`[SECURITY] Tentativa de modificar admin protegido para gerente por ${admin.username}`);
+      return res.status(403).json({ message: "Operação não permitida" });
+    }
+
+    // Delay anti-timing attack (100-300ms aleatório)
+    await new Promise(resolve => setTimeout(resolve, 100 + Math.random() * 200));
 
     // Gerar código de referência do gerente
     const managerCode = `MGR-${userId}`;
@@ -3049,7 +3096,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     console.log(
-      `👑 Admin definiu ${updated.username} como gerente (${commission}%)`,
+      `🔒 [CRITICAL] Admin ${admin.username} (ID: ${admin.id}, IP: ${req.ip}) promoveu ${updated.username} (ID: ${userId}) a GERENTE com ${commission}%`,
     );
 
     res.json(updated);
@@ -3120,12 +3167,35 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(result);
   });
 
-  // Rebaixar gerente para usuário normal (admin)
-  app.put("/api/admin/demote-manager/:userId", requireAdmin, require2FA, requireActionToken("demote_manager"), auditLog("DEMOTE_MANAGER"), async (req, res) => {
+  // Rebaixar gerente para usuário normal (PROTEÇÃO MÁXIMA)
+  app.put("/api/admin/demote-manager/:userId", requireAdmin, require2FA, requireActionToken("demote_manager"), managerOperationLimiter, auditLog("DEMOTE_MANAGER"), async (req, res) => {
+    const admin = req.user as any;
     const userId = parseInt(req.params.userId);
+    
     if (isNaN(userId)) {
-      return res.status(400).json({ message: "ID de usuário inválido" });
+      console.warn(`[SECURITY] Tentativa de rebaixamento com ID inválido por ${admin.username}`);
+      return res.status(400).json({ message: "Operação inválida" });
     }
+
+    // SEGURANÇA: Exigir recovery token para rebaixar gerente
+    const recoveryToken = req.headers['x-recovery-token'] as string;
+    const ADMIN_RECOVERY_TOKEN = process.env.ADMIN_RECOVERY_TOKEN;
+    
+    if (!ADMIN_RECOVERY_TOKEN) {
+      console.error("[SECURITY] ADMIN_RECOVERY_TOKEN não configurado");
+      return res.status(500).json({ message: "Sistema não configurado para esta operação" });
+    }
+    
+    if (!recoveryToken || recoveryToken !== ADMIN_RECOVERY_TOKEN) {
+      console.warn(`[SECURITY] Tentativa de rebaixamento SEM recovery token válido por ${admin.username} (IP: ${req.ip})`);
+      return res.status(403).json({ 
+        message: "Token de recuperação obrigatório para esta operação",
+        requiresRecoveryToken: true 
+      });
+    }
+
+    // Delay anti-timing attack
+    await new Promise(resolve => setTimeout(resolve, 100 + Math.random() * 200));
 
     const [updated] = await db
       .update(users)
@@ -3141,7 +3211,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     console.log(
-      `👑 Admin rebaixou ${updated.username} de gerente para usuário`,
+      `🔒 [CRITICAL] Admin ${admin.username} (ID: ${admin.id}, IP: ${req.ip}) REBAIXOU ${updated.username} (ID: ${userId}) de gerente para usuário`,
     );
 
     res.json(updated);
