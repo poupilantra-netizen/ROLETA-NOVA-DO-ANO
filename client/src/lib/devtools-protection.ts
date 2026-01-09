@@ -1,30 +1,11 @@
-let devToolsOpen = false;
-let checkInterval: number | null = null;
-
-const threshold = 160;
-
-function detectDevTools() {
-  const widthThreshold = window.outerWidth - window.innerWidth > threshold;
-  const heightThreshold = window.outerHeight - window.innerHeight > threshold;
-  
-  if (widthThreshold || heightThreshold) {
-    if (!devToolsOpen) {
-      devToolsOpen = true;
-      freezeApp();
-    }
-  }
-}
-
-function detectDebugger() {
-  const start = performance.now();
-  debugger;
-  const end = performance.now();
-  if (end - start > 100) {
-    freezeApp();
-  }
-}
+let devToolsDetected = false;
+let detectionSignals = 0;
+const SIGNALS_THRESHOLD = 2;
 
 function freezeApp() {
+  if (devToolsDetected) return;
+  devToolsDetected = true;
+  
   document.body.innerHTML = `
     <div style="
       position: fixed;
@@ -56,10 +37,6 @@ function freezeApp() {
   
   document.body.style.overflow = 'hidden';
   
-  if (checkInterval) {
-    clearInterval(checkInterval);
-  }
-  
   setInterval(() => {
     debugger;
   }, 50);
@@ -67,14 +44,74 @@ function freezeApp() {
   throw new Error('DevTools detected - Application frozen');
 }
 
+function registerSignal() {
+  detectionSignals++;
+  if (detectionSignals >= SIGNALS_THRESHOLD) {
+    freezeApp();
+  }
+}
+
+function detectViaConsoleLog() {
+  const element = document.createElement('div');
+  Object.defineProperty(element, 'id', {
+    get: function() {
+      registerSignal();
+      return 'devtools-trap';
+    }
+  });
+  
+  setInterval(() => {
+    console.log('%c', element);
+    console.clear();
+  }, 1000);
+}
+
+function detectViaToString() {
+  const check = function() {};
+  check.toString = function() {
+    registerSignal();
+    return '';
+  };
+  
+  setInterval(() => {
+    console.log(check);
+    console.clear();
+  }, 1000);
+}
+
+function detectViaDebuggerTiming() {
+  setInterval(() => {
+    const start = performance.now();
+    debugger;
+    const duration = performance.now() - start;
+    
+    if (duration > 100) {
+      registerSignal();
+    }
+  }, 2000);
+}
+
+function detectViaDateTiming() {
+  let lastTime = Date.now();
+  
+  setInterval(() => {
+    const currentTime = Date.now();
+    const elapsed = currentTime - lastTime;
+    
+    if (elapsed > 200) {
+      registerSignal();
+    }
+    lastTime = Date.now();
+  }, 50);
+}
+
 function blockKeyboard(e: KeyboardEvent) {
   if (
     e.key === 'F12' ||
-    (e.ctrlKey && e.shiftKey && e.key === 'I') ||
-    (e.ctrlKey && e.shiftKey && e.key === 'J') ||
-    (e.ctrlKey && e.shiftKey && e.key === 'C') ||
-    (e.ctrlKey && e.key === 'u') ||
-    (e.ctrlKey && e.key === 'U')
+    (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i')) ||
+    (e.ctrlKey && e.shiftKey && (e.key === 'J' || e.key === 'j')) ||
+    (e.ctrlKey && e.shiftKey && (e.key === 'C' || e.key === 'c')) ||
+    (e.ctrlKey && (e.key === 'u' || e.key === 'U'))
   ) {
     e.preventDefault();
     e.stopPropagation();
@@ -108,28 +145,10 @@ export function initDevToolsProtection() {
   document.addEventListener('keydown', blockKeyboard, true);
   document.addEventListener('contextmenu', blockContextMenu, true);
   
-  checkInterval = window.setInterval(detectDevTools, 1000);
+  detectViaConsoleLog();
+  detectViaToString();
+  detectViaDebuggerTiming();
   
-  const img = new Image();
-  Object.defineProperty(img, 'id', {
-    get: function() {
-      freezeApp();
-    }
-  });
-  
-  setInterval(() => {
-    consoleWarning();
-  }, 1000);
-  
+  setInterval(consoleWarning, 2000);
   consoleWarning();
-  
-  (function loop() {
-    const before = new Date().getTime();
-    debugger;
-    const after = new Date().getTime();
-    if (after - before > 100) {
-      freezeApp();
-    }
-    setTimeout(loop, 1000);
-  })();
 }
