@@ -56,6 +56,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({ csrfToken: token });
   });
 
+  // Apply CSRF protection to admin mutation routes
+  app.use('/api/admin', (req: Request, res: Response, next: NextFunction) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+      return next();
+    }
+    return csrfProtection(req, res, next);
+  });
+
   // ============================================
   // CARREGAR CREDENCIAIS DO GATEWAY ATIVO AO INICIAR
   // ============================================

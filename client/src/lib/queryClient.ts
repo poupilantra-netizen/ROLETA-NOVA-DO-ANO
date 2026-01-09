@@ -64,6 +64,28 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
+let cachedCsrfToken: string | null = null;
+let csrfTokenExpiry: number = 0;
+
+async function getCsrfToken(): Promise<string | null> {
+  if (cachedCsrfToken && Date.now() < csrfTokenExpiry) {
+    return cachedCsrfToken;
+  }
+  
+  try {
+    const res = await fetch('/api/csrf-token', { credentials: 'include' });
+    if (res.ok) {
+      const data = await res.json();
+      cachedCsrfToken = data.csrfToken;
+      csrfTokenExpiry = Date.now() + 3000000;
+      return cachedCsrfToken;
+    }
+  } catch {
+    // Ignore errors, CSRF is optional for non-admin routes
+  }
+  return null;
+}
+
 export async function apiRequest(
   method: string,
   url: string,
@@ -74,6 +96,13 @@ export async function apiRequest(
     ...(data ? { "Content-Type": "application/json" } : {}),
     ...customHeaders,
   };
+  
+  if (url.includes('/api/admin') && method !== 'GET') {
+    const csrfToken = await getCsrfToken();
+    if (csrfToken) {
+      headers['x-csrf-token'] = csrfToken;
+    }
+  }
   
   const res = await fetch(url, {
     method,
