@@ -1924,12 +1924,27 @@ function DepositsView() {
     return data.actionToken;
   };
 
+  const getCsrfToken = async (): Promise<string | null> => {
+    try {
+      const res = await fetch('/api/csrf-token', { credentials: 'include' });
+      if (res.ok) {
+        const data = await res.json();
+        return data.csrfToken;
+      }
+    } catch {}
+    return null;
+  };
+
   const handleRejectDeposit = async (txId: string) => {
     try {
       const actionToken = await getActionToken('reject_deposit', txId);
+      const csrfToken = await getCsrfToken();
+      const headers: Record<string, string> = { "x-action-token": actionToken };
+      if (csrfToken) headers["x-csrf-token"] = csrfToken;
+      
       const res = await fetch(`/api/admin/deposits/${txId}/reject`, { 
         method: "POST",
-        headers: { "x-action-token": actionToken },
+        headers,
         credentials: "include",
       });
       if (res.ok) {
@@ -1948,12 +1963,16 @@ function DepositsView() {
     
     try {
       const actionToken = await getActionToken('approve_deposit', pendingAction.id);
+      const csrfToken = await getCsrfToken();
+      const headers: Record<string, string> = { 
+        "x-2fa-code": code,
+        "x-action-token": actionToken,
+      };
+      if (csrfToken) headers["x-csrf-token"] = csrfToken;
+      
       const res = await fetch(`/api/admin/deposits/${pendingAction.id}/approve`, { 
         method: "POST",
-        headers: { 
-          "x-2fa-code": code,
-          "x-action-token": actionToken,
-        },
+        headers,
         credentials: "include",
       });
       if (!res.ok) {
