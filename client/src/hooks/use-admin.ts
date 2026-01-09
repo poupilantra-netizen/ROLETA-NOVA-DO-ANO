@@ -252,10 +252,12 @@ export function useUpdateUser() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Record<string, any> }) => {
+    mutationFn: async ({ id, data }: { id: number | string; data: Record<string, any> }) => {
+      const actionToken = await getActionToken('update_user', String(id));
       const csrfToken = await getCsrfToken();
       const url = buildUrl(api.admin.updateUser.path, { id });
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      headers['x-action-token'] = actionToken;
       if (csrfToken) headers['x-csrf-token'] = csrfToken;
       
       const res = await fetch(url, {
