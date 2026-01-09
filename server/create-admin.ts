@@ -12,35 +12,66 @@ async function hashPassword(password: string) {
   return `${buf.toString("hex")}.${salt}`;
 }
 
+function generateSecurePassword(length = 16): string {
+  const uppercase = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lowercase = 'abcdefghjkmnpqrstuvwxyz';
+  const numbers = '23456789';
+  const special = '@#$%&*!?';
+  const allChars = uppercase + lowercase + numbers + special;
+  
+  let password = '';
+  password += uppercase[Math.floor(Math.random() * uppercase.length)];
+  password += lowercase[Math.floor(Math.random() * lowercase.length)];
+  password += numbers[Math.floor(Math.random() * numbers.length)];
+  password += special[Math.floor(Math.random() * special.length)];
+  
+  for (let i = 4; i < length; i++) {
+    password += allChars[Math.floor(Math.random() * allChars.length)];
+  }
+  
+  return password.split('').sort(() => Math.random() - 0.5).join('');
+}
+
 async function createAdminUser() {
   try {
-    // Check if admin already exists
     const existingAdmin = await db
       .select()
       .from(users)
-      .where(eq(users.username, "admin"));
+      .where(eq(users.username, "masteradmin"));
     
     if (existingAdmin.length > 0) {
       console.log("Admin user already exists!");
       process.exit(0);
     }
 
-    // Create admin user with password "admin123"
-    const hashedPassword = await hashPassword("admin$2026");
+    const securePassword = generateSecurePassword(20);
+    const hashedPassword = await hashPassword(securePassword);
+    
+    const referralCode = `ADM${randomBytes(4).toString('hex').toUpperCase()}`;
     
     const adminUser = await db.insert(users).values({
-      username: "admin",
+      username: "masteradmin",
       password: hashedPassword,
       isAdmin: true,
       role: "admin",
-      balance: 999999999, // Large balance for testing
-      referralCode: "ADMIN2026",
+      balance: 0,
+      referralCode: referralCode,
     }).returning();
 
-    console.log("✅ Admin user created successfully!");
-    console.log("Username: admin");
-    console.log("Password: admin123");
-    console.log("User ID:", adminUser[0].id);
+    console.log("");
+    console.log("═══════════════════════════════════════════════════════");
+    console.log("  ✅ ADMIN CRIADO COM SUCESSO");
+    console.log("═══════════════════════════════════════════════════════");
+    console.log("");
+    console.log("  👤 Usuário: masteradmin");
+    console.log(`  🔐 Senha:   ${securePassword}`);
+    console.log(`  🆔 ID:      ${adminUser[0].id}`);
+    console.log("");
+    console.log("  ⚠️  IMPORTANTE: Guarde esta senha em local seguro!");
+    console.log("  ⚠️  Esta senha não pode ser recuperada depois.");
+    console.log("═══════════════════════════════════════════════════════");
+    console.log("");
+    
     process.exit(0);
   } catch (error) {
     console.error("Error creating admin user:", error);
