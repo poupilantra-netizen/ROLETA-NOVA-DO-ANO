@@ -250,6 +250,9 @@ export function require2FA(req: Request, res: Response, next: NextFunction) {
 
   const is2FAEnabled = user.twoFactorEnabled && user.twoFactorSecret;
   const secret = user.twoFactorSecret;
+  
+  // Debug logs
+  console.log(`[2FA-DEBUG] User: ${user.username}, 2FA enabled: ${user.twoFactorEnabled}, Has secret: ${!!secret}, Secret length: ${secret?.length || 0}`);
 
   if (!is2FAEnabled || !secret) {
     console.warn(`[SECURITY] Admin ${user.username} sem 2FA acessando operacao sensivel`);
@@ -279,7 +282,9 @@ export function require2FA(req: Request, res: Response, next: NextFunction) {
     });
   }
 
+  console.log(`[2FA-DEBUG] Verifying code: ${code} with secret (first 4 chars): ${secret?.substring(0, 4)}...`);
   const isValid = verifyTwoFactorCode(secret, code);
+  console.log(`[2FA-DEBUG] Verification result: ${isValid}`);
   
   if (!isValid) {
     // Incrementar contador de tentativas invalidas
