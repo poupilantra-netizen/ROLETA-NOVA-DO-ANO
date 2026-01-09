@@ -33,8 +33,9 @@ export function verifyTwoFactorCode(secret: string, code: string): boolean {
       secret: OTPAuth.Secret.fromBase32(secret),
     });
 
-    // Window 2 = permite códigos até 60 segundos antes/depois (para drift de relógio)
-    const delta = totp.validate({ token: code, window: 2 });
+    // Window 4 = permite códigos até 120 segundos antes/depois (para drift de relógio maior)
+    const delta = totp.validate({ token: code, window: 4 });
+    console.log(`[2FA-VALIDATE] Code: ${code}, Delta: ${delta}, Secret prefix: ${secret.substring(0,4)}`);
     return delta !== null;
   } catch {
     return false;
