@@ -46,12 +46,11 @@ app.use(helmet({
 // RATE LIMITING
 // ============================================
 
-// Rate limiter global (3000 req/min por IP)
+// Rate limiter global DESATIVADO
 const globalLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 3000,
-  message: { message: "Muitas requisições. Tente novamente em 1 minuto." },
-  standardHeaders: true,
+  max: 0, // 0 = sem limite
+  standardHeaders: false,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
 });
