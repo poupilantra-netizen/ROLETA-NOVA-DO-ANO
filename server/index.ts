@@ -98,7 +98,7 @@ const adminLimiter = rateLimit({
 
 // Aplicar rate limiters por rota (usando rotas ofuscadas)
 app.use(ROUTES.auth.login, loginLimiter);
-app.use(ROUTES.auth.register, registerLimiter);
+// Registro sem limite - removido por solicitação do admin
 app.use(ROUTES.wallet.deposit, financialLimiter);
 app.use(ROUTES.wallet.withdraw, financialLimiter);
 app.use(ROUTES.affiliate.withdraw, financialLimiter);
