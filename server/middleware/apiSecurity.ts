@@ -18,9 +18,15 @@ const ALLOWED_ORIGINS = [
   ...ALLOWED_HOSTS.map(h => `https://www.${h}`),
   process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER?.toLowerCase()}.repl.co` : null,
   process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null,
+  // Domínios de produção Replit
+  process.env.REPLIT_DEPLOYMENT_DOMAIN ? `https://${process.env.REPLIT_DEPLOYMENT_DOMAIN}` : null,
+  process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.replit.app` : null,
   'http://localhost:5000',
   'http://0.0.0.0:5000'
 ].filter(Boolean) as string[];
+
+// Log allowed origins on startup for debugging
+console.log('[API Security] Allowed origins:', ALLOWED_ORIGINS);
 
 export function validateApiOrigin(req: Request, res: Response, next: NextFunction) {
   if (req.method === 'GET' || req.path.startsWith(`/api/${API_PREFIX}/u`)) {
@@ -39,10 +45,15 @@ export function validateApiOrigin(req: Request, res: Response, next: NextFunctio
   }
   
   if (process.env.NODE_ENV === 'production') {
+    // Check static allowed origins first
     const isValidOrigin = origin && ALLOWED_ORIGINS.some(allowed => origin.startsWith(allowed));
     const isValidReferer = referer && ALLOWED_ORIGINS.some(allowed => referer.startsWith(allowed));
     
-    if (!isValidOrigin && !isValidReferer) {
+    // Also allow any .replit.app domain (production deployments)
+    const isReplitAppOrigin = origin && origin.match(/^https:\/\/[a-z0-9-]+\.replit\.app$/i);
+    const isReplitAppReferer = referer && referer.match(/^https:\/\/[a-z0-9-]+\.replit\.app/i);
+    
+    if (!isValidOrigin && !isValidReferer && !isReplitAppOrigin && !isReplitAppReferer) {
       console.warn(`[SECURITY] Invalid origin/referer - Origin: ${origin}, Referer: ${referer}, IP: ${req.ip}`);
       return res.status(403).json({ message: 'Origem não autorizada' });
     }
