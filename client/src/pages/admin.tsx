@@ -901,11 +901,36 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const getActionToken = async (action: string, targetId: string): Promise<string> => {
+    const csrfRes = await fetch(ROUTES.auth.csrfToken, { credentials: 'include' });
+    const csrfData = await csrfRes.json();
+    
+    const res = await fetch(ROUTES.admin.actionToken, {
+      method: "POST",
+      headers: { 
+        "Content-Type": "application/json",
+        "x-csrf-token": csrfData.csrfToken 
+      },
+      credentials: 'include',
+      body: JSON.stringify({ action, targetId }),
+    });
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({}));
+      throw new Error(error.message || 'Falha ao obter token de acao');
+    }
+    const tokenData = await res.json();
+    return tokenData.actionToken;
+  };
+
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
       const encryptedId = data?.user?.encryptedId || String(userId);
-      await apiRequest("DELETE", ROUTES.admin.deleteUser(encryptedId));
+      const actionToken = await getActionToken('delete_user', encryptedId);
+      
+      await apiRequest("DELETE", ROUTES.admin.deleteUser(encryptedId), undefined, {
+        "x-action-token": actionToken
+      });
 
       toast({
         title: "Usuario excluido",
