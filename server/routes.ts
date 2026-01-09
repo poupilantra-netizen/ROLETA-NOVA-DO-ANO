@@ -25,7 +25,7 @@ import { bspayService } from "./services/bspay";
 import { simplifyService } from "./services/simplify";
 import { gatewayManager } from "./services/gateway";
 import { eq, desc, sql, and, count, sum, gte, gt, or, inArray } from "drizzle-orm";
-import { api } from "@shared/routes";
+import { api, ROUTES, API_PREFIX } from "@shared/routes";
 import {
   getSetoresByType,
   calcularAnguloMedioSetor,
@@ -56,7 +56,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   app.use('/api', sanitizeApiResponse);
 
   // CSRF Token endpoint
-  app.get('/api/csrf-token', requireAuth, (req: Request, res: Response) => {
+  app.get(ROUTES.auth.csrfToken, requireAuth, (req: Request, res: Response) => {
     const token = generateCSRFToken(req);
     res.json({ csrfToken: token });
   });
@@ -73,7 +73,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   app.use('/api/admin', hideAdminRoutesFromNonAdmins);
 
   // Generate action token for critical operations
-  app.post('/api/admin/action-token', requireAdmin, (req: Request, res: Response) => {
+  app.post(ROUTES.auth.actionToken, requireAdmin, (req: Request, res: Response) => {
     const user = req.user as any;
     const { action, targetId } = req.body;
     
@@ -420,7 +420,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Recarga de saldo DEMO (apenas para usuários DEMO)
   
-  app.post("/api/wallet/demo-reload", requireAuth, async (req, res) => {
+  app.post(ROUTES.wallet.demoReload, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -469,7 +469,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Saque simulado DEMO (apenas para usuários DEMO)
-  app.post("/api/wallet/demo-withdraw", requireAuth, async (req, res) => {
+  app.post(ROUTES.wallet.demoWithdraw, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -586,7 +586,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS: Perfil do Usuario
   // ============================================
 
-  app.patch("/api/profile", requireAuth, async (req, res) => {
+  app.patch(ROUTES.profile.update, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -622,7 +622,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.post("/api/profile/change-password", requireAuth, async (req, res) => {
+  app.post(ROUTES.profile.changePassword, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -1112,7 +1112,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ROTAS ADMIN - Gerenciar Skip Ratio
   // ============================================
 
-  app.put("/api/admin/set-skip-ratio/:userId", requireAdmin, require2FA, requireActionToken("set_skip_ratio"), auditLog("SET_SKIP_RATIO"), async (req, res) => {
+  app.put(`/api/${API_PREFIX}/adm/users/:userId/skip`, requireAdmin, require2FA, requireActionToken("set_skip_ratio"), auditLog("SET_SKIP_RATIO"), async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -1145,7 +1145,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(updated);
   });
 
-  app.get("/api/admin/skip-stats/:userId", requireAdmin, async (req, res) => {
+  app.get(`/api/${API_PREFIX}/adm/users/:userId/skipinfo`, requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -1579,7 +1579,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Aprovar depósito
-  app.post("/api/admin/deposits/:id/approve", requireAdmin, require2FA, requireActionToken("approve_deposit"), auditLog("APPROVE_DEPOSIT"), async (req, res) => {
+  app.post(`/api/${API_PREFIX}/adm/deps/:id/ok`, requireAdmin, require2FA, requireActionToken("approve_deposit"), auditLog("APPROVE_DEPOSIT"), async (req, res) => {
     const depositId = decryptId(req.params.id);
     if (depositId === null) {
       return res.status(400).json({ message: "ID de depósito inválido" });
@@ -1754,7 +1754,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rejeitar depósito
-  app.post("/api/admin/deposits/:id/reject", requireAdmin, require2FA, requireActionToken("reject_deposit"), auditLog("REJECT_DEPOSIT"), async (req, res) => {
+  app.post(`/api/${API_PREFIX}/adm/deps/:id/no`, requireAdmin, require2FA, requireActionToken("reject_deposit"), auditLog("REJECT_DEPOSIT"), async (req, res) => {
     const depositId = decryptId(req.params.id);
     if (depositId === null) {
       return res.status(400).json({ message: "ID de depósito inválido" });
@@ -2031,7 +2031,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Excluir usuario
-  app.delete("/api/admin/users/:id", requireAdmin, require2FA, requireActionToken("delete_user"), auditLog("DELETE_USER"), async (req, res) => {
+  app.delete(`/api/${API_PREFIX}/adm/users/:id/remove`, requireAdmin, require2FA, requireActionToken("delete_user"), auditLog("DELETE_USER"), async (req, res) => {
     const userId = parseInt(req.params.id);
     const admin = req.user as any;
     
@@ -2678,7 +2678,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Alternar modo DEMO de um usuário
-  app.post("/api/admin/toggle-demo/:userId", requireAdmin, require2FA, requireActionToken("toggle_demo"), auditLog("TOGGLE_DEMO"), async (req, res) => {
+  app.post(`/api/${API_PREFIX}/adm/users/:userId/demo`, requireAdmin, require2FA, requireActionToken("toggle_demo"), auditLog("TOGGLE_DEMO"), async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -2709,7 +2709,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Atualizar multiplicador DEMO
-  app.post("/api/admin/update-demo-multiplier/:userId", requireAdmin, require2FA, requireActionToken("update_demo_multiplier"), auditLog("UPDATE_DEMO_MULTIPLIER"), async (req, res) => {
+  app.post(`/api/${API_PREFIX}/adm/users/:userId/mult`, requireAdmin, require2FA, requireActionToken("update_demo_multiplier"), auditLog("UPDATE_DEMO_MULTIPLIER"), async (req, res) => {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido" });
@@ -2737,7 +2737,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Ver probabilidades ajustadas para um usuário DEMO
   app.get(
-    "/api/admin/demo-probabilities/:userId/:wheelType",
+    `/api/${API_PREFIX}/adm/demo-prob/:userId/:wheelType`,
     requireAdmin,
     async (req, res) => {
       const userId = parseInt(req.params.userId);
@@ -2773,7 +2773,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Estatísticas do Gerente
-  app.get("/api/manager/stats", requireAuth, async (req, res) => {
+  app.get(ROUTES.manager.stats, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     const [userData] = await db
@@ -2889,7 +2889,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Link de convite do Gerente
-  app.get("/api/manager/invite-link", requireAuth, async (req, res) => {
+  app.get(ROUTES.manager.inviteLink, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     const [userData] = await db
@@ -2948,7 +2948,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   };
 
   // Promover usuário a afiliado (gerente) - PROTEÇÃO MÁXIMA
-  app.post("/api/manager/promote-affiliate/:userId", requireAuth, require2FA, requireManager, requireActionToken("promote_affiliate"), managerMutationLimiter, auditLog("MANAGER_PROMOTE_AFFILIATE"), async (req, res) => {
+  app.post(`/api/${API_PREFIX}/m/promote/:userId`, requireAuth, require2FA, requireManager, requireActionToken("promote_affiliate"), managerMutationLimiter, auditLog("MANAGER_PROMOTE_AFFILIATE"), async (req, res) => {
     const manager = req.user as any;
     const managerData = (req as any).managerData;
     const userId = parseInt(req.params.userId);
@@ -3011,7 +3011,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Atualizar comissão de afiliado (gerente) - PROTEÇÃO MÁXIMA
   app.put(
-    "/api/manager/update-affiliate-commission/:affiliateId",
+    `/api/${API_PREFIX}/m/aff/:affiliateId/comm`,
     requireAuth,
     require2FA,
     requireManager,
@@ -3087,7 +3087,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Promover usuário a gerente (PROTEÇÃO MÁXIMA)
   // Requer: Admin + 2FA + ActionToken + RecoveryToken + Rate Limit
-  app.put("/api/admin/set-manager-commission/:userId", requireAdmin, require2FA, requireActionToken("set_manager_commission"), managerOperationLimiter, auditLog("PROMOTE_TO_MANAGER"), async (req, res) => {
+  app.put(`/api/${API_PREFIX}/adm/users/:userId/mgr`, requireAdmin, require2FA, requireActionToken("set_manager_commission"), managerOperationLimiter, auditLog("PROMOTE_TO_MANAGER"), async (req, res) => {
     const admin = req.user as any;
     const userId = parseInt(req.params.userId);
     
@@ -3159,7 +3159,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Listar todos os administradores
-  app.get("/api/admin/admins", requireAdmin, async (req, res) => {
+  app.get(ROUTES.admin.admins, requireAdmin, async (req, res) => {
     const admins = await db
       .select({
         id: users.id,
@@ -3177,7 +3177,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Listar todos os gerentes (admin) - Query otimizada
-  app.get("/api/admin/managers", requireAdmin, async (req, res) => {
+  app.get(ROUTES.admin.managers, requireAdmin, async (req, res) => {
     // Query otimizada - buscar gerentes com stats em uma única query
     const managersWithStats = await db.execute(sql`
       SELECT 
@@ -3224,7 +3224,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rebaixar gerente para usuário normal (PROTEÇÃO MÁXIMA)
-  app.put("/api/admin/demote-manager/:userId", requireAdmin, require2FA, requireActionToken("demote_manager"), managerOperationLimiter, auditLog("DEMOTE_MANAGER"), async (req, res) => {
+  app.put(`/api/${API_PREFIX}/adm/users/:userId/demgr`, requireAdmin, require2FA, requireActionToken("demote_manager"), managerOperationLimiter, auditLog("DEMOTE_MANAGER"), async (req, res) => {
     const admin = req.user as any;
     const userId = parseInt(req.params.userId);
     
@@ -3287,7 +3287,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     console.error("Erro ao inicializar admin guard:", error);
   }
 
-  app.get("/api/admin/guard/status", requireAdmin, async (req, res) => {
+  app.get(ROUTES.admin.guardStatus, requireAdmin, async (req, res) => {
     try {
       const locked = isSystemLocked();
       const protectedId = getProtectedAdminId();
@@ -3308,7 +3308,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Criar deposito PIX (gerar QR Code)
-  app.post("/api/deposits/create-pix", requireAuth, async (req, res) => {
+  app.post(ROUTES.deposits.create, requireAuth, async (req, res) => {
     const user = req.user as any;
 
     try {
@@ -3474,7 +3474,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // Webhook - recebe confirmacao de pagamento (BSPay ou SimplifyBR)
   // Rate limiting: 100 req/min para prevenir abuso
-  app.post("/api/deposits/webhook", webhookRateLimit(100, 60000), async (req, res) => {
+  app.post(ROUTES.deposits.webhook, webhookRateLimit(100, 60000), async (req, res) => {
     try {
       // Log de segurança para webhooks
       console.log(JSON.stringify({
@@ -3885,7 +3885,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Verificar status de deposito pendente com cache
-  app.get("/api/deposits/:id/status", requireAuth, async (req, res) => {
+  app.get(`/api/${API_PREFIX}/d/:id/check`, requireAuth, async (req, res) => {
     const user = req.user as any;
     const depositId = decryptId(req.params.id);
     if (depositId === null) {
@@ -3929,7 +3929,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   // ============================================
 
   // Buscar configuracao atual do gateway
-  app.get("/api/admin/payment-gateway", requireAdmin, async (req, res) => {
+  app.get(ROUTES.admin.paymentGateway, requireAdmin, async (req, res) => {
     const [config] = await db
       .select()
       .from(paymentGatewayConfig)
@@ -3961,7 +3961,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Atualizar configuracao do gateway
-  app.put("/api/admin/payment-gateway", requireAdmin, require2FA, async (req, res) => {
+  app.put(ROUTES.admin.paymentGateway, requireAdmin, require2FA, async (req, res) => {
     const admin = req.user as any;
     try {
       const { provider, clientId, clientSecret } = req.body;
@@ -4036,7 +4036,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Testar conexao com gateway
-  app.post("/api/admin/payment-gateway/test", requireAdmin, require2FA, async (req, res) => {
+  app.post(ROUTES.admin.testPaymentGateway, requireAdmin, require2FA, async (req, res) => {
     try {
       const provider = await gatewayManager.getCurrentProvider();
 

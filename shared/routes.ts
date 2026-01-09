@@ -2,13 +2,120 @@ import { z } from "zod";
 import {
   insertUserSchema,
   insertSpinSchema,
-  insertTransactionSchema,
   users,
   spins,
-  transactions,
+  deposits,
+  withdrawals,
 } from "./schema";
 
-// Define API route schemas
+export const API_PREFIX = "x7k9m2";
+
+export const ROUTES = {
+  auth: {
+    login: `/api/${API_PREFIX}/u/signin`,
+    register: `/api/${API_PREFIX}/u/create`,
+    logout: `/api/${API_PREFIX}/u/end`,
+    me: `/api/${API_PREFIX}/u/current`,
+    setup2FA: `/api/${API_PREFIX}/u/mfa/init`,
+    verify2FA: `/api/${API_PREFIX}/u/mfa/check`,
+    disable2FA: `/api/${API_PREFIX}/u/mfa/off`,
+    csrfToken: `/api/${API_PREFIX}/u/token`,
+    actionToken: `/api/${API_PREFIX}/u/action`,
+  },
+  wallet: {
+    balance: `/api/${API_PREFIX}/w/info`,
+    deposit: `/api/${API_PREFIX}/w/add`,
+    withdraw: `/api/${API_PREFIX}/w/out`,
+    demoReload: `/api/${API_PREFIX}/w/reset`,
+    demoWithdraw: `/api/${API_PREFIX}/w/demo-out`,
+    history: `/api/${API_PREFIX}/w/log`,
+  },
+  deposits: {
+    create: `/api/${API_PREFIX}/d/new`,
+    status: (id: number | string) => `/api/${API_PREFIX}/d/${id}/check`,
+    webhook: `/api/${API_PREFIX}/d/hook`,
+  },
+  withdrawals: {
+    create: `/api/${API_PREFIX}/x/new`,
+    status: (id: number | string) => `/api/${API_PREFIX}/x/${id}/check`,
+  },
+  wheel: {
+    spin: `/api/${API_PREFIX}/r/play`,
+    config: `/api/${API_PREFIX}/r/setup`,
+    testSync: `/api/${API_PREFIX}/r/test`,
+    lastBets: `/api/${API_PREFIX}/r/recent`,
+  },
+  profile: {
+    update: `/api/${API_PREFIX}/p/edit`,
+    changePassword: `/api/${API_PREFIX}/p/pwd`,
+    cpf: `/api/${API_PREFIX}/p/doc`,
+    history: `/api/${API_PREFIX}/p/log`,
+  },
+  affiliate: {
+    stats: `/api/${API_PREFIX}/a/info`,
+    commissions: `/api/${API_PREFIX}/a/earnings`,
+    withdraw: `/api/${API_PREFIX}/a/payout`,
+    link: `/api/${API_PREFIX}/a/ref`,
+    withdrawals: `/api/${API_PREFIX}/a/wd-list`,
+  },
+  manager: {
+    stats: `/api/${API_PREFIX}/m/info`,
+    inviteLink: `/api/${API_PREFIX}/m/ref`,
+    promoteAffiliate: (userId: number | string) => `/api/${API_PREFIX}/m/promote/${userId}`,
+    affiliates: `/api/${API_PREFIX}/m/team`,
+  },
+  admin: {
+    users: `/api/${API_PREFIX}/adm/users`,
+    user: (id: number | string) => `/api/${API_PREFIX}/adm/users/${id}`,
+    createUser: `/api/${API_PREFIX}/adm/users/new`,
+    updateUser: (id: number | string) => `/api/${API_PREFIX}/adm/users/${id}/edit`,
+    deleteUser: (id: number | string) => `/api/${API_PREFIX}/adm/users/${id}/remove`,
+    deposits: `/api/${API_PREFIX}/adm/deps`,
+    approveDeposit: (id: number | string) => `/api/${API_PREFIX}/adm/deps/${id}/ok`,
+    rejectDeposit: (id: number | string) => `/api/${API_PREFIX}/adm/deps/${id}/no`,
+    withdrawals: `/api/${API_PREFIX}/adm/wds`,
+    pendingWithdrawals: `/api/${API_PREFIX}/adm/wds/pending`,
+    approveWithdrawal: (id: number | string) => `/api/${API_PREFIX}/adm/wds/${id}/ok`,
+    rejectWithdrawal: (id: number | string) => `/api/${API_PREFIX}/adm/wds/${id}/no`,
+    addBalance: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/bal`,
+    toggleDemo: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/demo`,
+    setDemoMultiplier: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/mult`,
+    setSkipRatio: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/skip`,
+    skipStats: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/skipinfo`,
+    promoteManager: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/mgr`,
+    demoteManager: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/demgr`,
+    setManagerCommission: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/mgr-comm`,
+    setAffiliateCommission: (userId: number | string) => `/api/${API_PREFIX}/adm/aff/${userId}/comm`,
+    managers: `/api/${API_PREFIX}/adm/mgrs`,
+    admins: `/api/${API_PREFIX}/adm/list`,
+    affiliates: `/api/${API_PREFIX}/adm/affiliates`,
+    paymentGateway: `/api/${API_PREFIX}/adm/gw`,
+    testPaymentGateway: `/api/${API_PREFIX}/adm/gw/test`,
+    wheelConfig: `/api/${API_PREFIX}/adm/wheel`,
+    updateWheelConfig: `/api/${API_PREFIX}/adm/wheel/edit`,
+    skipJump: `/api/${API_PREFIX}/adm/skipjump`,
+    auditLogs: `/api/${API_PREFIX}/adm/audit`,
+    stats: `/api/${API_PREFIX}/adm/stats`,
+    financialStats: `/api/${API_PREFIX}/adm/fin`,
+    guardStatus: `/api/${API_PREFIX}/adm/guard`,
+    spins: `/api/${API_PREFIX}/adm/spins`,
+    affiliateCommissions: `/api/${API_PREFIX}/adm/aff-comm`,
+    transactions: `/api/${API_PREFIX}/adm/txns`,
+    affiliateSkipStats: (affiliateId: number | string) => `/api/${API_PREFIX}/adm/aff/${affiliateId}/skip`,
+  },
+  referral: {
+    stats: `/api/${API_PREFIX}/ref/info`,
+  },
+} as const;
+
+export function getApiPrefix(): string {
+  return API_PREFIX;
+}
+
+export function buildRoute(path: string): string {
+  return `/api/${API_PREFIX}${path}`;
+}
+
 const route = <
   T extends { method: string; path: string; input?: any; output?: any },
 >(
@@ -35,7 +142,7 @@ export const api = {
   auth: {
     register: {
       method: "POST" as const,
-      path: "/api/auth/register",
+      path: ROUTES.auth.register,
       input: insertUserSchema,
       responses: {
         201: z.custom<typeof users.$inferSelect>(),
@@ -44,7 +151,7 @@ export const api = {
     },
     login: {
       method: "POST" as const,
-      path: "/api/auth/login",
+      path: ROUTES.auth.login,
       input: z.object({
         username: z.string(),
         password: z.string(),
@@ -56,14 +163,14 @@ export const api = {
     },
     logout: {
       method: "POST" as const,
-      path: "/api/auth/logout",
+      path: ROUTES.auth.logout,
       responses: {
         200: z.object({ message: z.string() }),
       },
     },
     me: {
       method: "GET" as const,
-      path: "/api/auth/me",
+      path: ROUTES.auth.me,
       responses: {
         200: z.custom<typeof users.$inferSelect>(),
         401: errorSchemas.unauthorized,
@@ -73,22 +180,22 @@ export const api = {
   wheel: {
     spin: route({
       method: "POST",
-      path: "/api/wheel/spin",
+      path: ROUTES.wheel.spin,
       input: z.object({
         wheelType: z.enum(["big", "small"]),
         betAmount: z.number(),
       }),
       output: z.object({
-        prizeLabel: z.string(), // Nome do prêmio sorteado (incluindo "NADA")
-        payout: z.number(), // Valor do prêmio (0 para físicos e NADA)
-        targetAngle: z.number(), // ✅ Ângulo onde deve parar (0-360°)
-        newBalance: z.number(), // Saldo atualizado após aposta
-        numero: z.number().optional(), // Número visual (1-8)
+        prizeLabel: z.string(),
+        payout: z.number(),
+        targetAngle: z.number(),
+        newBalance: z.number(),
+        numero: z.number().optional(),
       }),
     }),
     claimPrize: route({
       method: "POST",
-      path: "/api/wheel/claim-prize",
+      path: `${ROUTES.wheel.spin}/claim`,
       input: z.object({
         payout: z.number(),
       }),
@@ -100,34 +207,34 @@ export const api = {
   wallet: {
     balance: {
       method: "GET" as const,
-      path: "/api/wallet/balance",
+      path: ROUTES.wallet.balance,
       responses: {
         200: z.object({ balance: z.number() }),
       },
     },
     deposit: {
       method: "POST" as const,
-      path: "/api/wallet/deposit",
-      input: z.object({ amount: z.number() }), // amount in cents
+      path: ROUTES.wallet.deposit,
+      input: z.object({ amount: z.number() }),
       responses: {
-        201: z.custom<typeof transactions.$inferSelect>(),
+        201: z.custom<typeof deposits.$inferSelect>(),
       },
     },
     withdraw: {
       method: "POST" as const,
-      path: "/api/wallet/withdraw",
+      path: ROUTES.wallet.withdraw,
       input: z.object({
-        amount: z.number(), // amount in cents
+        amount: z.number(),
         pixKey: z.string().optional(),
       }),
       responses: {
-        201: z.custom<typeof transactions.$inferSelect>(),
+        201: z.custom<typeof withdrawals.$inferSelect>(),
         400: errorSchemas.validation,
       },
     },
     history: {
       method: "GET" as const,
-      path: "/api/wallet/history",
+      path: ROUTES.wallet.history,
       responses: {
         200: z.array(z.object({
           ref: z.string(),
@@ -142,7 +249,7 @@ export const api = {
   referral: {
     stats: {
       method: "GET" as const,
-      path: "/api/referral/stats",
+      path: ROUTES.referral.stats,
       responses: {
         200: z.object({
           referralCode: z.string(),
@@ -155,7 +262,7 @@ export const api = {
   admin: {
     stats: {
       method: "GET" as const,
-      path: "/api/admin/stats",
+      path: ROUTES.admin.stats,
       responses: {
         200: z.object({
           totalUsers: z.number(),
@@ -185,14 +292,14 @@ export const api = {
     },
     users: {
       method: "GET" as const,
-      path: "/api/admin/users",
+      path: ROUTES.admin.users,
       responses: {
         200: z.array(z.custom<typeof users.$inferSelect>()),
       },
     },
     affiliates: {
       method: "GET" as const,
-      path: "/api/admin/affiliates",
+      path: ROUTES.admin.affiliates,
       responses: {
         200: z.array(
           z.object({
@@ -212,41 +319,37 @@ export const api = {
     },
     transactions: {
       method: "GET" as const,
-      path: "/api/admin/transactions",
+      path: ROUTES.admin.transactions,
       responses: {
-        200: z.array(
-          z.custom<typeof transactions.$inferSelect & { username: string }>(),
-        ),
+        200: z.array(z.any()),
       },
     },
     pendingWithdrawals: {
       method: "GET" as const,
-      path: "/api/admin/withdrawals/pending",
+      path: ROUTES.admin.pendingWithdrawals,
       responses: {
-        200: z.array(
-          z.custom<typeof transactions.$inferSelect & { username: string }>(),
-        ),
+        200: z.array(z.any()),
       },
     },
     approveWithdrawal: {
       method: "POST" as const,
-      path: "/api/admin/withdrawals/:id/approve",
+      path: `/api/${API_PREFIX}/adm/wds/:id/ok`,
       responses: {
-        200: z.custom<typeof transactions.$inferSelect>(),
+        200: z.custom<typeof withdrawals.$inferSelect>(),
         404: errorSchemas.notFound,
       },
     },
     rejectWithdrawal: {
       method: "POST" as const,
-      path: "/api/admin/withdrawals/:id/reject",
+      path: `/api/${API_PREFIX}/adm/wds/:id/no`,
       responses: {
-        200: z.custom<typeof transactions.$inferSelect>(),
+        200: z.custom<typeof withdrawals.$inferSelect>(),
         404: errorSchemas.notFound,
       },
     },
     userDetails: {
       method: "GET" as const,
-      path: "/api/admin/users/:id",
+      path: `/api/${API_PREFIX}/adm/users/:id`,
       responses: {
         200: z.object({
           user: z.custom<typeof users.$inferSelect>(),
@@ -258,17 +361,15 @@ export const api = {
             scratchCardsPurchased: z.number(),
             prizesWon: z.number(),
           }),
-          recentDeposits: z.array(z.custom<typeof transactions.$inferSelect>()),
-          recentWithdrawals: z.array(
-            z.custom<typeof transactions.$inferSelect>(),
-          ),
+          recentDeposits: z.array(z.custom<typeof deposits.$inferSelect>()),
+          recentWithdrawals: z.array(z.custom<typeof withdrawals.$inferSelect>()),
         }),
         404: errorSchemas.notFound,
       },
     },
     createUser: {
       method: "POST" as const,
-      path: "/api/admin/users",
+      path: ROUTES.admin.createUser,
       input: z.object({
         username: z.string(),
         password: z.string(),
@@ -284,7 +385,7 @@ export const api = {
     },
     updateUser: {
       method: "PUT" as const,
-      path: "/api/admin/users/:id",
+      path: `/api/${API_PREFIX}/adm/users/:id/edit`,
       input: z.object({
         username: z.string().optional(),
         email: z.string().optional(),
@@ -301,7 +402,7 @@ export const api = {
     },
     wheelConfig: {
       method: "GET" as const,
-      path: "/api/admin/wheel-config",
+      path: ROUTES.admin.wheelConfig,
       responses: {
         200: z.object({
           small: z.array(z.object({
@@ -321,7 +422,7 @@ export const api = {
     },
     updateWheelConfig: {
       method: "PUT" as const,
-      path: "/api/admin/wheel-config",
+      path: ROUTES.admin.updateWheelConfig,
       input: z.object({
         wheelType: z.enum(["small", "big"]),
         weights: z.array(z.object({
@@ -335,7 +436,7 @@ export const api = {
     },
     setAffiliateCommission: {
       method: "PUT" as const,
-      path: "/api/admin/affiliates/:id/commission",
+      path: `/api/${API_PREFIX}/adm/aff/:id/comm`,
       input: z.object({
         commission: z.number().min(0).max(100),
       }),
@@ -346,7 +447,7 @@ export const api = {
     },
     setSkipRatio: {
       method: "PUT" as const,
-      path: "/api/admin/set-skip-ratio/:userId",
+      path: `/api/${API_PREFIX}/adm/users/:userId/skip`,
       input: z.object({
         skipRatio: z.number().min(0).max(100),
       }),
@@ -357,7 +458,7 @@ export const api = {
     },
     affiliateSkipStats: {
       method: "GET" as const,
-      path: "/api/admin/affiliate-skip-stats/:affiliateId",
+      path: `/api/${API_PREFIX}/adm/aff/:affiliateId/skip`,
       responses: {
         200: z.object({
           countedDeposits: z.number(),
@@ -370,7 +471,7 @@ export const api = {
   affiliate: {
     stats: {
       method: "GET" as const,
-      path: "/api/affiliate/stats",
+      path: ROUTES.affiliate.stats,
       responses: {
         200: z.object({
           referralCode: z.string(),
@@ -391,19 +492,19 @@ export const api = {
     },
     withdraw: {
       method: "POST" as const,
-      path: "/api/affiliate/withdraw",
+      path: ROUTES.affiliate.withdraw,
       input: z.object({
         amount: z.number(),
         pixKey: z.string(),
       }),
       responses: {
-        201: z.custom<typeof transactions.$inferSelect>(),
+        201: z.custom<typeof withdrawals.$inferSelect>(),
         400: errorSchemas.validation,
       },
     },
     withdrawals: {
       method: "GET" as const,
-      path: "/api/affiliate/withdrawals",
+      path: ROUTES.affiliate.withdrawals,
       responses: {
         200: z.array(z.object({
           id: z.number(),
