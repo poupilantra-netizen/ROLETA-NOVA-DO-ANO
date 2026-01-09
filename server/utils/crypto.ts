@@ -95,10 +95,12 @@ const SENSITIVE_FIELDS = [
   'secretKey',
   'privateKey',
   'refreshToken',
-  'accessToken'
+  'accessToken',
+  'internalNotes',
+  'debugInfo'
 ];
 
-// Fields that should be encrypted/hidden in user-facing responses
+// Fields that should be removed entirely from user-facing responses
 const OBSCURE_FIELDS = [
   'userId',
   'referredBy',
@@ -107,7 +109,23 @@ const OBSCURE_FIELDS = [
   'externalId',
   'pixKey',
   'cpf',
-  'internalNotes'
+  'isGhostUser',
+  'isGhostDeposit',
+  'isSkipped',
+  'targetId'
+];
+
+// ID field patterns that should be encrypted (not just removed)
+const ID_FIELDS = [
+  'id',
+  'transactionId',
+  'withdrawalId',
+  'depositId',
+  'spinId',
+  'affiliateId',
+  'managerId',
+  'commissionId',
+  'configId'
 ];
 
 // Sanitize any object by removing sensitive fields and optionally encrypting IDs
@@ -128,8 +146,14 @@ export function sanitizeResponse(data: any, encryptIds: boolean = true): any {
       // Remove obscure fields from user-facing responses
       if (OBSCURE_FIELDS.includes(key)) continue;
       
-      // Encrypt 'id' fields if they're numbers
-      if (key === 'id' && typeof value === 'number' && encryptIds) {
+      // Encrypt any ID field if it's a number
+      if (ID_FIELDS.includes(key) && typeof value === 'number' && encryptIds) {
+        sanitized[key] = encryptId(value);
+        continue;
+      }
+      
+      // Also encrypt fields ending with 'Id' that are numbers
+      if (key.endsWith('Id') && typeof value === 'number' && encryptIds) {
         sanitized[key] = encryptId(value);
         continue;
       }
