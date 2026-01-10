@@ -5,12 +5,10 @@ import { createServer } from "http";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { ROUTES, API_PREFIX } from "@shared/routes";
-import { ipBlocklistMiddleware } from "./middleware/ipBlocklist";
 
 const app = express();
 
 app.set('trust proxy', 1);
-app.use(ipBlocklistMiddleware);
 const httpServer = createServer(app);
 
 // ============================================
