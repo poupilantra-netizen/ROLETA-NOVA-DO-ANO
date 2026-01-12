@@ -2,7 +2,7 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { ROUTES, API_PREFIX } from "@shared/routes";
 
 const CACHE_KEY = "roleta2026_query_cache";
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2; // Incrementado para forçar limpeza de cache antigo
 
 function saveToLocalStorage() {
   try {
