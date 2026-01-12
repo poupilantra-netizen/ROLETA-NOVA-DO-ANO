@@ -45,8 +45,9 @@ export function useLogin(options?: { onRequires2FA?: () => void }) {
       });
 
       if (!res.ok) {
-        if (res.status === 401) throw new Error("Invalid username or password");
-        throw new Error("Login failed");
+        if (res.status === 401) throw new Error("Usuário ou senha incorretos");
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || "Erro ao fazer login");
       }
       return res.json();
     },
@@ -72,7 +73,7 @@ export function useLogin(options?: { onRequires2FA?: () => void }) {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Login failed",
+        title: "Erro no login",
         description: error.message,
       });
     },
@@ -151,7 +152,7 @@ export function useRegister() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Erro",
+        title: "Erro no cadastro",
         description: error.message,
       });
     },
@@ -171,7 +172,7 @@ export function useLogout() {
       clearPersistedCache();
       queryClient.clear();
       queryClient.setQueryData([api.auth.me.path], null);
-      toast({ title: "Logged out", description: "See you next time!" });
+      toast({ title: "Saiu da conta", description: "Até a próxima!" });
       setLocation("/auth");
     },
   });

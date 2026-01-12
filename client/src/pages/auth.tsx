@@ -23,8 +23,8 @@ import desktopBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_backgr
 import bonusBanner from "@assets/gemini-image-2_BONIFICAÇÃO_EXCLUSIVA_Button_text_FAÇA_O_DEPOSI_1766559335988.jpg";
 
 const loginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
-  password: z.string().min(1, "Password is required"),
+  username: z.string().min(1, "Digite seu nome de usuário"),
+  password: z.string().min(1, "Digite sua senha"),
 });
 
 export default function AuthPage() {

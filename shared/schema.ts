@@ -161,6 +161,13 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
   phone: true,
   referredBy: true,
+}).extend({
+  username: z.string()
+    .min(3, "Nome de usuário deve ter pelo menos 3 caracteres")
+    .max(30, "Nome de usuário deve ter no máximo 30 caracteres")
+    .regex(/^[a-zA-Z0-9_]+$/, "Nome de usuário só pode ter letras, números e _"),
+  password: z.string()
+    .min(4, "Senha deve ter pelo menos 4 caracteres"),
 });
 
 export const insertDepositSchema = createInsertSchema(deposits).omit({
