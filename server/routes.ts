@@ -268,9 +268,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .set({ balanceDemo: newBalance })
           .where(eq(users.id, user.id));
       } else {
+        // Para usuários normais, também decrementar o rollover se houver
+        const currentRollover = userData.balanceRollover || 0;
+        const newRollover = Math.max(currentRollover - betAmount, 0);
         await db
           .update(users)
-          .set({ balance: newBalance })
+          .set({ balance: newBalance, balanceRollover: newRollover })
           .where(eq(users.id, user.id));
       }
 
@@ -1098,6 +1101,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res
           .status(403)
           .json({ message: "Usuarios DEMO nao podem fazer saques" });
+      }
+
+      // Bloquear saques se houver rollover pendente
+      const pendingRollover = userData.balanceRollover || 0;
+      if (pendingRollover > 0) {
+        return res
+          .status(403)
+          .json({ 
+            message: `Voce precisa movimentar R$ ${(pendingRollover / 100).toFixed(2).replace(".", ",")} antes de sacar` 
+          });
       }
 
       // Valor mínimo de saque: R$ 30,00 (3000 centavos)
