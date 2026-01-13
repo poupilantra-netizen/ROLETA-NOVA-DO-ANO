@@ -328,20 +328,28 @@ export function useUpdateWheelConfig() {
       userType: "normal" | "demo";
       weights: { numero: number; peso: number }[]
     }) => {
+      const csrfToken = await getCsrfToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (csrfToken) headers['x-csrf-token'] = csrfToken;
+      
       const res = await fetch(api.admin.updateWheelConfig.path, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        credentials: 'include',
         body: JSON.stringify({ wheelType, userType, weights }),
       });
-      if (!res.ok) throw new Error("Failed to update wheel config");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || "Falha ao atualizar chances");
+      }
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.admin.wheelConfig.path] });
       toast({ title: "Sucesso", description: "Chances atualizadas com sucesso." });
     },
-    onError: () => {
-      toast({ title: "Erro", description: "Falha ao atualizar chances.", variant: "destructive" });
+    onError: (error: any) => {
+      toast({ title: "Erro", description: error.message || "Falha ao atualizar chances.", variant: "destructive" });
     },
   });
 }
