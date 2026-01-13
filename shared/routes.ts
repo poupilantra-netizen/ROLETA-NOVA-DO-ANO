@@ -210,7 +210,7 @@ export const api = {
       method: "GET" as const,
       path: ROUTES.wallet.balance,
       responses: {
-        200: z.object({ balance: z.number() }),
+        200: z.object({ balance: z.number(), isDemo: z.boolean().optional(), balanceRollover: z.number().optional() }),
       },
     },
     deposit: {

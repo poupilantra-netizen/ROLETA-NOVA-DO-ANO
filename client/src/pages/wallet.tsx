@@ -196,6 +196,7 @@ export default function WalletPage() {
   };
 
   const balance = balanceData ? (balanceData.balance / 100).toFixed(2) : "0.00";
+  const rollover = balanceData?.balanceRollover || 0;
 
   return (
     <Layout>
@@ -208,6 +209,29 @@ export default function WalletPage() {
             className="w-full h-auto object-cover"
           />
         </div>
+
+        {/* Aviso de Rollover */}
+        {rollover > 0 && (
+          <Card className="border-amber-500/30 bg-amber-500/10" data-testid="card-rollover-warning">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-6 h-6 text-amber-500 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="font-semibold text-amber-500 mb-1">Rollover Pendente</h3>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Voce precisa movimentar (apostar) um valor antes de poder sacar.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground text-sm">Valor a movimentar:</span>
+                    <Badge variant="outline" className="bg-amber-500/20 text-amber-400 border-amber-500/30 font-bold">
+                      R$ {(rollover / 100).toFixed(2).replace(".", ",")}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <div
           id="deposit-section"

@@ -415,7 +415,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     // Para usuarios DEMO, retornar balanceDemo; para normais, retornar balance
     
     const balance = userData.isDemo ? userData.balanceDemo : userData.balance;
-    res.json({ balance, isDemo: userData.isDemo });
+    res.json({ 
+      balance, 
+      isDemo: userData.isDemo,
+      balanceRollover: userData.balanceRollover || 0,
+    });
   });
 
   // Recarga de saldo DEMO (apenas para usuários DEMO)
