@@ -2336,8 +2336,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  // PUT: Atualizar pesos
-  app.put(api.admin.updateWheelConfig.path, requireAdmin, require2FA, requireActionToken("update_wheel_config"), auditLog("UPDATE_WHEEL_CONFIG"), async (req, res) => {
+  // PUT: Atualizar pesos (sem 2FA por solicitação do admin)
+  app.put(api.admin.updateWheelConfig.path, requireAdmin, auditLog("UPDATE_WHEEL_CONFIG"), async (req, res) => {
     try {
       const { wheelType, userType, weights } = req.body;
 
