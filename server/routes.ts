@@ -2283,6 +2283,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         u.affiliate_commission as "affiliateCommission",
         u.balance_affiliate as "balanceAffiliate",
         u.skip_ratio as "skipRatio",
+        u.cpa_mode as "cpaMode",
         u.created_at as "createdAt",
         COALESCE(ref.referral_count, 0) as "referralCount",
         COALESCE(comm.total_earnings, 0) as "earnings"
@@ -2310,6 +2311,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       affiliateCommission: row.affiliateCommission,
       balanceAffiliate: row.balanceAffiliate,
       skipRatio: row.skipRatio,
+      cpaMode: row.cpaMode ?? false,
       referralCount: Number(row.referralCount) || 0,
       earnings: Number(row.earnings) || 0,
       createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
