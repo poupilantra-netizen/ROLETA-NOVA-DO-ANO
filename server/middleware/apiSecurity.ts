@@ -25,6 +25,9 @@ const ALLOWED_ORIGINS = [
   'http://0.0.0.0:5000'
 ].filter(Boolean) as string[];
 
+// Log ALLOWED_HOSTS for debugging
+console.log('[API Security] ALLOWED_HOSTS from env:', process.env.ALLOWED_HOSTS);
+
 // Log allowed origins on startup for debugging
 console.log('[API Security] Allowed origins:', ALLOWED_ORIGINS);
 
