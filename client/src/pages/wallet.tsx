@@ -61,7 +61,7 @@ import { ROUTES } from "@shared/routes";
 import depositBannerImg from "@assets/download_1766560876251.jpg";
 
 const amountSchema = z.object({
-  amount: z.coerce.number().min(10, "O valor mínimo é R$ 20,00"),
+  amount: z.coerce.number().min(20, "O valor mínimo é R$ 20,00"),
 });
 
 const withdrawSchema = z.object({
@@ -133,8 +133,17 @@ export default function WalletPage() {
 
   const depositForm = useForm<z.infer<typeof amountSchema>>({
     resolver: zodResolver(amountSchema),
-    defaultValues: { amount: 0 },
+    defaultValues: { amount: 50 },
   });
+
+  const presetAmounts = [
+    { value: 20, label: "R$ 20", hot: false },
+    { value: 50, label: "R$ 50", hot: true },
+    { value: 100, label: "R$ 100", hot: false },
+    { value: 250, label: "R$ 250", hot: true },
+    { value: 500, label: "R$ 500", hot: false },
+    { value: 1000, label: "R$ 1.000", hot: true },
+  ];
 
   const withdrawForm = useForm<z.infer<typeof withdrawSchema>>({
     resolver: zodResolver(withdrawSchema),
@@ -277,33 +286,68 @@ export default function WalletPage() {
                             <Input
                               type="number"
                               step="0.01"
-                              placeholder="20.00"
+                              placeholder="50"
                               {...field}
                               className="bg-background/50"
+                              data-testid="input-deposit-amount"
                             />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                    <div className="bg-amber-500/10 border border-amber-500/30 p-3 rounded-md text-sm text-amber-500 font-medium">
-                      ⚠️ Depósito mínimo: R$ 20,00
+                    
+                    <div className="grid grid-cols-3 gap-2">
+                      {presetAmounts.map((preset) => {
+                        const currentValue = depositForm.watch("amount");
+                        const isSelected = currentValue === preset.value;
+                        return (
+                          <button
+                            key={preset.value}
+                            type="button"
+                            onClick={() => depositForm.setValue("amount", preset.value)}
+                            className={cn(
+                              "relative py-3 px-2 rounded-lg font-bold text-sm transition-all duration-200",
+                              "border-2",
+                              isSelected
+                                ? "border-amber-400 bg-amber-400/10 text-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.4)]"
+                                : "border-white/20 bg-background/50 text-white hover:border-white/40"
+                            )}
+                            data-testid={`button-preset-${preset.value}`}
+                          >
+                            {preset.hot && (
+                              <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-amber-500 text-black text-[10px] font-bold px-1.5 py-0.5 rounded">
+                                HOT
+                              </span>
+                            )}
+                            {preset.label}
+                            {isSelected && (
+                              <Check className="absolute top-1 right-1 w-3 h-3 text-amber-400" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="bg-amber-500/10 border border-amber-500/30 p-3 rounded-md text-sm text-amber-500 font-medium flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4" />
+                      Depósito mínimo: R$ 20,00
                     </div>
                     <div className="bg-muted/50 p-3 rounded-md text-xs text-muted-foreground">
                       Depósitos via PIX são processados instantaneamente.
                     </div>
                     <Button
                       type="submit"
-                      className="w-full"
-                      variant="default"
+                      className="w-full bg-amber-500 hover:bg-amber-600 text-black font-bold"
                       disabled={isCreatingPix}
+                      data-testid="button-generate-pix"
                     >
                       {isCreatingPix ? (
                         <Loader2 className="animate-spin mr-2" />
                       ) : (
                         <QrCode className="w-4 h-4 mr-2" />
                       )}
-                      Gerar QR Code PIX
+                      GERAR QR CODE PIX
                     </Button>
                   </form>
                 </Form>
