@@ -39,6 +39,7 @@ export const users = pgTable("users", {
   isAdmin: boolean("is_admin").default(false).notNull(),
   skipRatio: integer("skip_ratio").default(0).notNull(),
   skipCounter: integer("skip_counter").default(0).notNull(),
+  cpaMode: boolean("cpa_mode").default(false).notNull(),
   twoFactorSecret: text("two_factor_secret"),
   twoFactorEnabled: boolean("two_factor_enabled").default(false).notNull(),
   twoFactorBackupCodes: text("two_factor_backup_codes").array(),

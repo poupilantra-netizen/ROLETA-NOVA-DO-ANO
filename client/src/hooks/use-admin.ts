@@ -384,6 +384,41 @@ export function useSetSkipRatio() {
   });
 }
 
+export function useToggleCpaMode() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ userId, cpaMode }: { userId: string; cpaMode: boolean }) => {
+      const csrfToken = await getCsrfToken();
+      const url = buildUrl(api.admin.toggleCpaMode.path, { userId });
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (csrfToken) headers['x-csrf-token'] = csrfToken;
+      
+      const res = await fetch(url, {
+        method: api.admin.toggleCpaMode.method,
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ cpaMode }),
+      });
+      if (!res.ok) throw new Error("Falha ao alterar modo CPA");
+      return res.json();
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: [api.admin.affiliates.path] });
+      toast({ 
+        title: "Sucesso", 
+        description: variables.cpaMode 
+          ? "Modo CPA ativado - afiliado só ganha no primeiro depósito (FTD)." 
+          : "Modo CPA desativado - afiliado ganha em todos os depósitos."
+      });
+    },
+    onError: () => {
+      toast({ title: "Erro", description: "Falha ao alterar modo CPA.", variant: "destructive" });
+    },
+  });
+}
+
 export function useSetAffiliateCommission() {
   const queryClient = useQueryClient();
   const { toast } = useToast();

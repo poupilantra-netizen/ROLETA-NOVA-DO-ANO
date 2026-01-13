@@ -81,6 +81,7 @@ export const ROUTES = {
     toggleDemo: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/demo`,
     setDemoMultiplier: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/mult`,
     setSkipRatio: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/skip`,
+    toggleCpaMode: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/cpa`,
     skipStats: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/skipinfo`,
     promoteManager: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/mgr`,
     demoteManager: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/demgr`,
@@ -456,6 +457,17 @@ export const api = {
       path: `/api/${API_PREFIX}/adm/users/:userId/skip`,
       input: z.object({
         skipRatio: z.number().min(0).max(100),
+      }),
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    toggleCpaMode: {
+      method: "PUT" as const,
+      path: `/api/${API_PREFIX}/adm/users/:userId/cpa`,
+      input: z.object({
+        cpaMode: z.boolean(),
       }),
       responses: {
         200: z.custom<typeof users.$inferSelect>(),

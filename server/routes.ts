@@ -835,7 +835,40 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           (affiliate.role === "affiliate" || affiliate.role === "manager") &&
           affiliate.affiliateCommission > 0
         ) {
-          // ... RESTANTE DA LÓGICA DE COMISSÃO EXISTENTE ...
+          // ✅ VERIFICAR MODO CPA - Se ativo, só conta primeiro depósito (FTD)
+          let shouldProcessCommission = true;
+          
+          if (affiliate.cpaMode) {
+            // Verificar se este usuário já tem depósitos anteriores completados
+            const previousDeposits = await db
+              .select({ count: count() })
+              .from(deposits)
+              .where(
+                and(
+                  eq(deposits.userId, userData.id),
+                  eq(deposits.status, "completed")
+                )
+              );
+            
+            const depositCount = previousDeposits[0]?.count || 0;
+            
+            // Se já tem mais de 1 depósito (o atual já foi inserido), não processa comissão
+            if (depositCount > 1) {
+              shouldProcessCommission = false;
+              console.log("⏭️ Modo CPA ativo - Usuário já fez FTD, comissão não processada:", {
+                afiliado: affiliate.username,
+                usuario: userData.username,
+                depositosAnteriores: depositCount - 1,
+              });
+            } else {
+              console.log("💰 Modo CPA ativo - Primeiro depósito (FTD) detectado:", {
+                afiliado: affiliate.username,
+                usuario: userData.username,
+              });
+            }
+          }
+          
+          if (shouldProcessCommission) {
           // ✅ AFILIADO com comissão - verificar se tem gerente
           let manager = null;
           if (affiliate.managerId) {
@@ -989,6 +1022,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               }
             }
           }
+          } // Fim do if (shouldProcessCommission)
         } else if (
           affiliate &&
           affiliate.role === "manager" &&
@@ -1140,6 +1174,37 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     console.log(
       `⏭️  Admin definiu skip ratio de ${updated.username}: ${skipRatio}`,
+    );
+
+    res.json(updated);
+  });
+
+  // Toggle CPA Mode - Modo onde afiliado só ganha comissão no FTD
+  app.put(`/api/${API_PREFIX}/adm/users/:userId/cpa`, requireAdmin, async (req, res) => {
+    const userId = decryptId(req.params.userId);
+    if (!userId) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
+
+    const { cpaMode } = req.body;
+    if (typeof cpaMode !== "boolean") {
+      return res
+        .status(400)
+        .json({ message: "cpaMode deve ser true ou false" });
+    }
+
+    const [updated] = await db
+      .update(users)
+      .set({ cpaMode })
+      .where(eq(users.id, userId))
+      .returning();
+
+    if (!updated) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    console.log(
+      `🎯 Admin ${cpaMode ? "ativou" : "desativou"} modo CPA para ${updated.username}`,
     );
 
     res.json(updated);

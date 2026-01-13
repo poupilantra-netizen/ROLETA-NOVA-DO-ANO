@@ -17,6 +17,7 @@ import {
   useUpdateWheelConfig,
   useSetAffiliateCommission,
   useSetSkipRatio,
+  useToggleCpaMode,
   useCreateUser,
 } from "@/hooks/use-admin";
 import { Card, CardContent } from "@/components/ui/card";
@@ -68,6 +69,7 @@ import {
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -1547,6 +1549,7 @@ function AffiliatesView() {
   const { data: affiliates, isLoading } = useAdminAffiliates();
   const setCommission = useSetAffiliateCommission();
   const setSkipRatio = useSetSkipRatio();
+  const toggleCpaMode = useToggleCpaMode();
   const { toast } = useToast();
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -1555,6 +1558,10 @@ function AffiliatesView() {
   const [editingSkipId, setEditingSkipId] = useState<string | null>(null);
   const [skipValue, setSkipValue] = useState<string>("");
   const [search, setSearch] = useState("");
+  
+  const handleToggleCpa = (affiliateId: string, currentCpaMode: boolean) => {
+    toggleCpaMode.mutate({ userId: affiliateId, cpaMode: !currentCpaMode });
+  };
 
   const filteredAffiliates = affiliates?.filter(a => 
     a.username.toLowerCase().includes(search.toLowerCase()) ||
@@ -1739,6 +1746,21 @@ function AffiliatesView() {
                         </div>
                       )}
                     </div>
+                    
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm text-muted-foreground">Modo CPA:</span>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={affiliate.cpaMode ?? false}
+                          onCheckedChange={() => handleToggleCpa(affiliate.id, affiliate.cpaMode ?? false)}
+                          disabled={toggleCpaMode.isPending}
+                          data-testid={`switch-cpa-mobile-${affiliate.id}`}
+                        />
+                        <span className="text-xs text-muted-foreground">
+                          {affiliate.cpaMode ? "FTD" : "Todos"}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </Card>
               ))}
@@ -1762,6 +1784,7 @@ function AffiliatesView() {
                   <TableHead>Codigo</TableHead>
                   <TableHead>Comissao</TableHead>
                   <TableHead>Skip Ratio</TableHead>
+                  <TableHead>Modo CPA</TableHead>
                   <TableHead>Saldo Afiliado</TableHead>
                   <TableHead>Indicados</TableHead>
                   <TableHead>Ganhos Totais</TableHead>
@@ -1771,7 +1794,7 @@ function AffiliatesView() {
               <TableBody>
                 {filteredAffiliates?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                       {search ? "Nenhum afiliado encontrado com esse filtro." : "Nenhum afiliado encontrado. Para adicionar um afiliado, va em Usuarios e edite o usuario para mudar a funcao para 'Afiliado'."}
                     </TableCell>
                   </TableRow>
@@ -1856,6 +1879,19 @@ function AffiliatesView() {
                             <SkipStatsButton affiliateId={affiliate.id} />
                           </div>
                         )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={affiliate.cpaMode ?? false}
+                            onCheckedChange={() => handleToggleCpa(affiliate.id, affiliate.cpaMode ?? false)}
+                            disabled={toggleCpaMode.isPending}
+                            data-testid={`switch-cpa-${affiliate.id}`}
+                          />
+                          <span className="text-xs text-muted-foreground">
+                            {affiliate.cpaMode ? "FTD" : "Todos"}
+                          </span>
+                        </div>
                       </TableCell>
                       <TableCell className="font-mono text-blue-500">
                         {formatCurrency(affiliate.balanceAffiliate || 0)}
