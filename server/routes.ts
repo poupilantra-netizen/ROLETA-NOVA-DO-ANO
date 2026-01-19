@@ -1143,15 +1143,17 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         })
         .returning();
 
-      console.log("💸 Saque solicitado:", {
-        usuario: userData.username,
+      const logData = {
+        usuario: userData.username || 'UNDEFINED',
+        userId: user.id,
         valor: `R$ ${(amount / 100).toFixed(2)}`,
         novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
         pixKey: pixKey || "não informado",
         ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
-        userAgent: req.headers['user-agent'] || 'unknown',
+        userAgent: (req.headers['user-agent'] || 'unknown').substring(0, 100),
         timestamp: new Date().toISOString(),
-      });
+      };
+      console.log("💸 Saque solicitado:", JSON.stringify(logData));
 
       res.status(201).json(withdrawal);
     } catch (error: any) {
@@ -2665,14 +2667,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         })
         .returning();
 
-      console.log("💸 Saque de afiliado solicitado:", {
-        usuario: userData.username,
+      const logData = {
+        usuario: userData.username || 'UNDEFINED',
+        userId: user.id,
         valor: `R$ ${(amount / 100).toFixed(2)}`,
-        pixKey,
+        pixKey: pixKey || 'UNDEFINED',
         ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
-        userAgent: req.headers['user-agent'] || 'unknown',
+        userAgent: (req.headers['user-agent'] || 'unknown').substring(0, 100),
         timestamp: new Date().toISOString(),
-      });
+      };
+      console.log("💸 Saque de afiliado solicitado:", JSON.stringify(logData));
 
       res.status(201).json(affiliateWithdrawal);
     } catch (error: any) {
