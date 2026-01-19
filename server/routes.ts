@@ -1148,6 +1148,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         valor: `R$ ${(amount / 100).toFixed(2)}`,
         novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
         pixKey: pixKey || "não informado",
+        ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+        userAgent: req.headers['user-agent'] || 'unknown',
+        timestamp: new Date().toISOString(),
       });
 
       res.status(201).json(withdrawal);
@@ -2666,6 +2669,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         usuario: userData.username,
         valor: `R$ ${(amount / 100).toFixed(2)}`,
         pixKey,
+        ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+        userAgent: req.headers['user-agent'] || 'unknown',
+        timestamp: new Date().toISOString(),
       });
 
       res.status(201).json(affiliateWithdrawal);
