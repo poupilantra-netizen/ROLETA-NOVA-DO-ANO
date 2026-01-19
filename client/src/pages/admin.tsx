@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   Loader2,
   LayoutDashboard,
@@ -1774,21 +1774,21 @@ function AffiliatesView() {
 
       {/* Desktop: Table Layout */}
       <Card className="border-border/50 hidden md:block">
-        <div className="overflow-x-auto">
-          <ScrollArea className="h-[500px]">
-            <Table className="min-w-[800px]">
+        <ScrollArea className="h-[500px]">
+          <div className="min-w-[1100px]">
+            <Table>
               <TableHeader>
                 <TableRow className="border-border/50">
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Telefone</TableHead>
-                  <TableHead>Codigo</TableHead>
-                  <TableHead>Comissao</TableHead>
-                  <TableHead>Skip Ratio</TableHead>
-                  <TableHead>Modo CPA</TableHead>
-                  <TableHead>Saldo Afiliado</TableHead>
-                  <TableHead>Indicados</TableHead>
-                  <TableHead>Ganhos Totais</TableHead>
-                  <TableHead>Desde</TableHead>
+                  <TableHead className="w-[120px]">Usuario</TableHead>
+                  <TableHead className="w-[100px]">Telefone</TableHead>
+                  <TableHead className="w-[130px]">Codigo</TableHead>
+                  <TableHead className="w-[120px]">Comissao</TableHead>
+                  <TableHead className="w-[140px]">Skip Ratio</TableHead>
+                  <TableHead className="w-[100px]">Modo CPA</TableHead>
+                  <TableHead className="w-[110px]">Saldo Afiliado</TableHead>
+                  <TableHead className="w-[80px]">Indicados</TableHead>
+                  <TableHead className="w-[110px]">Ganhos Totais</TableHead>
+                  <TableHead className="w-[90px]">Desde</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1908,8 +1908,9 @@ function AffiliatesView() {
                 )}
               </TableBody>
             </Table>
-          </ScrollArea>
-        </div>
+          </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </Card>
     </div>
   );
