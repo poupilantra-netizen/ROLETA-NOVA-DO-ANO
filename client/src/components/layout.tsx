@@ -12,6 +12,7 @@ import {
   Crown,
   UserCircle
 } from "lucide-react";
+import { SiTelegram } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -190,6 +191,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </nav>
+
+      {/* Telegram Support Button - Fixed Bottom Right */}
+      <a
+        href="https://t.me/premios2026"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed bottom-20 lg:bottom-6 right-4 z-40 flex flex-col items-center gap-0.5 group"
+        data-testid="link-telegram-support"
+      >
+        <div className="w-12 h-12 rounded-full bg-[#0088cc] flex items-center justify-center shadow-lg shadow-[#0088cc]/30 group-hover:scale-110 transition-transform">
+          <SiTelegram className="w-6 h-6 text-white" />
+        </div>
+        <span className="text-[9px] text-white/40 font-medium">Suporte</span>
+      </a>
 
     </div>
   );
