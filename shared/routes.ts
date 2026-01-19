@@ -227,6 +227,7 @@ export const api = {
       input: z.object({
         amount: z.number(),
         pixKey: z.string().optional(),
+        password: z.string().min(1, "Senha obrigatória"),
       }),
       responses: {
         201: z.custom<typeof withdrawals.$inferSelect>(),
@@ -514,6 +515,7 @@ export const api = {
       input: z.object({
         amount: z.number(),
         pixKey: z.string(),
+        password: z.string().min(1, "Senha obrigatória"),
       }),
       responses: {
         201: z.custom<typeof withdrawals.$inferSelect>(),

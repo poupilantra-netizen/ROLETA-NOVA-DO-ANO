@@ -1124,7 +1124,28 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       if (!validatedInput.success) {
         return res.status(400).json({ message: "Dados inválidos" });
       }
-      const { amount, pixKey } = validatedInput.data;
+      const { amount, pixKey, password } = validatedInput.data;
+
+      // Verificar senha antes de processar saque
+      const [userForPassword] = await db
+        .select({ password: users.password })
+        .from(users)
+        .where(eq(users.id, user.id));
+      
+      if (!userForPassword) {
+        return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      const isPasswordValid = await comparePasswords(password, userForPassword.password);
+      if (!isPasswordValid) {
+        console.log("⚠️ Saque bloqueado - senha incorreta:", {
+          evento: "SAQUE_SENHA_INCORRETA",
+          userId: user.id,
+          ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+          timestamp: new Date().toISOString(),
+        });
+        return res.status(401).json({ message: "Senha incorreta" });
+      }
 
       if (amount <= 0) {
         return res.status(400).json({ message: "Valor inválido" });
@@ -2686,7 +2707,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       if (!validatedInput.success) {
         return res.status(400).json({ message: "Dados inválidos" });
       }
-      const { amount, pixKey } = validatedInput.data;
+      const { amount, pixKey, password } = validatedInput.data;
 
       // Buscar dados atualizados do usuário
       const [userData] = await db
@@ -2696,6 +2717,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       if (!userData) {
         return res.status(404).json({ message: "Usuário não encontrado" });
+      }
+
+      // Verificar senha antes de processar saque
+      const isPasswordValid = await comparePasswords(password, userData.password);
+      if (!isPasswordValid) {
+        console.log("⚠️ Saque afiliado bloqueado - senha incorreta:", {
+          evento: "SAQUE_AFILIADO_SENHA_INCORRETA",
+          userId: user.id,
+          ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+          timestamp: new Date().toISOString(),
+        });
+        return res.status(401).json({ message: "Senha incorreta" });
       }
 
       // Verificar se é afiliado

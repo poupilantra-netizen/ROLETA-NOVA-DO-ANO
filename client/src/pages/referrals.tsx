@@ -25,6 +25,7 @@ export default function ReferralsPage() {
 
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [pixKey, setPixKey] = useState("");
+  const [withdrawPassword, setWithdrawPassword] = useState("");
 
   const referralLink = stats ? `${window.location.origin}/auth?ref=${stats.referralCode}` : "";
 
@@ -44,13 +45,18 @@ export default function ReferralsPage() {
       toast({ variant: "destructive", title: "Erro", description: "Informe a chave PIX" });
       return;
     }
+    if (!withdrawPassword.trim()) {
+      toast({ variant: "destructive", title: "Erro", description: "Digite sua senha para confirmar" });
+      return;
+    }
 
     const withdrawSchema = z.object({
       amount: z.coerce.number().min(30, "O valor mínimo é R$ 30,00"),
       pixKey: z.string().min(1, "Chave PIX é obrigatória"),
+      password: z.string().min(1, "Senha obrigatória"),
     });
 
-    const validation = withdrawSchema.safeParse({ amount: withdrawAmount, pixKey: pixKey });
+    const validation = withdrawSchema.safeParse({ amount: withdrawAmount, pixKey: pixKey, password: withdrawPassword });
 
     if (!validation.success) {
       toast({
@@ -61,9 +67,10 @@ export default function ReferralsPage() {
       return;
     }
 
-    affiliateWithdraw.mutate({ amount: Math.round(parseFloat(withdrawAmount) * 100), pixKey });
+    affiliateWithdraw.mutate({ amount: Math.round(parseFloat(withdrawAmount) * 100), pixKey, password: withdrawPassword });
     setWithdrawAmount("");
     setPixKey("");
+    setWithdrawPassword("");
   };
 
   if (isLoading) {
@@ -113,7 +120,7 @@ export default function ReferralsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <Label>Valor do Saque (R$)</Label>
                   <Input
@@ -133,10 +140,20 @@ export default function ReferralsPage() {
                     data-testid="input-affiliate-pix-key"
                   />
                 </div>
+                <div>
+                  <Label>Senha (confirmação)</Label>
+                  <Input
+                    type="password"
+                    placeholder="Digite sua senha"
+                    value={withdrawPassword}
+                    onChange={(e) => setWithdrawPassword(e.target.value)}
+                    data-testid="input-affiliate-withdraw-password"
+                  />
+                </div>
               </div>
               <Button
                 onClick={handleWithdraw}
-                disabled={affiliateWithdraw.isPending || !withdrawAmount || !pixKey}
+                disabled={affiliateWithdraw.isPending || !withdrawAmount || !pixKey || !withdrawPassword}
                 className="w-full"
                 data-testid="button-affiliate-withdraw"
               >

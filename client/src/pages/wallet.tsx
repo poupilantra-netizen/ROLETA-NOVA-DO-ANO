@@ -67,6 +67,7 @@ const amountSchema = z.object({
 const withdrawSchema = z.object({
   amount: z.coerce.number().min(30, "O valor mínimo é R$ 30,00"),
   pixKey: z.string().min(1, "Chave PIX é obrigatória"),
+  password: z.string().min(1, "Senha obrigatória para confirmar o saque"),
 });
 
 const demoWithdrawSchema = z.object({
@@ -147,7 +148,7 @@ export default function WalletPage() {
 
   const withdrawForm = useForm<z.infer<typeof withdrawSchema>>({
     resolver: zodResolver(withdrawSchema),
-    defaultValues: { amount: 0, pixKey: "" },
+    defaultValues: { amount: 0, pixKey: "", password: "" },
   });
 
   const demoWithdrawForm = useForm<z.infer<typeof demoWithdrawSchema>>({
@@ -173,7 +174,7 @@ export default function WalletPage() {
   };
 
   const onWithdraw = (data: z.infer<typeof withdrawSchema>) => {
-    withdraw({ amount: Math.round(data.amount * 100), pixKey: data.pixKey });
+    withdraw({ amount: Math.round(data.amount * 100), pixKey: data.pixKey, password: data.password });
     withdrawForm.reset();
   };
 
@@ -522,6 +523,25 @@ export default function WalletPage() {
                               {...field}
                               className="bg-background/50"
                               data-testid="input-withdraw-pix"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={withdrawForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Senha (confirmação)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              placeholder="Digite sua senha"
+                              {...field}
+                              className="bg-background/50"
+                              data-testid="input-withdraw-password"
                             />
                           </FormControl>
                           <FormMessage />
