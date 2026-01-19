@@ -43,6 +43,8 @@ export const users = pgTable("users", {
   twoFactorSecret: text("two_factor_secret"),
   twoFactorEnabled: boolean("two_factor_enabled").default(false).notNull(),
   twoFactorBackupCodes: text("two_factor_backup_codes").array(),
+  passwordChangedAt: timestamp("password_changed_at"),
+  sessionVersion: integer("session_version").default(1).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

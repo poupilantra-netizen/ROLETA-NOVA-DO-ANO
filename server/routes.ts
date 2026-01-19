@@ -9,6 +9,7 @@ import { generateCSRFToken, csrfProtection, refreshCSRFToken } from "./middlewar
 import { encryptId, decryptId, hashToken, sanitizeResponse, createRef } from "./utils/crypto";
 import { sanitizeApiResponse } from "./middleware/responseEncryption";
 import { generateActionToken, requireActionToken, hideAdminRoutesFromNonAdmins } from "./middleware/actionToken";
+import { bindSessionMetadata, validateSessionSecurity, incrementSessionVersion, storeSessionVersion } from "./middleware/sessionSecurity";
 import {
   users,
   deposits,
@@ -54,6 +55,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   app.use('/api', validateApiOrigin);
   app.use('/api', refreshCSRFToken);
   app.use('/api', sanitizeApiResponse);
+  
+  // Session security - bind metadata and validate session integrity
+  app.use(bindSessionMetadata);
+  app.use('/api', validateSessionSecurity);
 
   // CSRF Token endpoint
   app.get(ROUTES.auth.csrfToken, requireAuth, (req: Request, res: Response) => {
@@ -679,7 +684,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .set({ password: hashedPassword })
         .where(eq(users.id, user.id));
 
-      // SEGURANÇA: Invalidar TODAS as sessões do usuário (exceto a atual)
+      // SEGURANÇA REFORÇADA: Incrementar versão de sessão (invalida TODAS as sessões antigas)
+      await incrementSessionVersion(user.id);
+      
+      // Atualizar a sessão atual com a nova versão
+      const [updatedUserData] = await db
+        .select({ sessionVersion: users.sessionVersion })
+        .from(users)
+        .where(eq(users.id, user.id));
+      
+      if (updatedUserData) {
+        storeSessionVersion(req, updatedUserData.sessionVersion);
+      }
+
+      // Também deletar sessões antigas como medida extra
       const currentSessionId = req.sessionID;
       try {
         const userIdPattern = `%"user":${user.id}%`;
@@ -691,9 +709,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         console.error("Erro ao invalidar sessões:", sessionErr);
       }
 
-      console.log("Senha alterada:", { 
+      console.log("🔐 Senha alterada com invalidação de sessões:", { 
         usuario: userData.username,
         ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+        newSessionVersion: updatedUserData?.sessionVersion,
         timestamp: new Date().toISOString()
       });
 

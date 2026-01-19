@@ -199,6 +199,9 @@ export function setupAuth(app: Express) {
           req.session.csrfToken = oldSession.csrfToken;
         }
         
+        // Armazenar versão de sessão para validação futura
+        req.session.sessionVersion = user.sessionVersion;
+        
         req.login(user, (loginErr) => {
           if (loginErr) return next(loginErr);
           res.status(200).json(sanitizeUser(user));
@@ -262,6 +265,9 @@ export function setupAuth(app: Express) {
         if (oldCsrfToken) {
           req.session.csrfToken = oldCsrfToken;
         }
+        
+        // Armazenar versão de sessão para validação futura
+        req.session.sessionVersion = user.sessionVersion;
         
         req.login(user, (loginErr) => {
           if (loginErr) {
