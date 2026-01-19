@@ -2642,6 +2642,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   app.post(api.affiliate.withdraw.path, requireAuth, async (req, res) => {
     const user = req.user as any;
 
+    // SEGURANÇA: Validação explícita de autenticação
+    if (!user || !user.id) {
+      console.error("🚨 ALERTA SEGURANÇA: Tentativa de saque sem user válido!", {
+        hasUser: !!user,
+        userId: user?.id,
+        ip: req.ip || req.headers['x-forwarded-for'],
+        userAgent: req.headers['user-agent'],
+        body: JSON.stringify(req.body),
+        timestamp: new Date().toISOString()
+      });
+      return res.status(401).json({ message: "Não autorizado" });
+    }
+
     try {
       const validatedInput = api.affiliate.withdraw.input.safeParse(req.body);
       if (!validatedInput.success) {
