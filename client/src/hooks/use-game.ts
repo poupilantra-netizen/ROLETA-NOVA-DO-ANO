@@ -158,11 +158,22 @@ export function useWithdraw() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (data: { amount: number; pixKey: string }) => {
+    mutationFn: async (data: { amount: number; pixKey: string; password: string }) => {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      try {
+        const csrfRes = await fetch(ROUTES.auth.csrfToken, { credentials: 'include' });
+        if (csrfRes.ok) {
+          const csrfData = await csrfRes.json();
+          if (csrfData.csrfToken) {
+            headers['x-csrf-token'] = csrfData.csrfToken;
+          }
+        }
+      } catch (e) {}
       const res = await fetch(api.wallet.withdraw.path, {
         method: api.wallet.withdraw.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: data.amount, pixKey: data.pixKey }),
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ amount: data.amount, pixKey: data.pixKey, password: data.password }),
       });
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
@@ -293,14 +304,27 @@ export function useAffiliateWithdraw() {
     mutationFn: async ({
       amount,
       pixKey,
+      password,
     }: {
       amount: number;
       pixKey: string;
+      password: string;
     }) => {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      try {
+        const csrfRes = await fetch(ROUTES.auth.csrfToken, { credentials: 'include' });
+        if (csrfRes.ok) {
+          const csrfData = await csrfRes.json();
+          if (csrfData.csrfToken) {
+            headers['x-csrf-token'] = csrfData.csrfToken;
+          }
+        }
+      } catch (e) {}
       const res = await fetch(api.affiliate.withdraw.path, {
         method: api.affiliate.withdraw.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount, pixKey }),
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ amount, pixKey, password }),
       });
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
