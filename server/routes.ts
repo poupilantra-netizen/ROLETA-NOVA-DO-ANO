@@ -69,6 +69,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     return csrfProtection(req, res, next);
   });
 
+  // Apply CSRF protection to affiliate mutation routes (withdrawals)
+  app.use(`/api/${API_PREFIX}/a`, (req: Request, res: Response, next: NextFunction) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+      return next();
+    }
+    return csrfProtection(req, res, next);
+  });
+
   // Hide admin routes from non-admins (return 404 instead of 403)
   app.use(`/api/${API_PREFIX}/adm`, hideAdminRoutesFromNonAdmins);
 
@@ -671,7 +679,23 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .set({ password: hashedPassword })
         .where(eq(users.id, user.id));
 
-      console.log("Senha alterada:", { usuario: userData.username });
+      // SEGURANÇA: Invalidar TODAS as sessões do usuário (exceto a atual)
+      const currentSessionId = req.sessionID;
+      try {
+        const userIdPattern = `%"user":${user.id}%`;
+        await db.execute(
+          sql`DELETE FROM session WHERE sess::text LIKE ${userIdPattern} AND sid != ${currentSessionId}`
+        );
+        console.log("🔒 Sessões antigas invalidadas para:", userData.username);
+      } catch (sessionErr) {
+        console.error("Erro ao invalidar sessões:", sessionErr);
+      }
+
+      console.log("Senha alterada:", { 
+        usuario: userData.username,
+        ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+        timestamp: new Date().toISOString()
+      });
 
       res.json({ message: "Senha alterada com sucesso" });
     } catch (error: any) {
