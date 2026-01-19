@@ -178,6 +178,15 @@ export function setupAuth(app: Express) {
     passport.authenticate("local", (err: any, user: User | false) => {
       if (err) return next(err);
       if (!user) {
+        // Log de tentativa de login falha
+        const failedLog = {
+          evento: "LOGIN_FALHA",
+          username: req.body.username || 'unknown',
+          ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+          userAgent: (req.headers['user-agent'] || 'unknown').substring(0, 100),
+          timestamp: new Date().toISOString(),
+        };
+        console.log("⚠️ Tentativa de login falha:", JSON.stringify(failedLog));
         return res.status(401).json({ message: "Credenciais inválidas" });
       }
 
@@ -204,6 +213,20 @@ export function setupAuth(app: Express) {
         
         req.login(user, (loginErr) => {
           if (loginErr) return next(loginErr);
+          
+          // Log de login com IP
+          const loginLog = {
+            evento: "LOGIN",
+            usuario: user.username,
+            userId: user.id,
+            role: user.role,
+            isAdmin: user.isAdmin,
+            ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+            userAgent: (req.headers['user-agent'] || 'unknown').substring(0, 100),
+            timestamp: new Date().toISOString(),
+          };
+          console.log("🔐 Login realizado:", JSON.stringify(loginLog));
+          
           res.status(200).json(sanitizeUser(user));
         });
       });
@@ -273,6 +296,20 @@ export function setupAuth(app: Express) {
           if (loginErr) {
             return res.status(500).json({ message: "Erro ao fazer login" });
           }
+          
+          // Log de login 2FA com IP
+          const loginLog = {
+            evento: "LOGIN_2FA",
+            usuario: user.username,
+            userId: user.id,
+            role: user.role,
+            isAdmin: user.isAdmin,
+            ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+            userAgent: (req.headers['user-agent'] || 'unknown').substring(0, 100),
+            timestamp: new Date().toISOString(),
+          };
+          console.log("🔐 Login 2FA realizado:", JSON.stringify(loginLog));
+          
           res.status(200).json(sanitizeUser(user));
         });
       });

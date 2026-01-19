@@ -1187,13 +1187,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .returning();
 
       const logData = {
+        evento: "SAQUE_USUARIO",
+        withdrawalId: withdrawal.id,
         usuario: userData.username || 'UNDEFINED',
         userId: user.id,
         valor: `R$ ${(amount / 100).toFixed(2)}`,
+        saldoAnterior: `R$ ${(userData.balance / 100).toFixed(2)}`,
         novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
         pixKey: pixKey || "não informado",
         ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
-        userAgent: (req.headers['user-agent'] || 'unknown').substring(0, 100),
+        xForwardedFor: req.headers['x-forwarded-for'] || 'none',
+        xRealIp: req.headers['x-real-ip'] || 'none',
+        userAgent: (req.headers['user-agent'] || 'unknown').substring(0, 150),
+        origin: req.headers['origin'] || 'unknown',
+        referer: req.headers['referer'] || 'none',
         timestamp: new Date().toISOString(),
       };
       console.log("💸 Saque solicitado:", JSON.stringify(logData));
@@ -2724,12 +2731,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .returning();
 
       const logData = {
+        evento: "SAQUE_AFILIADO",
+        withdrawalId: affiliateWithdrawal.id,
         usuario: userData.username || 'UNDEFINED',
         userId: user.id,
         valor: `R$ ${(amount / 100).toFixed(2)}`,
+        saldoAfiliadoAnterior: `R$ ${(userData.balanceAffiliate / 100).toFixed(2)}`,
+        novoSaldoAfiliado: `R$ ${((userData.balanceAffiliate - amount) / 100).toFixed(2)}`,
         pixKey: pixKey || 'UNDEFINED',
         ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
-        userAgent: (req.headers['user-agent'] || 'unknown').substring(0, 100),
+        xForwardedFor: req.headers['x-forwarded-for'] || 'none',
+        xRealIp: req.headers['x-real-ip'] || 'none',
+        userAgent: (req.headers['user-agent'] || 'unknown').substring(0, 150),
+        origin: req.headers['origin'] || 'unknown',
+        referer: req.headers['referer'] || 'none',
         timestamp: new Date().toISOString(),
       };
       console.log("💸 Saque de afiliado solicitado:", JSON.stringify(logData));
