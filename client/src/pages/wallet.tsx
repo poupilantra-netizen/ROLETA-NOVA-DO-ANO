@@ -46,7 +46,12 @@ import {
   Clock,
   QrCode,
   UserCheck,
+  Gift,
+  Star,
+  Zap,
+  Trophy,
 } from "lucide-react";
+import { SiTelegram } from "react-icons/si";
 import { QRCodeSVG } from "qrcode.react";
 import { cn } from "@/lib/utils";
 import {
@@ -105,6 +110,7 @@ export default function WalletPage() {
     expiresAt: "",
   });
   const [copied, setCopied] = useState(false);
+  const [telegramModal, setTelegramModal] = useState(false);
 
   const { data: depositStatus } = useCheckDepositStatus(
     pixDialog.transactionId,
@@ -126,6 +132,7 @@ export default function WalletPage() {
       });
       queryClient.invalidateQueries({ queryKey: [ROUTES.wallet.balance] });
       queryClient.invalidateQueries({ queryKey: [ROUTES.wallet.history] });
+      setTelegramModal(true);
     }
   }, [depositStatus?.status, pixDialog.open]);
 
@@ -745,6 +752,95 @@ export default function WalletPage() {
               data-testid="button-close-pix-dialog"
             >
               Fechar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Telegram Channel Modal */}
+      <Dialog open={telegramModal} onOpenChange={setTelegramModal}>
+        <DialogContent className="sm:max-w-md bg-gradient-to-b from-[#0a1628] to-[#0f1d32] border-[#C9A962]/40">
+          <DialogHeader>
+            <DialogTitle className="text-center text-2xl gold-gradient-text flex items-center justify-center gap-2">
+              <Gift className="w-6 h-6 text-[#C9A962]" />
+              Parabens pelo Deposito!
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="text-center space-y-3">
+              <div className="flex justify-center">
+                <div className="w-16 h-16 rounded-full bg-[#0088cc] flex items-center justify-center animate-pulse">
+                  <SiTelegram className="w-10 h-10 text-white" />
+                </div>
+              </div>
+              
+              <h3 className="text-lg font-bold text-white">
+                Entre no nosso Canal VIP!
+              </h3>
+              
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Restam <span className="text-[#C9A962] font-bold">poucas vagas</span> para nosso canal exclusivo de membros!
+              </p>
+            </div>
+
+            <div className="bg-[#1a365d]/50 rounded-lg p-4 space-y-3 border border-[#C9A962]/20">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
+                  <Gift className="w-4 h-4 text-green-400" />
+                </div>
+                <span className="text-sm text-white">Giros Gratis diarios</span>
+              </div>
+              
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-yellow-500/20 flex items-center justify-center">
+                  <Star className="w-4 h-4 text-yellow-400" />
+                </div>
+                <span className="text-sm text-white">Premiacoes exclusivas toda semana</span>
+              </div>
+              
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center">
+                  <Zap className="w-4 h-4 text-blue-400" />
+                </div>
+                <span className="text-sm text-white">Bonus surpresa para membros</span>
+              </div>
+              
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center">
+                  <Trophy className="w-4 h-4 text-purple-400" />
+                </div>
+                <span className="text-sm text-white">Torneios com premios em dinheiro</span>
+              </div>
+            </div>
+
+            <p className="text-xs text-center text-[#C9A962]/80">
+              Sorteios gratuitos + Promocoes relampago = Mais ganhos pra voce!
+            </p>
+
+            <a
+              href="https://t.me/+qqWFibHguDBlZTgx"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block"
+              onClick={() => setTelegramModal(false)}
+            >
+              <Button 
+                className="w-full h-12 text-base font-bold bg-[#0088cc] hover:bg-[#0077b5] text-white"
+                data-testid="button-join-telegram"
+              >
+                <SiTelegram className="w-5 h-5 mr-2" />
+                Entrar no Canal VIP Agora
+              </Button>
+            </a>
+
+            <Button
+              variant="ghost"
+              className="w-full text-muted-foreground text-sm"
+              onClick={() => setTelegramModal(false)}
+              data-testid="button-close-telegram-modal"
+            >
+              Talvez depois
             </Button>
           </div>
         </DialogContent>
