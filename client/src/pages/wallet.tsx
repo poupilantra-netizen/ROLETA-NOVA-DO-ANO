@@ -770,53 +770,69 @@ export default function WalletPage() {
           <div className="space-y-4 py-4">
             <div className="text-center space-y-3">
               <div className="flex justify-center">
-                <div className="w-16 h-16 rounded-full bg-[#0088cc] flex items-center justify-center animate-pulse">
-                  <SiTelegram className="w-10 h-10 text-white" />
+                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#0088cc] to-[#0055aa] flex items-center justify-center shadow-lg shadow-[#0088cc]/50 animate-pulse">
+                  <SiTelegram className="w-12 h-12 text-white" />
                 </div>
               </div>
               
-              <h3 className="text-lg font-bold text-white">
-                Entre no nosso Canal VIP!
-              </h3>
+              <div className="space-y-1">
+                <h3 className="text-xl font-black text-white uppercase tracking-wide">
+                  Ganhe 10 Giros Gratis!
+                </h3>
+                <p className="text-2xl font-bold text-[#C9A962] animate-pulse">
+                  AGORA MESMO!
+                </p>
+              </div>
               
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Restam <span className="text-[#C9A962] font-bold">poucas vagas</span> para nosso canal exclusivo de membros!
-              </p>
+              <div className="bg-red-500/20 border border-red-500/40 rounded-lg px-3 py-2">
+                <p className="text-sm text-red-400 font-bold">
+                  ATENCAO: Restam apenas 47 vagas hoje!
+                </p>
+              </div>
             </div>
 
             <div className="bg-[#1a365d]/50 rounded-lg p-4 space-y-3 border border-[#C9A962]/20">
+              <p className="text-xs text-[#C9A962] font-bold uppercase text-center mb-2">
+                Membros VIP recebem:
+              </p>
+              
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
                   <Gift className="w-4 h-4 text-green-400" />
                 </div>
-                <span className="text-sm text-white">Giros Gratis diarios</span>
+                <span className="text-sm text-white font-medium">10 Giros Gratis de boas-vindas</span>
               </div>
               
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-yellow-500/20 flex items-center justify-center">
                   <Star className="w-4 h-4 text-yellow-400" />
                 </div>
-                <span className="text-sm text-white">Premiacoes exclusivas toda semana</span>
+                <span className="text-sm text-white font-medium">Bonus de ate 500% em depositos</span>
               </div>
               
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center">
                   <Zap className="w-4 h-4 text-blue-400" />
                 </div>
-                <span className="text-sm text-white">Bonus surpresa para membros</span>
+                <span className="text-sm text-white font-medium">Sorteios diarios de R$ 1.000</span>
               </div>
               
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center">
                   <Trophy className="w-4 h-4 text-purple-400" />
                 </div>
-                <span className="text-sm text-white">Torneios com premios em dinheiro</span>
+                <span className="text-sm text-white font-medium">Torneios semanais com premios reais</span>
               </div>
             </div>
 
-            <p className="text-xs text-center text-[#C9A962]/80">
-              Sorteios gratuitos + Promocoes relampago = Mais ganhos pra voce!
-            </p>
+            <div className="text-center space-y-1">
+              <p className="text-xs text-green-400 font-bold">
+                100% GRATIS - Sem compromisso!
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Quem entra ganha. Quem fica de fora perde!
+              </p>
+            </div>
 
             <a
               href="https://t.me/+qqWFibHguDBlZTgx"
@@ -826,21 +842,21 @@ export default function WalletPage() {
               onClick={() => setTelegramModal(false)}
             >
               <Button 
-                className="w-full h-12 text-base font-bold bg-[#0088cc] hover:bg-[#0077b5] text-white"
+                className="w-full h-14 text-lg font-black bg-gradient-to-r from-[#0088cc] to-[#00aaff] hover:from-[#0077b5] hover:to-[#0099ee] text-white shadow-lg shadow-[#0088cc]/40 uppercase tracking-wide"
                 data-testid="button-join-telegram"
               >
-                <SiTelegram className="w-5 h-5 mr-2" />
-                Entrar no Canal VIP Agora
+                <SiTelegram className="w-6 h-6 mr-2" />
+                Quero Meus 10 Giros Gratis!
               </Button>
             </a>
 
             <Button
               variant="ghost"
-              className="w-full text-muted-foreground text-sm"
+              className="w-full text-muted-foreground/50 text-xs"
               onClick={() => setTelegramModal(false)}
               data-testid="button-close-telegram-modal"
             >
-              Talvez depois
+              Nao quero ganhar giros gratis
             </Button>
           </div>
         </DialogContent>
