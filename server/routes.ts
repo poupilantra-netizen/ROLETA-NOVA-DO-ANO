@@ -1692,19 +1692,36 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .set({ status: "completed", paidAt: new Date() })
       .where(eq(deposits.id, depositId));
 
-    // Adicionar saldo ao usuário
-    await db
-      .update(users)
-      .set({
-        balance: sql`${users.balance} + ${deposit.amount}`,
-      })
-      .where(eq(users.id, deposit.userId));
-
-    // ✅ PROCESSAR SKIP E COMISSÃO
+    // Buscar dados do usuário primeiro
     const [depositUser] = await db
       .select()
       .from(users)
       .where(eq(users.id, deposit.userId));
+
+    if (!depositUser) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // Adicionar saldo ao usuário + Rollover (dobro do valor depositado)
+    const rolloverAmount = deposit.amount * 2;
+    const newRollover = (depositUser.balanceRollover || 0) + rolloverAmount;
+    
+    await db
+      .update(users)
+      .set({
+        balance: sql`${users.balance} + ${deposit.amount}`,
+        balanceRollover: newRollover,
+      })
+      .where(eq(users.id, deposit.userId));
+
+    console.log("✅ Depósito aprovado manualmente:", {
+      usuario: depositUser.username,
+      depositId: deposit.id,
+      valor: `R$ ${(deposit.amount / 100).toFixed(2)}`,
+      rollover: `R$ ${(newRollover / 100).toFixed(2)}`,
+    });
+
+    // ✅ PROCESSAR SKIP E COMISSÃO
 
     if (depositUser?.referredBy) {
       // Buscar afiliado/gerente
@@ -3767,10 +3784,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           }
 
           const newBalance = userData.balance + amountInCents;
+          // Rollover = dobro do valor depositado
+          const rolloverAmount = amountInCents * 2;
+          const newRollover = (userData.balanceRollover || 0) + rolloverAmount;
 
           await db
             .update(users)
-            .set({ balance: newBalance })
+            .set({ balance: newBalance, balanceRollover: newRollover })
             .where(eq(users.id, userData.id));
 
           console.log("✅ Depósito confirmado via webhook:", {
@@ -3778,6 +3798,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             depositId: deposit.id,
             valor: `R$ ${paidAmount.toFixed(2)}`,
             novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+            rollover: `R$ ${(newRollover / 100).toFixed(2)}`,
             timestamp: new Date().toISOString(),
           });
 
