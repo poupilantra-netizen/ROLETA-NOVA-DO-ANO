@@ -2738,7 +2738,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     // Para cada usuário indicado na página atual, calcular stats
     const referredUsersWithStats = await Promise.all(
       referredUsersList.map(async (refUser) => {
-        // Mostrar TODOS os depósitos do indicado (incluindo skipped)
+        // Mostrar apenas depósitos não-skipped para afiliado (skipped só no admin)
         const [refDeposits] = await db
           .select({ total: sum(deposits.amount) })
           .from(deposits)
@@ -2746,6 +2746,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             and(
               eq(deposits.userId, refUser.id),
               eq(deposits.status, "completed"),
+              eq(deposits.isSkipped, false),
             ),
           );
 
