@@ -1995,16 +1995,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
 
-    // Estatísticas do usuário
+    // Estatísticas do usuário - buscar TODOS os depósitos (incluindo skipped)
     const userDeposits = await db
       .select()
       .from(deposits)
-      .where(
-        and(
-          eq(deposits.userId, userId),
-          eq(deposits.isSkipped, false),
-        ),
-      );
+      .where(eq(deposits.userId, userId))
+      .orderBy(desc(deposits.createdAt));
 
     const userWithdrawals = await db
       .select()
@@ -2058,7 +2054,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({
       user: { ...userData, numericRef: userData.id },
       stats,
-      recentDeposits: userDeposits.slice(-10).reverse(),
+      recentDeposits: userDeposits.slice(0, 10),
       recentWithdrawals: userWithdrawals.slice(-10).reverse(),
     });
   });
