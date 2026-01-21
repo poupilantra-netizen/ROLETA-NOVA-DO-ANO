@@ -1921,22 +1921,30 @@ function AffiliatesView() {
 }
 
 function DepositsView() {
-  const { data: transactions, isLoading, refetch } = useAdminTransactions();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [show2FADialog, setShow2FADialog] = useState(false);
   const [pendingAction, setPendingAction] = useState<{ type: "approve" | "reject"; id: string } | null>(null);
   const { toast } = useToast();
+  
+  // Debounce para a busca no backend
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const { data: transactions, isLoading, refetch } = useAdminTransactions(debouncedSearch);
 
   const allDeposits = transactions?.filter((t: any) => t.type === "deposit") || [];
   
   const filteredDeposits = allDeposits.filter((tx: any) => {
     const matchesStatus = statusFilter === "all" || tx.status === statusFilter;
-    const matchesSearch = search === "" || 
-      tx.username.toLowerCase().includes(search.toLowerCase());
-    return matchesStatus && matchesSearch;
+    return matchesStatus;
   });
 
   const totalPages = Math.ceil(filteredDeposits.length / itemsPerPage);

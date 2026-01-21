@@ -26,7 +26,7 @@ import { systemConfig } from "./internal";
 import { bspayService } from "./services/bspay";
 import { simplifyService } from "./services/simplify";
 import { gatewayManager } from "./services/gateway";
-import { eq, desc, sql, and, count, sum, gte, gt, or, inArray } from "drizzle-orm";
+import { eq, desc, sql, and, count, sum, gte, gt, or, inArray, ilike } from "drizzle-orm";
 import { api, ROUTES, API_PREFIX } from "@shared/routes";
 import {
   getSetoresByType,
@@ -1478,6 +1478,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   app.get(api.admin.transactions.path, requireAdmin, async (req, res) => {
+    const searchUsername = req.query.search as string | undefined;
+    const hasSearch = searchUsername && searchUsername.trim().length > 0;
+    
+    // Quando há busca por username, buscar TODOS os depósitos desse usuário
+    const depositConditions = [
+      eq(users.isGhostUser, false),
+      eq(deposits.isGhostDeposit, false),
+    ];
+    
+    if (hasSearch) {
+      depositConditions.push(ilike(users.username, `%${searchUsername.trim()}%`));
+    }
+    
     // Query deposits
     const allDeposits = await db
       .select({
@@ -1490,16 +1503,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       })
       .from(deposits)
       .leftJoin(users, eq(deposits.userId, users.id))
-      .where(
-        and(
-          eq(users.isGhostUser, false),
-          eq(deposits.isGhostDeposit, false),
-        ),
-      )
+      .where(and(...depositConditions))
       .orderBy(desc(deposits.createdAt))
-      .limit(100);
+      .limit(hasSearch ? 500 : 100);
 
     // Query withdrawals
+    const withdrawalConditions = [eq(users.isGhostUser, false)];
+    if (hasSearch) {
+      withdrawalConditions.push(ilike(users.username, `%${searchUsername.trim()}%`));
+    }
+    
     const allWithdrawals = await db
       .select({
         id: withdrawals.id,
@@ -1513,14 +1526,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       })
       .from(withdrawals)
       .leftJoin(users, eq(withdrawals.userId, users.id))
-      .where(eq(users.isGhostUser, false))
+      .where(and(...withdrawalConditions))
       .orderBy(desc(withdrawals.createdAt))
-      .limit(100);
-
-    // Debug: log first deposit to check createdAt format
-    if (allDeposits.length > 0) {
-      console.log("[DEBUG] First deposit createdAt:", allDeposits[0].createdAt, "type:", typeof allDeposits[0].createdAt);
-    }
+      .limit(hasSearch ? 500 : 100);
 
     // Combine and sort
     const allTransactions = [
@@ -1545,7 +1553,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         username: w.username,
       })),
     ].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
-     .slice(0, 100);
+     .slice(0, hasSearch ? 500 : 100);
 
     res.json(allTransactions);
   });

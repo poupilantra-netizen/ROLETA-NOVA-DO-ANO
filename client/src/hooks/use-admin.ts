@@ -37,11 +37,12 @@ export function useAdminAffiliates() {
   });
 }
 
-export function useAdminTransactions() {
+export function useAdminTransactions(search?: string) {
   return useQuery({
-    queryKey: [ROUTES.admin.transactions],
+    queryKey: [ROUTES.admin.transactions, search || ""],
     queryFn: async () => {
-      const res = await fetch(ROUTES.admin.transactions, { credentials: "include" });
+      const url = search ? `${ROUTES.admin.transactions}?search=${encodeURIComponent(search)}` : ROUTES.admin.transactions;
+      const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Erro ao carregar transações");
       const data = await res.json();
       // Handle both array and object responses
