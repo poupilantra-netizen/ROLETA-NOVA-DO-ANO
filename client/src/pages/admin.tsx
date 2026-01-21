@@ -19,6 +19,8 @@ import {
   useSetSkipRatio,
   useToggleCpaMode,
   useCreateUser,
+  useRolloverConfig,
+  useUpdateRolloverConfig,
 } from "@/hooks/use-admin";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -95,7 +97,8 @@ type AdminSection =
   | "banners"
   | "stories"
   | "chances"
-  | "gateway";
+  | "gateway"
+  | "rollover";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -296,6 +299,7 @@ const navGroups: NavGroup[] = [
     items: [
       { id: "chances", label: "Chances da Roleta", icon: Dices },
       { id: "gateway", label: "Gateway Pagamento", icon: Wallet },
+      { id: "rollover", label: "Rollover", icon: Workflow },
     ],
   },
 ];
@@ -2985,6 +2989,124 @@ function WheelConfigView() {
   );
 }
 
+function RolloverConfigView() {
+  const { data: config, isLoading } = useRolloverConfig();
+  const updateConfig = useUpdateRolloverConfig();
+  const [enabled, setEnabled] = useState(true);
+  const [multiplier, setMultiplier] = useState(2);
+
+  useEffect(() => {
+    if (config) {
+      setEnabled(config.enabled);
+      setMultiplier(config.multiplier);
+    }
+  }, [config]);
+
+  const handleSave = () => {
+    updateConfig.mutate({ enabled, multiplier });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold text-foreground">Configuracao de Rollover</h2>
+      </div>
+
+      <Card>
+        <CardContent className="p-6 space-y-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+              <div className="space-y-1">
+                <Label className="text-base font-medium">Rollover Ativado</Label>
+                <p className="text-sm text-muted-foreground">
+                  Quando ativado, usuarios recebem rollover automaticamente ao depositar
+                </p>
+              </div>
+              <Switch
+                checked={enabled}
+                onCheckedChange={setEnabled}
+                data-testid="switch-rollover-enabled"
+              />
+            </div>
+
+            <div className="p-4 bg-muted/50 rounded-lg space-y-3">
+              <Label className="text-base font-medium">Multiplicador de Rollover</Label>
+              <p className="text-sm text-muted-foreground">
+                Define quantas vezes o valor do deposito sera convertido em rollover.
+                Exemplo: Se o multiplicador for 2x, um deposito de R$ 20 gerara R$ 40 de rollover.
+              </p>
+              <div className="flex items-center gap-4 mt-2">
+                <Input
+                  type="number"
+                  min="0"
+                  max="10"
+                  step="0.5"
+                  value={multiplier}
+                  onChange={(e) => setMultiplier(parseFloat(e.target.value) || 0)}
+                  className="w-24"
+                  data-testid="input-rollover-multiplier"
+                  disabled={!enabled}
+                />
+                <span className="text-lg font-semibold">x</span>
+                <div className="flex-1 text-sm text-muted-foreground">
+                  {enabled ? (
+                    multiplier > 0 ? (
+                      <span className="text-green-500">
+                        Deposito de R$ 20 = R$ {(20 * multiplier).toFixed(2)} de rollover
+                      </span>
+                    ) : (
+                      <span className="text-yellow-500">
+                        Rollover zerado (usuarios nao receberao rollover)
+                      </span>
+                    )
+                  ) : (
+                    <span className="text-red-500">
+                      Rollover desativado
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 border border-dashed rounded-lg">
+              <h4 className="font-medium mb-2">Guia Rapido</h4>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li>- <strong>0x</strong>: Sem rollover</li>
+                <li>- <strong>1x</strong>: Rollover igual ao deposito (deposita R$ 20, rollover R$ 20)</li>
+                <li>- <strong>2x</strong>: Rollover dobro do deposito (deposita R$ 20, rollover R$ 40)</li>
+                <li>- <strong>3x</strong>: Rollover triplo do deposito (deposita R$ 20, rollover R$ 60)</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <Button
+              onClick={handleSave}
+              disabled={updateConfig.isPending}
+              data-testid="button-save-rollover"
+            >
+              {updateConfig.isPending ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              Salvar Configuracoes
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 function ManagersView() {
   const { toast } = useToast();
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -3808,6 +3930,8 @@ export default function AdminPage() {
         return <WheelConfigView />;
       case "gateway":
         return <PaymentGatewayView />;
+      case "rollover":
+        return <RolloverConfigView />;
       default:
         return <DashboardView />;
     }

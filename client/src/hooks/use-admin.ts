@@ -448,3 +448,50 @@ export function useSetAffiliateCommission() {
     },
   });
 }
+
+// ============================================
+// ROLLOVER CONFIG HOOKS
+// ============================================
+
+export function useRolloverConfig() {
+  return useQuery({
+    queryKey: ["rollover-config"],
+    queryFn: async () => {
+      const res = await fetch(`/api/${API_PREFIX}/adm/rollover`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch rollover config");
+      return res.json() as Promise<{ enabled: boolean; multiplier: number }>;
+    },
+  });
+}
+
+export function useUpdateRolloverConfig() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (data: { enabled: boolean; multiplier: number }) => {
+      const csrfToken = await getCsrfToken();
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (csrfToken) headers["x-csrf-token"] = csrfToken;
+
+      const res = await fetch(`/api/${API_PREFIX}/adm/rollover`, {
+        method: "PUT",
+        headers,
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.message || "Failed to update rollover config");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rollover-config"] });
+      toast({ title: "Sucesso", description: "Configurações de rollover atualizadas." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro", description: error.message || "Falha ao atualizar rollover.", variant: "destructive" });
+    },
+  });
+}

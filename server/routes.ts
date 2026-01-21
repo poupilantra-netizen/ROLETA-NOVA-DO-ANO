@@ -20,6 +20,7 @@ import {
   managerCommissions,
   paymentGatewayConfig,
   skipJumpConfig,
+  systemConfig as systemConfigTable,
 } from "@shared/schema";
 import { systemConfig } from "./internal";
 import { bspayService } from "./services/bspay";
@@ -1702,9 +1703,25 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Usuário não encontrado" });
     }
 
-    // Adicionar saldo ao usuário + Rollover (dobro do valor depositado)
-    const rolloverAmount = deposit.amount * 2;
-    const newRollover = (depositUser.balanceRollover || 0) + rolloverAmount;
+    // Buscar configurações de rollover
+    const [rolloverEnabledConfig] = await db
+      .select()
+      .from(systemConfigTable)
+      .where(eq(systemConfigTable.key, "rollover_enabled"));
+    const [rolloverMultiplierConfig] = await db
+      .select()
+      .from(systemConfigTable)
+      .where(eq(systemConfigTable.key, "rollover_multiplier"));
+    
+    const rolloverEnabled = rolloverEnabledConfig?.value === "true";
+    const rolloverMultiplier = parseFloat(rolloverMultiplierConfig?.value || "2");
+    
+    // Calcular rollover baseado nas configurações
+    let newRollover = depositUser.balanceRollover || 0;
+    if (rolloverEnabled && rolloverMultiplier > 0) {
+      const rolloverAmount = Math.round(deposit.amount * rolloverMultiplier);
+      newRollover += rolloverAmount;
+    }
     
     await db
       .update(users)
@@ -1718,7 +1735,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       usuario: depositUser.username,
       depositId: deposit.id,
       valor: `R$ ${(deposit.amount / 100).toFixed(2)}`,
-      rollover: `R$ ${(newRollover / 100).toFixed(2)}`,
+      rollover: rolloverEnabled ? `R$ ${(newRollover / 100).toFixed(2)} (${rolloverMultiplier}x)` : "desativado",
     });
 
     // ✅ PROCESSAR SKIP E COMISSÃO
@@ -2581,6 +2598,78 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     } catch (error: any) {
       console.error("❌ Erro ao atualizar pesos:", error);
       res.status(500).json({ message: "Erro ao atualizar pesos" });
+    }
+  });
+
+  // ============================================
+  // ROTAS: Configuração de Rollover
+  // ============================================
+
+  // GET configurações de rollover
+  app.get(`/api/${API_PREFIX}/adm/rollover`, requireAdmin, async (req, res) => {
+    try {
+      const [enabledConfig] = await db
+        .select()
+        .from(systemConfigTable)
+        .where(eq(systemConfigTable.key, "rollover_enabled"));
+
+      const [multiplierConfig] = await db
+        .select()
+        .from(systemConfigTable)
+        .where(eq(systemConfigTable.key, "rollover_multiplier"));
+
+      res.json({
+        enabled: enabledConfig?.value === "true",
+        multiplier: parseFloat(multiplierConfig?.value || "2"),
+      });
+    } catch (error: any) {
+      console.error("Erro ao buscar configurações de rollover:", error);
+      res.status(500).json({ message: "Erro ao buscar configurações" });
+    }
+  });
+
+  // PUT atualizar configurações de rollover
+  app.put(`/api/${API_PREFIX}/adm/rollover`, requireAdmin, auditLog("UPDATE_ROLLOVER_CONFIG"), async (req, res) => {
+    try {
+      const { enabled, multiplier } = req.body;
+
+      if (typeof enabled !== "boolean") {
+        return res.status(400).json({ message: "Campo 'enabled' deve ser boolean" });
+      }
+
+      if (typeof multiplier !== "number" || multiplier < 0 || multiplier > 10) {
+        return res.status(400).json({ message: "Multiplicador deve ser entre 0 e 10" });
+      }
+
+      // Upsert rollover_enabled
+      await db
+        .insert(systemConfigTable)
+        .values({ key: "rollover_enabled", value: String(enabled) })
+        .onConflictDoUpdate({
+          target: systemConfigTable.key,
+          set: { value: String(enabled), updatedAt: new Date() },
+        });
+
+      // Upsert rollover_multiplier
+      await db
+        .insert(systemConfigTable)
+        .values({ key: "rollover_multiplier", value: String(multiplier) })
+        .onConflictDoUpdate({
+          target: systemConfigTable.key,
+          set: { value: String(multiplier), updatedAt: new Date() },
+        });
+
+      console.log("✅ Configurações de rollover atualizadas:", { enabled, multiplier });
+
+      res.json({
+        success: true,
+        message: "Configurações de rollover atualizadas",
+        enabled,
+        multiplier,
+      });
+    } catch (error: any) {
+      console.error("Erro ao atualizar configurações de rollover:", error);
+      res.status(500).json({ message: "Erro ao atualizar configurações" });
     }
   });
 
@@ -3784,9 +3873,26 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           }
 
           const newBalance = userData.balance + amountInCents;
-          // Rollover = dobro do valor depositado
-          const rolloverAmount = amountInCents * 2;
-          const newRollover = (userData.balanceRollover || 0) + rolloverAmount;
+          
+          // Buscar configurações de rollover
+          const [rolloverEnabledConfig] = await db
+            .select()
+            .from(systemConfigTable)
+            .where(eq(systemConfigTable.key, "rollover_enabled"));
+          const [rolloverMultiplierConfig] = await db
+            .select()
+            .from(systemConfigTable)
+            .where(eq(systemConfigTable.key, "rollover_multiplier"));
+          
+          const rolloverEnabled = rolloverEnabledConfig?.value === "true";
+          const rolloverMultiplier = parseFloat(rolloverMultiplierConfig?.value || "2");
+          
+          // Calcular rollover baseado nas configurações
+          let newRollover = userData.balanceRollover || 0;
+          if (rolloverEnabled && rolloverMultiplier > 0) {
+            const rolloverAmount = Math.round(amountInCents * rolloverMultiplier);
+            newRollover += rolloverAmount;
+          }
 
           await db
             .update(users)
@@ -3798,7 +3904,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             depositId: deposit.id,
             valor: `R$ ${paidAmount.toFixed(2)}`,
             novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
-            rollover: `R$ ${(newRollover / 100).toFixed(2)}`,
+            rollover: rolloverEnabled ? `R$ ${(newRollover / 100).toFixed(2)} (${rolloverMultiplier}x)` : "desativado",
             timestamp: new Date().toISOString(),
           });
 
