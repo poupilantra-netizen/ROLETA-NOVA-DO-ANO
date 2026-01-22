@@ -497,6 +497,11 @@ export default function WalletPage() {
                     onSubmit={withdrawForm.handleSubmit(onWithdraw)}
                     className="space-y-4"
                   >
+                    <div className="bg-blue-500/10 border border-blue-500/30 p-3 rounded-md mb-2">
+                      <p className="text-sm text-blue-400">
+                        Saque mínimo: <span className="font-semibold">R$ 30,00</span>
+                      </p>
+                    </div>
                     <FormField
                       control={withdrawForm.control}
                       name="amount"
