@@ -4143,6 +4143,45 @@ export async function registerRoutes(httpServer: Server, app: Express) {
                   skipRatio: affiliate.skipRatio,
                 });
               }
+            } else if (affiliate && affiliate.role === "user") {
+              // ✅ BÔNUS "INDIQUE E GANHE" PARA USUÁRIOS NORMAIS
+              // Verificar se este é o primeiro depósito aprovado do indicado
+              const [existingDeposits] = await db
+                .select({ count: sql<number>`count(*)::int` })
+                .from(deposits)
+                .where(
+                  and(
+                    eq(deposits.userId, userData.id),
+                    eq(deposits.status, "approved")
+                  )
+                );
+
+              const isFirstDeposit = existingDeposits.count === 1; // Este depósito é o único aprovado
+
+              if (isFirstDeposit) {
+                // Creditar R$ 5,00 (500 centavos) ao usuário que indicou
+                const referralBonus = 500;
+
+                await db
+                  .update(users)
+                  .set({
+                    balance: sql`COALESCE(${users.balance}, 0) + ${referralBonus}`,
+                  })
+                  .where(eq(users.id, affiliate.id));
+
+                console.log("🎁 [WEBHOOK] Bônus Indique e Ganhe creditado:", {
+                  indicador: affiliate.username,
+                  indicado: userData.username,
+                  bonus: "R$ 5,00",
+                  primeiroDeposito: true,
+                });
+              } else {
+                console.log("ℹ️ [WEBHOOK] Indique e Ganhe: não é primeiro depósito", {
+                  indicador: affiliate.username,
+                  indicado: userData.username,
+                  totalDepositos: existingDeposits.count,
+                });
+              }
             }
           }
         }
