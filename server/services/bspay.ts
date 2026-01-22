@@ -124,8 +124,6 @@ export class BsPayService {
       payerQuestion: params.descricao,
       payer: {
         name: params.nome,
-        document: params.cpf,
-        email: "",
       },
       postbackUrl: params.urlnoty,
     };
