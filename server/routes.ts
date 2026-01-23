@@ -3742,16 +3742,22 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Detectar automaticamente o formato do webhook
       const isBsPayFormat = !!req.body?.requestBody;
-      const detectedProvider = isBsPayFormat ? "bspay" : "simplify";
+      const isAurenPayFormat = !!(req.body?.cashin || req.body?.cashout);
+      let detectedProvider = "simplify";
+      if (isBsPayFormat) detectedProvider = "bspay";
+      if (isAurenPayFormat) detectedProvider = "aurenpay";
 
       console.log(`=== WEBHOOK ${detectedProvider.toUpperCase()} RECEBIDO ===`);
       console.log("Headers:", JSON.stringify(req.headers, null, 2));
       console.log("Body:", JSON.stringify(req.body, null, 2));
 
       // Usar o serviço correto baseado no formato detectado
+      const { aurenpayService } = await import("./services/aurenpay");
       let gateway;
       if (isBsPayFormat) {
         gateway = bspayService;
+      } else if (isAurenPayFormat) {
+        gateway = aurenpayService;
       } else {
         gateway = simplifyService;
       }
@@ -3787,8 +3793,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       if (!deposit) {
         // Fallback: tentar buscar por external_id (DEP-...) se o transactionId falhar
+        // AurenPay usa cashin.external_reference, outros usam external_id ou requestBody.external_id
         const externalId = String(
-          req.body.external_id || req.body.requestBody?.external_id || "",
+          req.body.cashin?.external_reference ||
+          req.body.external_id || 
+          req.body.requestBody?.external_id || 
+          "",
         );
         console.log(
           "Depósito não encontrado por ID, tentando external_id:",
@@ -3806,7 +3816,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               "Depósito encontrado por external_id:",
               deposit.id,
             );
-            // Vincular o transactionId oficial (internal_id do Simplify)
+            // Vincular o transactionId oficial
             const finalId = String(transactionId || req.body.internal_id || "");
             if (finalId) {
               await db

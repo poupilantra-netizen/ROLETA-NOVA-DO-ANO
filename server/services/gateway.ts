@@ -4,8 +4,9 @@ import { paymentGatewayConfig } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { bspayService } from "./bspay";
 import { simplifyService } from "./simplify";
+import { aurenpayService } from "./aurenpay";
 
-type GatewayProvider = "bspay" | "simplify";
+type GatewayProvider = "bspay" | "simplify" | "aurenpay";
 
 interface GatewayService {
   loadCredentials(): Promise<void>;
@@ -50,6 +51,9 @@ class GatewayManager {
     } else if (provider === "simplify") {
       await simplifyService.loadCredentials();
       return simplifyService;
+    } else if (provider === "aurenpay") {
+      await aurenpayService.loadCredentials();
+      return aurenpayService;
     }
 
     throw new Error(`Gateway desconhecido: ${provider}`);
@@ -63,6 +67,8 @@ class GatewayManager {
       await bspayService.loadCredentials();
     } else if (provider === "simplify") {
       await simplifyService.loadCredentials();
+    } else if (provider === "aurenpay") {
+      await aurenpayService.loadCredentials();
     }
   }
 

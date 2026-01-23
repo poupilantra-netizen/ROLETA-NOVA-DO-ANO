@@ -3448,7 +3448,7 @@ function ManagersView() {
 
 function PaymentGatewayView() {
   const { toast } = useToast();
-  const [provider, setProvider] = useState<"bspay" | "simplify">("bspay");
+  const [provider, setProvider] = useState<"bspay" | "simplify" | "aurenpay">("bspay");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -3467,7 +3467,7 @@ function PaymentGatewayView() {
 
   useEffect(() => {
     if (config) {
-      setProvider((config.provider as "bspay" | "simplify") || "bspay");
+      setProvider((config.provider as "bspay" | "simplify" | "aurenpay") || "bspay");
       setClientId(config.clientId || "");
       setClientSecret(config.clientSecret || "");
     }
@@ -3630,13 +3630,14 @@ function PaymentGatewayView() {
           <div className="grid gap-4">
             <div>
               <Label htmlFor="provider">Gateway *</Label>
-              <Select value={provider} onValueChange={(val) => setProvider(val as "bspay" | "simplify")}>
+              <Select value={provider} onValueChange={(val) => setProvider(val as "bspay" | "simplify" | "aurenpay")}>
                 <SelectTrigger id="provider" data-testid="select-gateway-provider">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="bspay">BSPay</SelectItem>
                   <SelectItem value="simplify">SimplifyBR</SelectItem>
+                  <SelectItem value="aurenpay">AurenPay</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground mt-1">
