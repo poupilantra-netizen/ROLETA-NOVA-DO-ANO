@@ -166,7 +166,8 @@ export class AurenPayService {
 
   getAmount(payload: AurenPayWebhookPayload): number {
     if (payload.cashin) {
-      return payload.cashin.value_cents;
+      // Converter centavos para reais para manter consistência com BSPay/Simplify
+      return payload.cashin.value_cents / 100;
     }
     return 0;
   }
