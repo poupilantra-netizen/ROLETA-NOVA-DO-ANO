@@ -4291,9 +4291,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     try {
       const { provider, clientId, clientSecret } = req.body;
 
-      if (!provider || !["bspay", "simplify"].includes(provider)) {
+      if (!provider || !["bspay", "simplify", "aurenpay"].includes(provider)) {
         return res.status(400).json({
-          message: "Provider invalido. Use 'bspay' ou 'simplify'",
+          message: "Provider invalido. Use 'bspay', 'simplify' ou 'aurenpay'",
         });
       }
 
