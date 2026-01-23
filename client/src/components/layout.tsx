@@ -194,7 +194,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Telegram Support Button - Fixed Bottom Right */}
       <a
-        href="https://t.me/premiacao2026"
+        href="https://t.me/roleta2026_bot"
         target="_blank"
         rel="noopener noreferrer"
         className="fixed bottom-20 lg:bottom-6 right-4 z-40 flex flex-col items-center gap-0.5 group"
