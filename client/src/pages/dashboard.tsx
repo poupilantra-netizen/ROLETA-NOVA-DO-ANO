@@ -9,7 +9,7 @@ import Confetti from "react-confetti";
 import { useWindowSize } from "@/hooks/use-window-size";
 import { Trophy, Loader2, Frown, Wallet, ArrowDownToLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertUserSchema } from "@shared/schema";
@@ -44,6 +44,7 @@ export default function Dashboard() {
   const { mutate: claimPrize } = useClaimPrize();
   const { mutate: register, isPending: isRegisterPending } = useRegister();
   const { mutate: login, isPending: isLoginPending } = useLogin();
+  const [, navigate] = useLocation();
   const [activeWheel, setActiveWheel] = useState<"small" | "big">("small");
   const [betAmount, setBetAmount] = useState(500); // Default: R$ 5
 
@@ -106,10 +107,9 @@ export default function Dashboard() {
   const handleSpin = async () => {
     if (isSpinning) return;
 
-    // Se o usuário não estiver logado, abrir modal de login/cadastro
+    // Se o usuário não estiver logado, redirecionar para página de login
     if (!user) {
-      setShowAuthModal(true);
-      setAuthMode("signup");
+      navigate("/auth");
       return;
     }
 
@@ -307,24 +307,19 @@ export default function Dashboard() {
         style={{ visibility: user ? "hidden" : "visible" }}
       >
         {/* Login Button */}
-        <Button
-          onClick={() => {
-            setShowAuthModal(true);
-            setAuthMode("login");
-          }}
-          data-testid="button-login-corner"
-          variant="casino"
-          className="h-9 sm:h-10 px-4 sm:px-5 font-bold text-xs sm:text-sm rounded-lg hover:scale-105 active:scale-95 transition-all duration-200 shadow-lg"
-        >
-          LOGIN
-        </Button>
+        <Link href="/auth">
+          <Button
+            data-testid="button-login-corner"
+            variant="casino"
+            className="h-9 sm:h-10 px-4 sm:px-5 font-bold text-xs sm:text-sm rounded-lg hover:scale-105 active:scale-95 transition-all duration-200 shadow-lg"
+          >
+            LOGIN
+          </Button>
+        </Link>
 
         {/* Register Button */}
-        <button
-          onClick={() => {
-            setShowAuthModal(true);
-            setAuthMode("signup");
-          }}
+        <Link
+          href="/auth"
           data-testid="button-register-mobile"
           className="hover:scale-105 active:scale-95 transition-all duration-200"
         >
@@ -333,7 +328,7 @@ export default function Dashboard() {
             alt="Cadastre-se"
             className="h-9 sm:h-10 w-auto"
           />
-        </button>
+        </Link>
       </div>
 
       {/* Action Buttons - Mobile only, positioned above footer, only if logged in */}
