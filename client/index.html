@@ -79,32 +79,5 @@
     
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script>
-      // Hide loading screen when React app is ready
-      window.addEventListener('load', function() {
-        setTimeout(function() {
-          var loadingScreen = document.getElementById('loading-screen');
-          if (loadingScreen) {
-            loadingScreen.classList.add('hidden');
-            setTimeout(function() {
-              loadingScreen.remove();
-            }, 300);
-          }
-        }, 500);
-      });
-      
-      // Auto-refresh if page takes too long to load (possible cache issue)
-      var loadTimeout = setTimeout(function() {
-        if (document.getElementById('root').innerHTML === '') {
-          console.log('Page took too long, forcing refresh...');
-          location.reload(true);
-        }
-      }, 10000);
-      
-      // Clear timeout if app loads successfully
-      window.addEventListener('DOMContentLoaded', function() {
-        clearTimeout(loadTimeout);
-      });
-    </script>
   </body>
 </html>
