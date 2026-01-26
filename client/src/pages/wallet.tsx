@@ -840,7 +840,7 @@ export default function WalletPage() {
             </div>
 
             <a
-              href="https://t.me/roleta2026_bot"
+              href="https://t.me/premiacao2026"
               target="_blank"
               rel="noopener noreferrer"
               className="block"
