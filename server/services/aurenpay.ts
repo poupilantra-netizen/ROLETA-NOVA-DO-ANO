@@ -104,12 +104,13 @@ export class AurenPayService {
     }
 
     console.log("AurenPay createCharge request:", JSON.stringify(requestBody, null, 2));
+    console.log("AurenPay credentials - CI:", this.clientId, "CS length:", this.clientSecret?.length);
 
     const response = await fetch(`${this.baseUrl}/pix/qrcode`, {
       method: "POST",
       headers: {
-        "ci": this.clientId,
-        "cs": this.clientSecret,
+        "CI": this.clientId,
+        "CS": this.clientSecret,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(requestBody),
@@ -195,8 +196,8 @@ export class AurenPayService {
     const response = await fetch(`${this.baseUrl}/pix/payment`, {
       method: "POST",
       headers: {
-        "ci": this.clientId,
-        "cs": this.clientSecret,
+        "CI": this.clientId,
+        "CS": this.clientSecret,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(requestBody),
@@ -226,8 +227,8 @@ export class AurenPayService {
     const response = await fetch(`${this.baseUrl}/pix/cashin/consult`, {
       method: "POST",
       headers: {
-        "ci": this.clientId,
-        "cs": this.clientSecret,
+        "CI": this.clientId,
+        "CS": this.clientSecret,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ external_id: externalId }),
@@ -249,8 +250,8 @@ export class AurenPayService {
     const response = await fetch(`${this.baseUrl}/pix/cashout/consult`, {
       method: "POST",
       headers: {
-        "ci": this.clientId,
-        "cs": this.clientSecret,
+        "CI": this.clientId,
+        "CS": this.clientSecret,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ external_id: externalId }),
