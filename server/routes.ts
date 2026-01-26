@@ -4286,7 +4286,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Atualizar configuracao do gateway
-  app.put(ROUTES.admin.paymentGateway, requireAdmin, require2FA, async (req, res) => {
+  app.put(ROUTES.admin.paymentGateway, requireAdmin, async (req, res) => {
     const admin = req.user as any;
     try {
       const { provider, clientId, clientSecret } = req.body;
