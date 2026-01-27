@@ -34,6 +34,7 @@ import carnivalBg from "@assets/gemini-image-2_Brazilian_carnival_illustrated_ba
 import carnivalBgMobile from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491802987.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
+import spinButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_41_09_(1)_1769492531063.png";
 // ✅ Importar lista de prêmios da configuração centralizada
 import { WHEEL_ITEMS_SMALL, WHEEL_ITEMS_BIG } from "@shared/wheel-config";
 
@@ -224,17 +225,19 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Spin Button */}
-          <Button
-            size="lg"
-            className="w-full h-16 px-16 text-2xl tracking-wide rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] btn-carnival-spin btn-glow-spin"
+          {/* Spin Button - Image */}
+          <button
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
+            className="w-full max-w-[320px] relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+            data-testid="button-spin-desktop"
           >
-            {isSpinning || (!!prizeResult && !showWinModal)
-              ? "GIRANDO..."
-              : "GIRAR AGORA"}
-          </Button>
+            <img 
+              src={spinButtonImg} 
+              alt="Girar Agora" 
+              className={`w-full h-auto ${isSpinning || (!!prizeResult && !showWinModal) ? "animate-pulse" : ""}`}
+            />
+          </button>
         </div>
 
         {/* Right Side - Wheel */}
@@ -442,16 +445,19 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Spin Button */}
-          <Button
-            className="w-full h-10 sm:h-12 text-base sm:text-lg rounded-lg sm:rounded-xl btn-carnival-spin btn-glow-spin"
+          {/* Spin Button - Image */}
+          <button
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
+            className="w-full relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+            data-testid="button-spin-mobile"
           >
-            {isSpinning || (!!prizeResult && !showWinModal)
-              ? "GIRANDO..."
-              : "GIRAR AGORA"}
-          </Button>
+            <img 
+              src={spinButtonImg} 
+              alt="Girar Agora" 
+              className={`w-full h-auto ${isSpinning || (!!prizeResult && !showWinModal) ? "animate-pulse" : ""}`}
+            />
+          </button>
         </div>
       </div>
 
