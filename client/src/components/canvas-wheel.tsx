@@ -109,124 +109,103 @@ export function CanvasWheel({
     };
   }, [isIdle]);
 
-  // ✅ Animação da roleta interna - UNIFICADA
-  // Quando idle: rotação lenta contínua
-  // Quando tem target: animação controlada para parar no prêmio
+  // ✅ Animação idle da roleta interna (quando não está girando para resultado)
   useEffect(() => {
-    // Se tem target angle, fazer animação controlada
-    if (innerTargetAngle !== null && innerSpinning) {
-      // Parar qualquer animação anterior
+    // Só fazer idle se não estiver animando para resultado
+    if (isInnerAnimatingRef.current || innerTargetAngle !== null) {
+      return;
+    }
+
+    let startTime: number | null = null;
+    const startDeg = innerCurrentRotationRef.current;
+    
+    const animateIdle = (timestamp: number) => {
+      if (isInnerAnimatingRef.current) return; // Parar se animação controlada começou
+      
+      if (!startTime) startTime = timestamp;
+      const elapsed = timestamp - startTime;
+      
+      // 1 rotação a cada 8 segundos (anti-horário)
+      const rotation = startDeg - (elapsed / 8000) * 360;
+      innerCurrentRotationRef.current = rotation;
+      setInnerWheelRotation(rotation);
+      
+      innerWheelAnimationRef.current = requestAnimationFrame(animateIdle);
+    };
+    
+    innerWheelAnimationRef.current = requestAnimationFrame(animateIdle);
+
+    return () => {
       if (innerWheelAnimationRef.current) {
         cancelAnimationFrame(innerWheelAnimationRef.current);
         innerWheelAnimationRef.current = null;
       }
-      if (innerAnimationRef.current) {
-        cancelAnimationFrame(innerAnimationRef.current);
-        innerAnimationRef.current = null;
-      }
+    };
+  }, [innerTargetAngle]);
 
-      // Usar a rotação atual como ponto de partida
-      const startDeg = innerCurrentRotationRef.current;
-      const startRad = (startDeg * Math.PI) / 180;
-      
-      // Calcular rotação final para parar no prêmio
-      const currentDegNormalized = ((startDeg % 360) + 360) % 360;
-      const whereIsNowDeg = (innerTargetAngle + currentDegNormalized) % 360;
-      const angleToRotateBackDeg = (360 - whereIsNowDeg) % 360;
-      const angleToRotateBackRad = (angleToRotateBackDeg * Math.PI) / 180;
+  // ✅ Animação controlada da roleta interna (quando tem target angle)
+  useEffect(() => {
+    if (innerTargetAngle === null) return;
 
-      const numSpins = 5 + Math.floor(Math.random() * 3);
-      const fullRotations = 2 * Math.PI * numSpins;
-      const finalRotation = startRad + fullRotations + angleToRotateBackRad;
-
-      const overshootDeg = 30;
-      const overshootRad = (overshootDeg * Math.PI) / 180;
-      const overshootTarget = finalRotation + overshootRad;
-      
-      const mainSpinDuration = 4000;
-      const bounceBackDuration = 1500;
-      const totalDuration = mainSpinDuration + bounceBackDuration;
-
-      const easeOut = (t: number): number => 1 - Math.pow(1 - t, 3);
-
-      let animStart = 0;
-      isInnerAnimatingRef.current = true;
-      setInnerShowGlow(false);
-
-      const runControlledAnimation = (timestamp: number) => {
-        if (!animStart) animStart = timestamp;
-        const elapsed = timestamp - animStart;
-        const progress = Math.min(elapsed / totalDuration, 1);
-
-        let currentRotation: number;
-        
-        if (elapsed < mainSpinDuration) {
-          const phase1Progress = elapsed / mainSpinDuration;
-          const easedProgress = easeOut(phase1Progress);
-          currentRotation = startRad + (overshootTarget - startRad) * easedProgress;
-        } else {
-          const phase2Elapsed = elapsed - mainSpinDuration;
-          const phase2Progress = Math.min(phase2Elapsed / bounceBackDuration, 1);
-          const easedBounce = phase2Progress < 0.5 
-            ? 2 * phase2Progress * phase2Progress 
-            : 1 - Math.pow(-2 * phase2Progress + 2, 2) / 2;
-          currentRotation = overshootTarget - (overshootRad * easedBounce);
-        }
-
-        const rotationDeg = (currentRotation * 180) / Math.PI;
-        innerCurrentRotationRef.current = rotationDeg;
-        setInnerWheelRotation(rotationDeg);
-
-        if (progress < 1) {
-          innerAnimationRef.current = requestAnimationFrame(runControlledAnimation);
-        } else {
-          isInnerAnimatingRef.current = false;
-          const finalDeg = (finalRotation * 180) / Math.PI;
-          innerCurrentRotationRef.current = finalDeg;
-          setInnerWheelRotation(finalDeg);
-          setInnerShowGlow(true);
-          setTimeout(() => setInnerShowGlow(false), 1500);
-        }
-      };
-
-      innerAnimationRef.current = requestAnimationFrame(runControlledAnimation);
-
-      return () => {
-        if (innerAnimationRef.current) {
-          cancelAnimationFrame(innerAnimationRef.current);
-        }
-      };
-    } else {
-      // Animação idle - rotação lenta contínua
-      if (innerAnimationRef.current) {
-        cancelAnimationFrame(innerAnimationRef.current);
-        innerAnimationRef.current = null;
-      }
-
-      let startTime: number | null = null;
-      const startDeg = innerCurrentRotationRef.current;
-      
-      const animateIdle = (timestamp: number) => {
-        if (!startTime) startTime = timestamp;
-        const elapsed = timestamp - startTime;
-        
-        // 1 rotação a cada 8 segundos (anti-horário)
-        const rotation = startDeg - (elapsed / 8000) * 360;
-        innerCurrentRotationRef.current = rotation;
-        setInnerWheelRotation(rotation);
-        
-        innerWheelAnimationRef.current = requestAnimationFrame(animateIdle);
-      };
-      
-      innerWheelAnimationRef.current = requestAnimationFrame(animateIdle);
-
-      return () => {
-        if (innerWheelAnimationRef.current) {
-          cancelAnimationFrame(innerWheelAnimationRef.current);
-        }
-      };
+    // Parar animação idle
+    if (innerWheelAnimationRef.current) {
+      cancelAnimationFrame(innerWheelAnimationRef.current);
+      innerWheelAnimationRef.current = null;
     }
-  }, [innerTargetAngle, innerSpinning]);
+
+    // Usar a rotação atual como ponto de partida
+    const startDeg = innerCurrentRotationRef.current;
+    
+    // Calcular rotação final para parar no prêmio
+    // O prêmio está no ângulo innerTargetAngle da roleta
+    // Precisamos girar a roleta para que esse ângulo fique no topo (0°)
+    const targetDeg = innerTargetAngle;
+    
+    // Adicionar voltas extras (5-7 voltas)
+    const numSpins = 5 + Math.floor(Math.random() * 3);
+    const extraRotation = numSpins * 360;
+    
+    // A roleta gira no sentido anti-horário (valores negativos)
+    // Para o prêmio aparecer no topo, precisamos que a rotação seja -targetDeg
+    const finalDeg = startDeg - extraRotation - targetDeg;
+    
+    const duration = 5500; // 5.5 segundos
+    let animStart = 0;
+    isInnerAnimatingRef.current = true;
+    setInnerShowGlow(false);
+
+    const easeOutQuart = (t: number): number => 1 - Math.pow(1 - t, 4);
+
+    const runAnimation = (timestamp: number) => {
+      if (!animStart) animStart = timestamp;
+      const elapsed = timestamp - animStart;
+      const progress = Math.min(elapsed / duration, 1);
+      const easedProgress = easeOutQuart(progress);
+
+      const currentDeg = startDeg + (finalDeg - startDeg) * easedProgress;
+      innerCurrentRotationRef.current = currentDeg;
+      setInnerWheelRotation(currentDeg);
+
+      if (progress < 1) {
+        innerAnimationRef.current = requestAnimationFrame(runAnimation);
+      } else {
+        isInnerAnimatingRef.current = false;
+        innerCurrentRotationRef.current = finalDeg;
+        setInnerWheelRotation(finalDeg);
+        setInnerShowGlow(true);
+        setTimeout(() => setInnerShowGlow(false), 1500);
+      }
+    };
+
+    innerAnimationRef.current = requestAnimationFrame(runAnimation);
+
+    return () => {
+      if (innerAnimationRef.current) {
+        cancelAnimationFrame(innerAnimationRef.current);
+        innerAnimationRef.current = null;
+      }
+    };
+  }, [innerTargetAngle]);
 
   useEffect(() => {
     const updateSize = () => {
