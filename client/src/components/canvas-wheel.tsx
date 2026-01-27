@@ -126,13 +126,13 @@ export function CanvasWheel({
       const width = window.innerWidth;
       const height = window.innerHeight;
       if (width >= 1280) {
-        setWheelSize(Math.min(850, height - 100));
+        setWheelSize(Math.min(900, height - 80));
       } else if (width >= 1024) {
-        setWheelSize(Math.min(750, height - 80));
+        setWheelSize(Math.min(800, height - 60));
       } else if (width >= 768) {
-        setWheelSize(680);
+        setWheelSize(720);
       } else {
-        setWheelSize(Math.min(width - 8, 500));
+        setWheelSize(Math.min(width - 4, 520));
       }
     };
     updateSize();
@@ -335,7 +335,7 @@ export function CanvasWheel({
           alt="Pointer"
           className="absolute z-20 w-14 h-14 md:w-16 md:h-16 object-contain pointer-events-none"
           style={{
-            top: "-48px",
+            top: "-52px",
             left: "50%",
             transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
             filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
@@ -376,8 +376,8 @@ export function CanvasWheel({
             alt="Money Wheel"
             className="absolute rounded-full object-cover select-none pointer-events-none"
             style={{
-              width: wheelSize * 0.5,
-              height: wheelSize * 0.5,
+              width: wheelSize * 0.38,
+              height: wheelSize * 0.38,
               top: "50%",
               left: "50%",
               transform: `translate(-50%, -50%) rotate(${innerWheelRotation}deg)`,
