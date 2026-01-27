@@ -38,7 +38,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col bg-background">
       {/* Mobile Header */}
       <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-[#0a1628] via-[#0f1d32] to-[#0a1628] backdrop-blur-xl border-b border-[#C9A962]/40 shadow-[0_4px_30px_rgba(201,169,98,0.15)]">
-        <div className="flex items-center justify-between px-3 sm:px-4 h-12 sm:h-14">
+        <div className="flex items-center justify-between px-3 sm:px-4 h-14 sm:h-16">
           {/* Logo with glow effect */}
           <Link href="/dashboard">
             <h1 className="text-base sm:text-lg font-display font-black tracking-wide gold-gradient-text drop-shadow-[0_0_12px_rgba(255,215,0,0.8)] cursor-pointer">
