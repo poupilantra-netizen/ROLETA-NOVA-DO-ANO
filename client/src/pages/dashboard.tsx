@@ -297,7 +297,7 @@ export default function Dashboard() {
         style={{
           backgroundImage: `url(${carnivalBgMobile})`,
           backgroundSize: "contain",
-          backgroundPosition: "top center",
+          backgroundPosition: "center 8%",
           backgroundRepeat: "no-repeat",
           backgroundColor: "#1a0a2e",
         }}
