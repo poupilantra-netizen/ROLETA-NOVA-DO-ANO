@@ -183,21 +183,21 @@ export default function Dashboard() {
         {/* Left Side - Controls */}
         <div className="flex flex-col items-center gap-6 z-30">
           {/* Bet Selection */}
-          <div className="flex flex-col items-center gap-4 bg-[#1a365d]/90 backdrop-blur-md rounded-xl border-2 border-[#C9A962]/30 px-8 py-6 shadow-xl">
+          <div className="flex flex-col items-center gap-4 bg-black/60 backdrop-blur-md rounded-xl border-2 border-white/20 px-8 py-6 shadow-xl">
             <span className="text-lg text-white/90 font-bold">Escolha sua aposta:</span>
             <div className="flex gap-3">
               {activeWheel === "small" ? (
                 <>
                   <Button
                     data-testid="button-bet-500"
-                    className={`h-12 px-10 text-lg font-bold rounded-lg transition-all shadow-md ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"}`}
+                    className={`h-12 px-10 text-lg rounded-lg transition-all shadow-md ${betAmount === 500 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
                     onClick={() => setBetAmount(500)}
                   >
                     R$ 5
                   </Button>
                   <Button
                     data-testid="button-bet-1000"
-                    className={`h-12 px-10 text-lg font-bold rounded-lg transition-all shadow-md ${betAmount === 1000 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"}`}
+                    className={`h-12 px-10 text-lg rounded-lg transition-all shadow-md ${betAmount === 1000 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
                     onClick={() => setBetAmount(1000)}
                   >
                     R$ 10
@@ -207,14 +207,14 @@ export default function Dashboard() {
                 <>
                   <Button
                     data-testid="button-bet-300"
-                    className={`h-12 px-10 text-lg font-bold rounded-lg transition-all shadow-md ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"}`}
+                    className={`h-12 px-10 text-lg rounded-lg transition-all shadow-md ${betAmount === 300 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
                     onClick={() => setBetAmount(300)}
                   >
                     R$ 3
                   </Button>
                   <Button
                     data-testid="button-bet-500-big"
-                    className={`h-12 px-10 text-lg font-bold rounded-lg transition-all shadow-md ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#0f1a2d] border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d]"}`}
+                    className={`h-12 px-10 text-lg rounded-lg transition-all shadow-md ${betAmount === 500 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
                     onClick={() => setBetAmount(500)}
                   >
                     R$ 5
@@ -227,7 +227,7 @@ export default function Dashboard() {
           {/* Spin Button */}
           <Button
             size="lg"
-            className="w-full h-16 px-16 text-2xl font-black tracking-wide bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] border-2 border-[#A67C00] btn-glow-spin"
+            className="w-full h-16 px-16 text-2xl tracking-wide rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] btn-carnival-spin btn-glow-spin"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >
@@ -244,10 +244,10 @@ export default function Dashboard() {
             <Button
               data-testid="button-wheel-small"
               onClick={() => setActiveWheel("small")}
-              className={`h-11 px-8 text-base font-bold rounded-xl transition-all ${
+              className={`h-11 px-8 text-base rounded-xl transition-all ${
                 activeWheel === "small"
-                  ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
-                  : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d] shadow-lg"
+                  ? "btn-carnival-prizes"
+                  : "btn-carnival-prizes-inactive"
               }`}
             >
               Roleta Prêmios
@@ -255,10 +255,10 @@ export default function Dashboard() {
             <Button
               data-testid="button-wheel-big"
               onClick={() => setActiveWheel("big")}
-              className={`h-11 px-8 text-base font-bold rounded-xl transition-all ${
+              className={`h-11 px-8 text-base rounded-xl transition-all ${
                 activeWheel === "big"
-                  ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
-                  : "bg-[#1a365d]/90 border-2 border-[#C9A962]/30 text-white/80 hover:bg-[#1a365d] shadow-lg"
+                  ? "btn-carnival-money"
+                  : "btn-carnival-money-inactive"
               }`}
             >
               Roleta Dinheiro
@@ -337,8 +337,7 @@ export default function Dashboard() {
           {user.role !== "affiliate" && (
             <Link href="/wallet">
               <Button
-                variant="casino"
-                className="h-9 sm:h-10 px-3 sm:px-4 font-bold text-xs sm:text-sm rounded-lg shadow-lg shadow-yellow-500/20"
+                className="h-9 sm:h-10 px-3 sm:px-4 text-xs sm:text-sm rounded-lg btn-carnival-deposit"
                 data-testid="button-deposit-mobile"
               >
                 <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" />
@@ -350,8 +349,7 @@ export default function Dashboard() {
           {/* Withdraw Button */}
           <Link href="/wallet?tab=withdraw">
             <Button
-              variant="outline"
-              className="h-9 sm:h-10 px-3 sm:px-4 font-bold text-xs sm:text-sm rounded-lg border-green-500/50 text-green-400 bg-black/70 backdrop-blur-sm shadow-lg"
+              className="h-9 sm:h-10 px-3 sm:px-4 text-xs sm:text-sm rounded-lg btn-carnival-withdraw"
               data-testid="button-withdraw-mobile"
             >
               <ArrowDownToLine className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" />
@@ -368,10 +366,10 @@ export default function Dashboard() {
           <Button
             data-testid="button-wheel-small-mobile"
             onClick={() => setActiveWheel("small")}
-            className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg transition-all ${
+            className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm rounded-lg transition-all ${
               activeWheel === "small"
-                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
-                : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
+                ? "btn-carnival-prizes"
+                : "btn-carnival-prizes-inactive"
             }`}
           >
             Prêmios
@@ -379,10 +377,10 @@ export default function Dashboard() {
           <Button
             data-testid="button-wheel-big-mobile"
             onClick={() => setActiveWheel("big")}
-            className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg transition-all ${
+            className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm rounded-lg transition-all ${
               activeWheel === "big"
-                ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00] btn-glow-gold"
-                : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"
+                ? "btn-carnival-money"
+                : "btn-carnival-money-inactive"
             }`}
           >
             Dinheiro
@@ -411,14 +409,14 @@ export default function Dashboard() {
               <>
                 <Button
                   data-testid="button-bet-500-mobile"
-                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm rounded-lg ${betAmount === 500 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
                 </Button>
                 <Button
                   data-testid="button-bet-1000-mobile"
-                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg ${betAmount === 1000 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm rounded-lg ${betAmount === 1000 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
                   onClick={() => setBetAmount(1000)}
                 >
                   R$ 10
@@ -428,14 +426,14 @@ export default function Dashboard() {
               <>
                 <Button
                   data-testid="button-bet-300-mobile"
-                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg ${betAmount === 300 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm rounded-lg ${betAmount === 300 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
                   onClick={() => setBetAmount(300)}
                 >
                   R$ 3
                 </Button>
                 <Button
                   data-testid="button-bet-500-mobile-big"
-                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm font-bold rounded-lg ${betAmount === 500 ? "bg-[#C9A962] text-[#1a365d] border-2 border-[#A67C00]" : "bg-[#1a365d]/90 border border-[#C9A962]/30 text-white/80"}`}
+                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm rounded-lg ${betAmount === 500 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   R$ 5
@@ -446,7 +444,7 @@ export default function Dashboard() {
 
           {/* Spin Button */}
           <Button
-            className="w-full h-10 sm:h-12 text-base sm:text-lg font-black bg-[#C9A962] hover:bg-[#D4AF37] text-[#1a365d] rounded-lg sm:rounded-xl border-2 border-[#A67C00] btn-glow-spin"
+            className="w-full h-10 sm:h-12 text-base sm:text-lg rounded-lg sm:rounded-xl btn-carnival-spin btn-glow-spin"
             onClick={handleSpin}
             disabled={isSpinning || (!!prizeResult && !showWinModal)}
           >

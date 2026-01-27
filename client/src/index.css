@@ -71,6 +71,81 @@
   .casino-card {
     @apply bg-card/80 backdrop-blur-md border border-white/10 shadow-xl;
   }
+
+  /* Carnival Theme Buttons */
+  .btn-carnival-spin {
+    background: linear-gradient(135deg, #FF6B9D 0%, #C850C0 50%, #4158D0 100%);
+    color: white;
+    font-weight: 800;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    border: 2px solid rgba(255,255,255,0.3);
+    box-shadow: 
+      0 4px 15px rgba(200, 80, 192, 0.4),
+      inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+
+  .btn-carnival-spin:hover {
+    background: linear-gradient(135deg, #FF85AD 0%, #D860D0 50%, #5168E0 100%);
+    box-shadow: 
+      0 6px 20px rgba(200, 80, 192, 0.5),
+      inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+
+  .btn-carnival-prizes {
+    background: linear-gradient(135deg, #FF6B9D 0%, #E91E8C 100%);
+    color: white;
+    font-weight: 700;
+    border: 2px solid #FF85AD;
+  }
+
+  .btn-carnival-prizes-inactive {
+    background: rgba(255, 107, 157, 0.2);
+    color: #FF85AD;
+    border: 1px solid rgba(255, 107, 157, 0.4);
+  }
+
+  .btn-carnival-money {
+    background: linear-gradient(135deg, #00D26A 0%, #00A854 100%);
+    color: white;
+    font-weight: 700;
+    border: 2px solid #00E878;
+  }
+
+  .btn-carnival-money-inactive {
+    background: rgba(0, 210, 106, 0.2);
+    color: #00E878;
+    border: 1px solid rgba(0, 210, 106, 0.4);
+  }
+
+  .btn-carnival-bet-active {
+    background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+    color: #1a1a2e;
+    font-weight: 700;
+    border: 2px solid #FFE44D;
+    box-shadow: 0 2px 10px rgba(255, 215, 0, 0.4);
+  }
+
+  .btn-carnival-bet-inactive {
+    background: rgba(255, 215, 0, 0.15);
+    color: #FFD700;
+    border: 1px solid rgba(255, 215, 0, 0.3);
+  }
+
+  .btn-carnival-deposit {
+    background: linear-gradient(135deg, #FFD700 0%, #FF8C00 100%);
+    color: #1a1a2e;
+    font-weight: 700;
+    border: 2px solid #FFE44D;
+    box-shadow: 0 4px 15px rgba(255, 140, 0, 0.4);
+  }
+
+  .btn-carnival-withdraw {
+    background: linear-gradient(135deg, #00D26A 0%, #00A854 100%);
+    color: white;
+    font-weight: 700;
+    border: 2px solid #00E878;
+    box-shadow: 0 4px 15px rgba(0, 168, 84, 0.4);
+  }
 }
 
 /* Hide Scrollbars */
