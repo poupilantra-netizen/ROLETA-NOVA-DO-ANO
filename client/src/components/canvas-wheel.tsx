@@ -126,13 +126,13 @@ export function CanvasWheel({
       const width = window.innerWidth;
       const height = window.innerHeight;
       if (width >= 1280) {
-        setWheelSize(Math.min(680, height - 200));
+        setWheelSize(Math.min(720, height - 180));
       } else if (width >= 1024) {
-        setWheelSize(Math.min(600, height - 180));
+        setWheelSize(Math.min(650, height - 160));
       } else if (width >= 768) {
-        setWheelSize(520);
+        setWheelSize(560);
       } else {
-        setWheelSize(Math.min(380, width - 20));
+        setWheelSize(Math.min(420, width - 16));
       }
     };
     updateSize();
@@ -335,7 +335,7 @@ export function CanvasWheel({
           alt="Pointer"
           className="absolute z-20 w-14 h-14 md:w-16 md:h-16 object-contain pointer-events-none"
           style={{
-            top: "-28px",
+            top: "-38px",
             left: "50%",
             transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
             filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
