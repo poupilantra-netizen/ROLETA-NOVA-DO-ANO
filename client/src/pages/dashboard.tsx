@@ -246,32 +246,6 @@ export default function Dashboard() {
 
         {/* Right Side - Wheel */}
         <div className="flex flex-col items-center">
-          {/* Wheel Selector - Above wheel */}
-          <div className="flex gap-3 mb-4 z-30">
-            <Button
-              data-testid="button-wheel-small"
-              onClick={() => setActiveWheel("small")}
-              className={`h-11 px-8 text-base rounded-xl transition-all ${
-                activeWheel === "small"
-                  ? "btn-carnival-prizes"
-                  : "btn-carnival-prizes-inactive"
-              }`}
-            >
-              Roleta Prêmios
-            </Button>
-            <Button
-              data-testid="button-wheel-big"
-              onClick={() => setActiveWheel("big")}
-              className={`h-11 px-8 text-base rounded-xl transition-all ${
-                activeWheel === "big"
-                  ? "btn-carnival-money"
-                  : "btn-carnival-money-inactive"
-              }`}
-            >
-              Roleta Dinheiro
-            </Button>
-          </div>
-
           {/* Wheel - Only renders on desktop */}
           {isDesktop && (
             <div className="relative flex items-center justify-center">
@@ -366,32 +340,6 @@ export default function Dashboard() {
 
       {/* Mobile Layout: Compact and centered */}
       <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100vh-6.5rem)] sm:h-[calc(100vh-7rem)] relative z-10 px-2 sm:px-4 pt-2 sm:pt-4">
-        {/* Wheel Selector - Mobile */}
-        <div className="flex gap-1.5 sm:gap-2 w-full max-w-[260px] sm:max-w-[300px] mb-2 sm:mb-3">
-          <Button
-            data-testid="button-wheel-small-mobile"
-            onClick={() => setActiveWheel("small")}
-            className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm rounded-lg transition-all ${
-              activeWheel === "small"
-                ? "btn-carnival-prizes"
-                : "btn-carnival-prizes-inactive"
-            }`}
-          >
-            Prêmios
-          </Button>
-          <Button
-            data-testid="button-wheel-big-mobile"
-            onClick={() => setActiveWheel("big")}
-            className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm rounded-lg transition-all ${
-              activeWheel === "big"
-                ? "btn-carnival-money"
-                : "btn-carnival-money-inactive"
-            }`}
-          >
-            Dinheiro
-          </Button>
-        </div>
-
         {/* Wheel - Centered - Only renders on mobile */}
         {!isDesktop && (
           <div className="relative flex items-center justify-center">

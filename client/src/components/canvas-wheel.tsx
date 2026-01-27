@@ -369,22 +369,24 @@ export function CanvasWheel({
           draggable="false"
         />
         
-        {/* Roleta Interna de Dinheiro - Centralizada, gira em sentido anti-horário */}
-        <img
-          src={innerMoneyWheel}
-          alt="Money Wheel"
-          className="absolute rounded-full object-cover select-none pointer-events-none"
-          style={{
-            width: wheelSize * 0.5,
-            height: wheelSize * 0.5,
-            top: "50%",
-            left: "50%",
-            transform: `translate(-50%, -50%) rotate(${innerWheelRotation}deg)`,
-            filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))",
-            zIndex: 15,
-          }}
-          draggable="false"
-        />
+        {/* Roleta Interna de Dinheiro - Apenas na roleta de prêmios (small) */}
+        {wheelType === "small" && (
+          <img
+            src={innerMoneyWheel}
+            alt="Money Wheel"
+            className="absolute rounded-full object-cover select-none pointer-events-none"
+            style={{
+              width: wheelSize * 0.5,
+              height: wheelSize * 0.5,
+              top: "50%",
+              left: "50%",
+              transform: `translate(-50%, -50%) rotate(${innerWheelRotation}deg)`,
+              filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))",
+              zIndex: 15,
+            }}
+            draggable="false"
+          />
+        )}
         
       </div>
     </div>
