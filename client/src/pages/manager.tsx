@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import carnivalBg from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491651392.jpg";
+import carnivalBgMobile from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491802987.jpg";
 
 interface ManagerStats {
   manager: {
@@ -233,11 +234,20 @@ export default function ManagerPanel() {
 
   return (
     <div className="min-h-screen relative">
-      {/* Background */}
+      {/* Background - Desktop */}
       <div 
-        className="fixed inset-0"
+        className="hidden md:block fixed inset-0"
         style={{
           backgroundImage: `url(${carnivalBg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      />
+      {/* Background - Mobile */}
+      <div 
+        className="md:hidden fixed inset-0"
+        style={{
+          backgroundImage: `url(${carnivalBgMobile})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}

@@ -31,6 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import carnivalBg from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491651392.jpg";
+import carnivalBgMobile from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491802987.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 // ✅ Importar lista de prêmios da configuração centralizada
@@ -280,11 +281,20 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Background image */}
+      {/* Background image - Desktop */}
       <div
-        className="fixed inset-0 z-0 pointer-events-none"
+        className="hidden md:block fixed inset-0 z-0 pointer-events-none"
         style={{
           backgroundImage: `url(${carnivalBg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      />
+      {/* Background image - Mobile */}
+      <div
+        className="md:hidden fixed inset-0 z-0 pointer-events-none"
+        style={{
+          backgroundImage: `url(${carnivalBgMobile})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
