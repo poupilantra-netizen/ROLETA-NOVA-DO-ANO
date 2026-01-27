@@ -37,6 +37,7 @@ import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_pa
 import spinButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_41_09_(1)_1769492531063.png";
 import bet5ButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_47_18_(1)_1769492905772.png";
 import bet10ButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_50_39_(1)_1769493074826.png";
+import depositButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_59_10_(1)_1769493585277.png";
 // ✅ Importar lista de prêmios da configuração centralizada
 import { WHEEL_ITEMS_SMALL, WHEEL_ITEMS_BIG } from "@shared/wheel-config";
 
@@ -341,13 +342,12 @@ export default function Dashboard() {
           {/* Deposit Button - Hidden for affiliates */}
           {user.role !== "affiliate" && (
             <Link href="/wallet">
-              <Button
-                className="h-9 sm:h-10 px-3 sm:px-4 text-xs sm:text-sm rounded-lg btn-carnival-deposit"
+              <button
+                className="w-28 sm:w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
                 data-testid="button-deposit-mobile"
               >
-                <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" />
-                Depositar
-              </Button>
+                <img src={depositButtonImg} alt="Depositar" className="w-full h-auto" />
+              </button>
             </Link>
           )}
           
