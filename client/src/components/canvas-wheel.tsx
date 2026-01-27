@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_selecto_1766445549555.png";
 import wheelImageSmall from "@assets/imagem_cortada_circular_1769490522189.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(3)_1766531744721.png";
+import innerMoneyWheel from "@assets/imagem_cortada_circular_(1)_1769493971969.png";
 import { getSetoresByType } from "@shared/wheel-config";
 
 interface CanvasWheelProps {
@@ -34,7 +35,9 @@ export function CanvasWheel({
   const [isIdle, setIsIdle] = useState(true);
   const [idleRotation, setIdleRotation] = useState(0);
   const [animationComplete, setAnimationComplete] = useState(false);
+  const [innerWheelRotation, setInnerWheelRotation] = useState(0);
   const idleAnimationRef = useRef<number | null>(null);
+  const innerWheelAnimationRef = useRef<number | null>(null);
 
   // ✅ Selecionar imagem correta baseado em wheelType
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
@@ -93,6 +96,30 @@ export function CanvasWheel({
       }
     };
   }, [isIdle]);
+
+  // ✅ Animação contínua da roleta interna (sentido anti-horário)
+  useEffect(() => {
+    let startTime: number | null = null;
+    
+    const animateInnerWheel = (timestamp: number) => {
+      if (!startTime) startTime = timestamp;
+      const elapsed = timestamp - startTime;
+      
+      // Velocidade: 1 rotação completa a cada 8 segundos (anti-horário = negativo)
+      const rotation = -(elapsed / 8000) * 360;
+      setInnerWheelRotation(rotation % 360);
+      
+      innerWheelAnimationRef.current = requestAnimationFrame(animateInnerWheel);
+    };
+    
+    innerWheelAnimationRef.current = requestAnimationFrame(animateInnerWheel);
+
+    return () => {
+      if (innerWheelAnimationRef.current) {
+        cancelAnimationFrame(innerWheelAnimationRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const updateSize = () => {
@@ -338,6 +365,22 @@ export function CanvasWheel({
             height: wheelSize,
             transform: `rotate(${currentRotationDeg + idleRotation}deg)`,
             overflow: "hidden",
+          }}
+          draggable="false"
+        />
+        
+        {/* Roleta Interna de Dinheiro - Centralizada, gira em sentido anti-horário */}
+        <img
+          src={innerMoneyWheel}
+          alt="Money Wheel"
+          className="absolute z-15 rounded-full object-cover select-none pointer-events-none"
+          style={{
+            width: wheelSize * 0.5,
+            height: wheelSize * 0.5,
+            top: "50%",
+            left: "50%",
+            transform: `translate(-50%, -50%) rotate(${innerWheelRotation}deg)`,
+            filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))",
           }}
           draggable="false"
         />

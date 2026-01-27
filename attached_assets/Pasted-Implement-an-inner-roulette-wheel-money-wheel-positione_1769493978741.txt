@@ -1,0 +1,69 @@
+Implement an inner roulette wheel (money wheel) positioned exactly at the center of the main prize wheel.
+
+General behavior:
+- The money wheel must be smaller than the main wheel
+- Size should be responsive and scale proportionally with the main wheel
+- Recommended size: 60% to 65% of the main wheel diameter
+- Always perfectly centered, regardless of screen size or resolution
+
+Rotation:
+- The inner money wheel rotates independently
+- Rotation direction: counterclockwise (anti-clockwise)
+- Smooth continuous spin animation
+- Speed slightly faster than the main wheel to create visual contrast
+- Rotation must not affect the main wheel
+
+Visual integration:
+- Inner wheel must look embedded inside the main wheel
+- No pointer or selector on the inner wheel
+- Pointer/selection logic is handled externally
+- Maintain carnival theme consistency (gold borders, glow, festive feel)
+
+Responsive behavior:
+- Use relative units (%, vw, vh, or container-based scaling)
+- Must adapt well on mobile, tablet, and desktop
+- Inner wheel should never overflow the main wheel
+- Center alignment must remain perfect during resize and animation
+
+Money wheel prizes (Brazilian Real – R$):
+Explain and map the prize segments as follows:
+
+1. "Nada"
+   - Represents no reward
+   - Visual: broken Brazilian real coin
+   - Outcome: user wins nothing
+
+2. "R$5"
+   - Small cash reward
+   - Visual: Brazilian real coins (R$1 and R$5)
+   - Outcome: credit 5 reais to the user balance
+
+3. "R$10"
+   - Low cash reward
+   - Visual: small bundle of R$10 Brazilian banknotes
+   - Outcome: credit 10 reais to the user balance
+
+4. "R$20"
+   - Medium cash reward
+   - Visual: bundle of R$20 Brazilian banknotes
+   - Outcome: credit 20 reais to the user balance
+
+5. "R$1.000"
+   - High-value reward
+   - Visual: large stack of R$100 Brazilian banknotes with gold band
+   - Outcome: credit 1,000 reais to the user balance
+
+6. "R$2.000"
+   - Premium reward
+   - Visual: very large stack of R$100 Brazilian banknotes
+   - Outcome: credit 2,000 reais to the user balance
+
+Technical notes:
+- Inner wheel rotation must be purely visual
+- Prize resolution logic is handled by the backend or external controller
+- Inner wheel should be implemented as a separate component/layer
+- Z-index must place it above the main wheel background but below UI overlays
+- Asset should support transparent background (PNG)
+
+Goal:
+Create a polished, responsive, carnival-themed dual-wheel system where the inner money wheel enhances excitement without cluttering the main prize wheel.
