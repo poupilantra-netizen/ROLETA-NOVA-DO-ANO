@@ -1,8 +1,8 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_selecto_1766445549555.png";
-import wheelImageSmall from "@assets/imagem_cortada_circular_(4)_1766536326452.png";
-import wheelImageBig from "@assets/imagem_cortada_circular_1769490522189.png";
+import wheelImageSmall from "@assets/imagem_cortada_circular_1769490522189.png";
+import wheelImageBig from "@assets/imagem_cortada_circular_(3)_1766531744721.png";
 import { getSetoresByType } from "@shared/wheel-config";
 
 interface CanvasWheelProps {
