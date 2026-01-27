@@ -36,6 +36,7 @@ import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobi
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 import spinButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_41_09_(1)_1769492531063.png";
 import bet5ButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_47_18_(1)_1769492905772.png";
+import bet10ButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_50_39_(1)_1769493074826.png";
 // ✅ Importar lista de prêmios da configuração centralizada
 import { WHEEL_ITEMS_SMALL, WHEEL_ITEMS_BIG } from "@shared/wheel-config";
 
@@ -197,13 +198,13 @@ export default function Dashboard() {
                   >
                     <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
                   </button>
-                  <Button
+                  <button
                     data-testid="button-bet-1000"
-                    className={`h-12 px-10 text-lg rounded-lg transition-all shadow-md ${betAmount === 1000 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
+                    className={`w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
                     onClick={() => setBetAmount(1000)}
                   >
-                    R$ 10
-                  </Button>
+                    <img src={bet10ButtonImg} alt="R$ 10" className="w-full h-auto" />
+                  </button>
                 </>
               ) : (
                 <>
@@ -418,13 +419,13 @@ export default function Dashboard() {
                 >
                   <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
                 </button>
-                <Button
+                <button
                   data-testid="button-bet-1000-mobile"
-                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm rounded-lg ${betAmount === 1000 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
+                  className={`flex-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
                   onClick={() => setBetAmount(1000)}
                 >
-                  R$ 10
-                </Button>
+                  <img src={bet10ButtonImg} alt="R$ 10" className="w-full h-auto" />
+                </button>
               </>
             ) : (
               <>
