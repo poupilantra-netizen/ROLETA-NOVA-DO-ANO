@@ -13,7 +13,7 @@ interface CanvasWheelProps {
   targetAngle: number | null;
   wheelType: "big" | "small";
   isActive?: boolean;
-  // Nova props para roleta interna
+  // Props para roleta interna
   innerSpinning?: boolean;
   innerTargetAngle?: number | null;
   spinBoth?: boolean;
@@ -43,7 +43,6 @@ export function CanvasWheel({
   const [idleRotation, setIdleRotation] = useState(0);
   const [animationComplete, setAnimationComplete] = useState(false);
   const [innerWheelRotation, setInnerWheelRotation] = useState(0);
-  const [innerCurrentRotationDeg, setInnerCurrentRotationDeg] = useState(0);
   const [innerShowGlow, setInnerShowGlow] = useState(false);
   const idleAnimationRef = useRef<number | null>(null);
   const innerWheelAnimationRef = useRef<number | null>(null);
@@ -51,23 +50,26 @@ export function CanvasWheel({
   const innerCurrentRotationRef = useRef(0);
   const isInnerAnimatingRef = useRef(false);
   const lastInnerTargetAngleRef = useRef<number | null>(null);
+  const lastOuterTargetAngleRef = useRef<number | null>(null);
 
   // ✅ Selecionar imagem correta baseado em wheelType
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
 
   // ✅ Controlar estado idle (quando a roleta não está girando)
   useEffect(() => {
-    const shouldBeIdle = !spinning && !isAnimatingRef.current && targetAngle === null;
+    const shouldBeIdle =
+      !spinning && !isAnimatingRef.current && targetAngle === null;
     setIsIdle(shouldBeIdle);
   }, [spinning, targetAngle, animationComplete]);
 
   // ✅ Forçar retorno ao idle quando targetAngle volta a ser null (modal fechou)
   useEffect(() => {
     if (targetAngle === null && !spinning) {
-      // Pequeno delay para garantir que a animação terminou
       const timer = setTimeout(() => {
         isAnimatingRef.current = false;
         setIsIdle(true);
+        // Reset do last target angle
+        lastOuterTargetAngleRef.current = null;
       }, 100);
       return () => clearTimeout(timer);
     }
@@ -85,22 +87,22 @@ export function CanvasWheel({
     }
 
     let startTime: number | null = null;
-    
+
     const animate = (timestamp: number) => {
       if (!startTime) startTime = timestamp;
       const elapsed = timestamp - startTime;
-      
+
       // Ciclo de 5 segundos (5000ms)
       const progress = (elapsed % 5000) / 5000;
-      
+
       // Movimento suave de -17.5° a +17.5° (total 35°)
       const angle = Math.sin(progress * Math.PI * 2) * 17.5;
-      
+
       setIdleRotation(angle);
-      
+
       idleAnimationRef.current = requestAnimationFrame(animate);
     };
-    
+
     idleAnimationRef.current = requestAnimationFrame(animate);
 
     return () => {
@@ -110,35 +112,45 @@ export function CanvasWheel({
     };
   }, [isIdle]);
 
-  // ✅ Animação da roleta interna - Unificada
+  // ============================================
+  // ✅ ANIMAÇÃO DA ROLETA INTERNA - CORRIGIDA
+  // ============================================
   useEffect(() => {
-    // Função para iniciar animação idle
+    console.log("🔄 [INNER] Effect triggered:", {
+      innerTargetAngle,
+      lastTarget: lastInnerTargetAngleRef.current,
+      spinning: innerSpinning,
+    });
+
+    // Função para iniciar animação idle da roleta interna
     const startIdleAnimation = () => {
       if (innerWheelAnimationRef.current) {
         cancelAnimationFrame(innerWheelAnimationRef.current);
       }
-      
+
       let startTime: number | null = null;
       const startDeg = innerCurrentRotationRef.current;
-      
+
       const animateIdle = (timestamp: number) => {
         if (isInnerAnimatingRef.current) return;
-        
+
         if (!startTime) startTime = timestamp;
         const elapsed = timestamp - startTime;
-        
+
+        // Rotação lenta contínua (sentido anti-horário)
         const rotation = startDeg - (elapsed / 8000) * 360;
         innerCurrentRotationRef.current = rotation;
         setInnerWheelRotation(rotation);
-        
+
         innerWheelAnimationRef.current = requestAnimationFrame(animateIdle);
       };
-      
+
       innerWheelAnimationRef.current = requestAnimationFrame(animateIdle);
     };
 
     // Se não tem target angle, fazer animação idle
     if (innerTargetAngle === null) {
+      console.log("💤 [INNER] No target angle, starting idle");
       if (!isInnerAnimatingRef.current) {
         startIdleAnimation();
       }
@@ -149,11 +161,14 @@ export function CanvasWheel({
       };
     }
 
-    // Se o ângulo é o mesmo que o último, não animar novamente
+    // ✅ CORREÇÃO: Se o ângulo é o mesmo que o último, não animar novamente
     if (lastInnerTargetAngleRef.current === innerTargetAngle) {
+      console.log("⏭️ [INNER] Skipping: same angle as last");
       return;
     }
     lastInnerTargetAngleRef.current = innerTargetAngle;
+
+    console.log("🎯 [INNER] Starting animation to angle:", innerTargetAngle);
 
     // Parar animação idle
     if (innerWheelAnimationRef.current) {
@@ -165,26 +180,27 @@ export function CanvasWheel({
       innerAnimationRef.current = null;
     }
 
-    // Usar a rotação atual como ponto de partida
+    // ✅ LÓGICA CORRIGIDA: Mesma lógica da roleta externa
     const startDeg = innerCurrentRotationRef.current;
-    
+
     // Normalizar rotação atual entre 0-360°
     const currentDegNormalized = ((startDeg % 360) + 360) % 360;
-    
+
     // Onde está o prêmio agora na tela?
     const whereIsNowDeg = (innerTargetAngle + currentDegNormalized) % 360;
-    
+
     // Quanto girar para trazer ao topo (0°)?
     const angleToRotateBackDeg = (360 - whereIsNowDeg) % 360;
-    
-    // Adicionar voltas extras (5-7 voltas) - sentido horário (positivo)
+
+    // Adicionar voltas extras (5-7 voltas)
     const numSpins = 5 + Math.floor(Math.random() * 3);
     const extraRotation = numSpins * 360;
-    
+
     // Rotação final
     const finalDeg = startDeg + extraRotation + angleToRotateBackDeg;
-    
-    const duration = 5500;
+
+    // ✅ SINCRONIZAÇÃO: Duração ligeiramente diferente para efeito visual interessante
+    const duration = spinBoth ? 5200 : 5500; // 5.2s se girar junto, 5.5s se solo
     let animStart = 0;
     isInnerAnimatingRef.current = true;
     setInnerShowGlow(false);
@@ -219,7 +235,7 @@ export function CanvasWheel({
         cancelAnimationFrame(innerAnimationRef.current);
       }
     };
-  }, [innerTargetAngle]);
+  }, [innerTargetAngle, spinBoth]);
 
   // Reset do lastInnerTargetAngleRef quando innerTargetAngle volta a null
   useEffect(() => {
@@ -228,6 +244,7 @@ export function CanvasWheel({
     }
   }, [innerTargetAngle]);
 
+  // ✅ Tamanho responsivo da roleta
   useEffect(() => {
     const updateSize = () => {
       const width = window.innerWidth;
@@ -239,7 +256,7 @@ export function CanvasWheel({
       } else if (width >= 768) {
         setWheelSize(720);
       } else if (height <= 700) {
-        // iPhone SE and very small screens - more compact
+        // iPhone SE and very small screens
         setWheelSize(Math.min(width - 8, Math.min(height * 0.52, 340)));
       } else if (height <= 800) {
         // Small phones
@@ -252,7 +269,6 @@ export function CanvasWheel({
     window.addEventListener("resize", updateSize);
     return () => window.removeEventListener("resize", updateSize);
   }, []);
-
 
   const updateWheelRotation = useCallback((rotation: number) => {
     const rotationDeg = (rotation * 180) / Math.PI;
@@ -268,11 +284,28 @@ export function CanvasWheel({
     return 1 - Math.pow(1 - t, 3);
   };
 
+  // ============================================
+  // ✅ ANIMAÇÃO DA ROLETA EXTERNA - CORRIGIDA
+  // ============================================
   useEffect(() => {
+    console.log("🔄 [OUTER] Effect triggered:", {
+      targetAngle,
+      spinning,
+      isActive,
+      lastTarget: lastOuterTargetAngleRef.current,
+    });
+
     if (targetAngle === null || !spinning || !isActive) return;
 
+    // ✅ CORREÇÃO: Evitar re-animar com o mesmo ângulo
+    if (lastOuterTargetAngleRef.current === targetAngle) {
+      console.log("⏭️ [OUTER] Skipping: same angle as last");
+      return;
+    }
+    lastOuterTargetAngleRef.current = targetAngle;
 
-    // ✅ CORREÇÃO CRÍTICA: Contabilizar a rotação acumulada
+    console.log("🎯 [OUTER] Starting animation to angle:", targetAngle);
+
     // Rotação atual em graus e radianos
     const current = currentRotationRef.current;
     const currentDeg = (current * 180) / Math.PI;
@@ -281,13 +314,9 @@ export function CanvasWheel({
     const currentDegNormalized = ((currentDeg % 360) + 360) % 360;
 
     // ✅ ONDE ESTÁ O PRÊMIO AGORA NA TELA?
-    // Exemplo: NADA está em 22.5° do círculo
-    //          A roleta já rotacionou 22.5°
-    //          Então NADA está visualmente em 22.5° + 22.5° = 45° na tela
     const whereIsNowDeg = (targetAngle + currentDegNormalized) % 360;
 
     // ✅ QUANTO GIRAR PARA TRAZER AO TOPO?
-    // Se está em 45°, preciso girar 360 - 45 = 315° para trazer ao topo (0°)
     const angleToRotateBackDeg = (360 - whereIsNowDeg) % 360;
     const angleToRotateBackRad = (angleToRotateBackDeg * Math.PI) / 180;
 
@@ -297,7 +326,6 @@ export function CanvasWheel({
 
     // Calcular rotação final
     const finalRotation = current + fullRotations + angleToRotateBackRad;
-
 
     animationStartRotationRef.current = current;
     targetRotationRef.current = finalRotation;
@@ -314,15 +342,11 @@ export function CanvasWheel({
     const overshootDeg = 40;
     const overshootRad = (overshootDeg * Math.PI) / 180;
     const overshootTarget = finalRotation + overshootRad;
-    
-    // Fases da animação:
-    // Fase 1: Spin principal até o overshoot
-    // Fase 2: Volta lenta e dramática do overshoot para o prêmio
+
     const mainSpinDuration = 4500; // 4.5s para o spin principal
-    const bounceBackDuration = 1800; // 1.8s para voltar lentamente (mais dramático)
+    const bounceBackDuration = 1800; // 1.8s para voltar lentamente
     const totalDuration = mainSpinDuration + bounceBackDuration;
 
-    // Iniciar a animação com efeito near miss
     const startAnimation = (timestamp: number) => {
       if (!isAnimatingRef.current) return;
 
@@ -330,22 +354,23 @@ export function CanvasWheel({
       const progress = Math.min(elapsed / totalDuration, 1);
 
       let currentRotation: number;
-      
+
       if (elapsed < mainSpinDuration) {
         // Fase 1: Spin principal até o overshoot
         const phase1Progress = elapsed / mainSpinDuration;
         const easedProgress = easeOutCubic(phase1Progress);
         const startRot = animationStartRotationRef.current;
-        currentRotation = startRot + (overshootTarget - startRot) * easedProgress;
+        currentRotation =
+          startRot + (overshootTarget - startRot) * easedProgress;
       } else {
         // Fase 2: Volta suave do overshoot para o prêmio real
         const phase2Elapsed = elapsed - mainSpinDuration;
         const phase2Progress = Math.min(phase2Elapsed / bounceBackDuration, 1);
-        // Easing suave para a volta (ease-in-out)
-        const easedBounce = phase2Progress < 0.5 
-          ? 2 * phase2Progress * phase2Progress 
-          : 1 - Math.pow(-2 * phase2Progress + 2, 2) / 2;
-        currentRotation = overshootTarget - (overshootRad * easedBounce);
+        const easedBounce =
+          phase2Progress < 0.5
+            ? 2 * phase2Progress * phase2Progress
+            : 1 - Math.pow(-2 * phase2Progress + 2, 2) / 2;
+        currentRotation = overshootTarget - overshootRad * easedBounce;
       }
 
       currentRotationRef.current = currentRotation;
@@ -362,9 +387,8 @@ export function CanvasWheel({
         setPointerRotation(0);
         setShowGlow(true);
         setTimeout(() => setShowGlow(false), 1500);
-        
-        // ✅ Forçar atualização do estado idle quando animação termina
-        setAnimationComplete(prev => !prev);
+
+        setAnimationComplete((prev) => !prev);
       }
     };
 
@@ -378,9 +402,16 @@ export function CanvasWheel({
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [targetAngle, spinning, updateWheelRotation]);
+  }, [targetAngle, spinning, updateWheelRotation, isActive]);
 
-  // ✅ Animação do pointer tick - 100% JavaScript (sem conflito com CSS)
+  // Reset do lastOuterTargetAngleRef quando targetAngle volta a null
+  useEffect(() => {
+    if (targetAngle === null) {
+      lastOuterTargetAngleRef.current = null;
+    }
+  }, [targetAngle]);
+
+  // ✅ Animação do pointer tick - 100% JavaScript
   useEffect(() => {
     if (!pointerTicking) {
       setPointerRotation(0);
@@ -404,26 +435,15 @@ export function CanvasWheel({
   }, [pointerTicking]);
 
   // ============================================
-  // ✅ POSICIONAMENTO CORRETO DOS NÚMEROS
-  // Baseado na análise da imagem real
+  // ✅ POSICIONAMENTO DOS NÚMEROS (apenas para small)
   // ============================================
   const numberPositions =
     wheelImage === wheelImageBig
-      ? [] // BIG não tem números ao redor
+      ? []
       : getSetoresByType(wheelType).map((setor) => {
-          // Ângulo central do setor (ex: NADA = 22.5°)
           const sectorCenterDeg = (setor.anguloInicio + setor.anguloFim) / 2;
-
-          // ✅ CORREÇÃO: Converter para sistema de coordenadas da tela
-          // Na tela: 0° = topo, sentido horário
-          // Precisamos ajustar para que número 1 fique no topo
           const angleRad = (sectorCenterDeg * Math.PI) / 180;
-
-          // Distância do centro (fora da roleta)
           const radius = wheelSize / 2 + 40;
-
-          // ✅ Calcular posição X, Y corretamente
-          // x aumenta para direita, y aumenta para baixo
           const x = wheelSize / 2 + radius * Math.sin(angleRad);
           const y = wheelSize / 2 - radius * Math.cos(angleRad);
 
@@ -442,7 +462,7 @@ export function CanvasWheel({
         className="relative flex items-center justify-center mt-[13px] mb-[13px]"
         style={{ width: wheelSize, height: wheelSize }}
       >
-        {/* Pointer fixo no topo - animação 100% JavaScript */}
+        {/* Pointer fixo no topo */}
         <img
           src={pointerImg}
           alt="Pointer"
@@ -464,7 +484,7 @@ export function CanvasWheel({
           style={{ width: wheelSize, height: wheelSize }}
         />
 
-        {/* Imagem da roleta (gira) */}
+        {/* Imagem da roleta externa (gira) */}
         <img
           src={wheelImage}
           alt="Prize Wheel"
@@ -481,18 +501,18 @@ export function CanvasWheel({
           }}
           draggable="false"
         />
-        
-        {/* Roleta Interna de Dinheiro - Apenas na roleta de prêmios (small) */}
+
+        {/* ✅ ROLETA INTERNA - Apenas na roleta small (prêmios físicos) */}
         {wheelType === "small" && (
           <img
             src={innerMoneyWheel}
             alt="Money Wheel"
             className={cn(
               "absolute rounded-full object-cover select-none pointer-events-none transition-shadow duration-300",
-              innerShowGlow && "wheel-glow"
+              innerShowGlow && "wheel-glow",
             )}
             style={{
-              width: wheelSize * 0.38,
+              width: wheelSize * 0.38, // 38% do tamanho da roleta externa
               height: wheelSize * 0.38,
               top: "50%",
               left: "50%",
@@ -503,7 +523,6 @@ export function CanvasWheel({
             draggable="false"
           />
         )}
-        
       </div>
     </div>
   );
