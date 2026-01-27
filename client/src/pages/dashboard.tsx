@@ -380,21 +380,21 @@ export default function Dashboard() {
         )}
 
         {/* Bottom Controls - Compact, close to wheel */}
-        <div className="w-full max-w-[220px] xs:max-w-[260px] sm:max-w-[320px] mt-0 space-y-1">
+        <div className="w-full max-w-[280px] xs:max-w-[320px] sm:max-w-[380px] -mt-2 space-y-1">
           {/* Bet Selection - Mobile */}
-          <div className="flex gap-1 sm:gap-2 justify-center">
+          <div className="flex gap-2 sm:gap-3 justify-center">
             {activeWheel === "small" ? (
               <>
                 <button
                   data-testid="button-bet-500-mobile"
-                  className={`w-24 xs:w-28 sm:w-36 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+                  className={`w-28 xs:w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
                 </button>
                 <button
                   data-testid="button-bet-1000-mobile"
-                  className={`w-24 xs:w-28 sm:w-36 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+                  className={`w-28 xs:w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
                   onClick={() => setBetAmount(1000)}
                 >
                   <img src={bet10ButtonImg} alt="R$ 10" className="w-full h-auto" />
@@ -404,14 +404,14 @@ export default function Dashboard() {
               <>
                 <Button
                   data-testid="button-bet-300-mobile"
-                  className={`flex-1 h-8 sm:h-10 text-xs sm:text-sm rounded-lg ${betAmount === 300 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
+                  className={`flex-1 h-10 sm:h-12 text-sm sm:text-base rounded-lg ${betAmount === 300 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
                   onClick={() => setBetAmount(300)}
                 >
                   R$ 3
                 </Button>
                 <button
                   data-testid="button-bet-500-mobile-big"
-                  className={`w-24 xs:w-28 sm:w-36 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+                  className={`w-28 xs:w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
                   onClick={() => setBetAmount(500)}
                 >
                   <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
@@ -430,7 +430,7 @@ export default function Dashboard() {
             <img 
               src={spinButtonImg} 
               alt="Girar Agora" 
-              className={`w-full h-auto max-h-[50px] sm:max-h-[60px] object-contain ${isSpinning || (!!prizeResult && !showWinModal) ? "animate-pulse" : ""}`}
+              className={`w-full h-auto ${isSpinning || (!!prizeResult && !showWinModal) ? "animate-pulse" : ""}`}
             />
           </button>
         </div>
