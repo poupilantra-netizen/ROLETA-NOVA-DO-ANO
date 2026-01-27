@@ -37,7 +37,7 @@ import {
   XCircle
 } from "lucide-react";
 import { Link } from "wouter";
-import mobileBg from "@assets/gemini-image-2_Create_a_premium_mobile_app_background_with_a_b_1766472237647.jpg";
+import carnivalBg from "@assets/gemini-image-2_Carnival_themed_background_for_a_premium_online_1769488515597.jpg";
 
 interface ManagerStats {
   manager: {
@@ -235,15 +235,14 @@ export default function ManagerPanel() {
     <div className="min-h-screen relative">
       {/* Background */}
       <div 
-        className="fixed inset-0 md:hidden"
+        className="fixed inset-0"
         style={{
-          backgroundImage: `url(${mobileBg})`,
+          backgroundImage: `url(${carnivalBg})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
       />
-      <div className="fixed inset-0 hidden md:block bg-background" />
-      <div className="fixed inset-0 bg-black/70 md:bg-transparent" />
+      <div className="fixed inset-0 bg-black/60" />
 
       <div className="relative z-10 min-h-screen">
         {/* Header */}
