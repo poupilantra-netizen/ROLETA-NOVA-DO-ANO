@@ -147,27 +147,34 @@ export function CanvasWheel({
   useEffect(() => {
     if (innerTargetAngle === null) return;
 
+    console.log("🎯 INNER WHEEL: Iniciando animação para ângulo:", innerTargetAngle);
+
     // Parar animação idle
     if (innerWheelAnimationRef.current) {
       cancelAnimationFrame(innerWheelAnimationRef.current);
       innerWheelAnimationRef.current = null;
     }
 
-    // Usar a rotação atual como ponto de partida
+    // Usar a rotação atual como ponto de partida (em graus)
     const startDeg = innerCurrentRotationRef.current;
     
-    // Calcular rotação final para parar no prêmio
-    // O prêmio está no ângulo innerTargetAngle da roleta
-    // Precisamos girar a roleta para que esse ângulo fique no topo (0°)
-    const targetDeg = innerTargetAngle;
+    // Normalizar rotação atual entre 0-360°
+    const currentDegNormalized = ((startDeg % 360) + 360) % 360;
     
-    // Adicionar voltas extras (5-7 voltas)
+    // Onde está o prêmio agora na tela?
+    const whereIsNowDeg = (innerTargetAngle + currentDegNormalized) % 360;
+    
+    // Quanto girar para trazer ao topo (0°)?
+    const angleToRotateBackDeg = (360 - whereIsNowDeg) % 360;
+    
+    // Adicionar voltas extras (5-7 voltas) - sentido horário (positivo)
     const numSpins = 5 + Math.floor(Math.random() * 3);
     const extraRotation = numSpins * 360;
     
-    // A roleta gira no sentido anti-horário (valores negativos)
-    // Para o prêmio aparecer no topo, precisamos que a rotação seja -targetDeg
-    const finalDeg = startDeg - extraRotation - targetDeg;
+    // Rotação final
+    const finalDeg = startDeg + extraRotation + angleToRotateBackDeg;
+    
+    console.log("🎯 INNER WHEEL: startDeg:", startDeg, "finalDeg:", finalDeg);
     
     const duration = 5500; // 5.5 segundos
     let animStart = 0;
@@ -193,6 +200,7 @@ export function CanvasWheel({
         innerCurrentRotationRef.current = finalDeg;
         setInnerWheelRotation(finalDeg);
         setInnerShowGlow(true);
+        console.log("🎯 INNER WHEEL: Animação finalizada em:", finalDeg);
         setTimeout(() => setInnerShowGlow(false), 1500);
       }
     };
