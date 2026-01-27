@@ -242,6 +242,12 @@ export function CanvasWheel({
         setWheelSize(Math.min(800, height - 60));
       } else if (width >= 768) {
         setWheelSize(720);
+      } else if (height <= 700) {
+        // iPhone SE and very small screens - more compact
+        setWheelSize(Math.min(width - 8, Math.min(height * 0.52, 340)));
+      } else if (height <= 800) {
+        // Small phones
+        setWheelSize(Math.min(width - 8, Math.min(height * 0.55, 400)));
       } else {
         setWheelSize(Math.min(width - 4, 520));
       }
