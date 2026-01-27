@@ -50,6 +50,7 @@ export function CanvasWheel({
   const innerAnimationRef = useRef<number | null>(null);
   const innerCurrentRotationRef = useRef(0);
   const isInnerAnimatingRef = useRef(false);
+  const lastInnerTargetAngleRef = useRef<number | null>(null);
 
   // ✅ Selecionar imagem correta baseado em wheelType
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
@@ -109,53 +110,62 @@ export function CanvasWheel({
     };
   }, [isIdle]);
 
-  // ✅ Animação idle da roleta interna (quando não está girando para resultado)
+  // ✅ Animação da roleta interna - Unificada
   useEffect(() => {
-    // Só fazer idle se não estiver animando para resultado
-    if (isInnerAnimatingRef.current || innerTargetAngle !== null) {
-      return;
-    }
-
-    let startTime: number | null = null;
-    const startDeg = innerCurrentRotationRef.current;
-    
-    const animateIdle = (timestamp: number) => {
-      if (isInnerAnimatingRef.current) return; // Parar se animação controlada começou
+    // Função para iniciar animação idle
+    const startIdleAnimation = () => {
+      if (innerWheelAnimationRef.current) {
+        cancelAnimationFrame(innerWheelAnimationRef.current);
+      }
       
-      if (!startTime) startTime = timestamp;
-      const elapsed = timestamp - startTime;
+      let startTime: number | null = null;
+      const startDeg = innerCurrentRotationRef.current;
       
-      // 1 rotação a cada 8 segundos (anti-horário)
-      const rotation = startDeg - (elapsed / 8000) * 360;
-      innerCurrentRotationRef.current = rotation;
-      setInnerWheelRotation(rotation);
+      const animateIdle = (timestamp: number) => {
+        if (isInnerAnimatingRef.current) return;
+        
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+        
+        const rotation = startDeg - (elapsed / 8000) * 360;
+        innerCurrentRotationRef.current = rotation;
+        setInnerWheelRotation(rotation);
+        
+        innerWheelAnimationRef.current = requestAnimationFrame(animateIdle);
+      };
       
       innerWheelAnimationRef.current = requestAnimationFrame(animateIdle);
     };
-    
-    innerWheelAnimationRef.current = requestAnimationFrame(animateIdle);
 
-    return () => {
-      if (innerWheelAnimationRef.current) {
-        cancelAnimationFrame(innerWheelAnimationRef.current);
-        innerWheelAnimationRef.current = null;
+    // Se não tem target angle, fazer animação idle
+    if (innerTargetAngle === null) {
+      if (!isInnerAnimatingRef.current) {
+        startIdleAnimation();
       }
-    };
-  }, [innerTargetAngle]);
+      return () => {
+        if (innerWheelAnimationRef.current) {
+          cancelAnimationFrame(innerWheelAnimationRef.current);
+        }
+      };
+    }
 
-  // ✅ Animação controlada da roleta interna (quando tem target angle)
-  useEffect(() => {
-    if (innerTargetAngle === null) return;
-
-    console.log("🎯 INNER WHEEL: Iniciando animação para ângulo:", innerTargetAngle);
+    // Se o ângulo é o mesmo que o último, não animar novamente
+    if (lastInnerTargetAngleRef.current === innerTargetAngle) {
+      return;
+    }
+    lastInnerTargetAngleRef.current = innerTargetAngle;
 
     // Parar animação idle
     if (innerWheelAnimationRef.current) {
       cancelAnimationFrame(innerWheelAnimationRef.current);
       innerWheelAnimationRef.current = null;
     }
+    if (innerAnimationRef.current) {
+      cancelAnimationFrame(innerAnimationRef.current);
+      innerAnimationRef.current = null;
+    }
 
-    // Usar a rotação atual como ponto de partida (em graus)
+    // Usar a rotação atual como ponto de partida
     const startDeg = innerCurrentRotationRef.current;
     
     // Normalizar rotação atual entre 0-360°
@@ -174,9 +184,7 @@ export function CanvasWheel({
     // Rotação final
     const finalDeg = startDeg + extraRotation + angleToRotateBackDeg;
     
-    console.log("🎯 INNER WHEEL: startDeg:", startDeg, "finalDeg:", finalDeg);
-    
-    const duration = 5500; // 5.5 segundos
+    const duration = 5500;
     let animStart = 0;
     isInnerAnimatingRef.current = true;
     setInnerShowGlow(false);
@@ -200,7 +208,6 @@ export function CanvasWheel({
         innerCurrentRotationRef.current = finalDeg;
         setInnerWheelRotation(finalDeg);
         setInnerShowGlow(true);
-        console.log("🎯 INNER WHEEL: Animação finalizada em:", finalDeg);
         setTimeout(() => setInnerShowGlow(false), 1500);
       }
     };
@@ -210,9 +217,15 @@ export function CanvasWheel({
     return () => {
       if (innerAnimationRef.current) {
         cancelAnimationFrame(innerAnimationRef.current);
-        innerAnimationRef.current = null;
       }
     };
+  }, [innerTargetAngle]);
+
+  // Reset do lastInnerTargetAngleRef quando innerTargetAngle volta a null
+  useEffect(() => {
+    if (innerTargetAngle === null) {
+      lastInnerTargetAngleRef.current = null;
+    }
   }, [innerTargetAngle]);
 
   useEffect(() => {
