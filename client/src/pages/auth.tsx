@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Loader2, Gift, UserPlus, Sparkles, Shield } from "lucide-react";
-import carnivalBg from "@assets/gemini-image-2_Carnival_themed_background_for_a_premium_online_1769488515597.jpg";
+import carnivalBg from "@assets/gemini-image-2_Carnival_themed_background_for_a_premium_online_1769488583610.jpg";
 import bonusBanner from "@assets/gemini-image-2_BONIFICAÇÃO_EXCLUSIVA_Button_text_FAÇA_O_DEPOSI_1766559335988.jpg";
 
 const loginSchema = z.object({

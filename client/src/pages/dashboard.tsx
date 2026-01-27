@@ -30,7 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import carnivalBg from "@assets/gemini-image-2_Carnival_themed_background_for_a_premium_online_1769488515597.jpg";
+import carnivalBg from "@assets/gemini-image-2_Carnival_themed_background_for_a_premium_online_1769488583610.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 // ✅ Importar lista de prêmios da configuração centralizada
