@@ -169,6 +169,19 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .filter((w) => w.wheelType === "big" && w.userType === "demo")
         .map((w) => ({ numero: w.sectorNumber, peso: w.weight }));
 
+      // INNER - Normal
+      const innerNormal = dbWeights
+        .filter(
+          (w) =>
+            w.wheelType === "inner" && (w.userType === "normal" || !w.userType),
+        )
+        .map((w) => ({ numero: w.sectorNumber, peso: w.weight }));
+
+      // INNER - Demo
+      const innerDemo = dbWeights
+        .filter((w) => w.wheelType === "inner" && w.userType === "demo")
+        .map((w) => ({ numero: w.sectorNumber, peso: w.weight }));
+
       if (smallNormal.length > 0) {
         atualizarPesosDinamicos("small", "normal", smallNormal);
         console.log("📂 Pesos SMALL-NORMAL carregados");
@@ -176,6 +189,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       if (smallDemo.length > 0) {
         atualizarPesosDinamicos("small", "demo", smallDemo);
         console.log("📂 Pesos SMALL-DEMO carregados");
+      }
+      if (innerNormal.length > 0) {
+        atualizarPesosDinamicos("inner", "normal", innerNormal);
+        console.log("📂 Pesos INNER-NORMAL carregados");
+      }
+      if (innerDemo.length > 0) {
+        atualizarPesosDinamicos("inner", "demo", innerDemo);
+        console.log("📂 Pesos INNER-DEMO carregados");
       }
       if (bigNormal.length > 0) {
         atualizarPesosDinamicos("big", "normal", bigNormal);
@@ -196,8 +217,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   // ============================================
   // ROTA: Girar Roleta
-  // ✅ 100% Sincronizada com wheel-config.ts
-  // ✅ Suporta prêmio "NADA"
+  // ✅ Nova lógica: R$5 = só roleta interna, R$10 = ambas roletas
   // ============================================
   app.post(api.wheel.spin.path, requireAuth, async (req, res) => {
     const user = req.user as any;
@@ -209,21 +229,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
       const { wheelType, betAmount } = validatedInput.data;
 
-      // Validar bet amount por tipo de roleta
-      if (wheelType === "small") {
-        // Prêmios físicos: apenas R$ 5 ou R$ 10
-        if (betAmount !== 500 && betAmount !== 1000) {
-          return res
-            .status(400)
-            .json({ message: "Aposta deve ser R$ 5 ou R$ 10" });
-        }
-      } else {
-        // Dinheiro: apenas R$ 3 ou R$ 5
-        if (betAmount !== 300 && betAmount !== 500) {
-          return res
-            .status(400)
-            .json({ message: "Aposta deve ser R$ 3 ou R$ 5" });
-        }
+      // Nova lógica de apostas:
+      // R$ 5 (500) = Gira APENAS a roleta interna (dinheiro)
+      // R$ 10 (1000) = Gira AMBAS roletas (prêmio físico + dinheiro)
+      if (betAmount !== 500 && betAmount !== 1000) {
+        return res
+          .status(400)
+          .json({ message: "Aposta deve ser R$ 5 ou R$ 10" });
       }
 
       // Validar saldo
@@ -244,37 +256,33 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(403).json({ message: "Saldo insuficiente" });
       }
 
-      // ✅ Sortear prêmio usando pesos dinâmicos separados por tipo de conta
-      // DEMO usa pesos de DEMO, NORMAL usa pesos de NORMAL
-      const setoresAtivos = getSetoresComPesosDinamicos(wheelType, isDemo);
-      const pesoTotal = setoresAtivos.reduce((acc, s) => acc + s.peso, 0);
+      // Determinar qual roleta girar baseado no valor da aposta
+      const spinInnerOnly = betAmount === 500; // R$5 = só inner
+      const spinBoth = betAmount === 1000; // R$10 = ambas
 
-      // Log reduzido em produção para evitar overhead de I/O
-      if (process.env.NODE_ENV !== 'production') {
-        console.log(
-          `🎲 Sorteando na roleta ${wheelType.toUpperCase()} (${isDemo ? "DEMO" : "NORMAL"}):`,
-          {
-            pesos: setoresAtivos.map((s) => ({ premio: s.premio, peso: s.peso })),
-            pesoTotal,
-          },
-        );
+      // Sortear prêmio da roleta INTERNA (sempre gira)
+      const setorInner: SetorRoleta = sortearPremioComPesoDinamico("inner", isDemo);
+      const innerAngle = calcularAnguloMedioSetor(setorInner);
+      const innerPrize = setorInner.premio;
+      const innerPayout = setorInner.valorNumerico;
+
+      // Sortear prêmio da roleta EXTERNA (só se R$10)
+      let setorOuter: SetorRoleta | null = null;
+      let outerAngle: number | null = null;
+      let outerPrize: string | null = null;
+      let outerPayout = 0;
+
+      if (spinBoth) {
+        setorOuter = sortearPremioComPesoDinamico("small", isDemo);
+        outerAngle = calcularAnguloMedioSetor(setorOuter);
+        outerPrize = setorOuter.premio;
+        outerPayout = setorOuter.valorNumerico;
       }
 
-      // ✅ Usa sortearPremioComPesoDinamico com isDemo para pegar pesos corretos
-      const setorSorteado: SetorRoleta = sortearPremioComPesoDinamico(
-        wheelType,
-        isDemo,
-      );
-
-
-      // ✅ Calcular ângulo CENTRAL do setor
-      const targetAngle = calcularAnguloMedioSetor(setorSorteado);
-
-      const prizeLabel = setorSorteado.premio;
-      const payout = setorSorteado.valorNumerico; // 0 para todos os prêmios (físicos e NADA)
+      // Calcular payout total (inner + outer se aplicável)
+      const totalPayout = innerPayout + outerPayout;
 
       // Atualizar saldo (debitar aposta)
-      // Para usuários DEMO, atualizar balanceDemo; para normais, atualizar balance
       const newBalance = currentBalance - betAmount;
       if (isDemo) {
         await db
@@ -282,7 +290,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .set({ balanceDemo: newBalance })
           .where(eq(users.id, user.id));
       } else {
-        // Para usuários normais, também decrementar o rollover se houver
         const currentRollover = userData.balanceRollover || 0;
         const newRollover = Math.max(currentRollover - betAmount, 0);
         await db
@@ -292,48 +299,58 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       // Registrar spin no histórico
+      const prizeLabel = spinBoth 
+        ? `${outerPrize} + ${innerPrize}` 
+        : innerPrize;
+
       await db.insert(spins).values({
         userId: user.id,
-        wheelType,
+        wheelType: spinBoth ? "small" : "inner",
         prizeLabel,
-        payout,
+        payout: totalPayout,
       });
 
-      // Log simplificado em produção para evitar overhead de I/O
+      // Log
       if (process.env.NODE_ENV === 'production') {
-        // Produção: log mínimo
         console.log(`🎰 ${userData.username}: ${prizeLabel}`);
       } else {
-        // Dev: log detalhado
-        const isNada = prizeLabel === "NADA";
-        const isBig = wheelType === "big";
         console.log(
-          isNada
-            ? "❌ Spin Result - NADA:"
-            : isBig
-              ? "💰 Spin Result - DINHEIRO:"
-              : "🎁 Spin Result - PRÊMIO:",
+          spinBoth ? "🎁💰 Spin Result - DUPLO:" : "💰 Spin Result - INNER:",
           {
             usuario: userData.username,
-            roleta: wheelType === "big" ? "BIG (Dinheiro)" : "SMALL (Física)",
+            tipo: spinBoth ? "AMBAS ROLETAS (R$10)" : "SÓ INTERNA (R$5)",
             aposta: `R$ ${(betAmount / 100).toFixed(2)}`,
-            numero: setorSorteado.numero,
-            premio: prizeLabel,
-            targetAngle: `${targetAngle}°`,
-            setor: `${setorSorteado.anguloInicio}° - ${setorSorteado.anguloFim}°`,
-            payout: `R$ ${(payout / 100).toFixed(2)}`,
+            innerPrize,
+            innerAngle: `${innerAngle}°`,
+            outerPrize: outerPrize || "N/A",
+            outerAngle: outerAngle ? `${outerAngle}°` : "N/A",
+            totalPayout: `R$ ${(totalPayout / 100).toFixed(2)}`,
             saldo: `R$ ${(newBalance / 100).toFixed(2)}`,
           },
         );
       }
 
-      // ✅ Resposta sincronizada
+      // Resposta com dados de ambas roletas
       res.json({
-        prizeLabel,
-        payout,
-        targetAngle,
+        // Dados da roleta interna (sempre presente)
+        innerPrize,
+        innerPayout,
+        innerAngle,
+        innerNumero: setorInner.numero,
+        // Dados da roleta externa (só se R$10)
+        outerPrize,
+        outerPayout,
+        outerAngle,
+        outerNumero: setorOuter?.numero || null,
+        // Totais
+        totalPayout,
         newBalance,
-        numero: setorSorteado.numero,
+        spinBoth,
+        // Compatibilidade
+        prizeLabel,
+        payout: totalPayout,
+        targetAngle: spinBoth ? outerAngle : innerAngle,
+        numero: spinBoth ? setorOuter?.numero : setorInner.numero,
       });
     } catch (error: any) {
       console.error("❌ Erro no spin:", error);
@@ -2511,6 +2528,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             peso: s.peso,
           })),
         },
+        inner: {
+          normal: getSetoresComPesosDinamicos("inner", false).map((s) => ({
+            numero: s.numero,
+            premio: s.premio,
+            valorNumerico: s.valorNumerico,
+            peso: s.peso,
+          })),
+          demo: getSetoresComPesosDinamicos("inner", true).map((s) => ({
+            numero: s.numero,
+            premio: s.premio,
+            valorNumerico: s.valorNumerico,
+            peso: s.peso,
+          })),
+        },
         big: {
           normal: getSetoresComPesosDinamicos("big", false).map((s) => ({
             numero: s.numero,
@@ -2544,10 +2575,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(400).json({ message: "Parâmetros inválidos" });
       }
 
-      if (wheelType !== "small" && wheelType !== "big") {
+      if (wheelType !== "small" && wheelType !== "big" && wheelType !== "inner") {
         return res
           .status(400)
-          .json({ message: "wheelType deve ser 'small' ou 'big'" });
+          .json({ message: "wheelType deve ser 'small', 'big' ou 'inner'" });
       }
 
       if (userType !== "normal" && userType !== "demo") {

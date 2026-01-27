@@ -2800,14 +2800,14 @@ function CommissionsView() {
 function WheelConfigView() {
   const { data: wheelConfig, isLoading, isError, error } = useWheelConfig();
   const updateConfig = useUpdateWheelConfig();
-  const [activeWheel, setActiveWheel] = useState<"small" | "big">("small");
+  const [activeWheel, setActiveWheel] = useState<"small" | "big" | "inner">("small");
   const [activeUserType, setActiveUserType] = useState<"normal" | "demo">("normal");
   const [localWeights, setLocalWeights] = useState<Record<number, number>>({});
   const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
     if (wheelConfig) {
-      const wheelData = activeWheel === "small" ? wheelConfig.small : wheelConfig.big;
+      const wheelData = activeWheel === "small" ? wheelConfig.small : activeWheel === "inner" ? wheelConfig.inner : wheelConfig.big;
       const config = wheelData?.[activeUserType];
       if (config && Array.isArray(config)) {
         const weights: Record<number, number> = {};
@@ -2865,20 +2865,27 @@ function WheelConfigView() {
     );
   }
 
-  const wheelData = activeWheel === "small" ? wheelConfig.small : wheelConfig.big;
+  const wheelData = activeWheel === "small" ? wheelConfig.small : activeWheel === "inner" ? wheelConfig.inner : wheelConfig.big;
   const config = wheelData?.[activeUserType];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Button
               variant={activeWheel === "small" ? "default" : "outline"}
               onClick={() => setActiveWheel("small")}
               data-testid="button-wheel-small"
             >
-              Roleta SMALL
+              Roleta SMALL (Premios)
+            </Button>
+            <Button
+              variant={activeWheel === "inner" ? "default" : "outline"}
+              onClick={() => setActiveWheel("inner")}
+              data-testid="button-wheel-inner"
+            >
+              Roleta INNER (Dinheiro)
             </Button>
             <Button
               variant={activeWheel === "big" ? "default" : "outline"}
@@ -2927,7 +2934,7 @@ function WheelConfigView() {
         <CardContent className="p-0">
           <div className="p-4 border-b border-border/50">
             <h3 className="font-semibold">
-              {activeWheel === "small" ? "Premios Fisicos (SMALL)" : "Premios em Dinheiro (BIG)"} 
+              {activeWheel === "small" ? "Premios Fisicos (SMALL)" : activeWheel === "inner" ? "Roleta Interna - Dinheiro (INNER)" : "Premios em Dinheiro (BIG)"} 
               {" - "}
               <span className={activeUserType === "demo" ? "text-yellow-500" : "text-green-500"}>
                 {activeUserType === "demo" ? "DEMO" : "NORMAL"}

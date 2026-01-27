@@ -13,6 +13,10 @@ interface CanvasWheelProps {
   targetAngle: number | null;
   wheelType: "big" | "small";
   isActive?: boolean;
+  // Nova props para roleta interna
+  innerSpinning?: boolean;
+  innerTargetAngle?: number | null;
+  spinBoth?: boolean;
 }
 
 export function CanvasWheel({
@@ -22,6 +26,9 @@ export function CanvasWheel({
   targetAngle,
   wheelType,
   isActive = true,
+  innerSpinning = false,
+  innerTargetAngle = null,
+  spinBoth = false,
 }: CanvasWheelProps) {
   const animationRef = useRef<number | null>(null);
   const currentRotationRef = useRef(0);
@@ -36,8 +43,13 @@ export function CanvasWheel({
   const [idleRotation, setIdleRotation] = useState(0);
   const [animationComplete, setAnimationComplete] = useState(false);
   const [innerWheelRotation, setInnerWheelRotation] = useState(0);
+  const [innerCurrentRotationDeg, setInnerCurrentRotationDeg] = useState(0);
+  const [innerShowGlow, setInnerShowGlow] = useState(false);
   const idleAnimationRef = useRef<number | null>(null);
   const innerWheelAnimationRef = useRef<number | null>(null);
+  const innerAnimationRef = useRef<number | null>(null);
+  const innerCurrentRotationRef = useRef(0);
+  const isInnerAnimatingRef = useRef(false);
 
   // ✅ Selecionar imagem correta baseado em wheelType
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
@@ -97,8 +109,19 @@ export function CanvasWheel({
     };
   }, [isIdle]);
 
-  // ✅ Animação contínua da roleta interna (sentido anti-horário)
+  // ✅ Animação da roleta interna
+  // Se não está girando para um resultado, faz animação idle contínua
+  // Se está girando para resultado, usa animação controlada
   useEffect(() => {
+    // Se está animando para um resultado, não fazer animação idle
+    if (innerSpinning || isInnerAnimatingRef.current) {
+      if (innerWheelAnimationRef.current) {
+        cancelAnimationFrame(innerWheelAnimationRef.current);
+        innerWheelAnimationRef.current = null;
+      }
+      return;
+    }
+
     let startTime: number | null = null;
     
     const animateInnerWheel = (timestamp: number) => {
@@ -119,7 +142,95 @@ export function CanvasWheel({
         cancelAnimationFrame(innerWheelAnimationRef.current);
       }
     };
-  }, []);
+  }, [innerSpinning]);
+
+  // ✅ Animação controlada da roleta interna (quando tem target angle)
+  useEffect(() => {
+    if (innerTargetAngle === null || !innerSpinning) return;
+
+    // Parar animação idle
+    if (innerWheelAnimationRef.current) {
+      cancelAnimationFrame(innerWheelAnimationRef.current);
+      innerWheelAnimationRef.current = null;
+    }
+
+    const current = innerCurrentRotationRef.current;
+    const currentDeg = (current * 180) / Math.PI;
+    const currentDegNormalized = ((currentDeg % 360) + 360) % 360;
+    const whereIsNowDeg = (innerTargetAngle + currentDegNormalized) % 360;
+    const angleToRotateBackDeg = (360 - whereIsNowDeg) % 360;
+    const angleToRotateBackRad = (angleToRotateBackDeg * Math.PI) / 180;
+
+    const numSpins = 5 + Math.floor(Math.random() * 3);
+    const fullRotations = 2 * Math.PI * numSpins;
+    const finalRotation = current + fullRotations + angleToRotateBackRad;
+
+    const innerAnimStartRef = { current: 0 };
+    const innerAnimStartRotRef = { current: current };
+    isInnerAnimatingRef.current = true;
+
+    setInnerShowGlow(false);
+
+    const overshootDeg = 30;
+    const overshootRad = (overshootDeg * Math.PI) / 180;
+    const overshootTarget = finalRotation + overshootRad;
+    
+    const mainSpinDuration = 4000;
+    const bounceBackDuration = 1500;
+    const totalDuration = mainSpinDuration + bounceBackDuration;
+
+    const easeOut = (t: number): number => 1 - Math.pow(1 - t, 3);
+
+    const startInnerAnimation = (timestamp: number) => {
+      if (!isInnerAnimatingRef.current) return;
+
+      const elapsed = timestamp - innerAnimStartRef.current;
+      const progress = Math.min(elapsed / totalDuration, 1);
+
+      let currentRotation: number;
+      
+      if (elapsed < mainSpinDuration) {
+        const phase1Progress = elapsed / mainSpinDuration;
+        const easedProgress = easeOut(phase1Progress);
+        currentRotation = innerAnimStartRotRef.current + (overshootTarget - innerAnimStartRotRef.current) * easedProgress;
+      } else {
+        const phase2Elapsed = elapsed - mainSpinDuration;
+        const phase2Progress = Math.min(phase2Elapsed / bounceBackDuration, 1);
+        const easedBounce = phase2Progress < 0.5 
+          ? 2 * phase2Progress * phase2Progress 
+          : 1 - Math.pow(-2 * phase2Progress + 2, 2) / 2;
+        currentRotation = overshootTarget - (overshootRad * easedBounce);
+      }
+
+      innerCurrentRotationRef.current = currentRotation;
+      const rotationDeg = (currentRotation * 180) / Math.PI;
+      setInnerCurrentRotationDeg(rotationDeg);
+      setInnerWheelRotation(rotationDeg);
+
+      if (progress < 1) {
+        innerAnimationRef.current = requestAnimationFrame(startInnerAnimation);
+      } else {
+        isInnerAnimatingRef.current = false;
+        innerCurrentRotationRef.current = finalRotation;
+        const finalDeg = (finalRotation * 180) / Math.PI;
+        setInnerCurrentRotationDeg(finalDeg);
+        setInnerWheelRotation(finalDeg);
+        setInnerShowGlow(true);
+        setTimeout(() => setInnerShowGlow(false), 1500);
+      }
+    };
+
+    innerAnimationRef.current = requestAnimationFrame((timestamp) => {
+      innerAnimStartRef.current = timestamp;
+      startInnerAnimation(timestamp);
+    });
+
+    return () => {
+      if (innerAnimationRef.current) {
+        cancelAnimationFrame(innerAnimationRef.current);
+      }
+    };
+  }, [innerTargetAngle, innerSpinning]);
 
   useEffect(() => {
     const updateSize = () => {
@@ -374,7 +485,10 @@ export function CanvasWheel({
           <img
             src={innerMoneyWheel}
             alt="Money Wheel"
-            className="absolute rounded-full object-cover select-none pointer-events-none"
+            className={cn(
+              "absolute rounded-full object-cover select-none pointer-events-none transition-shadow duration-300",
+              innerShowGlow && "wheel-glow"
+            )}
             style={{
               width: wheelSize * 0.38,
               height: wheelSize * 0.38,

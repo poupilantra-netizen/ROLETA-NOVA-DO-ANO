@@ -1,6 +1,6 @@
 // ============================================
-// WHEEL-CONFIG.TS - DUAS ROLETAS
-// Configuração centralizada: Prêmios Físicos + Dinheiro
+// WHEEL-CONFIG.TS - TRÊS ROLETAS
+// Configuração centralizada: Prêmios Físicos + Dinheiro + Roleta Interna
 // ============================================
 
 export interface SetorRoleta {
@@ -83,6 +83,77 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
 ];
 
 // ============================================
+// ROLETA INTERNA (INNER) - PRÊMIOS EM DINHEIRO (Centro da Roleta Prêmios)
+// Esta é a roleta pequena que fica no centro da roleta de prêmios físicos
+// ============================================
+export const SETORES_ROLETA_INNER: SetorRoleta[] = [
+  {
+    numero: 1,
+    premio: "R$ 0,50",
+    valorNumerico: 50,
+    anguloInicio: 315,
+    anguloFim: 360,
+    peso: 40,
+  },
+  {
+    numero: 2,
+    premio: "R$ 1",
+    valorNumerico: 100,
+    anguloInicio: 0,
+    anguloFim: 45,
+    peso: 30,
+  },
+  {
+    numero: 3,
+    premio: "R$ 2",
+    valorNumerico: 200,
+    anguloInicio: 45,
+    anguloFim: 90,
+    peso: 20,
+  },
+  {
+    numero: 4,
+    premio: "R$ 5",
+    valorNumerico: 500,
+    anguloInicio: 90,
+    anguloFim: 135,
+    peso: 15,
+  },
+  {
+    numero: 5,
+    premio: "R$ 10",
+    valorNumerico: 1000,
+    anguloInicio: 135,
+    anguloFim: 180,
+    peso: 10,
+  },
+  {
+    numero: 6,
+    premio: "R$ 20",
+    valorNumerico: 2000,
+    anguloInicio: 180,
+    anguloFim: 225,
+    peso: 5,
+  },
+  {
+    numero: 7,
+    premio: "R$ 50",
+    valorNumerico: 5000,
+    anguloInicio: 225,
+    anguloFim: 270,
+    peso: 2,
+  },
+  {
+    numero: 8,
+    premio: "R$ 100",
+    valorNumerico: 10000,
+    anguloInicio: 270,
+    anguloFim: 315,
+    peso: 1,
+  },
+];
+
+// ============================================
 // ROLETA BIG - PRÊMIOS EM DINHEIRO
 // ============================================
 export const SETORES_ROLETA_BIG: SetorRoleta[] = [
@@ -159,8 +230,10 @@ export const SETORES_ROLETA_BIG: SetorRoleta[] = [
 /**
  * Retorna os setores corretos baseado no tipo de roleta
  */
-export function getSetoresByType(wheelType: "small" | "big"): SetorRoleta[] {
-  return wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_SMALL;
+export function getSetoresByType(wheelType: "small" | "big" | "inner"): SetorRoleta[] {
+  if (wheelType === "big") return SETORES_ROLETA_BIG;
+  if (wheelType === "inner") return SETORES_ROLETA_INNER;
+  return SETORES_ROLETA_SMALL;
 }
 
 /**
@@ -176,7 +249,7 @@ export function calcularAnguloMedioSetor(setor: SetorRoleta): number {
  */
 export function encontrarSetorPorAngulo(
   angulo: number,
-  wheelType: "small" | "big" = "small",
+  wheelType: "small" | "big" | "inner" = "small",
 ): SetorRoleta | null {
   const setores = getSetoresByType(wheelType);
   const anguloNormalizado = angulo % 360;
@@ -193,7 +266,7 @@ export function encontrarSetorPorAngulo(
  */
 export function encontrarSetorPorPremio(
   premio: string,
-  wheelType: "small" | "big" = "small",
+  wheelType: "small" | "big" | "inner" = "small",
 ): SetorRoleta | null {
   const setores = getSetoresByType(wheelType);
   return setores.find((s) => s.premio === premio) || null;
@@ -204,7 +277,7 @@ export function encontrarSetorPorPremio(
  */
 export function encontrarSetorPorNumero(
   numero: number,
-  wheelType: "small" | "big" = "small",
+  wheelType: "small" | "big" | "inner" = "small",
 ): SetorRoleta | null {
   const setores = getSetoresByType(wheelType);
   return setores.find((s) => s.numero === numero) || null;
@@ -214,7 +287,7 @@ export function encontrarSetorPorNumero(
  * Sorteia um prêmio baseado nos pesos
  */
 export function sortearPremioComPeso(
-  wheelType: "small" | "big" = "small",
+  wheelType: "small" | "big" | "inner" = "small",
 ): SetorRoleta {
   const setores = getSetoresByType(wheelType);
   const pesoTotal = setores.reduce((acc, setor) => acc + setor.peso, 0);
@@ -254,22 +327,37 @@ let dynamicWeightsBigDemo: { numero: number; peso: number }[] = SETORES_ROLETA_B
   peso: s.peso,
 }));
 
+let dynamicWeightsInnerNormal: { numero: number; peso: number }[] = SETORES_ROLETA_INNER.map(s => ({
+  numero: s.numero,
+  peso: s.peso,
+}));
+
+let dynamicWeightsInnerDemo: { numero: number; peso: number }[] = SETORES_ROLETA_INNER.map(s => ({
+  numero: s.numero,
+  peso: s.peso,
+}));
+
 /**
  * Obtém os setores com pesos dinâmicos
  * @param wheelType Tipo da roleta
  * @param isDemo Se é usuário DEMO
  */
 export function getSetoresComPesosDinamicos(
-  wheelType: "small" | "big",
+  wheelType: "small" | "big" | "inner",
   isDemo: boolean = false
 ): SetorRoleta[] {
-  const baseSetores = wheelType === "big" ? SETORES_ROLETA_BIG : SETORES_ROLETA_SMALL;
+  let baseSetores: SetorRoleta[];
+  let dynamicWeights: { numero: number; peso: number }[];
   
-  let dynamicWeights;
-  if (wheelType === "small") {
-    dynamicWeights = isDemo ? dynamicWeightsSmallDemo : dynamicWeightsSmallNormal;
-  } else {
+  if (wheelType === "big") {
+    baseSetores = SETORES_ROLETA_BIG;
     dynamicWeights = isDemo ? dynamicWeightsBigDemo : dynamicWeightsBigNormal;
+  } else if (wheelType === "inner") {
+    baseSetores = SETORES_ROLETA_INNER;
+    dynamicWeights = isDemo ? dynamicWeightsInnerDemo : dynamicWeightsInnerNormal;
+  } else {
+    baseSetores = SETORES_ROLETA_SMALL;
+    dynamicWeights = isDemo ? dynamicWeightsSmallDemo : dynamicWeightsSmallNormal;
   }
   
   return baseSetores.map(setor => {
@@ -288,7 +376,7 @@ export function getSetoresComPesosDinamicos(
  * @param weights Array de pesos
  */
 export function atualizarPesosDinamicos(
-  wheelType: "small" | "big",
+  wheelType: "small" | "big" | "inner",
   userType: "normal" | "demo",
   weights: { numero: number; peso: number }[]
 ): void {
@@ -297,6 +385,12 @@ export function atualizarPesosDinamicos(
       dynamicWeightsSmallDemo = weights.map(w => ({ numero: w.numero, peso: w.peso }));
     } else {
       dynamicWeightsSmallNormal = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    }
+  } else if (wheelType === "inner") {
+    if (userType === "demo") {
+      dynamicWeightsInnerDemo = weights.map(w => ({ numero: w.numero, peso: w.peso }));
+    } else {
+      dynamicWeightsInnerNormal = weights.map(w => ({ numero: w.numero, peso: w.peso }));
     }
   } else {
     if (userType === "demo") {
@@ -313,11 +407,13 @@ export function atualizarPesosDinamicos(
  * Obtém os pesos dinâmicos atuais
  */
 export function getPesosDinamicos(
-  wheelType: "small" | "big",
+  wheelType: "small" | "big" | "inner",
   userType: "normal" | "demo" = "normal"
 ): { numero: number; peso: number }[] {
   if (wheelType === "small") {
     return userType === "demo" ? dynamicWeightsSmallDemo : dynamicWeightsSmallNormal;
+  } else if (wheelType === "inner") {
+    return userType === "demo" ? dynamicWeightsInnerDemo : dynamicWeightsInnerNormal;
   } else {
     return userType === "demo" ? dynamicWeightsBigDemo : dynamicWeightsBigNormal;
   }
@@ -329,7 +425,7 @@ export function getPesosDinamicos(
  * @param isDemo Se é usuário DEMO
  */
 export function sortearPremioComPesoDinamico(
-  wheelType: "small" | "big",
+  wheelType: "small" | "big" | "inner",
   isDemo: boolean = false
 ): SetorRoleta {
   const setores = getSetoresComPesosDinamicos(wheelType, isDemo);
@@ -354,6 +450,9 @@ export const WHEEL_ITEMS_SMALL = SETORES_ROLETA_SMALL.map((s) => s.premio);
 
 /** Lista de prêmios BIG na ordem correta */
 export const WHEEL_ITEMS_BIG = SETORES_ROLETA_BIG.map((s) => s.premio);
+
+/** Lista de prêmios INNER na ordem correta */
+export const WHEEL_ITEMS_INNER = SETORES_ROLETA_INNER.map((s) => s.premio);
 
 /** Compatibilidade com código antigo */
 export const WHEEL_ITEMS = WHEEL_ITEMS_SMALL;

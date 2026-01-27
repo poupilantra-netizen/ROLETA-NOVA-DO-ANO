@@ -69,6 +69,14 @@ export default function Dashboard() {
     label: string;
     payout: number;
     angle: number;
+    // Nova estrutura para roletas duplas
+    innerPrize?: string;
+    innerPayout?: number;
+    innerAngle?: number;
+    outerPrize?: string | null;
+    outerPayout?: number;
+    outerAngle?: number | null;
+    spinBoth?: boolean;
   } | null>(null);
   const [showWinModal, setShowWinModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -126,19 +134,28 @@ export default function Dashboard() {
       spin(
         { wheelType: activeWheel, betAmount },
         {
-          onSuccess: (result) => {
-
+          onSuccess: (result: any) => {
+            // Nova estrutura de resultado com roletas duplas
             setPrizeResult({
               label: result.prizeLabel,
-              payout: result.payout,
-              angle: result.targetAngle,
+              payout: result.totalPayout || result.payout,
+              angle: result.outerAngle || result.targetAngle,
+              // Dados da roleta interna
+              innerPrize: result.innerPrize,
+              innerPayout: result.innerPayout,
+              innerAngle: result.innerAngle,
+              // Dados da roleta externa
+              outerPrize: result.outerPrize,
+              outerPayout: result.outerPayout,
+              outerAngle: result.outerAngle,
+              spinBoth: result.spinBoth,
             });
 
             // ⏱️ Aguardar animação completar (6.3s = 4.5s spin + 1.8s volta)
             setTimeout(() => {
               setIsSpinning(false);
               setShowWinModal(true);
-            }, 6300); // ← Ajustado para duração total da animação near-miss
+            }, 6300);
           },
           onError: (error: any) => {
             setIsSpinning(false);
@@ -252,10 +269,13 @@ export default function Dashboard() {
               <CanvasWheel
                 items={items}
                 onSpin={handleSpin}
-                spinning={isSpinning || (!!prizeResult && !showWinModal)}
-                targetAngle={prizeResult?.angle ?? null}
+                spinning={(isSpinning || (!!prizeResult && !showWinModal)) && prizeResult?.spinBoth === true}
+                targetAngle={prizeResult?.spinBoth ? (prizeResult?.outerAngle ?? null) : null}
                 wheelType={activeWheel}
                 isActive={true}
+                innerSpinning={isSpinning || (!!prizeResult && !showWinModal)}
+                innerTargetAngle={prizeResult?.innerAngle ?? null}
+                spinBoth={prizeResult?.spinBoth ?? false}
               />
             </div>
           )}
@@ -346,10 +366,13 @@ export default function Dashboard() {
             <CanvasWheel
               items={items}
               onSpin={handleSpin}
-              spinning={isSpinning || (!!prizeResult && !showWinModal)}
-              targetAngle={prizeResult?.angle ?? null}
+              spinning={(isSpinning || (!!prizeResult && !showWinModal)) && prizeResult?.spinBoth === true}
+              targetAngle={prizeResult?.spinBoth ? (prizeResult?.outerAngle ?? null) : null}
               wheelType={activeWheel}
               isActive={true}
+              innerSpinning={isSpinning || (!!prizeResult && !showWinModal)}
+              innerTargetAngle={prizeResult?.innerAngle ?? null}
+              spinBoth={prizeResult?.spinBoth ?? false}
             />
           </div>
         )}
@@ -460,7 +483,7 @@ export default function Dashboard() {
             <>
               <DialogHeader>
                 <DialogTitle className="text-3xl font-display gold-gradient-text text-center py-4">
-                  PARABÉNS! 🎉
+                  {prizeResult?.spinBoth ? "DUPLA VITÓRIA! 🎉🎉" : "PARABÉNS! 🎉"}
                 </DialogTitle>
                 <VisuallyHidden>
                   <DialogDescription>
@@ -470,12 +493,40 @@ export default function Dashboard() {
               </DialogHeader>
               <div className="py-6 flex flex-col items-center gap-4">
                 <Trophy className="w-24 h-24 text-primary animate-bounce" />
-                <div className="text-xl">
-                  Você ganhou:
-                  <div className="text-4xl font-bold mt-2 text-white">
-                    {prizeResult?.label}
+                {prizeResult?.spinBoth ? (
+                  // Exibição para duas roletas
+                  <div className="text-xl text-center">
+                    <div className="mb-4">
+                      <span className="text-white/70">Prêmio Físico:</span>
+                      <div className="text-3xl font-bold text-yellow-400">
+                        {prizeResult?.outerPrize}
+                      </div>
+                    </div>
+                    <div className="mb-2">
+                      <span className="text-white/70">+</span>
+                    </div>
+                    <div>
+                      <span className="text-white/70">Dinheiro:</span>
+                      <div className="text-3xl font-bold text-green-400">
+                        {prizeResult?.innerPrize}
+                      </div>
+                    </div>
+                    <div className="mt-4 pt-4 border-t border-white/20">
+                      <span className="text-white/70">Total em dinheiro:</span>
+                      <div className="text-2xl font-bold text-white">
+                        R$ {((prizeResult?.payout || 0) / 100).toFixed(2)}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  // Exibição para uma roleta só
+                  <div className="text-xl">
+                    Você ganhou:
+                    <div className="text-4xl font-bold mt-2 text-white">
+                      {prizeResult?.innerPrize || prizeResult?.label}
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="flex justify-center pb-4">
                 <Button
