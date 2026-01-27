@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import pointerImg from "@assets/gemini-image-2_Create_a_standalone_prize_wheel_pointer_selecto_1766445549555.png";
+import pointerImg from "@assets/gemini-image-2_Create_a_carnival_themed_roulette_pointer_for_a_1769529486945.png";
 import wheelImageSmall from "@assets/imagem_cortada_circular_1769490522189.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(3)_1766531744721.png";
 import innerMoneyWheel from "@assets/imagem_cortada_circular_(2)_1769495427313.png";
@@ -50,6 +50,7 @@ export function CanvasWheel({
   const innerAnimationRef = useRef<number | null>(null);
   const innerCurrentRotationRef = useRef(0);
   const isInnerAnimatingRef = useRef(false);
+  const innerWheelRotationRef = useRef(0); // Track current visual rotation
 
   // ✅ Selecionar imagem correta baseado em wheelType
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
@@ -111,10 +112,11 @@ export function CanvasWheel({
 
   // ✅ Animação da roleta interna
   // Se não está girando para um resultado, faz animação idle contínua
+  // Se está girando e aguardando resultado, faz animação rápida
   // Se está girando para resultado, usa animação controlada
   useEffect(() => {
-    // Se está animando para um resultado, não fazer animação idle
-    if (innerSpinning || isInnerAnimatingRef.current) {
+    // Se está animando para um resultado específico, não fazer animação idle/rápida
+    if (isInnerAnimatingRef.current) {
       if (innerWheelAnimationRef.current) {
         cancelAnimationFrame(innerWheelAnimationRef.current);
         innerWheelAnimationRef.current = null;
@@ -128,9 +130,13 @@ export function CanvasWheel({
       if (!startTime) startTime = timestamp;
       const elapsed = timestamp - startTime;
       
-      // Velocidade: 1 rotação completa a cada 8 segundos (anti-horário = negativo)
-      const rotation = -(elapsed / 8000) * 360;
-      setInnerWheelRotation(rotation % 360);
+      // Se está aguardando resultado (innerSpinning mas sem target), girar RÁPIDO
+      // Se está idle, girar devagar
+      const speed = innerSpinning ? 500 : 8000; // 0.5s ou 8s por rotação
+      const rotation = -(elapsed / speed) * 360;
+      const rotationDeg = rotation % 360;
+      innerWheelRotationRef.current = rotationDeg; // Update ref for controlled animation
+      setInnerWheelRotation(rotationDeg);
       
       innerWheelAnimationRef.current = requestAnimationFrame(animateInnerWheel);
     };
@@ -148,15 +154,19 @@ export function CanvasWheel({
   useEffect(() => {
     if (innerTargetAngle === null || !innerSpinning) return;
 
-    // Parar animação idle
+    // Parar animação idle/rápida
     if (innerWheelAnimationRef.current) {
       cancelAnimationFrame(innerWheelAnimationRef.current);
       innerWheelAnimationRef.current = null;
     }
 
-    const current = innerCurrentRotationRef.current;
-    const currentDeg = (current * 180) / Math.PI;
-    const currentDegNormalized = ((currentDeg % 360) + 360) % 360;
+    // Capturar rotação visual atual (da ref, que é atualizada pela animação rápida)
+    // Converter para radianos para cálculos
+    const currentVisualDeg = innerWheelRotationRef.current;
+    const current = (currentVisualDeg * Math.PI) / 180;
+    innerCurrentRotationRef.current = current;
+    
+    const currentDegNormalized = ((currentVisualDeg % 360) + 360) % 360;
     const whereIsNowDeg = (innerTargetAngle + currentDegNormalized) % 360;
     const angleToRotateBackDeg = (360 - whereIsNowDeg) % 360;
     const angleToRotateBackRad = (angleToRotateBackDeg * Math.PI) / 180;
@@ -450,12 +460,12 @@ export function CanvasWheel({
         <img
           src={pointerImg}
           alt="Pointer"
-          className="absolute z-20 w-14 h-14 md:w-16 md:h-16 object-contain pointer-events-none"
+          className="absolute z-20 w-16 h-16 md:w-20 md:h-20 object-contain pointer-events-none"
           style={{
-            top: "-52px",
+            top: "-20px",
             left: "50%",
             transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
-            filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.8))",
+            filter: "drop-shadow(0 6px 12px rgba(0, 0, 0, 0.9))",
           }}
         />
 
