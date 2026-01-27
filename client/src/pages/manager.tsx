@@ -37,7 +37,7 @@ import {
   XCircle
 } from "lucide-react";
 import { Link } from "wouter";
-import carnivalBg from "@assets/gemini-image-2_Carnival_themed_background_for_a_premium_online_1769488583610.jpg";
+import carnivalBg from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491651392.jpg";
 
 interface ManagerStats {
   manager: {
