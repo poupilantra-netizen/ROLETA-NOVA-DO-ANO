@@ -90,9 +90,9 @@ export default function AuthPage() {
       {/* Overlay */}
       <div className="fixed inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
 
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 safe-area-inset">
-        {/* Layout container - side by side on mobile, stacked on desktop */}
-        <div className="w-full max-w-4xl flex flex-col items-center justify-center gap-4 mt-16 lg:mt-32">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-4 lg:py-2 safe-area-inset min-h-screen lg:h-screen lg:overflow-hidden">
+        {/* Layout container - stacked vertically */}
+        <div className="w-full max-w-4xl flex flex-col items-center justify-center gap-3 lg:gap-2">
           
           {/* Promotional Banner - Always visible */}
           <div className="w-full max-w-[95%] sm:max-w-sm lg:max-w-md animate-in fade-in slide-in-from-top-4 duration-500 delay-100">
