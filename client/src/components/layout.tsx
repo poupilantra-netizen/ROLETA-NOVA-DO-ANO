@@ -152,40 +152,79 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation - Always show */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-r from-[#0a1628] via-[#0f1d32] to-[#0a1628] backdrop-blur-xl border-t border-[#C9A962]/40 shadow-[0_-4px_30px_rgba(201,169,98,0.15)]">
-        <div className="flex items-center justify-around h-12 sm:h-14 safe-area-inset-bottom">
-          {navItems.map((item) => (
-            <Link key={item.href} href={item.href}>
-              <div 
-                className={cn(
-                  "flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl transition-all",
-                  location === item.href 
-                    ? "text-[#C9A962] bg-[#C9A962]/10" 
-                    : "text-white/50"
-                )}
-              >
-                <item.icon className={cn(
-                  "w-5 h-5",
-                  location === item.href && "drop-shadow-[0_0_8px_rgba(201,169,98,0.8)]"
-                )} />
-                <span className="text-[9px] sm:text-[10px] font-medium">{item.label}</span>
-              </div>
-            </Link>
-          ))}
+      {/* Mobile Bottom Navigation - Carnival Theme */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 overflow-hidden">
+        {/* Carnival gradient background with sparkle effect */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#8B0000] via-[#1a0a2e] to-[#006400] opacity-95" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+        
+        {/* Gold border on top */}
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#FFD700] to-transparent shadow-[0_0_10px_#FFD700]" />
+        
+        {/* Navigation items */}
+        <div className="relative flex items-center justify-around h-14 sm:h-16 safe-area-inset-bottom px-1">
+          {navItems.map((item) => {
+            const isActive = location === item.href;
+            return (
+              <Link key={item.href} href={item.href}>
+                <div 
+                  className={cn(
+                    "flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl transition-all duration-300 relative",
+                    isActive 
+                      ? "scale-110" 
+                      : "hover:scale-105 active:scale-95"
+                  )}
+                >
+                  {/* Glow effect for active item */}
+                  {isActive && (
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#FFD700]/30 to-transparent rounded-xl blur-sm" />
+                  )}
+                  
+                  <div className={cn(
+                    "relative p-2 rounded-full transition-all duration-300",
+                    isActive 
+                      ? "bg-gradient-to-br from-[#FFD700] via-[#FFA500] to-[#FF6B00] shadow-[0_0_15px_rgba(255,215,0,0.6)]" 
+                      : "bg-white/10 backdrop-blur-sm"
+                  )}>
+                    <item.icon className={cn(
+                      "w-5 h-5 transition-all",
+                      isActive 
+                        ? "text-[#1a0a2e] drop-shadow-lg" 
+                        : "text-white/70"
+                    )} />
+                  </div>
+                  
+                  <span className={cn(
+                    "text-[9px] sm:text-[10px] font-bold tracking-wide transition-all",
+                    isActive 
+                      ? "text-[#FFD700] drop-shadow-[0_0_4px_rgba(255,215,0,0.8)]" 
+                      : "text-white/60"
+                  )}>
+                    {item.label}
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+          
+          {/* Logout/Login button */}
           {user ? (
             <div 
               onClick={() => logout()}
-              className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl text-red-400/80 cursor-pointer transition-all active:bg-red-500/10"
+              className="flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl cursor-pointer transition-all duration-300 hover:scale-105 active:scale-95"
             >
-              <LogOut className="w-5 h-5" />
-              <span className="text-[9px] sm:text-[10px] font-medium">Sair</span>
+              <div className="p-2 rounded-full bg-gradient-to-br from-red-500/80 to-red-700/80 backdrop-blur-sm">
+                <LogOut className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-[9px] sm:text-[10px] font-bold text-red-400">Sair</span>
             </div>
           ) : (
             <Link href="/auth">
-              <div className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl text-[#C9A962] cursor-pointer transition-all active:bg-[#C9A962]/10">
-                <LogOut className="w-5 h-5" />
-                <span className="text-[9px] sm:text-[10px] font-medium">Entrar</span>
+              <div className="flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl cursor-pointer transition-all duration-300 hover:scale-105 active:scale-95">
+                <div className="p-2 rounded-full bg-gradient-to-br from-[#FFD700] via-[#FFA500] to-[#FF6B00] shadow-[0_0_15px_rgba(255,215,0,0.6)]">
+                  <LogOut className="w-5 h-5 text-[#1a0a2e]" />
+                </div>
+                <span className="text-[9px] sm:text-[10px] font-bold text-[#FFD700]">Entrar</span>
               </div>
             </Link>
           )}
