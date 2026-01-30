@@ -1,7 +1,7 @@
 import * as OTPAuth from "otpauth";
 import crypto from "crypto";
 
-const APP_NAME = "ROLETA 2026";
+const APP_NAME = "Bloquinho da Roleta";
 
 export function generateTwoFactorSecret(username: string): {
   secret: string;

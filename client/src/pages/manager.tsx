@@ -187,8 +187,8 @@ export default function ManagerPanel() {
     if (inviteLink?.inviteLink && navigator.share) {
       try {
         await navigator.share({
-          title: 'ROLETA 2026 - Convite',
-          text: 'Venha jogar na ROLETA 2026!',
+          title: 'Bloquinho da Roleta - Convite',
+          text: 'Venha jogar no Bloquinho da Roleta!',
           url: inviteLink.inviteLink,
         });
       } catch (err) {

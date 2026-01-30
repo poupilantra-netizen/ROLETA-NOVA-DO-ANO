@@ -42,7 +42,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {/* Logo with glow effect */}
           <Link href="/dashboard">
             <h1 className="text-base sm:text-lg font-display font-black tracking-wide gold-gradient-text drop-shadow-[0_0_12px_rgba(255,215,0,0.8)] cursor-pointer">
-              ROLETA 2026
+              Bloquinho da Roleta
             </h1>
           </Link>
 
@@ -60,7 +60,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {/* Logo */}
           <Link href="/dashboard">
             <h1 className="text-2xl xl:text-3xl font-display font-black tracking-tight cursor-pointer gold-gradient-text drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] hover:drop-shadow-[0_0_30px_rgba(255,215,0,1)] transition-all">
-              ROLETA 2026
+              Bloquinho da Roleta
             </h1>
           </Link>
 
