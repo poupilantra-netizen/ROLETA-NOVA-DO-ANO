@@ -269,7 +269,7 @@ export default function Dashboard() {
 
       {/* Desktop Layout */}
       <div className="hidden lg:flex items-center justify-center min-h-[calc(100vh-4rem)] relative z-16 px-8 py-4 gap-8 xl:gap-12">
-        <div className="flex flex-col items-center gap-4 z-30 mt-32">
+        <div className="flex flex-col items-center gap-1 z-30 mt-56">
           <button
             onClick={handleSpin}
             disabled={isSpinning || shouldShowResult}
@@ -283,7 +283,7 @@ export default function Dashboard() {
             />
           </button>
 
-          <div className="flex gap-3 items-center mt-8">
+          <div className="flex gap-3 items-center">
             {activeWheel === "small" ? (
               <>
                 <button
