@@ -230,12 +230,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       const { wheelType, betAmount } = validatedInput.data;
 
       // Nova lógica de apostas:
-      // R$ 5 (500) = Gira APENAS a roleta interna (dinheiro)
-      // R$ 10 (1000) = Gira AMBAS roletas (prêmio físico + dinheiro)
-      if (betAmount !== 500 && betAmount !== 1000) {
+      // R$ 3 (300) = Gira APENAS a roleta interna (dinheiro)
+      // R$ 5 (500) = Gira AMBAS roletas (prêmio físico + dinheiro)
+      if (betAmount !== 300 && betAmount !== 500) {
         return res
           .status(400)
-          .json({ message: "Aposta deve ser R$ 5 ou R$ 10" });
+          .json({ message: "Aposta deve ser R$ 3 ou R$ 5" });
       }
 
       // Validar saldo
