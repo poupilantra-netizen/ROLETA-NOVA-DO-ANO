@@ -1,0 +1,158 @@
+1. ESTRUTURA DO BACKEND - Payload de Resposta
+O endpoint de spin deve retornar:
+
+{
+  "prizeLabel": "R$ 3",        // Nome do prêmio
+  "payout": 300,               // Valor em centavos
+  "targetAngle": 22.5,         // ÂNGULO CENTRAL do setor vencedor (0-360°)
+  "newBalance": 15000,         // Novo saldo do usuário
+  "numero": 2                  // Número do setor (1-8)
+}
+2. CONFIGURAÇÃO DOS SETORES
+Cada setor da roleta deve ter:
+
+interface SetorRoleta {
+  numero: number;        // Número visual (1-8)
+  premio: string;        // Nome do prêmio
+  valorNumerico: number; // Valor em centavos
+  anguloInicio: number;  // Início do setor em graus (ex: 0)
+  anguloFim: number;     // Fim do setor em graus (ex: 45)
+  peso: number;          // Peso para sorteio (maior = mais provável)
+}
+Exemplo para 8 setores de 45° cada:
+
+Setor 1: 315° a 360° (ou 0°)
+Setor 2: 0° a 45°
+Setor 3: 45° a 90°
+... e assim por diante
+3. CÁLCULO DO targetAngle NO BACKEND
+function calcularAnguloMedioSetor(setor: SetorRoleta): number {
+  // Retorna o ângulo CENTRAL do setor
+  // Se o setor vai de 315° a 360°, o centro é (315 + 360) / 2 = 337.5°
+  if (setor.anguloFim < setor.anguloInicio) {
+    // Setor que cruza o 0° (ex: 315° a 45°)
+    return ((setor.anguloInicio + setor.anguloFim + 360) / 2) % 360;
+  }
+  return (setor.anguloInicio + setor.anguloFim) / 2;
+}
+4. LÓGICA DE ANIMAÇÃO NO FRONTEND (React)
+// Estados necessários
+const [currentRotationDeg, setCurrentRotationDeg] = useState(0);
+const [spinning, setSpinning] = useState(false);
+const currentRotationRef = useRef(0);
+// Função de easing para desaceleração suave
+const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
+// useEffect que executa quando targetAngle muda
+useEffect(() => {
+  if (targetAngle === null || !spinning) return;
+  // 1. Pegar rotação atual acumulada
+  const current = currentRotationRef.current;
+  const currentDeg = (current * 180) / Math.PI;
+  const currentDegNormalized = ((currentDeg % 360) + 360) % 360;
+  // 2. Calcular onde o prêmio está visualmente agora
+  const whereIsNowDeg = (targetAngle + currentDegNormalized) % 360;
+  // 3. Calcular quanto girar para trazer ao TOPO (0°)
+  const rotationNeededDeg = (360 - whereIsNowDeg) % 360;
+  // 4. Adicionar voltas extras (5-7 voltas para dramaticidade)
+  const extraSpins = 5 + Math.floor(Math.random() * 3);
+  const totalRotationDeg = rotationNeededDeg + (extraSpins * 360);
+  const totalRotationRad = (totalRotationDeg * Math.PI) / 180;
+  const finalRotation = current + totalRotationRad;
+  // 5. EFEITO "NEAR MISS" - ultrapassa e volta
+  const overshootDeg = 40;  // Vai 40° além
+  const overshootRad = (overshootDeg * Math.PI) / 180;
+  const overshootTarget = finalRotation + overshootRad;
+  // 6. Durações das fases
+  const mainSpinDuration = 4500;    // 4.5s spin principal
+  const bounceBackDuration = 1800;  // 1.8s volta dramática
+  const totalDuration = mainSpinDuration + bounceBackDuration;
+  const startTime = performance.now();
+  
+  const animate = (timestamp: number) => {
+    const elapsed = timestamp - startTime;
+    const progress = Math.min(elapsed / totalDuration, 1);
+    let currentRotation: number;
+    if (elapsed < mainSpinDuration) {
+      // FASE 1: Spin principal até ultrapassar
+      const phase1Progress = elapsed / mainSpinDuration;
+      const eased = easeOutCubic(phase1Progress);
+      currentRotation = current + (overshootTarget - current) * eased;
+    } else {
+      // FASE 2: Volta lenta do overshoot para o prêmio
+      const phase2Elapsed = elapsed - mainSpinDuration;
+      const phase2Progress = Math.min(phase2Elapsed / bounceBackDuration, 1);
+      // Ease in-out para volta suave
+      const easedBounce = phase2Progress < 0.5 
+        ? 2 * phase2Progress * phase2Progress 
+        : 1 - Math.pow(-2 * phase2Progress + 2, 2) / 2;
+      currentRotation = overshootTarget - (overshootRad * easedBounce);
+    }
+    // Atualizar rotação
+    const rotationDeg = (currentRotation * 180) / Math.PI;
+    setCurrentRotationDeg(rotationDeg);
+    currentRotationRef.current = currentRotation;
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      // Animação completa!
+      setSpinning(false);
+    }
+  };
+  requestAnimationFrame(animate);
+}, [targetAngle, spinning]);
+5. RENDERIZAÇÃO DA ROLETA
+<div 
+  style={{
+    width: 360,
+    height: 360,
+    transform: `rotate(${currentRotationDeg}deg)`,
+    transition: 'none', // IMPORTANTE: sem transition CSS!
+  }}
+>
+  <img src={wheelImage} alt="Roleta" />
+</div>
+6. ANIMAÇÃO IDLE (quando parada)
+// Movimento suave de -17.5° a +17.5° quando idle
+const [idleRotation, setIdleRotation] = useState(0);
+useEffect(() => {
+  if (spinning) return; // Não anima se está girando
+  let startTime: number | null = null;
+  
+  const animate = (timestamp: number) => {
+    if (!startTime) startTime = timestamp;
+    const elapsed = timestamp - startTime;
+    const progress = (elapsed % 5000) / 5000; // Ciclo de 5 segundos
+    const angle = Math.sin(progress * Math.PI * 2) * 17.5;
+    setIdleRotation(angle);
+    requestAnimationFrame(animate);
+  };
+  const frame = requestAnimationFrame(animate);
+  return () => cancelAnimationFrame(frame);
+}, [spinning]);
+// Na renderização:
+transform: `rotate(${currentRotationDeg + idleRotation}deg)`
+7. ANIMAÇÃO DO POINTER (indicador)
+const [pointerRotation, setPointerRotation] = useState(0);
+useEffect(() => {
+  if (!spinning) {
+    setPointerRotation(0);
+    return;
+  }
+  const tickAnimation = () => {
+    const elapsed = Date.now() % 160; // Ciclo de 160ms
+    const progress = elapsed / 160;
+    const rotation = Math.sin(progress * Math.PI * 2) * 8; // ±8 graus
+    setPointerRotation(rotation);
+    requestAnimationFrame(tickAnimation);
+  };
+  const frame = requestAnimationFrame(tickAnimation);
+  return () => cancelAnimationFrame(frame);
+}, [spinning]);
+RESUMO DO FLUXO:
+Usuário clica em Girar → Frontend envia POST para /api/spin
+Backend sorteia prêmio → Calcula targetAngle (centro do setor)
+Backend retorna { prizeLabel, payout, targetAngle, newBalance }
+Frontend recebe → Seta spinning=true e targetAngle
+useEffect dispara → Calcula rotação total + overshoot
+Animação em 2 fases: Spin rápido (4.5s) + volta dramática (1.8s)
+Ao terminar → spinning=false, mostra resultado
