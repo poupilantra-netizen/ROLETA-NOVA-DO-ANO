@@ -283,7 +283,7 @@ export default function Dashboard() {
             />
           </button>
 
-          <div className="flex gap-3 items-center">
+          <div className="flex gap-3 items-center mt-8">
             {activeWheel === "small" ? (
               <>
                 <button
