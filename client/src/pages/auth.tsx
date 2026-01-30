@@ -106,7 +106,7 @@ export default function AuthPage() {
           </div>
 
           {/* Main Card */}
-          <Card className="w-full border-white/10 bg-card/70 backdrop-blur-md shadow-2xl animate-in fade-in slide-in-from-bottom-4 max-w-xs sm:max-w-sm lg:max-w-md duration-500 delay-200">
+          <Card className="w-full border-white/10 bg-card/50 backdrop-blur-sm shadow-2xl animate-in fade-in slide-in-from-bottom-4 max-w-xs sm:max-w-sm lg:max-w-md duration-500 delay-200">
           <CardContent className="pt-5 pb-5 px-4 sm:px-6">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-5 h-11">
