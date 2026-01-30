@@ -225,26 +225,40 @@ export function getSetoresByType(wheelType: "small" | "big" | "inner"): SetorRol
 /**
  * Calcula o ângulo CENTRAL de um setor
  * Este é o ângulo que o backend deve retornar
+ * Lida corretamente com setores que cruzam o 0°/360°
  */
 export function calcularAnguloMedioSetor(setor: SetorRoleta): number {
+  // Se o setor cruza o 0° (ex: 330° a 30°)
+  if (setor.anguloFim < setor.anguloInicio) {
+    // Calcula o centro considerando que cruza o 0°
+    const totalSpan = (360 - setor.anguloInicio) + setor.anguloFim;
+    const halfSpan = totalSpan / 2;
+    const center = (setor.anguloInicio + halfSpan) % 360;
+    return center;
+  }
+  // Caso normal: setor não cruza o 0°
   return (setor.anguloInicio + setor.anguloFim) / 2;
 }
 
 /**
  * Encontra qual setor está em determinado ângulo
+ * Lida corretamente com setores que cruzam o 0°/360°
  */
 export function encontrarSetorPorAngulo(
   angulo: number,
   wheelType: "small" | "big" | "inner" = "small",
 ): SetorRoleta | null {
   const setores = getSetoresByType(wheelType);
-  const anguloNormalizado = angulo % 360;
-  return (
-    setores.find(
-      (s) =>
-        anguloNormalizado >= s.anguloInicio && anguloNormalizado < s.anguloFim,
-    ) || null
-  );
+  const anguloNormalizado = ((angulo % 360) + 360) % 360;
+  
+  return setores.find((s) => {
+    // Se o setor cruza o 0° (ex: 330° a 30°)
+    if (s.anguloFim < s.anguloInicio) {
+      return anguloNormalizado >= s.anguloInicio || anguloNormalizado < s.anguloFim;
+    }
+    // Caso normal
+    return anguloNormalizado >= s.anguloInicio && anguloNormalizado < s.anguloFim;
+  }) || null;
 }
 
 /**
