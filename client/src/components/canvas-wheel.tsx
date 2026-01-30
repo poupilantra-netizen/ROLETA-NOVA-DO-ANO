@@ -35,6 +35,7 @@ export function CanvasWheel({
   const [outerRotationDeg, setOuterRotationDeg] = useState(0);
   const [innerRotationDeg, setInnerRotationDeg] = useState(0);
   const [idleRotation, setIdleRotation] = useState(0);
+  const [innerIdleRotation, setInnerIdleRotation] = useState(0);
   const [pointerRotation, setPointerRotation] = useState(0);
   const [showOuterGlow, setShowOuterGlow] = useState(false);
   const [showInnerGlow, setShowInnerGlow] = useState(false);
@@ -83,6 +84,7 @@ export function CanvasWheel({
         idleAnimFrameRef.current = null;
       }
       setIdleRotation(0);
+      setInnerIdleRotation(0);
       return;
     }
     
@@ -92,8 +94,10 @@ export function CanvasWheel({
       if (!startTime) startTime = timestamp;
       const elapsed = timestamp - startTime;
       const progress = (elapsed % 5000) / 5000;
-      const angle = Math.sin(progress * Math.PI * 2) * 17.5;
-      setIdleRotation(angle);
+      const outerAngle = Math.sin(progress * Math.PI * 2) * 17.5;
+      const innerAngle = Math.sin(progress * Math.PI * 2) * -17.5;
+      setIdleRotation(outerAngle);
+      setInnerIdleRotation(innerAngle);
       idleAnimFrameRef.current = requestAnimationFrame(animate);
     };
     
@@ -347,13 +351,14 @@ export function CanvasWheel({
             className={cn(
               "absolute rounded-full object-cover select-none pointer-events-none",
               showInnerGlow && "wheel-glow",
+              isIdle && "wheel-idle-glow",
             )}
             style={{
               width: wheelSize * 0.38,
               height: wheelSize * 0.38,
               top: "50%",
               left: "50%",
-              transform: `translate(-50%, -50%) rotate(${innerRotationDeg}deg)`,
+              transform: `translate(-50%, -50%) rotate(${innerRotationDeg + innerIdleRotation}deg)`,
               filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))",
               zIndex: 15,
             }}
