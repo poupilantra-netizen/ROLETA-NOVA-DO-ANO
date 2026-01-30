@@ -33,7 +33,7 @@ import carnivalBg from "@assets/gemini-image-2_REFAÇA_ESSA_IMAGEM_IDENTICA_A_ES
 import carnivalBgMobile from "@assets/gemini-image-2_REFAÇA_ESSA_IMAGEM_IDENTICA_QUERO_ELA_IDENTICA__1769788160189.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
-import spinButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_41_09_(1)_1769492531063.png";
+import spinButtonImg from "@assets/ChatGPT_Image_30_de_jan._de_2026,_15_29_14_(1)_1769797788595.png";
 import bet5ButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_47_18_(1)_1769492905772.png";
 import bet10ButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_50_39_(1)_1769493074826.png";
 import depositButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_59_10_(1)_1769493585277.png";
