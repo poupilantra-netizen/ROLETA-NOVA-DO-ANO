@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import pointerImg from "@assets/gemini-image-2_Create_a_carnival_themed_roulette_pointer_for_a_1769529486945.png";
 import wheelImageSmall from "@assets/imagem_cortada_circular_1769490522189.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(3)_1766531744721.png";
-import innerMoneyWheel from "@assets/imagem_cortada_circular_(2)_1769495427313.png";
+import innerMoneyWheel from "@assets/imagem_cortada_circular_(4)_1769800954719.png";
 
 interface CanvasWheelProps {
   items: string[];

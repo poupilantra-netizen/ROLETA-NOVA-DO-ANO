@@ -85,7 +85,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
 // ============================================
 // ROLETA INTERNA (INNER) - PRÊMIOS EM DINHEIRO (Centro da Roleta Prêmios)
 // Esta é a roleta pequena que fica no centro da roleta de prêmios físicos
-// 6 setores iguais de 60° cada: NADA, R$5, R$10, R$20, R$1.000, R$2.000
+// 6 setores iguais de 60° cada: NADA, R$10, R$1.000, R$1, R$3, R$100
 // Ordem baseada na imagem da roleta (sentido horário a partir do topo)
 // ============================================
 export const SETORES_ROLETA_INNER: SetorRoleta[] = [
@@ -99,43 +99,43 @@ export const SETORES_ROLETA_INNER: SetorRoleta[] = [
   },
   {
     numero: 2,
-    premio: "R$ 5",
-    valorNumerico: 500,
-    anguloInicio: 30,
-    anguloFim: 90,
-    peso: 30,
-  },
-  {
-    numero: 3,
     premio: "R$ 10",
     valorNumerico: 1000,
-    anguloInicio: 90,
-    anguloFim: 150,
+    anguloInicio: 30,
+    anguloFim: 90,
     peso: 20,
   },
   {
-    numero: 4,
-    premio: "R$ 20",
-    valorNumerico: 2000,
-    anguloInicio: 150,
-    anguloFim: 210,
-    peso: 10,
-  },
-  {
-    numero: 5,
+    numero: 3,
     premio: "R$ 1.000",
     valorNumerico: 100000,
-    anguloInicio: 210,
-    anguloFim: 270,
+    anguloInicio: 90,
+    anguloFim: 150,
     peso: 1,
   },
   {
+    numero: 4,
+    premio: "R$ 1",
+    valorNumerico: 100,
+    anguloInicio: 150,
+    anguloFim: 210,
+    peso: 40,
+  },
+  {
+    numero: 5,
+    premio: "R$ 3",
+    valorNumerico: 300,
+    anguloInicio: 210,
+    anguloFim: 270,
+    peso: 30,
+  },
+  {
     numero: 6,
-    premio: "R$ 2.000",
-    valorNumerico: 200000,
+    premio: "R$ 100",
+    valorNumerico: 10000,
     anguloInicio: 270,
     anguloFim: 330,
-    peso: 0,
+    peso: 5,
   },
 ];
 
