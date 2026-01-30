@@ -458,6 +458,19 @@ export default function Dashboard() {
         )}
 
         <div className="w-full max-w-[280px] xs:max-w-[320px] sm:max-w-[380px] -mt-2 space-y-1">
+          <button
+            onClick={handleSpin}
+            disabled={isSpinning || shouldShowResult}
+            className="w-full relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+            data-testid="button-spin-mobile"
+          >
+            <img
+              src={spinButtonImg}
+              alt="Girar Agora"
+              className={`w-full h-auto ${isSpinning || shouldShowResult ? "animate-pulse" : ""}`}
+            />
+          </button>
+
           <div className="flex gap-2 sm:gap-3 justify-center">
             {activeWheel === "small" ? (
               <>
@@ -507,19 +520,6 @@ export default function Dashboard() {
               </>
             )}
           </div>
-
-          <button
-            onClick={handleSpin}
-            disabled={isSpinning || shouldShowResult}
-            className="w-full relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
-            data-testid="button-spin-mobile"
-          >
-            <img
-              src={spinButtonImg}
-              alt="Girar Agora"
-              className={`w-full h-auto ${isSpinning || shouldShowResult ? "animate-pulse" : ""}`}
-            />
-          </button>
         </div>
       </div>
 
