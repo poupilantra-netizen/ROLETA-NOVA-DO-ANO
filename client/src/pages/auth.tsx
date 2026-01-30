@@ -20,7 +20,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Loader2, Gift, UserPlus, Sparkles, Shield } from "lucide-react";
 import carnivalBg from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491651392.jpg";
 import carnivalBgMobile from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491802987.jpg";
-import bonusBanner from "@assets/gemini-image-2_BONIFICAÇÃO_EXCLUSIVA_Button_text_FAÇA_O_DEPOSI_1766559335988.jpg";
+import bonusBanner from "@assets/gemini-image-2_Banner_promocional_estilo_cassino_premium_tema__1769791838337.jpg";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Digite seu nome de usuário"),
