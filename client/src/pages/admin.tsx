@@ -2869,137 +2869,119 @@ function WheelConfigView() {
   const config = wheelData?.[activeUserType];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Button
-              variant={activeWheel === "small" ? "default" : "outline"}
-              onClick={() => setActiveWheel("small")}
-              data-testid="button-wheel-small"
-            >
-              Roleta SMALL (Premios)
-            </Button>
-            <Button
-              variant={activeWheel === "inner" ? "default" : "outline"}
-              onClick={() => setActiveWheel("inner")}
-              data-testid="button-wheel-inner"
-            >
-              Roleta INNER (Dinheiro)
-            </Button>
-            <Button
-              variant={activeWheel === "big" ? "default" : "outline"}
-              onClick={() => setActiveWheel("big")}
-              data-testid="button-wheel-big"
-            >
-              Roleta BIG
-            </Button>
-          </div>
-          <Button
-            onClick={handleSave}
-            disabled={!hasChanges || updateConfig.isPending}
-            data-testid="button-save-weights"
-          >
-            {updateConfig.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-            Salvar Alteracoes
-          </Button>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="space-y-4">
+      {/* Seletor de Roleta - Grid responsivo */}
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+        <Button
+          size="sm"
+          variant={activeWheel === "small" ? "default" : "outline"}
+          onClick={() => setActiveWheel("small")}
+          data-testid="button-wheel-small"
+          className="text-[10px] sm:text-xs px-1.5 sm:px-3"
+        >
+          Premios
+        </Button>
+        <Button
+          size="sm"
+          variant={activeWheel === "inner" ? "default" : "outline"}
+          onClick={() => setActiveWheel("inner")}
+          data-testid="button-wheel-inner"
+          className="text-[10px] sm:text-xs px-1.5 sm:px-3"
+        >
+          Dinheiro
+        </Button>
+        <Button
+          size="sm"
+          variant={activeWheel === "big" ? "default" : "outline"}
+          onClick={() => setActiveWheel("big")}
+          data-testid="button-wheel-big"
+          className="text-[10px] sm:text-xs px-1.5 sm:px-3"
+        >
+          BIG
+        </Button>
+      </div>
+
+      {/* Tipo de conta + Salvar */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
           <Button
             size="sm"
             variant={activeUserType === "normal" ? "default" : "outline"}
             onClick={() => setActiveUserType("normal")}
             data-testid="button-usertype-normal"
+            className="text-[10px] sm:text-xs px-2 sm:px-3 h-7 sm:h-8"
           >
-            Conta NORMAL
+            Normal
           </Button>
           <Button
             size="sm"
             variant={activeUserType === "demo" ? "default" : "outline"}
             onClick={() => setActiveUserType("demo")}
             data-testid="button-usertype-demo"
-            className={activeUserType === "demo" ? "bg-yellow-600 hover:bg-yellow-700" : ""}
+            className={`text-[10px] sm:text-xs px-2 sm:px-3 h-7 sm:h-8 ${activeUserType === "demo" ? "bg-yellow-600 hover:bg-yellow-700" : ""}`}
           >
-            Conta DEMO
+            Demo
           </Button>
-          {activeUserType === "demo" && (
-            <Badge variant="secondary" className="ml-2">
-              Usuarios de teste
-            </Badge>
-          )}
         </div>
+        <Button
+          size="sm"
+          onClick={handleSave}
+          disabled={!hasChanges || updateConfig.isPending}
+          data-testid="button-save-weights"
+          className="text-[10px] sm:text-xs px-2 sm:px-3 h-7 sm:h-8"
+        >
+          {updateConfig.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3 mr-1" />}
+          <span className="hidden sm:inline">Salvar</span>
+        </Button>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <div className="p-4 border-b border-border/50">
-            <h3 className="font-semibold">
-              {activeWheel === "small" ? "Premios Fisicos (SMALL)" : activeWheel === "inner" ? "Roleta Interna - Dinheiro (INNER)" : "Premios em Dinheiro (BIG)"} 
-              {" - "}
-              <span className={activeUserType === "demo" ? "text-yellow-500" : "text-green-500"}>
-                {activeUserType === "demo" ? "DEMO" : "NORMAL"}
-              </span>
-            </h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Ajuste os pesos para controlar a chance de cada premio. Maior peso = maior chance.
-              {activeUserType === "demo" && " (Configuracao para usuarios de teste)"}
-            </p>
-          </div>
-          <div className="overflow-x-auto">
-            <Table className="min-w-[500px]">
-              <TableHeader>
-                <TableRow className="border-border/50">
-                  <TableHead className="hidden sm:table-cell">Setor</TableHead>
-                  <TableHead>Premio</TableHead>
-                  <TableHead>Valor</TableHead>
-                  <TableHead>Peso</TableHead>
-                  <TableHead>Chance</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {config?.map((item) => (
-                  <TableRow key={item.numero} className="border-border/50" data-testid={`row-prize-${item.numero}`}>
-                    <TableCell className="hidden sm:table-cell font-mono">{item.numero}</TableCell>
-                    <TableCell className="font-medium">{item.premio}</TableCell>
-                    <TableCell className="font-mono text-green-500">
-                      {formatCurrency(item.valorNumerico)}
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        type="number"
-                        min="0"
-                        value={localWeights[item.numero] ?? item.peso}
-                        onChange={(e) => handleWeightChange(item.numero, e.target.value)}
-                        className="w-24"
-                        data-testid={`input-weight-${item.numero}`}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">
-                        {getPercentage(localWeights[item.numero] ?? item.peso)}%
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Header do Card */}
+      <div className="text-xs text-muted-foreground">
+        <span className="font-semibold text-foreground">
+          {activeWheel === "small" ? "Premios Fisicos" : activeWheel === "inner" ? "Dinheiro" : "BIG"}
+        </span>
+        {" - "}
+        <span className={activeUserType === "demo" ? "text-yellow-500" : "text-green-500"}>
+          {activeUserType === "demo" ? "DEMO" : "NORMAL"}
+        </span>
+      </div>
 
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium">Peso Total</p>
-              <p className="text-2xl font-bold font-mono">{totalWeight}</p>
+      {/* Lista de Prêmios - Cards responsivos */}
+      <div className="space-y-2">
+        {config?.map((item) => (
+          <div 
+            key={item.numero} 
+            className="flex items-center justify-between gap-2 p-2.5 sm:p-3 bg-card rounded-lg border border-border/50"
+            data-testid={`row-prize-${item.numero}`}
+          >
+            <div className="flex-1 min-w-0">
+              <p className="font-medium text-xs sm:text-sm truncate">{item.premio}</p>
+              <p className="text-[10px] sm:text-xs text-green-500 font-mono">
+                {formatCurrency(item.valorNumerico)}
+              </p>
             </div>
-            <div className="text-sm text-muted-foreground">
-              A chance de cada premio e calculada como: (peso do premio / peso total) * 100%
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                min="0"
+                value={localWeights[item.numero] ?? item.peso}
+                onChange={(e) => handleWeightChange(item.numero, e.target.value)}
+                className="w-14 sm:w-16 h-7 sm:h-8 text-xs sm:text-sm text-center"
+                data-testid={`input-weight-${item.numero}`}
+              />
+              <Badge variant="secondary" className="text-[10px] sm:text-xs min-w-[50px] sm:min-w-[60px] justify-center">
+                {getPercentage(localWeights[item.numero] ?? item.peso)}%
+              </Badge>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        ))}
+      </div>
+
+      {/* Peso Total */}
+      <div className="flex items-center justify-between p-3 bg-card rounded-lg border border-border/50">
+        <span className="text-xs sm:text-sm text-muted-foreground">Peso Total</span>
+        <span className="text-lg sm:text-xl font-bold font-mono">{totalWeight}</span>
+      </div>
     </div>
   );
 }
