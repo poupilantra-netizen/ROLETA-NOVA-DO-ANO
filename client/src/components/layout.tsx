@@ -152,54 +152,76 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation - Carnival Theme */}
+      {/* Mobile Bottom Navigation - Cartoon Carnival Theme */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 overflow-hidden">
-        {/* Carnival gradient background with sparkle effect */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#8B0000] via-[#1a0a2e] to-[#006400] opacity-95" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+        {/* Multi-color carnival gradient background */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FF1493] via-[#FFD700] via-[#00CED1] to-[#32CD32]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1a0a2e]/90 via-[#1a0a2e]/70 to-transparent" />
         
-        {/* Gold border on top */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#FFD700] to-transparent shadow-[0_0_10px_#FFD700]" />
+        {/* Animated sparkle border on top */}
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF1493] via-[#FFD700] via-[#00CED1] to-[#32CD32] animate-pulse" />
+        <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-white/80 to-transparent" style={{ animation: 'shimmer 2s infinite' }} />
         
         {/* Navigation items */}
-        <div className="relative flex items-center justify-around h-14 sm:h-16 safe-area-inset-bottom px-1">
-          {navItems.map((item) => {
+        <div className="relative flex items-center justify-around h-16 sm:h-18 safe-area-inset-bottom px-1 py-1">
+          {navItems.map((item, index) => {
             const isActive = location === item.href;
+            const colors = [
+              { bg: 'from-[#FF1493] to-[#FF69B4]', shadow: 'rgba(255,20,147,0.6)' },
+              { bg: 'from-[#FFD700] to-[#FFA500]', shadow: 'rgba(255,215,0,0.6)' },
+              { bg: 'from-[#00CED1] to-[#20B2AA]', shadow: 'rgba(0,206,209,0.6)' },
+              { bg: 'from-[#32CD32] to-[#228B22]', shadow: 'rgba(50,205,50,0.6)' },
+              { bg: 'from-[#9370DB] to-[#8A2BE2]', shadow: 'rgba(147,112,219,0.6)' },
+              { bg: 'from-[#FF6347] to-[#DC143C]', shadow: 'rgba(255,99,71,0.6)' },
+            ];
+            const color = colors[index % colors.length];
+            
             return (
               <Link key={item.href} href={item.href}>
                 <div 
                   className={cn(
-                    "flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl transition-all duration-300 relative",
+                    "flex flex-col items-center gap-1 px-2 py-1 transition-all duration-300 relative group",
                     isActive 
-                      ? "scale-110" 
-                      : "hover:scale-105 active:scale-95"
+                      ? "animate-bounce-subtle" 
+                      : "hover:scale-110 active:scale-90"
                   )}
+                  style={{ 
+                    animation: isActive ? 'wiggle 0.5s ease-in-out infinite' : undefined 
+                  }}
                 >
-                  {/* Glow effect for active item */}
-                  {isActive && (
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#FFD700]/30 to-transparent rounded-xl blur-sm" />
-                  )}
-                  
-                  <div className={cn(
-                    "relative p-2 rounded-full transition-all duration-300",
-                    isActive 
-                      ? "bg-gradient-to-br from-[#FFD700] via-[#FFA500] to-[#FF6B00] shadow-[0_0_15px_rgba(255,215,0,0.6)]" 
-                      : "bg-white/10 backdrop-blur-sm"
-                  )}>
+                  {/* Cartoon-style button with thick border */}
+                  <div 
+                    className={cn(
+                      "relative p-2.5 rounded-2xl transition-all duration-300 border-[3px] border-white/90",
+                      isActive ? `bg-gradient-to-br ${color.bg}` : "bg-[#1a0a2e]/80"
+                    )}
+                    style={{
+                      boxShadow: isActive 
+                        ? `0 4px 0 rgba(0,0,0,0.4), 0 0 20px ${color.shadow}, inset 0 -2px 0 rgba(0,0,0,0.2)` 
+                        : '0 3px 0 rgba(0,0,0,0.3), inset 0 -2px 0 rgba(0,0,0,0.1)',
+                      transform: isActive ? 'translateY(-2px)' : undefined,
+                    }}
+                  >
+                    {/* Shine effect */}
+                    <div className="absolute top-1 left-1 right-1 h-1/3 bg-gradient-to-b from-white/40 to-transparent rounded-t-xl" />
+                    
                     <item.icon className={cn(
-                      "w-5 h-5 transition-all",
-                      isActive 
-                        ? "text-[#1a0a2e] drop-shadow-lg" 
-                        : "text-white/70"
+                      "w-5 h-5 relative z-10 transition-all",
+                      isActive ? "text-white drop-shadow-lg" : "text-white/60"
                     )} />
                   </div>
                   
-                  <span className={cn(
-                    "text-[9px] sm:text-[10px] font-bold tracking-wide transition-all",
-                    isActive 
-                      ? "text-[#FFD700] drop-shadow-[0_0_4px_rgba(255,215,0,0.8)]" 
-                      : "text-white/60"
-                  )}>
+                  <span 
+                    className={cn(
+                      "text-[10px] font-black tracking-wide transition-all",
+                      isActive 
+                        ? "text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.5)]" 
+                        : "text-white/50"
+                    )}
+                    style={{
+                      textShadow: isActive ? '0 0 10px rgba(255,255,255,0.5)' : undefined
+                    }}
+                  >
                     {item.label}
                   </span>
                 </div>
@@ -207,29 +229,52 @@ export function Layout({ children }: { children: React.ReactNode }) {
             );
           })}
           
-          {/* Logout/Login button */}
+          {/* Logout/Login button - Cartoon style */}
           {user ? (
             <div 
               onClick={() => logout()}
-              className="flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl cursor-pointer transition-all duration-300 hover:scale-105 active:scale-95"
+              className="flex flex-col items-center gap-1 px-2 py-1 cursor-pointer transition-all duration-300 hover:scale-110 active:scale-90"
             >
-              <div className="p-2 rounded-full bg-gradient-to-br from-red-500/80 to-red-700/80 backdrop-blur-sm">
-                <LogOut className="w-5 h-5 text-white" />
+              <div 
+                className="relative p-2.5 rounded-2xl bg-gradient-to-br from-[#FF4444] to-[#CC0000] border-[3px] border-white/90"
+                style={{
+                  boxShadow: '0 3px 0 rgba(0,0,0,0.3), inset 0 -2px 0 rgba(0,0,0,0.2)',
+                }}
+              >
+                <div className="absolute top-1 left-1 right-1 h-1/3 bg-gradient-to-b from-white/40 to-transparent rounded-t-xl" />
+                <LogOut className="w-5 h-5 text-white relative z-10" />
               </div>
-              <span className="text-[9px] sm:text-[10px] font-bold text-red-400">Sair</span>
+              <span className="text-[10px] font-black text-red-300">Sair</span>
             </div>
           ) : (
             <Link href="/auth">
-              <div className="flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl cursor-pointer transition-all duration-300 hover:scale-105 active:scale-95">
-                <div className="p-2 rounded-full bg-gradient-to-br from-[#FFD700] via-[#FFA500] to-[#FF6B00] shadow-[0_0_15px_rgba(255,215,0,0.6)]">
-                  <LogOut className="w-5 h-5 text-[#1a0a2e]" />
+              <div className="flex flex-col items-center gap-1 px-2 py-1 cursor-pointer transition-all duration-300 hover:scale-110 active:scale-90">
+                <div 
+                  className="relative p-2.5 rounded-2xl bg-gradient-to-br from-[#FFD700] to-[#FFA500] border-[3px] border-white/90 animate-pulse"
+                  style={{
+                    boxShadow: '0 3px 0 rgba(0,0,0,0.3), 0 0 15px rgba(255,215,0,0.5), inset 0 -2px 0 rgba(0,0,0,0.2)',
+                  }}
+                >
+                  <div className="absolute top-1 left-1 right-1 h-1/3 bg-gradient-to-b from-white/40 to-transparent rounded-t-xl" />
+                  <LogOut className="w-5 h-5 text-[#1a0a2e] relative z-10" />
                 </div>
-                <span className="text-[9px] sm:text-[10px] font-bold text-[#FFD700]">Entrar</span>
+                <span className="text-[10px] font-black text-[#FFD700]">Entrar</span>
               </div>
             </Link>
           )}
         </div>
       </nav>
+
+      <style>{`
+        @keyframes wiggle {
+          0%, 100% { transform: rotate(-2deg); }
+          50% { transform: rotate(2deg); }
+        }
+        @keyframes shimmer {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+      `}</style>
 
       {/* Telegram Support Button - Fixed Bottom Right */}
       <a
