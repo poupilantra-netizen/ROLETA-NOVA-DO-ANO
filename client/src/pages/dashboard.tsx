@@ -269,7 +269,7 @@ export default function Dashboard() {
 
       {/* Desktop Layout */}
       <div className="hidden lg:flex items-center justify-center min-h-[calc(100vh-4rem)] relative z-16 px-8 py-4 gap-8 xl:gap-12">
-        <div className="flex flex-col items-center gap-4 z-30">
+        <div className="flex flex-col items-center gap-4 z-30 mt-32">
           <button
             onClick={handleSpin}
             disabled={isSpinning || shouldShowResult}
