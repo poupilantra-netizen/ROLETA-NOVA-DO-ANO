@@ -371,10 +371,8 @@ export default function Dashboard() {
         className="md:hidden fixed inset-0 z-0 pointer-events-none"
         style={{
           backgroundImage: `url(${carnivalBgMobile})`,
-          backgroundSize: "contain",
-          backgroundPosition: "center 50%",
-          backgroundRepeat: "no-repeat",
-          backgroundColor: "#1a0a2e",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
         }}
       />
 
