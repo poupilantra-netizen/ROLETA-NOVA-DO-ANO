@@ -95,7 +95,7 @@ export default function AuthPage() {
         <div className="w-full max-w-4xl flex flex-col md:flex-row items-center md:items-start justify-center gap-4 md:gap-8">
           
           {/* Promotional Banner - Always visible */}
-          <div className="w-full max-w-xs sm:max-w-sm md:max-w-md md:flex-1 animate-in fade-in slide-in-from-left-4 duration-500 delay-100">
+          <div className="w-full max-w-[95%] sm:max-w-sm md:max-w-md md:flex-1 animate-in fade-in slide-in-from-left-4 duration-500 delay-100">
             <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
               <img 
                 src={bonusBanner} 
