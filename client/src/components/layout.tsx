@@ -153,7 +153,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile Bottom Navigation - Always show */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-r from-[#0a1628] via-[#0f1d32] to-[#0a1628] backdrop-blur-xl border-t border-[#C9A962]/40 shadow-[0_-4px_30px_rgba(201,169,98,0.15)]">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-r from-[#8B6914] via-[#C9A962] to-[#8B6914] backdrop-blur-xl border-t-2 border-[#FFD700]/60 shadow-[0_-4px_30px_rgba(201,169,98,0.4)]">
         <div className="flex items-center justify-around h-12 sm:h-14 safe-area-inset-bottom">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href}>
@@ -161,31 +161,31 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl transition-all",
                   location === item.href 
-                    ? "text-[#C9A962] bg-[#C9A962]/10" 
-                    : "text-white/50"
+                    ? "text-[#1a1a2e] bg-white/20" 
+                    : "text-[#1a1a2e]/70"
                 )}
               >
                 <item.icon className={cn(
                   "w-5 h-5",
-                  location === item.href && "drop-shadow-[0_0_8px_rgba(201,169,98,0.8)]"
+                  location === item.href && "drop-shadow-[0_0_4px_rgba(0,0,0,0.3)]"
                 )} />
-                <span className="text-[9px] sm:text-[10px] font-medium">{item.label}</span>
+                <span className="text-[9px] sm:text-[10px] font-semibold">{item.label}</span>
               </div>
             </Link>
           ))}
           {user ? (
             <div 
               onClick={() => logout()}
-              className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl text-red-400/80 cursor-pointer transition-all active:bg-red-500/10"
+              className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl text-red-800 cursor-pointer transition-all active:bg-red-500/20"
             >
               <LogOut className="w-5 h-5" />
-              <span className="text-[9px] sm:text-[10px] font-medium">Sair</span>
+              <span className="text-[9px] sm:text-[10px] font-semibold">Sair</span>
             </div>
           ) : (
             <Link href="/auth">
-              <div className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl text-[#C9A962] cursor-pointer transition-all active:bg-[#C9A962]/10">
+              <div className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl text-[#1a1a2e] cursor-pointer transition-all active:bg-white/20">
                 <LogOut className="w-5 h-5" />
-                <span className="text-[9px] sm:text-[10px] font-medium">Entrar</span>
+                <span className="text-[9px] sm:text-[10px] font-semibold">Entrar</span>
               </div>
             </Link>
           )}
