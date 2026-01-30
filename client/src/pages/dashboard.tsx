@@ -34,8 +34,8 @@ import carnivalBgMobile from "@assets/gemini-image-2_REFAÇA_ESSA_IMAGEM_IDENTIC
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 import spinButtonImg from "@assets/ChatGPT_Image_30_de_jan._de_2026,_15_29_14_(1)_1769797788595.png";
+import bet3ButtonImg from "@assets/ChatGPT_Image_30_de_jan._de_2026,_15_53_39_(1)_1769799294077.png";
 import bet5ButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_47_18_(1)_1769492905772.png";
-import bet10ButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_50_39_(1)_1769493074826.png";
 import depositButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_59_10_(1)_1769493585277.png";
 import withdrawButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_03_03_29_(1)_1769493846335.png";
 import { WHEEL_ITEMS_SMALL, WHEEL_ITEMS_BIG } from "@shared/wheel-config";
@@ -62,17 +62,11 @@ export default function Dashboard() {
   const { mutate: login, isPending: isLoginPending } = useLogin();
   const [, navigate] = useLocation();
   const [activeWheel, setActiveWheel] = useState<"small" | "big">("small");
-  const [betAmount, setBetAmount] = useState(500);
+  const [betAmount, setBetAmount] = useState(300);
 
   useEffect(() => {
-    if (activeWheel === "small") {
-      if (betAmount !== 500 && betAmount !== 1000) {
-        setBetAmount(500);
-      }
-    } else {
-      if (betAmount !== 300 && betAmount !== 500) {
-        setBetAmount(300);
-      }
+    if (betAmount !== 300 && betAmount !== 500) {
+      setBetAmount(300);
     }
   }, [activeWheel]);
 
@@ -284,53 +278,28 @@ export default function Dashboard() {
           </button>
 
           <div className="flex gap-3 items-center">
-            {activeWheel === "small" ? (
-              <>
-                <button
-                  data-testid="button-bet-500"
-                  className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
-                  onClick={() => setBetAmount(500)}
-                >
-                  <img
-                    src={bet5ButtonImg}
-                    alt="R$ 5"
-                    className="w-full h-auto"
-                  />
-                </button>
-                <button
-                  data-testid="button-bet-1000"
-                  className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
-                  onClick={() => setBetAmount(1000)}
-                >
-                  <img
-                    src={bet10ButtonImg}
-                    alt="R$ 10"
-                    className="w-full h-auto"
-                  />
-                </button>
-              </>
-            ) : (
-              <>
-                <Button
-                  data-testid="button-bet-300"
-                  className={`h-14 px-12 text-xl rounded-lg transition-all shadow-md ${betAmount === 300 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
-                  onClick={() => setBetAmount(300)}
-                >
-                  R$ 3
-                </Button>
-                <button
-                  data-testid="button-bet-500-big"
-                  className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
-                  onClick={() => setBetAmount(500)}
-                >
-                  <img
-                    src={bet5ButtonImg}
-                    alt="R$ 5"
-                    className="w-full h-auto"
-                  />
-                </button>
-              </>
-            )}
+            <button
+              data-testid="button-bet-300"
+              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              onClick={() => setBetAmount(300)}
+            >
+              <img
+                src={bet3ButtonImg}
+                alt="R$ 3"
+                className="w-full h-auto"
+              />
+            </button>
+            <button
+              data-testid="button-bet-500"
+              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              onClick={() => setBetAmount(500)}
+            >
+              <img
+                src={bet5ButtonImg}
+                alt="R$ 5"
+                className="w-full h-auto"
+              />
+            </button>
           </div>
         </div>
 
@@ -467,53 +436,28 @@ export default function Dashboard() {
           </button>
 
           <div className="flex gap-2 sm:gap-3 justify-center">
-            {activeWheel === "small" ? (
-              <>
-                <button
-                  data-testid="button-bet-500-mobile"
-                  className={`w-28 xs:w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
-                  onClick={() => setBetAmount(500)}
-                >
-                  <img
-                    src={bet5ButtonImg}
-                    alt="R$ 5"
-                    className="w-full h-auto"
-                  />
-                </button>
-                <button
-                  data-testid="button-bet-1000-mobile"
-                  className={`w-28 xs:w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
-                  onClick={() => setBetAmount(1000)}
-                >
-                  <img
-                    src={bet10ButtonImg}
-                    alt="R$ 10"
-                    className="w-full h-auto"
-                  />
-                </button>
-              </>
-            ) : (
-              <>
-                <Button
-                  data-testid="button-bet-300-mobile"
-                  className={`flex-1 h-10 sm:h-12 text-sm sm:text-base rounded-lg ${betAmount === 300 ? "btn-carnival-bet-active" : "btn-carnival-bet-inactive"}`}
-                  onClick={() => setBetAmount(300)}
-                >
-                  R$ 3
-                </Button>
-                <button
-                  data-testid="button-bet-500-mobile-big"
-                  className={`w-28 xs:w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
-                  onClick={() => setBetAmount(500)}
-                >
-                  <img
-                    src={bet5ButtonImg}
-                    alt="R$ 5"
-                    className="w-full h-auto"
-                  />
-                </button>
-              </>
-            )}
+            <button
+              data-testid="button-bet-300-mobile"
+              className={`w-28 xs:w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              onClick={() => setBetAmount(300)}
+            >
+              <img
+                src={bet3ButtonImg}
+                alt="R$ 3"
+                className="w-full h-auto"
+              />
+            </button>
+            <button
+              data-testid="button-bet-500-mobile"
+              className={`w-28 xs:w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              onClick={() => setBetAmount(500)}
+            >
+              <img
+                src={bet5ButtonImg}
+                alt="R$ 5"
+                className="w-full h-auto"
+              />
+            </button>
           </div>
         </div>
       </div>

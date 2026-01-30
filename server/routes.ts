@@ -257,8 +257,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
 
       // Determinar qual roleta girar baseado no valor da aposta
-      const spinInnerOnly = betAmount === 500; // R$5 = só inner
-      const spinBoth = betAmount === 1000; // R$10 = ambas
+      const spinInnerOnly = betAmount === 300; // R$3 = só inner
+      const spinBoth = betAmount === 500; // R$5 = ambas
 
       // Sortear prêmio da roleta INTERNA (sempre gira)
       const setorInner: SetorRoleta = sortearPremioComPesoDinamico("inner", isDemo);
