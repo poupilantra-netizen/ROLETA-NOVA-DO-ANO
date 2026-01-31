@@ -208,7 +208,7 @@ export default function WalletPage() {
 
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto space-y-8">
+      <div className="max-w-4xl mx-auto space-y-4 sm:space-y-8 px-2 sm:px-4 py-2 sm:py-4">
         {/* Banner de Depósito */}
         <div className="relative rounded-xl overflow-hidden shadow-2xl border border-primary/30">
           <img
@@ -243,12 +243,12 @@ export default function WalletPage() {
 
         <div
           id="deposit-section"
-          className="grid grid-cols-1 md:grid-cols-2 gap-8"
+          className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8"
         >
           <Card className="border-white/10 bg-card/50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ArrowDownLeft className="text-green-500" />
+            <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6 pb-2 sm:pb-4">
+              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                <ArrowDownLeft className="text-green-500 w-4 h-4 sm:w-5 sm:h-5" />
                 Depositar
               </CardTitle>
             </CardHeader>
@@ -388,9 +388,9 @@ export default function WalletPage() {
           </Card>
 
           <Card className="border-white/10 bg-card/50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ArrowUpRight className="text-red-500" />
+            <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6 pb-2 sm:pb-4">
+              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                <ArrowUpRight className="text-red-500 w-4 h-4 sm:w-5 sm:h-5" />
                 Sacar
               </CardTitle>
             </CardHeader>

@@ -126,10 +126,10 @@ export default function ProfilePage() {
 
   return (
     <Layout>
-      <div className="space-y-4 py-4 px-2">
-        <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-[#C9A962]">Meu Perfil</h1>
-          <p className="text-sm text-muted-foreground">Gerencie suas informacoes pessoais</p>
+      <div className="space-y-3 sm:space-y-4 py-2 sm:py-4 px-2 sm:px-4">
+        <div className="text-center mb-3 sm:mb-6">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#C9A962]">Meu Perfil</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">Gerencie suas informacoes pessoais</p>
         </div>
 
         <Card className="bg-gradient-to-br from-[#0a1628] to-[#0f1d32] border-[#C9A962]/30">

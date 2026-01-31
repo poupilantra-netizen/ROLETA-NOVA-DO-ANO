@@ -87,12 +87,12 @@ export default function ReferralsPage() {
 
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto space-y-8">
-        <div className="text-center space-y-2">
-          <h1 className="text-3xl md:text-4xl gold-gradient-text drop-shadow-lg">
+      <div className="max-w-4xl mx-auto space-y-4 sm:space-y-8 px-2 sm:px-4 py-2 sm:py-4">
+        <div className="text-center space-y-1 sm:space-y-2">
+          <h1 className="text-xl sm:text-3xl md:text-4xl gold-gradient-text drop-shadow-lg">
             Indique e Ganhe
           </h1>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl mx-auto px-2">
             {isAffiliate 
               ? `Voce e um afiliado! Ganhe ${stats?.commissionRate || 0}% de cada deposito dos seus indicados.`
               : "Convide amigos e ganhe R$ 5,00 para cada amigo que se cadastrar e fizer o primeiro deposito!"}
@@ -101,52 +101,55 @@ export default function ReferralsPage() {
 
         {isAffiliate && (
           <Card className="bg-gradient-to-r from-blue-900/30 to-purple-900/30 border-blue-500/30">
-            <CardHeader className="flex flex-row items-center justify-between gap-4">
+            <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 pt-3 sm:pt-6 pb-2 sm:pb-4">
               <div>
-                <CardTitle className="text-blue-400 flex items-center gap-2">
-                  <Wallet className="h-5 w-5" />
+                <CardTitle className="text-blue-400 flex items-center gap-2 text-sm sm:text-base">
+                  <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                   Saldo Afiliado
                 </CardTitle>
-                <CardDescription>Saldo disponivel para saque</CardDescription>
+                <CardDescription className="text-xs sm:text-sm">Saldo disponivel para saque</CardDescription>
               </div>
-              <div className="text-right">
-                <div className="text-3xl font-bold text-blue-400" data-testid="text-affiliate-balance">
+              <div className="text-left sm:text-right">
+                <div className="text-xl sm:text-3xl font-bold text-blue-400" data-testid="text-affiliate-balance">
                   {formatCurrency(stats?.balanceAffiliate || 0)}
                 </div>
-                <Badge variant="outline" className="mt-1">
+                <Badge variant="outline" className="mt-1 text-xs">
                   <Percent className="h-3 w-3 mr-1" />
                   {stats?.commissionRate || 0}% por deposito
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <CardContent className="space-y-3 sm:space-y-4 px-3 sm:px-6 pb-3 sm:pb-6">
+              <div className="grid grid-cols-1 gap-3 sm:gap-4">
                 <div>
-                  <Label>Valor do Saque (R$)</Label>
+                  <Label className="text-xs sm:text-sm">Valor do Saque (R$)</Label>
                   <Input
                     type="number"
                     placeholder="0,00"
                     value={withdrawAmount}
                     onChange={(e) => setWithdrawAmount(e.target.value)}
+                    className="text-sm"
                     data-testid="input-affiliate-withdraw-amount"
                   />
                 </div>
                 <div>
-                  <Label>Chave PIX</Label>
+                  <Label className="text-xs sm:text-sm">Chave PIX</Label>
                   <Input
                     placeholder="CPF, email, telefone ou chave aleatoria"
                     value={pixKey}
                     onChange={(e) => setPixKey(e.target.value)}
+                    className="text-sm"
                     data-testid="input-affiliate-pix-key"
                   />
                 </div>
                 <div>
-                  <Label>Senha (confirmação)</Label>
+                  <Label className="text-xs sm:text-sm">Senha (confirmação)</Label>
                   <Input
                     type="password"
                     placeholder="Digite sua senha"
                     value={withdrawPassword}
                     onChange={(e) => setWithdrawPassword(e.target.value)}
+                    className="text-sm"
                     data-testid="input-affiliate-withdraw-password"
                   />
                 </div>
@@ -168,45 +171,45 @@ export default function ReferralsPage() {
           </Card>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-3 gap-2 sm:gap-6">
           <Card className="bg-card/50 border-white/10">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total de Indicados
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2 gap-1 px-2 sm:px-6 pt-3 sm:pt-6">
+              <CardTitle className="text-[10px] sm:text-sm font-medium text-muted-foreground leading-tight">
+                Indicados
               </CardTitle>
-              <Users className="h-4 w-4 text-primary" />
+              <Users className="h-3 w-3 sm:h-4 sm:w-4 text-primary flex-shrink-0" />
             </CardHeader>
-            <CardContent>
-              <div className="text-4xl font-bold text-white" data-testid="text-referral-count">
+            <CardContent className="px-2 sm:px-6 pb-3 sm:pb-6">
+              <div className="text-xl sm:text-4xl font-bold text-white" data-testid="text-referral-count">
                 {stats?.referralCount || 0}
               </div>
             </CardContent>
           </Card>
           <Card className="bg-card/50 border-white/10">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Ganhos Totais
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2 gap-1 px-2 sm:px-6 pt-3 sm:pt-6">
+              <CardTitle className="text-[10px] sm:text-sm font-medium text-muted-foreground leading-tight">
+                Ganhos
               </CardTitle>
-              <DollarSign className="h-4 w-4 text-primary" />
+              <DollarSign className="h-3 w-3 sm:h-4 sm:w-4 text-primary flex-shrink-0" />
             </CardHeader>
-            <CardContent>
-              <div className="text-4xl font-bold text-green-400" data-testid="text-total-earnings">
+            <CardContent className="px-2 sm:px-6 pb-3 sm:pb-6">
+              <div className="text-lg sm:text-4xl font-bold text-green-400" data-testid="text-total-earnings">
                 {formatCurrency(stats?.totalEarnings || 0)}
               </div>
             </CardContent>
           </Card>
           <Card className="bg-card/50 border-white/10">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Sua Comissao
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2 gap-1 px-2 sm:px-6 pt-3 sm:pt-6">
+              <CardTitle className="text-[10px] sm:text-sm font-medium text-muted-foreground leading-tight">
+                Comissao
               </CardTitle>
-              <Percent className="h-4 w-4 text-primary" />
+              <Percent className="h-3 w-3 sm:h-4 sm:w-4 text-primary flex-shrink-0" />
             </CardHeader>
-            <CardContent>
-              <div className="text-4xl font-bold text-white">
-                {isAffiliate ? `${stats?.commissionRate || 0}%` : "R$ 5,00"}
+            <CardContent className="px-2 sm:px-6 pb-3 sm:pb-6">
+              <div className="text-lg sm:text-4xl font-bold text-white">
+                {isAffiliate ? `${stats?.commissionRate || 0}%` : "R$ 5"}
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-[9px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">
                 {isAffiliate ? "por deposito" : "por cadastro"}
               </p>
             </CardContent>
@@ -214,18 +217,18 @@ export default function ReferralsPage() {
         </div>
 
         <Card className="bg-card border-primary/20 shadow-[0_0_20px_rgba(255,215,0,0.05)]">
-          <CardHeader>
-            <CardTitle>Seu Link Exclusivo</CardTitle>
-            <CardDescription>Compartilhe este link em suas redes sociais</CardDescription>
+          <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6 pb-2 sm:pb-4">
+            <CardTitle className="text-sm sm:text-base">Seu Link Exclusivo</CardTitle>
+            <CardDescription className="text-xs sm:text-sm">Compartilhe em suas redes sociais</CardDescription>
           </CardHeader>
-          <CardContent className="flex gap-2">
+          <CardContent className="flex flex-col sm:flex-row gap-2 px-3 sm:px-6 pb-3 sm:pb-6">
             <Input 
               value={referralLink} 
               readOnly 
-              className="font-mono bg-background/50 border-primary/20 text-primary" 
+              className="font-mono text-xs sm:text-sm bg-background/50 border-primary/20 text-primary" 
               data-testid="input-referral-link"
             />
-            <Button onClick={copyToClipboard} variant="secondary" data-testid="button-copy-link">
+            <Button onClick={copyToClipboard} variant="secondary" className="w-full sm:w-auto" data-testid="button-copy-link">
               <Copy className="w-4 h-4 mr-2" />
               Copiar
             </Button>
