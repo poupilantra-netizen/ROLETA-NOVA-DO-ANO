@@ -69,10 +69,10 @@ export default function AuthPage() {
   const isInviteMode = !!refCode;
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-x-hidden overflow-y-auto">
+    <div className="fixed inset-0 overflow-y-auto overflow-x-hidden">
       {/* Background - Desktop */}
       <div 
-        className="hidden md:block fixed inset-0"
+        className="hidden md:block fixed inset-0 z-0"
         style={{
           backgroundImage: `url(${carnivalBg})`,
           backgroundSize: "cover",
@@ -81,7 +81,7 @@ export default function AuthPage() {
       />
       {/* Background - Mobile */}
       <div 
-        className="md:hidden fixed inset-0"
+        className="md:hidden fixed inset-0 z-0"
         style={{
           backgroundImage: `url(${carnivalBgMobile})`,
           backgroundSize: "cover",
@@ -89,9 +89,9 @@ export default function AuthPage() {
         }}
       />
       {/* Overlay */}
-      <div className="fixed inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
+      <div className="fixed inset-0 z-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
 
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-start px-4 py-8 lg:py-2 safe-area-inset min-h-screen lg:h-screen overflow-y-auto">
+      <div className="relative z-10 min-h-full flex flex-col items-center justify-start px-4 py-8 lg:py-4 pb-16">
         {/* Layout container - stacked vertically */}
         <div className="w-full max-w-4xl flex flex-col items-center justify-center gap-3 lg:gap-2">
           
