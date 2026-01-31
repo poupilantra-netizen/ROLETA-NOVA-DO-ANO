@@ -371,12 +371,12 @@ export function CanvasWheel({
               alt="Inner Pointer"
               className="absolute pointer-events-none"
               style={{
-                width: wheelSize * 0.08,
-                height: wheelSize * 0.10,
-                top: `calc(50% - ${wheelSize * 0.19}px - ${wheelSize * 0.04}px)`,
+                width: wheelSize * 0.05,
+                height: wheelSize * 0.06,
+                top: `calc(50% - ${wheelSize * 0.19}px - ${wheelSize * 0.02}px)`,
                 left: "50%",
                 transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
-                filter: "drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8))",
+                filter: "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8))",
                 zIndex: 16,
               }}
               draggable="false"
