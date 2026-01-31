@@ -177,55 +177,51 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Bottom Navigation - Always show */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-[#0a0a12] via-[#0f1020] to-[#0f1020]/95 backdrop-blur-xl border-t border-[#C9A962]/30 shadow-[0_-4px_20px_rgba(0,0,0,0.5)]">
-        <div className="flex items-center justify-around h-16 sm:h-20 safe-area-inset-bottom px-1">
+        <div className="flex items-center justify-around h-14 sm:h-16 safe-area-inset-bottom px-1">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href}>
               {item.href === "/dashboard" ? (
-                <div className="relative -mt-10 sm:-mt-12">
+                <div className="relative -mt-3">
                   <img 
                     src={jogarButtonImg} 
                     alt="Jogar" 
                     className={cn(
-                      "object-contain transition-transform",
+                      "object-contain transition-transform w-11 h-11 sm:w-12 sm:h-12",
                       location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
                     )}
-                    style={{ width: '72px', height: '72px' }}
                   />
                 </div>
               ) : item.href === "/wallet" ? (
-                <div className="relative -mt-4 sm:-mt-5">
+                <div className="relative -mt-3">
                   <img 
                     src={carteiraButtonImg} 
                     alt="Carteira" 
                     className={cn(
-                      "object-contain transition-transform",
+                      "object-contain transition-transform w-11 h-11 sm:w-12 sm:h-12",
                       location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
                     )}
-                    style={{ width: '52px', height: '52px' }}
                   />
                 </div>
               ) : item.href === "/referrals" ? (
-                <div className="relative -mt-4 sm:-mt-5">
+                <div className="relative -mt-3">
                   <img 
                     src={indiqueButtonImg} 
                     alt="Indique" 
                     className={cn(
-                      "object-contain transition-transform",
+                      "object-contain transition-transform w-11 h-11 sm:w-12 sm:h-12",
                       location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
                     )}
-                    style={{ width: '52px', height: '52px' }}
                   />
                 </div>
               ) : item.href === "/profile" ? (
-                <div className="relative -mt-4 sm:-mt-5">
+                <div className="relative -mt-3">
                   <img 
                     src={perfilButtonImg} 
                     alt="Perfil" 
                     className={cn(
-                      "object-contain transition-transform",
+                      "object-contain transition-transform w-11 h-11 sm:w-12 sm:h-12",
                       location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
                     )}
-                    style={{ width: '52px', height: '52px' }}
                   />
                 </div>
               ) : (
