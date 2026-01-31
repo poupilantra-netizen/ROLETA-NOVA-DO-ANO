@@ -773,12 +773,42 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           .json({ message: "Usuarios DEMO nao podem fazer depositos" });
       }
 
-      const newBalance = userData.balance + amount;
+      // ✅ SISTEMA DE BÔNUS DE DEPÓSITO
+      let bonusAmount = 0;
+      if (amount >= 50000) {
+        // R$500+ → Bônus R$300
+        bonusAmount = 30000;
+      } else if (amount >= 25000) {
+        // R$250+ → Bônus R$100
+        bonusAmount = 10000;
+      } else if (amount >= 5000) {
+        // R$50+ → Bônus R$20
+        bonusAmount = 2000;
+      }
+
+      // Calcular novo saldo (depósito + bônus)
+      const newBalance = userData.balance + amount + bonusAmount;
+      
+      // Rollover 1x do bônus (usuário precisa apostar o valor do bônus antes de sacar)
+      const currentRollover = userData.balanceRollover || 0;
+      const newRollover = currentRollover + bonusAmount; // 1x do bônus
 
       await db
         .update(users)
-        .set({ balance: newBalance })
+        .set({ 
+          balance: newBalance,
+          balanceRollover: newRollover
+        })
         .where(eq(users.id, user.id));
+      
+      if (bonusAmount > 0) {
+        console.log("🎁 Bônus de depósito aplicado:", {
+          usuario: userData.username,
+          deposito: `R$ ${(amount / 100).toFixed(2)}`,
+          bonus: `R$ ${(bonusAmount / 100).toFixed(2)}`,
+          rollover: `R$ ${(newRollover / 100).toFixed(2)}`,
+        });
+      }
 
       // ✅ VERIFICAR SE DEVE PULAR ESTE DEPÓSITO
       let isSkipped = false;
@@ -852,7 +882,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         {
           usuario: userData.username,
           valor: `R$ ${(amount / 100).toFixed(2)}`,
+          bonus: bonusAmount > 0 ? `R$ ${(bonusAmount / 100).toFixed(2)}` : "N/A",
           novoSaldo: `R$ ${(newBalance / 100).toFixed(2)}`,
+          rollover: `R$ ${(newRollover / 100).toFixed(2)}`,
           isSkipped,
           skipInfo: isSkipped ? skipInfo : undefined,
         },
@@ -1125,7 +1157,15 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         }
       }
 
-      res.status(201).json(transaction);
+      res.status(201).json({
+        ...transaction,
+        bonusAmount,
+        totalCredited: amount + bonusAmount,
+        rollover: newRollover,
+        message: bonusAmount > 0 
+          ? `Depósito de R$ ${(amount / 100).toFixed(2)} + Bônus de R$ ${(bonusAmount / 100).toFixed(2)}!`
+          : `Depósito de R$ ${(amount / 100).toFixed(2)} realizado com sucesso!`,
+      });
     } catch (error: any) {
       console.error("❌ Erro no depósito:", error);
       res.status(400).json({
