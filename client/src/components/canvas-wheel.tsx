@@ -65,10 +65,10 @@ export function CanvasWheel({
         setWheelSize(720);
       } else {
         // Mobile: fixed size based on screen width only (no height dependency to prevent resizing on scroll)
-        // iPhone SE: 375px width -> ~320px wheel
-        // iPhone 12/13: 390px width -> ~340px wheel
-        // Larger phones: ~400px wheel max
-        const mobileSize = Math.min(width * 0.95, 400);
+        // iPhone SE: 375px width -> ~280px wheel
+        // iPhone 12/13: 390px width -> ~300px wheel
+        // Larger phones: ~340px wheel max
+        const mobileSize = Math.min(width * 0.82, 340);
         setWheelSize(mobileSize);
       }
     };
@@ -319,8 +319,8 @@ export function CanvasWheel({
   return (
     <div className="flex flex-col items-center gap-0">
       <div
-        className="relative flex items-center justify-center mt-[13px] mb-[13px]"
-        style={{ width: wheelSize, height: wheelSize }}
+        className="relative flex items-center justify-center mt-[30px] mb-[13px]"
+        style={{ width: wheelSize, height: wheelSize, overflow: 'visible' }}
       >
         <img
           src={pointerImg}

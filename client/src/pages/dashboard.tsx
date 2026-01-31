@@ -370,38 +370,7 @@ export default function Dashboard() {
         </Link>
       </div>
 
-      {/* Action Buttons - Mobile */}
-      {user && (
-        <div className="lg:hidden fixed bottom-12 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 flex flex-row gap-1 sm:gap-2">
-          {user.role !== "affiliate" && (
-            <Link href="/wallet">
-              <button
-                className="w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
-                data-testid="button-deposit-mobile"
-              >
-                <img
-                  src={depositButtonImg}
-                  alt="Depositar"
-                  className="w-full h-auto"
-                />
-              </button>
-            </Link>
-          )}
-
-          <Link href="/wallet?tab=withdraw">
-            <button
-              className="w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
-              data-testid="button-withdraw-mobile"
-            >
-              <img
-                src={withdrawButtonImg}
-                alt="Sacar"
-                className="w-full h-auto"
-              />
-            </button>
-          </Link>
-        </div>
-      )}
+      {/* Action Buttons - Mobile - positioned in the mobile layout container */}
 
       {/* Mobile Layout */}
       <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100dvh-8rem)] sm:h-[calc(100dvh-9rem)] relative z-10 px-2 sm:px-4 pt-0 pb-16 overflow-hidden touch-none">
@@ -421,12 +390,12 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="w-full max-w-[280px] xs:max-w-[320px] sm:max-w-[380px] space-y-1 flex-shrink-0">
+        <div className="w-full max-w-[320px] sm:max-w-[380px] flex flex-col gap-1 flex-shrink-0 -mt-2">
           {/* Bet amount buttons - ABOVE spin button */}
-          <div className="flex gap-2 sm:gap-3 justify-center">
+          <div className="flex gap-3 justify-center">
             <button
               data-testid="button-bet-300-mobile"
-              className={`w-28 xs:w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              className={`w-[120px] sm:w-36 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
               onClick={() => setBetAmount(300)}
             >
               <img
@@ -437,7 +406,7 @@ export default function Dashboard() {
             </button>
             <button
               data-testid="button-bet-500-mobile"
-              className={`w-28 xs:w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              className={`w-[120px] sm:w-36 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
               onClick={() => setBetAmount(500)}
             >
               <img
@@ -461,6 +430,39 @@ export default function Dashboard() {
               className={`w-full h-auto ${isSpinning || shouldShowResult ? "animate-pulse" : ""}`}
             />
           </button>
+
+          {/* Action Buttons - Deposit/Withdraw */}
+          {user && (
+            <div className="flex gap-2 justify-center mt-1">
+              {user.role !== "affiliate" && (
+                <Link href="/wallet">
+                  <button
+                    className="w-[140px] sm:w-44 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                    data-testid="button-deposit-mobile"
+                  >
+                    <img
+                      src={depositButtonImg}
+                      alt="Depositar"
+                      className="w-full h-auto"
+                    />
+                  </button>
+                </Link>
+              )}
+
+              <Link href="/wallet?tab=withdraw">
+                <button
+                  className="w-[140px] sm:w-44 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                  data-testid="button-withdraw-mobile"
+                >
+                  <img
+                    src={withdrawButtonImg}
+                    alt="Sacar"
+                    className="w-full h-auto"
+                  />
+                </button>
+              </Link>
+            </div>
+          )}
         </div>
       </div>
 
