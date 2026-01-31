@@ -63,7 +63,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { ROUTES } from "@shared/routes";
-import depositBannerImg from "@assets/gemini-image-2_Banner_promocional_em_estilo_carnaval_brasileir_1769892070494.jpg";
+import depositBannerImg from "@assets/gemini-image-2_Banner_promocional_em_estilo_carnaval_brasileir_1769893567660.jpg";
 
 const amountSchema = z.object({
   amount: z.coerce.number().min(20, "O valor mínimo é R$ 20,00"),
