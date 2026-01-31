@@ -16,6 +16,7 @@ import { SiTelegram } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import headerLogoImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_18_27_36_(1)_1769894917709.png";
+import jogarButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_22_13_(1)_(1)_1769898243294.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();
@@ -176,20 +177,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-around h-12 sm:h-14 safe-area-inset-bottom">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href}>
-              <div 
-                className={cn(
-                  "flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl transition-all",
-                  location === item.href 
-                    ? "text-primary bg-primary/10" 
-                    : "text-muted-foreground"
-                )}
-              >
-                <item.icon className={cn(
-                  "w-5 h-5",
-                  location === item.href && "drop-shadow-[0_0_4px_rgba(255,215,0,0.5)]"
-                )} />
-                <span className="text-[9px] sm:text-[10px] font-semibold">{item.label}</span>
-              </div>
+              {item.href === "/dashboard" ? (
+                <div className="relative -mt-6 sm:-mt-8">
+                  <img 
+                    src={jogarButtonImg} 
+                    alt="Jogar" 
+                    className={cn(
+                      "w-14 h-14 sm:w-16 sm:h-16 object-contain transition-transform",
+                      location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
+                    )}
+                  />
+                </div>
+              ) : (
+                <div 
+                  className={cn(
+                    "flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl transition-all",
+                    location === item.href 
+                      ? "text-primary bg-primary/10" 
+                      : "text-muted-foreground"
+                  )}
+                >
+                  <item.icon className={cn(
+                    "w-5 h-5",
+                    location === item.href && "drop-shadow-[0_0_4px_rgba(255,215,0,0.5)]"
+                  )} />
+                  <span className="text-[9px] sm:text-[10px] font-semibold">{item.label}</span>
+                </div>
+              )}
             </Link>
           ))}
           {user ? (
