@@ -162,7 +162,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <main 
         className={cn(
-          "flex-1 animate-in fade-in duration-500 transition-all duration-300 flex justify-center items-center",
+          "flex-1 animate-in fade-in duration-500 transition-all duration-300 flex justify-center overflow-y-auto",
           "pt-20 sm:pt-24 pb-14 sm:pb-16 lg:pt-16 lg:pb-0"
         )}
       >
