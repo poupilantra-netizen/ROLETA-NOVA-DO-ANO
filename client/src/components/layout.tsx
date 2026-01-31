@@ -15,6 +15,7 @@ import {
 import { SiTelegram } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import headerLogoImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_18_27_36_(1)_1769894917709.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();
@@ -41,9 +42,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-between px-3 sm:px-4 h-14 sm:h-16">
           {/* Logo with glow effect */}
           <Link href="/dashboard">
-            <h1 className="text-base sm:text-lg font-display font-black tracking-wide gold-gradient-text drop-shadow-[0_0_12px_rgba(255,215,0,0.8)] cursor-pointer">
-              Bloquinho da Roleta
-            </h1>
+            <img 
+              src={headerLogoImg} 
+              alt="Bloquinho da Roleta" 
+              className="h-10 sm:h-12 w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)]"
+            />
           </Link>
 
           {/* Balance pill */}
@@ -59,9 +62,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-between px-6 xl:px-12 h-16">
           {/* Logo */}
           <Link href="/dashboard">
-            <h1 className="text-2xl xl:text-3xl font-display font-black tracking-tight cursor-pointer gold-gradient-text drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] hover:drop-shadow-[0_0_30px_rgba(255,215,0,1)] transition-all">
-              Bloquinho da Roleta
-            </h1>
+            <img 
+              src={headerLogoImg} 
+              alt="Bloquinho da Roleta" 
+              className="h-12 xl:h-14 w-auto object-contain cursor-pointer drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] hover:drop-shadow-[0_0_30px_rgba(255,215,0,1)] transition-all"
+            />
           </Link>
 
           {/* Center Navigation */}
