@@ -192,49 +192,49 @@ export function Layout({ children }: { children: React.ReactNode }) {
           alt="" 
           className="absolute inset-0 w-full h-full object-cover object-center z-0"
         />
-        <div className="flex items-center justify-around h-16 sm:h-20 safe-area-inset-bottom px-1 relative z-10">
+        <div className="flex items-center justify-center gap-1 h-16 sm:h-20 safe-area-inset-bottom px-2 relative z-10">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href}>
               {item.href === "/dashboard" ? (
-                <div className="relative -mt-3">
+                <div className="relative -mt-2">
                   <img 
                     src={jogarButtonImg} 
                     alt="Jogar" 
                     className={cn(
-                      "object-contain transition-transform w-11 h-11 sm:w-12 sm:h-12",
+                      "object-contain transition-transform w-[52px] h-[52px] sm:w-14 sm:h-14",
                       location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
                     )}
                   />
                 </div>
               ) : item.href === "/wallet" ? (
-                <div className="relative -mt-3">
+                <div className="relative -mt-2">
                   <img 
                     src={carteiraButtonImg} 
                     alt="Carteira" 
                     className={cn(
-                      "object-contain transition-transform w-11 h-11 sm:w-12 sm:h-12",
+                      "object-contain transition-transform w-[52px] h-[52px] sm:w-14 sm:h-14",
                       location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
                     )}
                   />
                 </div>
               ) : item.href === "/referrals" ? (
-                <div className="relative -mt-3">
+                <div className="relative -mt-2">
                   <img 
                     src={indiqueButtonImg} 
                     alt="Indique" 
                     className={cn(
-                      "object-contain transition-transform w-11 h-11 sm:w-12 sm:h-12",
+                      "object-contain transition-transform w-[52px] h-[52px] sm:w-14 sm:h-14",
                       location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
                     )}
                   />
                 </div>
               ) : item.href === "/profile" ? (
-                <div className="relative -mt-3">
+                <div className="relative -mt-2">
                   <img 
                     src={perfilButtonImg} 
                     alt="Perfil" 
                     className={cn(
-                      "object-contain transition-transform w-11 h-11 sm:w-12 sm:h-12",
+                      "object-contain transition-transform w-[52px] h-[52px] sm:w-14 sm:h-14",
                       location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
                     )}
                   />
@@ -262,24 +262,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
             href="https://t.me/premiacao2026"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition-all duration-200 hover:scale-105 active:scale-95 -mt-3"
+            className="transition-all duration-200 hover:scale-105 active:scale-95 -mt-2"
             data-testid="link-telegram-support-nav"
           >
             <img 
               src={suporteButtonImg} 
               alt="Suporte" 
-              className="w-11 h-11 sm:w-12 sm:h-12 object-contain"
+              className="w-[52px] h-[52px] sm:w-14 sm:h-14 object-contain"
             />
           </a>
           {user ? (
             <div 
               onClick={() => logout()}
-              className="cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 -mt-3"
+              className="cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 -mt-2"
             >
               <img 
                 src={sairButtonImg} 
                 alt="Sair" 
-                className="w-11 h-11 sm:w-12 sm:h-12 object-contain"
+                className="w-[52px] h-[52px] sm:w-14 sm:h-14 object-contain"
               />
             </div>
           ) : (
