@@ -58,15 +58,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <img 
               src={headerLogoImg} 
               alt="Bloquinho da Roleta" 
-              className="w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)]"
-              style={{ height: '72px' }}
+              className="w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)] max-w-[140px] sm:max-w-[180px]"
+              style={{ height: 'auto', maxHeight: '56px' }}
             />
           </Link>
 
           {/* Balance pill - positioned absolute right */}
-          <div className="absolute right-3 sm:right-4 flex items-center gap-1.5 bg-gradient-to-r from-[#1a365d]/90 to-[#0f1d32]/90 backdrop-blur-sm px-3 py-1.5 rounded-full border border-[#C9A962]/50 shadow-[0_0_20px_rgba(201,169,98,0.3)]">
-            <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C9A962]" />
-            <span className="font-bold text-xs sm:text-sm text-[#C9A962] font-mono">R$ {balance.toFixed(2)}</span>
+          <div className="absolute right-2 sm:right-4 flex items-center gap-1 sm:gap-1.5 bg-gradient-to-r from-[#1a365d]/90 to-[#0f1d32]/90 backdrop-blur-sm px-2 sm:px-3 py-1 sm:py-1.5 rounded-full border border-[#C9A962]/50 shadow-[0_0_20px_rgba(201,169,98,0.3)]">
+            <DollarSign className="w-3 h-3 sm:w-4 sm:h-4 text-[#C9A962]" />
+            <span className="font-bold text-[10px] sm:text-sm text-[#C9A962] font-mono">R$ {balance.toFixed(2)}</span>
           </div>
         </div>
       </header>
