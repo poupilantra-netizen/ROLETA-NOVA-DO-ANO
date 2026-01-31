@@ -38,14 +38,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Mobile Header */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-[#0a1628] via-[#0f1d32] to-[#0a1628] backdrop-blur-xl border-b border-[#C9A962]/40 shadow-[0_4px_30px_rgba(201,169,98,0.15)]">
-        <div className="flex items-center justify-center px-3 sm:px-4 h-16 sm:h-20 relative">
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-transparent">
+        <div className="flex items-center justify-center px-3 sm:px-4 h-20 sm:h-24 relative">
           {/* Logo centered */}
           <Link href="/dashboard">
             <img 
               src={headerLogoImg} 
               alt="Bloquinho da Roleta" 
-              className="h-14 sm:h-16 w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)]"
+              className="h-18 sm:h-20 w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)]"
+              style={{ height: '72px' }}
             />
           </Link>
 
@@ -149,7 +150,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main 
         className={cn(
           "flex-1 animate-in fade-in duration-500 transition-all duration-300 flex justify-center items-center",
-          "pt-16 sm:pt-20 pb-14 sm:pb-16 lg:pt-16 lg:pb-0"
+          "pt-20 sm:pt-24 pb-14 sm:pb-16 lg:pt-16 lg:pb-0"
         )}
       >
         <div className="w-full max-w-7xl px-1 sm:px-2 lg:px-4">
