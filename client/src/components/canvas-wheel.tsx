@@ -63,17 +63,30 @@ export function CanvasWheel({
         setWheelSize(Math.min(800, height - 60));
       } else if (width >= 768) {
         setWheelSize(720);
-      } else if (height <= 700) {
-        setWheelSize(Math.min(width - 8, Math.min(height * 0.52, 340)));
-      } else if (height <= 800) {
-        setWheelSize(Math.min(width - 8, Math.min(height * 0.55, 400)));
       } else {
-        setWheelSize(Math.min(width - 4, 520));
+        // Mobile: fixed size based on screen width only (no height dependency to prevent resizing on scroll)
+        // iPhone SE: 375px width -> ~300px wheel
+        // iPhone 12/13: 390px width -> ~320px wheel
+        // Larger phones: ~360px wheel max
+        const mobileSize = Math.min(width * 0.85, 360);
+        setWheelSize(mobileSize);
       }
     };
     updateSize();
-    window.addEventListener("resize", updateSize);
-    return () => window.removeEventListener("resize", updateSize);
+    // Only update on orientation change, not on every resize (prevents scroll-triggered resizes)
+    window.addEventListener("orientationchange", updateSize);
+    // Also listen for resize but debounce it
+    let resizeTimeout: NodeJS.Timeout;
+    const debouncedResize = () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(updateSize, 150);
+    };
+    window.addEventListener("resize", debouncedResize);
+    return () => {
+      window.removeEventListener("orientationchange", updateSize);
+      window.removeEventListener("resize", debouncedResize);
+      clearTimeout(resizeTimeout);
+    };
   }, []);
 
   useEffect(() => {

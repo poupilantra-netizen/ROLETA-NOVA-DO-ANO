@@ -404,9 +404,9 @@ export default function Dashboard() {
       )}
 
       {/* Mobile Layout */}
-      <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100vh-6.5rem)] sm:h-[calc(100vh-7rem)] relative z-10 px-2 sm:px-4 pt-2 sm:pt-4">
+      <div className="lg:hidden flex flex-col items-center justify-between h-[calc(100dvh-8rem)] sm:h-[calc(100dvh-9rem)] relative z-10 px-2 sm:px-4 pt-0 pb-2 overflow-hidden">
         {!isDesktop && (
-          <div className="relative flex items-center justify-center">
+          <div className="relative flex items-center justify-center flex-shrink-0">
             <CanvasWheel
               items={items}
               onSpin={handleSpin}
@@ -421,7 +421,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="w-full max-w-[280px] xs:max-w-[320px] sm:max-w-[380px] -mt-2 space-y-1">
+        <div className="w-full max-w-[280px] xs:max-w-[320px] sm:max-w-[380px] space-y-1 flex-shrink-0">
           <button
             onClick={handleSpin}
             disabled={isSpinning || shouldShowResult}
