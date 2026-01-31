@@ -88,6 +88,34 @@ export default function Dashboard() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const { width, height } = useWindowSize();
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 1024);
+  const [bgLoaded, setBgLoaded] = useState(false);
+
+  // Preload background images
+  useEffect(() => {
+    const preloadImages = [carnivalBg, carnivalBgMobile];
+    let loadedCount = 0;
+    
+    preloadImages.forEach((src) => {
+      const img = new Image();
+      img.onload = () => {
+        loadedCount++;
+        if (loadedCount >= preloadImages.length) {
+          setBgLoaded(true);
+        }
+      };
+      img.onerror = () => {
+        loadedCount++;
+        if (loadedCount >= preloadImages.length) {
+          setBgLoaded(true);
+        }
+      };
+      img.src = src;
+    });
+    
+    // Fallback: show background after 500ms even if not fully loaded
+    const timeout = setTimeout(() => setBgLoaded(true), 500);
+    return () => clearTimeout(timeout);
+  }, []);
 
   useEffect(() => {
     const handleResize = () => setIsDesktop(window.innerWidth >= 1024);
@@ -322,9 +350,9 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Background images */}
+      {/* Background images - preloaded with fade-in transition */}
       <div
-        className="hidden md:block fixed inset-0 z-0 pointer-events-none"
+        className={`hidden md:block fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
         style={{
           backgroundImage: `url(${carnivalBg})`,
           backgroundSize: "cover",
@@ -332,7 +360,7 @@ export default function Dashboard() {
         }}
       />
       <div
-        className="md:hidden fixed inset-0 z-0 pointer-events-none"
+        className={`md:hidden fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
         style={{
           backgroundImage: `url(${carnivalBgMobile})`,
           backgroundSize: "115%",
@@ -340,6 +368,11 @@ export default function Dashboard() {
           backgroundRepeat: "no-repeat",
           backgroundColor: "#1a0a2e",
         }}
+      />
+      {/* Fallback background color while loading */}
+      <div 
+        className="fixed inset-0 z-[-1] pointer-events-none"
+        style={{ backgroundColor: "#1a0a2e" }}
       />
 
       {/* Auth Buttons - Mobile */}
