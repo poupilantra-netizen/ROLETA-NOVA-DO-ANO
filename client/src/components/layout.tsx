@@ -20,7 +20,7 @@ import jogarButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_22_13_(
 import carteiraButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_26_58_(1)_1769898523027.png";
 import indiqueButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_31_14_(1)_1769898755412.png";
 import perfilButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_35_26_(1)_1769898968494.png";
-import menuBackgroundImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_43_21_(1)_1769899554956.png";
+import menuBackgroundImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_43_21_(1)_1769899624715.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();
