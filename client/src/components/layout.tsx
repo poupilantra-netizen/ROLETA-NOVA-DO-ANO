@@ -40,6 +40,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Mobile Header */}
       <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-[#0a1628] via-[#0f1d32] to-[#0a1628] backdrop-blur-xl border-b border-[#C9A962]/40 shadow-[0_4px_30px_rgba(201,169,98,0.15)]">
         <div className="flex items-center justify-center px-3 sm:px-4 h-20 sm:h-24 relative">
+          {/* Telegram Support - positioned absolute left */}
+          <a
+            href="https://t.me/premiacao2026"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="absolute left-3 sm:left-4 flex items-center gap-1 group"
+            data-testid="link-telegram-support-header"
+          >
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#0088cc] flex items-center justify-center shadow-lg shadow-[#0088cc]/30 group-hover:scale-110 transition-transform">
+              <SiTelegram className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+            </div>
+          </a>
+
           {/* Logo centered */}
           <Link href="/dashboard">
             <img 
@@ -198,20 +211,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
-      {/* Telegram Support Button - Fixed Bottom Right */}
-      <a
-        href="https://t.me/premiacao2026"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-20 lg:bottom-6 right-4 z-40 flex flex-col items-center gap-0.5 group"
-        data-testid="link-telegram-support"
-      >
-        <div className="w-12 h-12 rounded-full bg-[#0088cc] flex items-center justify-center shadow-lg shadow-[#0088cc]/30 group-hover:scale-110 transition-transform">
-          <SiTelegram className="w-6 h-6 text-white" />
-        </div>
-        <span className="text-[9px] text-white/40 font-medium">Suporte</span>
-      </a>
-
+      
     </div>
   );
 }
