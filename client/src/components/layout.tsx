@@ -175,15 +175,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Bottom Navigation - Always show */}
       <nav 
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-[#C9A962]/30 shadow-[0_-4px_20px_rgba(0,0,0,0.5)]"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] overflow-visible"
         style={{
           backgroundImage: `url(${menuBackgroundImg})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
+          backgroundSize: '100% 100%',
+          backgroundPosition: 'center top',
           backgroundRepeat: 'no-repeat'
         }}
       >
-        <div className="flex items-center justify-around h-14 sm:h-16 safe-area-inset-bottom px-1">
+        <div className="flex items-center justify-around h-16 sm:h-20 safe-area-inset-bottom px-1">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href}>
               {item.href === "/dashboard" ? (
