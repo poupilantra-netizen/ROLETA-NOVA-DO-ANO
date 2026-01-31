@@ -422,19 +422,7 @@ export default function Dashboard() {
         )}
 
         <div className="w-full max-w-[280px] xs:max-w-[320px] sm:max-w-[380px] space-y-1 flex-shrink-0">
-          <button
-            onClick={handleSpin}
-            disabled={isSpinning || shouldShowResult}
-            className="w-full relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
-            data-testid="button-spin-mobile"
-          >
-            <img
-              src={spinButtonImg}
-              alt="Girar Agora"
-              className={`w-full h-auto ${isSpinning || shouldShowResult ? "animate-pulse" : ""}`}
-            />
-          </button>
-
+          {/* Bet amount buttons - ABOVE spin button */}
           <div className="flex gap-2 sm:gap-3 justify-center">
             <button
               data-testid="button-bet-300-mobile"
@@ -459,6 +447,20 @@ export default function Dashboard() {
               />
             </button>
           </div>
+
+          {/* Spin button - BELOW bet buttons */}
+          <button
+            onClick={handleSpin}
+            disabled={isSpinning || shouldShowResult}
+            className="w-full relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+            data-testid="button-spin-mobile"
+          >
+            <img
+              src={spinButtonImg}
+              alt="Girar Agora"
+              className={`w-full h-auto ${isSpinning || shouldShowResult ? "animate-pulse" : ""}`}
+            />
+          </button>
         </div>
       </div>
 
