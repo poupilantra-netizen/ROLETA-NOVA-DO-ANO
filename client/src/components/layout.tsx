@@ -22,6 +22,7 @@ import indiqueButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_31_14
 import perfilButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_35_26_(1)_1769898968494.png";
 import menuBackgroundImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_43_21_(1)_1769899624715.png";
 import sairButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_55_20_(1)_1769900196492.png";
+import suporteButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_20_02_30_(1)_1769900587551.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();
@@ -261,12 +262,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
             href="https://t.me/premiacao2026"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex flex-col items-center gap-0.5 px-2 py-2 rounded-xl transition-all"
+            className="transition-all duration-200 hover:scale-105 active:scale-95 -mt-3"
             data-testid="link-telegram-support-nav"
           >
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#0088cc] flex items-center justify-center shadow-lg shadow-[#0088cc]/30 -mt-3">
-              <SiTelegram className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
-            </div>
+            <img 
+              src={suporteButtonImg} 
+              alt="Suporte" 
+              className="w-11 h-11 sm:w-12 sm:h-12 object-contain"
+            />
           </a>
           {user ? (
             <div 
