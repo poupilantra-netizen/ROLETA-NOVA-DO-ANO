@@ -20,6 +20,7 @@ import jogarButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_22_13_(
 import carteiraButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_26_58_(1)_1769898523027.png";
 import indiqueButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_31_14_(1)_1769898755412.png";
 import perfilButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_35_26_(1)_1769898968494.png";
+import menuBackgroundImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_43_21_(1)_1769899434135.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();
@@ -173,7 +174,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile Bottom Navigation - Always show */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-[#0a0a12] via-[#0f1020] to-[#0f1020]/95 backdrop-blur-xl border-t border-[#C9A962]/30 shadow-[0_-4px_20px_rgba(0,0,0,0.5)]">
+      <nav 
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-[#C9A962]/30 shadow-[0_-4px_20px_rgba(0,0,0,0.5)]"
+        style={{
+          backgroundImage: `url(${menuBackgroundImg})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat'
+        }}
+      >
         <div className="flex items-center justify-around h-14 sm:h-16 safe-area-inset-bottom px-1">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href}>
