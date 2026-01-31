@@ -91,7 +91,7 @@ export default function AuthPage() {
       {/* Overlay */}
       <div className="fixed inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
 
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-4 lg:py-2 safe-area-inset min-h-screen lg:h-screen lg:overflow-hidden">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-start px-4 py-8 lg:py-2 safe-area-inset min-h-screen lg:h-screen overflow-y-auto">
         {/* Layout container - stacked vertically */}
         <div className="w-full max-w-4xl flex flex-col items-center justify-center gap-3 lg:gap-2">
           
