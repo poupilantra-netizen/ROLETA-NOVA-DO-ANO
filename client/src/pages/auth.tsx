@@ -113,7 +113,7 @@ export default function AuthPage() {
             <img 
               src={logoImg} 
               alt="Bloquinho da Roleta" 
-              className="w-[180px] sm:w-[220px] lg:w-[260px] h-auto object-contain drop-shadow-2xl"
+              className="w-[220px] sm:w-[280px] lg:w-[320px] h-auto object-contain drop-shadow-2xl"
             />
           </div>
           <CardContent className="pt-4 pb-6 px-5 sm:px-8">
