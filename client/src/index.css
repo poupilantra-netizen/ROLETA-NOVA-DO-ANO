@@ -47,6 +47,18 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
+    overscroll-behavior: none;
+  }
+  
+  /* Prevent scroll on dashboard mobile */
+  .touch-none {
+    touch-action: none;
+    -webkit-overflow-scrolling: auto;
+  }
+  
+  /* Disable pull-to-refresh and overscroll */
+  html, body {
+    overscroll-behavior-y: contain;
   }
   
   h1, h2, h3, h4, h5, h6 {

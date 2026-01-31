@@ -372,11 +372,11 @@ export default function Dashboard() {
 
       {/* Action Buttons - Mobile */}
       {user && (
-        <div className="lg:hidden fixed bottom-14 sm:bottom-16 left-2 sm:left-3 z-20 flex flex-row gap-1.5 sm:gap-2">
+        <div className="lg:hidden fixed bottom-12 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 flex flex-row gap-1 sm:gap-2">
           {user.role !== "affiliate" && (
             <Link href="/wallet">
               <button
-                className="w-36 sm:w-44 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                className="w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
                 data-testid="button-deposit-mobile"
               >
                 <img
@@ -390,7 +390,7 @@ export default function Dashboard() {
 
           <Link href="/wallet?tab=withdraw">
             <button
-              className="w-36 sm:w-44 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+              className="w-32 sm:w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
               data-testid="button-withdraw-mobile"
             >
               <img
@@ -404,7 +404,7 @@ export default function Dashboard() {
       )}
 
       {/* Mobile Layout */}
-      <div className="lg:hidden flex flex-col items-center justify-between h-[calc(100dvh-8rem)] sm:h-[calc(100dvh-9rem)] relative z-10 px-2 sm:px-4 pt-0 pb-2 overflow-hidden">
+      <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100dvh-8rem)] sm:h-[calc(100dvh-9rem)] relative z-10 px-2 sm:px-4 pt-0 pb-16 overflow-hidden touch-none">
         {!isDesktop && (
           <div className="relative flex items-center justify-center flex-shrink-0">
             <CanvasWheel
