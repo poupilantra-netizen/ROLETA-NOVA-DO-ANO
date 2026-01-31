@@ -38,14 +38,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Mobile Header */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-transparent">
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-[#0a1628] via-[#0f1d32] to-[#0a1628] backdrop-blur-xl border-b border-[#C9A962]/40 shadow-[0_4px_30px_rgba(201,169,98,0.15)]">
         <div className="flex items-center justify-center px-3 sm:px-4 h-20 sm:h-24 relative">
           {/* Logo centered */}
           <Link href="/dashboard">
             <img 
               src={headerLogoImg} 
               alt="Bloquinho da Roleta" 
-              className="h-18 sm:h-20 w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)]"
+              className="w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)]"
               style={{ height: '72px' }}
             />
           </Link>
