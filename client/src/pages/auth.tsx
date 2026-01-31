@@ -95,17 +95,6 @@ export default function AuthPage() {
         {/* Layout container - stacked vertically */}
         <div className="w-full max-w-4xl flex flex-col items-center justify-center gap-3 lg:gap-2">
           
-          {/* Banner */}
-          <div className="w-full max-w-full sm:max-w-xl lg:max-w-3xl animate-in fade-in slide-in-from-top-4 duration-500 delay-75">
-            <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
-              <img 
-                src={bonusBanner} 
-                alt="Bonificação Exclusiva" 
-                className="w-full h-auto object-contain"
-              />
-            </div>
-          </div>
-
           {/* Main Card with Logo */}
           <Card className="w-full border-white/10 bg-card/35 backdrop-blur-sm shadow-2xl animate-in fade-in slide-in-from-bottom-4 max-w-sm sm:max-w-md lg:max-w-lg duration-500 delay-200">
           {/* Logo inside card */}
@@ -341,6 +330,17 @@ export default function AuthPage() {
             </Tabs>
           </CardContent>
           </Card>
+
+          {/* Banner */}
+          <div className="w-full max-w-full sm:max-w-xl lg:max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-500 delay-300">
+            <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
+              <img 
+                src={bonusBanner} 
+                alt="Bonificação Exclusiva" 
+                className="w-full h-auto object-contain"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Footer text */}
