@@ -20,7 +20,7 @@ import jogarButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_22_13_(
 import carteiraButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_26_58_(1)_1769898523027.png";
 import indiqueButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_31_14_(1)_1769898755412.png";
 import perfilButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_35_26_(1)_1769898968494.png";
-import menuBackgroundImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_43_21_(1)_1769899434135.png";
+import menuBackgroundImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_43_21_(1)_1769899554956.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();
@@ -42,7 +42,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       {/* Mobile Header */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-[#0a1628] via-[#0f1d32] to-[#0a1628] backdrop-blur-xl border-b border-[#C9A962]/40 shadow-[0_4px_30px_rgba(201,169,98,0.15)]">
+      <header 
+        className="lg:hidden fixed top-0 left-0 right-0 z-50 shadow-[0_4px_30px_rgba(201,169,98,0.15)]"
+        style={{
+          backgroundImage: `url(${menuBackgroundImg})`,
+          backgroundSize: '100% 100%',
+          backgroundPosition: 'center bottom',
+          backgroundRepeat: 'no-repeat'
+        }}
+      >
         <div className="flex items-center justify-center px-3 sm:px-4 h-20 sm:h-24 relative">
           {/* Admin button - positioned absolute left (only for admins) */}
           {user?.isAdmin ? (
