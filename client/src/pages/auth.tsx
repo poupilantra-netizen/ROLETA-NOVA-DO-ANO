@@ -20,7 +20,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Loader2, Gift, UserPlus, Sparkles, Shield } from "lucide-react";
 import carnivalBg from "@assets/gemini-image-2_REFAÇA_ESSA_IMAGEM_IDENTICA_A_ESSA-1_1769795658630.jpg";
 import carnivalBgMobile from "@assets/gemini-image-2_REFAÇA_ESSA_IMAGEM_IDENTICA_QUERO_ELA_IDENTICA__1769788160189.jpg";
-import logoImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_18_11_23_(1)_1769894154374.png";
+import logoImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_20_09_43_(1)_1769901203795.png";
 import bonusBanner from "@assets/gemini-image-2_Banner_promocional_estilo_cassino_premium_tema__1769894303192.jpg";
 
 const loginSchema = z.object({
