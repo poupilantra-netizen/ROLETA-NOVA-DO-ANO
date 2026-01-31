@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import headerLogoImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_18_27_36_(1)_1769894917709.png";
 import jogarButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_22_13_(1)_(1)_1769898243294.png";
+import carteiraButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_26_58_(1)_1769898523027.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();
@@ -183,10 +184,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     src={jogarButtonImg} 
                     alt="Jogar" 
                     className={cn(
-                      "w-18 h-18 sm:w-20 sm:h-20 object-contain transition-transform",
+                      "object-contain transition-transform",
                       location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
                     )}
                     style={{ width: '72px', height: '72px' }}
+                  />
+                </div>
+              ) : item.href === "/wallet" ? (
+                <div className="relative -mt-4 sm:-mt-5">
+                  <img 
+                    src={carteiraButtonImg} 
+                    alt="Carteira" 
+                    className={cn(
+                      "object-contain transition-transform",
+                      location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
+                    )}
+                    style={{ width: '52px', height: '52px' }}
                   />
                 </div>
               ) : (
