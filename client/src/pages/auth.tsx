@@ -69,7 +69,7 @@ export default function AuthPage() {
   const isInviteMode = !!refCode;
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden">
+    <div className="min-h-screen flex flex-col relative overflow-x-hidden overflow-y-auto">
       {/* Background - Desktop */}
       <div 
         className="hidden md:block fixed inset-0"
