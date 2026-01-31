@@ -40,15 +40,14 @@
         pointer-events: none;
       }
       .loading-logo {
-        font-size: 2.5rem;
-        font-weight: 900;
-        background: linear-gradient(135deg, #FFD700, #FFA500);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
         margin-bottom: 1.5rem;
-        font-family: 'Inter', sans-serif;
-        letter-spacing: 2px;
+      }
+      .loading-logo img {
+        max-width: 280px;
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+        filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.6));
       }
       .loading-spinner {
         width: 50px;
@@ -72,7 +71,7 @@
   <body>
     <!-- Loading screen shown while React loads -->
     <div id="loading-screen">
-      <div class="loading-logo">Bloquinho da Roleta</div>
+      <div class="loading-logo"><img src="/logo.png" alt="Logo" /></div>
       <div class="loading-spinner"></div>
       <div class="loading-text">Carregando...</div>
     </div>
