@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import pointerImg from "@assets/gemini-image-2_Create_a_carnival_themed_roulette_pointer_for_a_1769529486945.png";
+import innerPointerImg from "@assets/gemini-image-2_Pointer_de_roleta_pequeno_e_elegante_formato_tr_1769893162391.png";
 import wheelImageSmall from "@assets/imagem_cortada_circular_(5)_1769802304824.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(3)_1766531744721.png";
 import innerMoneyWheel from "@assets/imagem_cortada_circular_(4)_1769800954719.png";
@@ -345,25 +346,42 @@ export function CanvasWheel({
         />
 
         {wheelType === "small" && (
-          <img
-            src={innerMoneyWheel}
-            alt="Money Wheel"
-            className={cn(
-              "absolute rounded-full object-cover select-none pointer-events-none",
-              showInnerGlow && "wheel-glow",
-              isIdle && "wheel-idle-glow",
-            )}
-            style={{
-              width: wheelSize * 0.38,
-              height: wheelSize * 0.38,
-              top: "50%",
-              left: "50%",
-              transform: `translate(-50%, -50%) rotate(${innerRotationDeg + innerIdleRotation}deg)`,
-              filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))",
-              zIndex: 15,
-            }}
-            draggable="false"
-          />
+          <>
+            <img
+              src={innerMoneyWheel}
+              alt="Money Wheel"
+              className={cn(
+                "absolute rounded-full object-cover select-none pointer-events-none",
+                showInnerGlow && "wheel-glow",
+                isIdle && "wheel-idle-glow",
+              )}
+              style={{
+                width: wheelSize * 0.38,
+                height: wheelSize * 0.38,
+                top: "50%",
+                left: "50%",
+                transform: `translate(-50%, -50%) rotate(${innerRotationDeg + innerIdleRotation}deg)`,
+                filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))",
+                zIndex: 15,
+              }}
+              draggable="false"
+            />
+            <img
+              src={innerPointerImg}
+              alt="Inner Pointer"
+              className="absolute pointer-events-none"
+              style={{
+                width: wheelSize * 0.08,
+                height: wheelSize * 0.10,
+                top: `calc(50% - ${wheelSize * 0.19}px - ${wheelSize * 0.04}px)`,
+                left: "50%",
+                transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
+                filter: "drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8))",
+                zIndex: 16,
+              }}
+              draggable="false"
+            />
+          </>
         )}
       </div>
     </div>
