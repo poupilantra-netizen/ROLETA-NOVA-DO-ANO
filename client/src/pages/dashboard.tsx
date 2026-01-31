@@ -466,17 +466,17 @@ export default function Dashboard() {
 
           {/* Action Buttons - Deposit/Withdraw */}
           {user && (
-            <div className="flex gap-2 justify-center mt-1">
+            <div className="flex gap-3 justify-center -mt-2 mb-4">
               {user.role !== "affiliate" && (
                 <Link href="/wallet">
                   <button
-                    className="w-[140px] sm:w-44 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                    className="w-[150px] sm:w-48 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
                     data-testid="button-deposit-mobile"
                   >
                     <img
                       src={depositButtonImg}
                       alt="Depositar"
-                      className="w-full h-auto"
+                      className="w-full h-auto drop-shadow-[0_4px_12px_rgba(0,200,0,0.3)]"
                     />
                   </button>
                 </Link>
@@ -484,13 +484,13 @@ export default function Dashboard() {
 
               <Link href="/wallet?tab=withdraw">
                 <button
-                  className="w-[140px] sm:w-44 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                  className="w-[150px] sm:w-48 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
                   data-testid="button-withdraw-mobile"
                 >
                   <img
                     src={withdrawButtonImg}
                     alt="Sacar"
-                    className="w-full h-auto"
+                    className="w-full h-auto drop-shadow-[0_4px_12px_rgba(200,180,0,0.3)]"
                   />
                 </button>
               </Link>

@@ -173,35 +173,36 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile Bottom Navigation - Always show */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-xl border-t border-border/50 shadow-lg">
-        <div className="flex items-center justify-around h-12 sm:h-14 safe-area-inset-bottom">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-[#0a0a12] via-[#0f1020] to-[#0f1020]/95 backdrop-blur-xl border-t border-[#C9A962]/30 shadow-[0_-4px_20px_rgba(0,0,0,0.5)]">
+        <div className="flex items-center justify-around h-16 sm:h-20 safe-area-inset-bottom px-1">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href}>
               {item.href === "/dashboard" ? (
-                <div className="relative -mt-6 sm:-mt-8">
+                <div className="relative -mt-10 sm:-mt-12">
                   <img 
                     src={jogarButtonImg} 
                     alt="Jogar" 
                     className={cn(
-                      "w-14 h-14 sm:w-16 sm:h-16 object-contain transition-transform",
+                      "w-18 h-18 sm:w-20 sm:h-20 object-contain transition-transform",
                       location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
                     )}
+                    style={{ width: '72px', height: '72px' }}
                   />
                 </div>
               ) : (
                 <div 
                   className={cn(
-                    "flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl transition-all",
+                    "flex flex-col items-center gap-0.5 px-2 sm:px-4 py-2 rounded-xl transition-all",
                     location === item.href 
                       ? "text-primary bg-primary/10" 
                       : "text-muted-foreground"
                   )}
                 >
                   <item.icon className={cn(
-                    "w-5 h-5",
+                    "w-6 h-6 sm:w-7 sm:h-7",
                     location === item.href && "drop-shadow-[0_0_4px_rgba(255,215,0,0.5)]"
                   )} />
-                  <span className="text-[9px] sm:text-[10px] font-semibold">{item.label}</span>
+                  <span className="text-[10px] sm:text-xs font-semibold">{item.label}</span>
                 </div>
               )}
             </Link>
@@ -209,16 +210,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {user ? (
             <div 
               onClick={() => logout()}
-              className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl text-red-500 cursor-pointer transition-all active:bg-red-500/20"
+              className="flex flex-col items-center gap-0.5 px-2 sm:px-4 py-2 rounded-xl text-red-500 cursor-pointer transition-all active:bg-red-500/20"
             >
-              <LogOut className="w-5 h-5" />
-              <span className="text-[9px] sm:text-[10px] font-semibold">Sair</span>
+              <LogOut className="w-6 h-6 sm:w-7 sm:h-7" />
+              <span className="text-[10px] sm:text-xs font-semibold">Sair</span>
             </div>
           ) : (
             <Link href="/auth">
-              <div className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-1.5 rounded-xl text-[#1a1a2e] cursor-pointer transition-all active:bg-white/20">
-                <LogOut className="w-5 h-5" />
-                <span className="text-[9px] sm:text-[10px] font-semibold">Entrar</span>
+              <div className="flex flex-col items-center gap-0.5 px-2 sm:px-4 py-2 rounded-xl text-muted-foreground cursor-pointer transition-all active:bg-white/20">
+                <LogOut className="w-6 h-6 sm:w-7 sm:h-7" />
+                <span className="text-[10px] sm:text-xs font-semibold">Entrar</span>
               </div>
             </Link>
           )}
