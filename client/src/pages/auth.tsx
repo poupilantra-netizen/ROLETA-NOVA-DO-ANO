@@ -106,18 +106,17 @@ export default function AuthPage() {
             </div>
           </div>
 
-          {/* Logo */}
-          <div className="w-full max-w-[160px] sm:max-w-[200px] lg:max-w-[240px] animate-in fade-in slide-in-from-top-4 duration-500 delay-100 -mt-2">
+          {/* Main Card with Logo */}
+          <Card className="w-full border-white/10 bg-card/35 backdrop-blur-sm shadow-2xl animate-in fade-in slide-in-from-bottom-4 max-w-sm sm:max-w-md lg:max-w-lg duration-500 delay-200">
+          {/* Logo inside card */}
+          <div className="w-full flex justify-center pt-4 -mb-2">
             <img 
               src={logoImg} 
               alt="Bloquinho da Roleta" 
-              className="w-full h-auto object-contain drop-shadow-2xl"
+              className="w-[180px] sm:w-[220px] lg:w-[260px] h-auto object-contain drop-shadow-2xl"
             />
           </div>
-
-          {/* Main Card */}
-          <Card className="w-full border-white/10 bg-card/35 backdrop-blur-sm shadow-2xl animate-in fade-in slide-in-from-bottom-4 max-w-xs sm:max-w-sm lg:max-w-md duration-500 delay-200">
-          <CardContent className="pt-5 pb-5 px-4 sm:px-6">
+          <CardContent className="pt-4 pb-6 px-5 sm:px-8">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-5 h-11">
                 <TabsTrigger value="login" className="text-sm font-semibold">
