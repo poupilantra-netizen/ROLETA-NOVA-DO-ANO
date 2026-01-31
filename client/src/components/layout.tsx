@@ -39,18 +39,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col bg-background">
       {/* Mobile Header */}
       <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-[#0a1628] via-[#0f1d32] to-[#0a1628] backdrop-blur-xl border-b border-[#C9A962]/40 shadow-[0_4px_30px_rgba(201,169,98,0.15)]">
-        <div className="flex items-center justify-between px-3 sm:px-4 h-14 sm:h-16">
-          {/* Logo with glow effect */}
+        <div className="flex items-center justify-center px-3 sm:px-4 h-16 sm:h-20 relative">
+          {/* Logo centered */}
           <Link href="/dashboard">
             <img 
               src={headerLogoImg} 
               alt="Bloquinho da Roleta" 
-              className="h-10 sm:h-12 w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)]"
+              className="h-14 sm:h-16 w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)]"
             />
           </Link>
 
-          {/* Balance pill */}
-          <div className="flex items-center gap-1.5 bg-gradient-to-r from-[#1a365d]/90 to-[#0f1d32]/90 backdrop-blur-sm px-3 py-1.5 rounded-full border border-[#C9A962]/50 shadow-[0_0_20px_rgba(201,169,98,0.3)]">
+          {/* Balance pill - positioned absolute right */}
+          <div className="absolute right-3 sm:right-4 flex items-center gap-1.5 bg-gradient-to-r from-[#1a365d]/90 to-[#0f1d32]/90 backdrop-blur-sm px-3 py-1.5 rounded-full border border-[#C9A962]/50 shadow-[0_0_20px_rgba(201,169,98,0.3)]">
             <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C9A962]" />
             <span className="font-bold text-xs sm:text-sm text-[#C9A962] font-mono">R$ {balance.toFixed(2)}</span>
           </div>
@@ -149,7 +149,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main 
         className={cn(
           "flex-1 animate-in fade-in duration-500 transition-all duration-300 flex justify-center items-center",
-          "pt-12 sm:pt-14 pb-14 sm:pb-16 lg:pt-16 lg:pb-0"
+          "pt-16 sm:pt-20 pb-14 sm:pb-16 lg:pt-16 lg:pb-0"
         )}
       >
         <div className="w-full max-w-7xl px-1 sm:px-2 lg:px-4">
