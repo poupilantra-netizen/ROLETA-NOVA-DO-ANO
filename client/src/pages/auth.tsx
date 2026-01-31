@@ -21,6 +21,7 @@ import { Loader2, Gift, UserPlus, Sparkles, Shield } from "lucide-react";
 import carnivalBg from "@assets/gemini-image-2_REFAÇA_ESSA_IMAGEM_IDENTICA_A_ESSA-1_1769795658630.jpg";
 import carnivalBgMobile from "@assets/gemini-image-2_REFAÇA_ESSA_IMAGEM_IDENTICA_QUERO_ELA_IDENTICA__1769788160189.jpg";
 import logoImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_18_11_23_(1)_1769894154374.png";
+import bonusBanner from "@assets/gemini-image-2_Banner_promocional_estilo_cassino_premium_tema__1769894303192.jpg";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Digite seu nome de usuário"),
@@ -94,8 +95,19 @@ export default function AuthPage() {
         {/* Layout container - stacked vertically */}
         <div className="w-full max-w-4xl flex flex-col items-center justify-center gap-3 lg:gap-2">
           
+          {/* Banner */}
+          <div className="w-full max-w-[95%] sm:max-w-sm lg:max-w-md animate-in fade-in slide-in-from-top-4 duration-500 delay-75">
+            <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
+              <img 
+                src={bonusBanner} 
+                alt="Bonificação Exclusiva" 
+                className="w-full h-auto object-contain"
+              />
+            </div>
+          </div>
+
           {/* Logo */}
-          <div className="w-full max-w-[200px] sm:max-w-[240px] lg:max-w-[280px] animate-in fade-in slide-in-from-top-4 duration-500 delay-100">
+          <div className="w-full max-w-[160px] sm:max-w-[200px] lg:max-w-[240px] animate-in fade-in slide-in-from-top-4 duration-500 delay-100 -mt-2">
             <img 
               src={logoImg} 
               alt="Bloquinho da Roleta" 
