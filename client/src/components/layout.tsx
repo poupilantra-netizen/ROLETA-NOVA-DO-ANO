@@ -21,6 +21,7 @@ import carteiraButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_26_5
 import indiqueButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_31_14_(1)_1769898755412.png";
 import perfilButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_35_26_(1)_1769898968494.png";
 import menuBackgroundImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_43_21_(1)_1769899624715.png";
+import sairButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_55_20_(1)_1769900196492.png";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user } = useUser();
@@ -270,10 +271,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {user ? (
             <div 
               onClick={() => logout()}
-              className="flex flex-col items-center gap-0.5 px-2 sm:px-4 py-2 rounded-xl text-red-500 cursor-pointer transition-all active:bg-red-500/20"
+              className="cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 -mt-3"
             >
-              <LogOut className="w-6 h-6 sm:w-7 sm:h-7" />
-              <span className="text-[10px] sm:text-xs font-semibold">Sair</span>
+              <img 
+                src={sairButtonImg} 
+                alt="Sair" 
+                className="w-11 h-11 sm:w-12 sm:h-12 object-contain"
+              />
             </div>
           ) : (
             <Link href="/auth">
