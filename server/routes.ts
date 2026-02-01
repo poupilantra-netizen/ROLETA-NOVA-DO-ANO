@@ -2923,11 +2923,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(401).json({ message: "Senha incorreta" });
       }
 
-      // Verificar se é afiliado
-      if (userData.role !== "affiliate") {
+      // Verificar se é afiliado ou gerente
+      if (userData.role !== "affiliate" && userData.role !== "manager") {
         return res
           .status(403)
-          .json({ message: "Apenas afiliados podem sacar saldo de afiliado" });
+          .json({ message: "Apenas afiliados ou gerentes podem sacar saldo de afiliado" });
       }
 
       // Verificar saldo

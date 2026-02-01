@@ -88,6 +88,8 @@ export default function ManagerPanel() {
   const [editDialog, setEditDialog] = useState<{ open: boolean; affiliateId: string; username: string; currentCommission: number }>({ open: false, affiliateId: "", username: "", currentCommission: 0 });
   const [newCommission, setNewCommission] = useState(50);
   const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawPixKey, setWithdrawPixKey] = useState("");
+  const [withdrawPassword, setWithdrawPassword] = useState("");
   const [withdrawDialog, setWithdrawDialog] = useState(false);
 
   const { data: stats, isLoading: statsLoading } = useQuery<ManagerStats>({
@@ -106,8 +108,8 @@ export default function ManagerPanel() {
   });
 
   const withdrawMutation = useMutation({
-    mutationFn: async (amount: number) => {
-      const response = await apiRequest("POST", ROUTES.affiliate.withdraw, { amount });
+    mutationFn: async ({ amount, pixKey, password }: { amount: number; pixKey: string; password: string }) => {
+      const response = await apiRequest("POST", ROUTES.affiliate.withdraw, { amount, pixKey, password });
       return response.json();
     },
     onSuccess: () => {
@@ -117,6 +119,8 @@ export default function ManagerPanel() {
       });
       setWithdrawDialog(false);
       setWithdrawAmount("");
+      setWithdrawPixKey("");
+      setWithdrawPassword("");
       queryClient.invalidateQueries({ queryKey: [ROUTES.manager.stats] });
       refetchWithdrawals();
     },
@@ -652,21 +656,45 @@ export default function ManagerPanel() {
                 Saldo disponivel: {formatMoney(stats?.manager.balanceAffiliate || 0)}
               </DialogDescription>
             </DialogHeader>
-            <div className="py-4">
-              <label className="text-sm font-medium">Valor do Saque (R$)</label>
-              <Input
-                type="number"
-                min={30}
-                step={0.01}
-                placeholder="0,00"
-                value={withdrawAmount}
-                onChange={(e) => setWithdrawAmount(e.target.value)}
-                className="mt-2 h-12 text-lg text-center"
-                data-testid="input-withdraw-amount"
-              />
-              <p className="text-xs text-muted-foreground mt-2 text-center">
-                Minimo: R$ 30,00
-              </p>
+            <div className="py-4 space-y-4">
+              <div>
+                <label className="text-sm font-medium">Chave PIX</label>
+                <Input
+                  type="text"
+                  placeholder="CPF, email, telefone ou chave aleatória"
+                  value={withdrawPixKey}
+                  onChange={(e) => setWithdrawPixKey(e.target.value)}
+                  className="mt-2"
+                  data-testid="input-withdraw-pix-key"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Valor do Saque (R$)</label>
+                <Input
+                  type="number"
+                  min={30}
+                  step={0.01}
+                  placeholder="0,00"
+                  value={withdrawAmount}
+                  onChange={(e) => setWithdrawAmount(e.target.value)}
+                  className="mt-2 h-12 text-lg text-center"
+                  data-testid="input-withdraw-amount"
+                />
+                <p className="text-xs text-muted-foreground mt-2 text-center">
+                  Minimo: R$ 30,00
+                </p>
+              </div>
+              <div>
+                <label className="text-sm font-medium">Confirme sua Senha</label>
+                <Input
+                  type="password"
+                  placeholder="Digite sua senha"
+                  value={withdrawPassword}
+                  onChange={(e) => setWithdrawPassword(e.target.value)}
+                  className="mt-2"
+                  data-testid="input-withdraw-password"
+                />
+              </div>
             </div>
             <DialogFooter className="flex-col sm:flex-row gap-2">
               <Button 
@@ -674,6 +702,8 @@ export default function ManagerPanel() {
                 onClick={() => {
                   setWithdrawDialog(false);
                   setWithdrawAmount("");
+                  setWithdrawPixKey("");
+                  setWithdrawPassword("");
                 }}
                 className="w-full sm:w-auto"
               >
@@ -682,11 +712,11 @@ export default function ManagerPanel() {
               <Button
                 onClick={() => {
                   const amountCents = Math.round(parseFloat(withdrawAmount) * 100);
-                  if (amountCents >= 3000) {
-                    withdrawMutation.mutate(amountCents);
+                  if (amountCents >= 3000 && withdrawPixKey && withdrawPassword) {
+                    withdrawMutation.mutate({ amount: amountCents, pixKey: withdrawPixKey, password: withdrawPassword });
                   }
                 }}
-                disabled={withdrawMutation.isPending || !withdrawAmount || parseFloat(withdrawAmount) < 30}
+                disabled={withdrawMutation.isPending || !withdrawAmount || parseFloat(withdrawAmount) < 30 || !withdrawPixKey || !withdrawPassword}
                 className="w-full sm:w-auto"
                 data-testid="button-confirm-withdraw"
               >
