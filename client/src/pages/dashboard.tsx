@@ -389,18 +389,6 @@ export default function Dashboard() {
             LOGIN
           </Button>
         </Link>
-
-        <Link
-          href="/auth"
-          data-testid="button-register-mobile"
-          className="hover:scale-105 active:scale-95 transition-all duration-200"
-        >
-          <img
-            src={registerButtonImg}
-            alt="Cadastre-se"
-            className="h-9 sm:h-10 w-auto"
-          />
-        </Link>
       </div>
 
       {/* Action Buttons - Mobile - positioned in the mobile layout container */}
