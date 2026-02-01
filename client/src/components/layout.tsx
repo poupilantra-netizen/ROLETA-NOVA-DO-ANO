@@ -44,17 +44,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       {/* Mobile Header */}
-      <header className={cn(
-        "lg:hidden fixed top-0 left-0 right-0 z-50 overflow-hidden",
-        location !== "/dashboard" && location !== "/" && "shadow-[0_4px_30px_rgba(201,169,98,0.15)]"
-      )}>
-        {location !== "/dashboard" && location !== "/" && (
-          <img 
-            src={menuBackgroundImg} 
-            alt="" 
-            className="absolute inset-0 w-full h-full object-cover object-center z-0"
-          />
-        )}
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 overflow-hidden">
         <div className="flex items-center justify-center px-3 sm:px-4 h-20 sm:h-24 relative z-10">
           {/* Admin button - positioned absolute left (only for admins) */}
           {user?.isAdmin ? (
