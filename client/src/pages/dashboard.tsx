@@ -412,7 +412,7 @@ export default function Dashboard() {
           <div className="relative flex items-center justify-center flex-shrink-0 -mt-4">
             {/* Deposit button - Left side of pointer */}
             {user && user.role !== "affiliate" && (
-              <Link href="/wallet" className="absolute left-0 top-0 z-20">
+              <Link href="/wallet" className="absolute left-0 top-8 z-20">
                 <button
                   className="w-[100px] sm:w-[120px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
                   data-testid="button-deposit-mobile"
@@ -428,7 +428,7 @@ export default function Dashboard() {
 
             {/* Withdraw button - Right side of pointer */}
             {user && (
-              <Link href="/wallet?tab=withdraw" className="absolute right-0 top-0 z-20">
+              <Link href="/wallet?tab=withdraw" className="absolute right-0 top-8 z-20">
                 <button
                   className="w-[100px] sm:w-[120px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
                   data-testid="button-withdraw-mobile"
