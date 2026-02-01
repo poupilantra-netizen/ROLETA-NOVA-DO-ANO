@@ -194,15 +194,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all",
                   location === item.href 
-                    ? "text-[#C9A962]" 
-                    : "text-white/70"
+                    ? "text-[#C9A962] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" 
+                    : "text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
                 )}
               >
                 <item.icon className={cn(
                   "w-6 h-6 sm:w-7 sm:h-7",
                   location === item.href && "drop-shadow-[0_0_8px_rgba(201,169,98,0.8)]"
                 )} />
-                <span className="text-[10px] sm:text-xs font-semibold">{item.label}</span>
+                <span className="text-[10px] sm:text-xs font-bold">{item.label}</span>
               </div>
             </Link>
           ))}
@@ -211,25 +211,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
             href="https://t.me/premiacao2026"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all text-white/70"
+            className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
             data-testid="link-telegram-support-nav"
           >
             <SiTelegram className="w-6 h-6 sm:w-7 sm:h-7" />
-            <span className="text-[10px] sm:text-xs font-semibold">Suporte</span>
+            <span className="text-[10px] sm:text-xs font-bold">Suporte</span>
           </a>
           {user ? (
             <div 
               onClick={() => logout()}
-              className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all text-white/70 cursor-pointer"
+              className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] cursor-pointer"
             >
               <LogOut className="w-6 h-6 sm:w-7 sm:h-7" />
-              <span className="text-[10px] sm:text-xs font-semibold">Sair</span>
+              <span className="text-[10px] sm:text-xs font-bold">Sair</span>
             </div>
           ) : (
             <Link href="/auth">
-              <div className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl text-white/70 cursor-pointer transition-all">
+              <div className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] cursor-pointer transition-all">
                 <LogOut className="w-6 h-6 sm:w-7 sm:h-7" />
-                <span className="text-[10px] sm:text-xs font-semibold">Entrar</span>
+                <span className="text-[10px] sm:text-xs font-bold">Entrar</span>
               </div>
             </Link>
           )}
