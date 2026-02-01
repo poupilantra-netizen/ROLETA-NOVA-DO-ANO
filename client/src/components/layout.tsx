@@ -187,69 +187,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
             className="absolute inset-0 w-full h-full object-cover object-center z-0"
           />
         )}
-        <div className="flex items-center justify-center gap-1 h-16 sm:h-20 safe-area-inset-bottom px-2 relative z-10">
+        <div className="flex items-center justify-around h-16 sm:h-20 safe-area-inset-bottom px-4 relative z-10">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href}>
-              {item.href === "/dashboard" ? (
-                <div className="relative -mt-2">
-                  <img 
-                    src={jogarButtonImg} 
-                    alt="Jogar" 
-                    className={cn(
-                      "object-contain transition-transform w-[52px] h-[52px] sm:w-14 sm:h-14",
-                      location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
-                    )}
-                  />
-                </div>
-              ) : item.href === "/wallet" ? (
-                <div className="relative -mt-2">
-                  <img 
-                    src={carteiraButtonImg} 
-                    alt="Carteira" 
-                    className={cn(
-                      "object-contain transition-transform w-[52px] h-[52px] sm:w-14 sm:h-14",
-                      location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
-                    )}
-                  />
-                </div>
-              ) : item.href === "/referrals" ? (
-                <div className="relative -mt-2">
-                  <img 
-                    src={indiqueButtonImg} 
-                    alt="Indique" 
-                    className={cn(
-                      "object-contain transition-transform w-[52px] h-[52px] sm:w-14 sm:h-14",
-                      location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
-                    )}
-                  />
-                </div>
-              ) : item.href === "/profile" ? (
-                <div className="relative -mt-2">
-                  <img 
-                    src={perfilButtonImg} 
-                    alt="Perfil" 
-                    className={cn(
-                      "object-contain transition-transform w-[52px] h-[52px] sm:w-14 sm:h-14",
-                      location === item.href && "scale-110 drop-shadow-[0_0_12px_rgba(255,215,0,0.6)]"
-                    )}
-                  />
-                </div>
-              ) : (
-                <div 
-                  className={cn(
-                    "flex flex-col items-center gap-0.5 px-2 sm:px-4 py-2 rounded-xl transition-all",
-                    location === item.href 
-                      ? "text-primary bg-primary/10" 
-                      : "text-muted-foreground"
-                  )}
-                >
-                  <item.icon className={cn(
-                    "w-6 h-6 sm:w-7 sm:h-7",
-                    location === item.href && "drop-shadow-[0_0_4px_rgba(255,215,0,0.5)]"
-                  )} />
-                  <span className="text-[10px] sm:text-xs font-semibold">{item.label}</span>
-                </div>
-              )}
+              <div 
+                className={cn(
+                  "flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all",
+                  location === item.href 
+                    ? "text-[#C9A962]" 
+                    : "text-white/70"
+                )}
+              >
+                <item.icon className={cn(
+                  "w-6 h-6 sm:w-7 sm:h-7",
+                  location === item.href && "drop-shadow-[0_0_8px_rgba(201,169,98,0.8)]"
+                )} />
+                <span className="text-[10px] sm:text-xs font-semibold">{item.label}</span>
+              </div>
             </Link>
           ))}
           {/* Telegram Support Button */}
@@ -257,29 +211,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
             href="https://t.me/premiacao2026"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition-all duration-200 hover:scale-105 active:scale-95 -mt-2"
+            className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all text-white/70"
             data-testid="link-telegram-support-nav"
           >
-            <img 
-              src={suporteButtonImg} 
-              alt="Suporte" 
-              className="w-[52px] h-[52px] sm:w-14 sm:h-14 object-contain"
-            />
+            <SiTelegram className="w-6 h-6 sm:w-7 sm:h-7" />
+            <span className="text-[10px] sm:text-xs font-semibold">Suporte</span>
           </a>
           {user ? (
             <div 
               onClick={() => logout()}
-              className="cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 -mt-2"
+              className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all text-white/70 cursor-pointer"
             >
-              <img 
-                src={sairButtonImg} 
-                alt="Sair" 
-                className="w-[52px] h-[52px] sm:w-14 sm:h-14 object-contain"
-              />
+              <LogOut className="w-6 h-6 sm:w-7 sm:h-7" />
+              <span className="text-[10px] sm:text-xs font-semibold">Sair</span>
             </div>
           ) : (
             <Link href="/auth">
-              <div className="flex flex-col items-center gap-0.5 px-2 sm:px-4 py-2 rounded-xl text-muted-foreground cursor-pointer transition-all active:bg-white/20">
+              <div className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl text-white/70 cursor-pointer transition-all">
                 <LogOut className="w-6 h-6 sm:w-7 sm:h-7" />
                 <span className="text-[10px] sm:text-xs font-semibold">Entrar</span>
               </div>
