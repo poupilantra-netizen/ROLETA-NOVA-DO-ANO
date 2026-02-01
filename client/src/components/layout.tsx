@@ -62,8 +62,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <img 
               src={headerLogoImg} 
               alt="Bloquinho da Roleta" 
-              className="w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)] max-w-[140px] sm:max-w-[180px]"
-              style={{ height: 'auto', maxHeight: '56px' }}
+              className="w-auto object-contain cursor-pointer drop-shadow-[0_0_12px_rgba(255,215,0,0.8)] max-w-[200px] sm:max-w-[260px]"
+              style={{ height: 'auto', maxHeight: '72px' }}
             />
           </Link>
 
