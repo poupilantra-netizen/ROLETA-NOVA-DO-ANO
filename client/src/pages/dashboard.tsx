@@ -407,6 +407,41 @@ export default function Dashboard() {
 
       {/* Mobile Layout */}
       <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100dvh-8rem)] sm:h-[calc(100dvh-9rem)] relative z-10 px-2 sm:px-4 pt-0 pb-16 overflow-hidden touch-none">
+        {/* Deposit/Withdraw buttons - Above wheel, left and right */}
+        {user && (
+          <div className="w-full flex justify-between px-2 sm:px-4 mb-1">
+            {user.role !== "affiliate" ? (
+              <Link href="/wallet">
+                <button
+                  className="w-[120px] sm:w-[140px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                  data-testid="button-deposit-mobile"
+                >
+                  <img
+                    src={depositButtonImg}
+                    alt="Depositar"
+                    className="w-full h-auto drop-shadow-[0_4px_12px_rgba(0,200,0,0.3)]"
+                  />
+                </button>
+              </Link>
+            ) : (
+              <div className="w-[120px] sm:w-[140px]" />
+            )}
+
+            <Link href="/wallet?tab=withdraw">
+              <button
+                className="w-[120px] sm:w-[140px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                data-testid="button-withdraw-mobile"
+              >
+                <img
+                  src={withdrawButtonImg}
+                  alt="Sacar"
+                  className="w-full h-auto drop-shadow-[0_4px_12px_rgba(200,180,0,0.3)]"
+                />
+              </button>
+            </Link>
+          </div>
+        )}
+
         {!isDesktop && (
           <div className="relative flex items-center justify-center flex-shrink-0">
             <CanvasWheel
@@ -464,38 +499,6 @@ export default function Dashboard() {
             />
           </button>
 
-          {/* Action Buttons - Deposit/Withdraw */}
-          {user && (
-            <div className="flex gap-3 justify-center -mt-4 mb-2">
-              {user.role !== "affiliate" && (
-                <Link href="/wallet">
-                  <button
-                    className="w-[150px] sm:w-48 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
-                    data-testid="button-deposit-mobile"
-                  >
-                    <img
-                      src={depositButtonImg}
-                      alt="Depositar"
-                      className="w-full h-auto drop-shadow-[0_4px_12px_rgba(0,200,0,0.3)]"
-                    />
-                  </button>
-                </Link>
-              )}
-
-              <Link href="/wallet?tab=withdraw">
-                <button
-                  className="w-[150px] sm:w-48 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
-                  data-testid="button-withdraw-mobile"
-                >
-                  <img
-                    src={withdrawButtonImg}
-                    alt="Sacar"
-                    className="w-full h-auto drop-shadow-[0_4px_12px_rgba(200,180,0,0.3)]"
-                  />
-                </button>
-              </Link>
-            </div>
-          )}
         </div>
       </div>
 
