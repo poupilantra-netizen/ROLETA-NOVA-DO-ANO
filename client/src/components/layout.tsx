@@ -186,12 +186,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             style={{
               background: `
                 linear-gradient(180deg, 
-                  rgba(20, 15, 30, 0.98) 0%, 
-                  rgba(25, 18, 35, 0.99) 100%
-                ),
-                radial-gradient(ellipse at 0% 50%, rgba(201, 169, 98, 0.25) 0%, transparent 40%),
-                radial-gradient(ellipse at 100% 50%, rgba(201, 169, 98, 0.25) 0%, transparent 40%),
-                radial-gradient(ellipse at 50% 0%, rgba(201, 169, 98, 0.15) 0%, transparent 60%)
+                  rgba(18, 28, 45, 0.99) 0%, 
+                  rgba(15, 24, 40, 1) 100%
+                )
               `,
               backdropFilter: 'blur(12px)',
             }}
@@ -203,9 +200,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             style={{
               background: `linear-gradient(90deg, 
                 transparent 0%, 
-                rgba(201, 169, 98, 0.5) 20%, 
-                rgba(201, 169, 98, 0.8) 50%, 
-                rgba(201, 169, 98, 0.5) 80%, 
+                rgba(201, 169, 98, 0.4) 20%, 
+                rgba(201, 169, 98, 0.6) 50%, 
+                rgba(201, 169, 98, 0.4) 80%, 
                 transparent 100%
               )`
             }}
