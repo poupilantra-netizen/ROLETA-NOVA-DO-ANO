@@ -46,9 +46,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Mobile Header */}
       <header className={cn(
         "lg:hidden fixed top-0 left-0 right-0 z-50 overflow-hidden",
-        location !== "/dashboard" && "shadow-[0_4px_30px_rgba(201,169,98,0.15)]"
+        location !== "/dashboard" && location !== "/" && "shadow-[0_4px_30px_rgba(201,169,98,0.15)]"
       )}>
-        {location !== "/dashboard" && (
+        {location !== "/dashboard" && location !== "/" && (
           <img 
             src={menuBackgroundImg} 
             alt="" 
@@ -188,9 +188,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Navigation - Always show */}
       <nav className={cn(
         "lg:hidden fixed bottom-0 left-0 right-0 z-50 overflow-hidden",
-        location !== "/dashboard" && "shadow-[0_-4px_20px_rgba(0,0,0,0.5)]"
+        location !== "/dashboard" && location !== "/" && "shadow-[0_-4px_20px_rgba(0,0,0,0.5)]"
       )}>
-        {location !== "/dashboard" && (
+        {location !== "/dashboard" && location !== "/" && (
           <img 
             src={menuBackgroundImg} 
             alt="" 
