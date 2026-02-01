@@ -444,12 +444,12 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="w-full max-w-[320px] sm:max-w-[380px] flex flex-col gap-1 flex-shrink-0 -mt-6 relative z-[70]">
+        <div className="w-full max-w-[320px] sm:max-w-[380px] flex flex-col gap-1 flex-shrink-0 -mt-12 relative z-[70]">
           {/* Bet amount buttons - ABOVE spin button */}
-          <div className="flex gap-3 justify-center relative z-[70]">
+          <div className="flex gap-2 justify-center relative z-[70]">
             <button
               data-testid="button-bet-300-mobile"
-              className={`w-[100px] sm:w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              className={`w-[75px] sm:w-24 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
               onClick={() => setBetAmount(300)}
             >
               <img
@@ -460,7 +460,7 @@ export default function Dashboard() {
             </button>
             <button
               data-testid="button-bet-500-mobile"
-              className={`w-[100px] sm:w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              className={`w-[75px] sm:w-24 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
               onClick={() => setBetAmount(500)}
             >
               <img
