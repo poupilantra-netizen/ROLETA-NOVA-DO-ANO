@@ -96,7 +96,7 @@ export default function AuthPage() {
         <div className="w-full max-w-4xl flex flex-col items-center justify-center gap-3 lg:gap-2">
           
           {/* Main Card with Logo */}
-          <Card className="w-full border-white/10 bg-card/35 backdrop-blur-sm shadow-2xl animate-in fade-in slide-in-from-bottom-4 max-w-sm sm:max-w-md lg:max-w-lg duration-500 delay-200">
+          <Card className="w-full border-white/10 bg-black/85 backdrop-blur-md shadow-2xl animate-in fade-in slide-in-from-bottom-4 max-w-sm sm:max-w-md lg:max-w-lg duration-500 delay-200">
           {/* Logo inside card */}
           <div className="w-full flex justify-center pt-4 -mb-2">
             <img 
