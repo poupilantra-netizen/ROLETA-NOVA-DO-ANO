@@ -407,13 +407,14 @@ export default function Dashboard() {
 
       {/* Mobile Layout */}
       <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100dvh-8rem)] sm:h-[calc(100dvh-9rem)] relative z-10 px-2 sm:px-4 pt-0 pb-16 overflow-hidden touch-none">
-        {/* Deposit/Withdraw buttons - Above wheel, left and right */}
-        {user && (
-          <div className="w-full flex justify-between px-2 sm:px-4 mb-1">
-            {user.role !== "affiliate" ? (
-              <Link href="/wallet">
+        {/* Wheel with Deposit/Withdraw buttons next to pointer */}
+        {!isDesktop && (
+          <div className="relative flex items-center justify-center flex-shrink-0 -mt-4">
+            {/* Deposit button - Left side of pointer */}
+            {user && user.role !== "affiliate" && (
+              <Link href="/wallet" className="absolute left-0 top-0 z-20">
                 <button
-                  className="w-[120px] sm:w-[140px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                  className="w-[100px] sm:w-[120px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
                   data-testid="button-deposit-mobile"
                 >
                   <img
@@ -423,27 +424,24 @@ export default function Dashboard() {
                   />
                 </button>
               </Link>
-            ) : (
-              <div className="w-[120px] sm:w-[140px]" />
             )}
 
-            <Link href="/wallet?tab=withdraw">
-              <button
-                className="w-[120px] sm:w-[140px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
-                data-testid="button-withdraw-mobile"
-              >
-                <img
-                  src={withdrawButtonImg}
-                  alt="Sacar"
-                  className="w-full h-auto drop-shadow-[0_4px_12px_rgba(200,180,0,0.3)]"
-                />
-              </button>
-            </Link>
-          </div>
-        )}
+            {/* Withdraw button - Right side of pointer */}
+            {user && (
+              <Link href="/wallet?tab=withdraw" className="absolute right-0 top-0 z-20">
+                <button
+                  className="w-[100px] sm:w-[120px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                  data-testid="button-withdraw-mobile"
+                >
+                  <img
+                    src={withdrawButtonImg}
+                    alt="Sacar"
+                    className="w-full h-auto drop-shadow-[0_4px_12px_rgba(200,180,0,0.3)]"
+                  />
+                </button>
+              </Link>
+            )}
 
-        {!isDesktop && (
-          <div className="relative flex items-center justify-center flex-shrink-0">
             <CanvasWheel
               items={items}
               onSpin={handleSpin}
