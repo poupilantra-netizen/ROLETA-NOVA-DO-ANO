@@ -456,7 +456,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="w-full max-w-[320px] sm:max-w-[380px] flex flex-col gap-1 flex-shrink-0 -mt-2">
+        <div className="w-full max-w-[320px] sm:max-w-[380px] flex flex-col gap-1 flex-shrink-0 -mt-6">
           {/* Bet amount buttons - ABOVE spin button */}
           <div className="flex gap-3 justify-center">
             <button
