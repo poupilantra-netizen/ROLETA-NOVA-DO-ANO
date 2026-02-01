@@ -185,16 +185,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
             className="absolute inset-0 z-0"
             style={{
               background: `
-                linear-gradient(135deg, 
-                  rgba(30, 20, 45, 0.98) 0%, 
-                  rgba(45, 25, 55, 0.95) 25%,
-                  rgba(25, 35, 50, 0.97) 50%,
-                  rgba(40, 30, 50, 0.95) 75%,
-                  rgba(35, 20, 40, 0.98) 100%
+                linear-gradient(180deg, 
+                  rgba(20, 15, 30, 0.98) 0%, 
+                  rgba(25, 18, 35, 0.99) 100%
                 ),
-                radial-gradient(ellipse at 20% 50%, rgba(201, 169, 98, 0.15) 0%, transparent 50%),
-                radial-gradient(ellipse at 80% 50%, rgba(180, 100, 50, 0.12) 0%, transparent 50%),
-                radial-gradient(ellipse at 50% 100%, rgba(100, 50, 120, 0.2) 0%, transparent 60%)
+                radial-gradient(ellipse at 0% 50%, rgba(201, 169, 98, 0.25) 0%, transparent 40%),
+                radial-gradient(ellipse at 100% 50%, rgba(201, 169, 98, 0.25) 0%, transparent 40%),
+                radial-gradient(ellipse at 50% 0%, rgba(201, 169, 98, 0.15) 0%, transparent 60%)
               `,
               backdropFilter: 'blur(12px)',
             }}
@@ -202,17 +199,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
         {location !== "/dashboard" && location !== "/" && (
           <div 
-            className="absolute inset-0 z-[1] opacity-30"
+            className="absolute top-0 left-0 right-0 h-[1px] z-[1]"
             style={{
-              background: `
-                repeating-linear-gradient(
-                  90deg,
-                  transparent,
-                  transparent 2px,
-                  rgba(201, 169, 98, 0.03) 2px,
-                  rgba(201, 169, 98, 0.03) 4px
-                )
-              `
+              background: `linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(201, 169, 98, 0.5) 20%, 
+                rgba(201, 169, 98, 0.8) 50%, 
+                rgba(201, 169, 98, 0.5) 80%, 
+                transparent 100%
+              )`
             }}
           />
         )}
