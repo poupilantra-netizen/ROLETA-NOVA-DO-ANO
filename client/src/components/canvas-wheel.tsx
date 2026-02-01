@@ -65,10 +65,10 @@ export function CanvasWheel({
         setWheelSize(720);
       } else {
         // Mobile: fixed size based on screen width only (no height dependency to prevent resizing on scroll)
-        // iPhone SE: 375px width -> ~280px wheel
-        // iPhone 12/13: 390px width -> ~300px wheel
-        // Larger phones: ~340px wheel max
-        const mobileSize = Math.min(width * 0.82, 340);
+        // iPhone SE: 375px width -> ~320px wheel
+        // iPhone 12/13: 390px width -> ~340px wheel
+        // Larger phones: ~400px wheel max
+        const mobileSize = Math.min(width * 0.92, 400);
         setWheelSize(mobileSize);
       }
     };
