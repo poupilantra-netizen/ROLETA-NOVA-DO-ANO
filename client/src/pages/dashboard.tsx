@@ -234,8 +234,11 @@ export default function Dashboard() {
     }
   };
 
-  const isNada =
-    prizeResult?.label === "NADA" || prizeResult?.innerPrize === "NADA";
+  // Só é "NADA" se ambos os prêmios forem NADA (quando spinBoth)
+  // Ou se for só a roleta interna e ela der NADA
+  const isNada = prizeResult?.spinBoth
+    ? (prizeResult?.innerPrize === "NADA" && prizeResult?.outerPrize === "NADA")
+    : (prizeResult?.label === "NADA" || prizeResult?.innerPrize === "NADA");
   const items = activeWheel === "big" ? WHEEL_ITEMS_BIG : WHEEL_ITEMS_SMALL;
 
   // ============================================
@@ -549,27 +552,40 @@ export default function Dashboard() {
                 <Trophy className="w-24 h-24 text-primary animate-bounce" />
                 {prizeResult?.spinBoth ? (
                   <div className="text-xl text-center">
-                    <div className="mb-4">
-                      <span className="text-white/70">Prêmio Físico:</span>
-                      <div className="text-3xl font-bold text-yellow-400">
-                        {prizeResult?.outerPrize}
+                    {/* Prêmio Físico (roleta externa) */}
+                    {prizeResult?.outerPrize && prizeResult?.outerPrize !== "NADA" && (
+                      <div className="mb-4">
+                        <span className="text-white/70">Prêmio Físico:</span>
+                        <div className="text-3xl font-bold text-yellow-400">
+                          {prizeResult?.outerPrize}
+                        </div>
                       </div>
-                    </div>
-                    <div className="mb-2">
-                      <span className="text-white/70">+</span>
-                    </div>
-                    <div>
-                      <span className="text-white/70">Dinheiro:</span>
-                      <div className="text-3xl font-bold text-green-400">
-                        {prizeResult?.innerPrize}
+                    )}
+                    {/* Separador + se ambos os prêmios são válidos */}
+                    {prizeResult?.outerPrize && prizeResult?.outerPrize !== "NADA" && 
+                     prizeResult?.innerPrize && prizeResult?.innerPrize !== "NADA" && (
+                      <div className="mb-2">
+                        <span className="text-white/70">+</span>
                       </div>
-                    </div>
-                    <div className="mt-4 pt-4 border-t border-white/20">
-                      <span className="text-white/70">Total em dinheiro:</span>
-                      <div className="text-2xl font-bold text-white">
-                        R$ {((prizeResult?.payout || 0) / 100).toFixed(2)}
+                    )}
+                    {/* Prêmio em Dinheiro (roleta interna) */}
+                    {prizeResult?.innerPrize && prizeResult?.innerPrize !== "NADA" && (
+                      <div>
+                        <span className="text-white/70">Dinheiro:</span>
+                        <div className="text-3xl font-bold text-green-400">
+                          {prizeResult?.innerPrize}
+                        </div>
                       </div>
-                    </div>
+                    )}
+                    {/* Só mostra total se houver payout */}
+                    {(prizeResult?.payout || 0) > 0 && (
+                      <div className="mt-4 pt-4 border-t border-white/20">
+                        <span className="text-white/70">Total em dinheiro:</span>
+                        <div className="text-2xl font-bold text-white">
+                          R$ {((prizeResult?.payout || 0) / 100).toFixed(2)}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="text-xl">
