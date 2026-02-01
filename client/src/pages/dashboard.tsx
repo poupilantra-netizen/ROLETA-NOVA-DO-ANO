@@ -444,9 +444,9 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="w-full max-w-[320px] sm:max-w-[380px] flex flex-col gap-1 flex-shrink-0 -mt-6">
+        <div className="w-full max-w-[320px] sm:max-w-[380px] flex flex-col gap-1 flex-shrink-0 -mt-6 relative z-[70]">
           {/* Bet amount buttons - ABOVE spin button */}
-          <div className="flex gap-3 justify-center">
+          <div className="flex gap-3 justify-center relative z-[70]">
             <button
               data-testid="button-bet-300-mobile"
               className={`w-[100px] sm:w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
