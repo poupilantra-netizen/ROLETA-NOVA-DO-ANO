@@ -1708,13 +1708,22 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Saque não encontrado" });
     }
 
-    // Devolver o valor ao saldo do usuário
-    await db
-      .update(users)
-      .set({
-        balance: sql`${users.balance} + ${withdrawal.amount}`,
-      })
-      .where(eq(users.id, withdrawal.userId));
+    // Devolver o valor ao saldo correto (afiliado ou normal)
+    if (withdrawal.withdrawalType === "affiliate") {
+      await db
+        .update(users)
+        .set({
+          balanceAffiliate: sql`${users.balanceAffiliate} + ${withdrawal.amount}`,
+        })
+        .where(eq(users.id, withdrawal.userId));
+    } else {
+      await db
+        .update(users)
+        .set({
+          balance: sql`${users.balance} + ${withdrawal.amount}`,
+        })
+        .where(eq(users.id, withdrawal.userId));
+    }
 
     await db
       .update(withdrawals)
@@ -1724,6 +1733,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     console.log("❌ Saque rejeitado:", {
       withdrawalId,
       userId: withdrawal.userId,
+      tipo: withdrawal.withdrawalType || "user",
       valor: `R$ ${(withdrawal.amount / 100).toFixed(2)}`,
     });
 
@@ -3273,8 +3283,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     next();
   };
 
-  // Promover usuário a afiliado (gerente) - PROTEÇÃO MÁXIMA
-  app.post(`/api/${API_PREFIX}/m/promote/:userId`, requireAuth, require2FA, requireManager, requireActionToken("promote_affiliate"), managerMutationLimiter, auditLog("MANAGER_PROMOTE_AFFILIATE"), async (req, res) => {
+  // Promover usuário a afiliado (gerente) - SEM 2FA para gerentes
+  app.post(`/api/${API_PREFIX}/m/promote/:userId`, requireAuth, requireManager, requireActionToken("promote_affiliate"), managerMutationLimiter, auditLog("MANAGER_PROMOTE_AFFILIATE"), async (req, res) => {
     const manager = req.user as any;
     const managerData = (req as any).managerData;
     const userId = decryptId(req.params.userId);
@@ -3335,11 +3345,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  // Atualizar comissão de afiliado (gerente) - PROTEÇÃO MÁXIMA
+  // Atualizar comissão de afiliado (gerente) - SEM 2FA para gerentes
   app.put(
     `/api/${API_PREFIX}/m/aff/:affiliateId/comm`,
     requireAuth,
-    require2FA,
     requireManager,
     requireActionToken("update_affiliate_commission"),
     managerMutationLimiter,
