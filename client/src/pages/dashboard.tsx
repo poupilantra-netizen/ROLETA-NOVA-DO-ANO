@@ -414,7 +414,7 @@ export default function Dashboard() {
             {user && user.role !== "affiliate" && (
               <Link href="/wallet" className="absolute left-0 top-8 z-20">
                 <button
-                  className="w-[100px] sm:w-[120px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                  className="w-[120px] sm:w-[140px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
                   data-testid="button-deposit-mobile"
                 >
                   <img
@@ -430,7 +430,7 @@ export default function Dashboard() {
             {user && (
               <Link href="/wallet?tab=withdraw" className="absolute right-0 top-8 z-20">
                 <button
-                  className="w-[100px] sm:w-[120px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
+                  className="w-[120px] sm:w-[140px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
                   data-testid="button-withdraw-mobile"
                 >
                   <img
