@@ -406,7 +406,7 @@ export default function Dashboard() {
       {/* Action Buttons - Mobile - positioned in the mobile layout container */}
 
       {/* Mobile Layout */}
-      <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100dvh-8rem)] sm:h-[calc(100dvh-9rem)] relative z-10 px-2 sm:px-4 pt-0 pb-16 overflow-hidden touch-none">
+      <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100dvh-8rem)] sm:h-[calc(100dvh-9rem)] relative z-10 px-2 sm:px-4 pt-0 pb-16 overflow-visible touch-none">
         {/* Wheel with Deposit/Withdraw buttons next to pointer */}
         {!isDesktop && (
           <div className="relative flex items-center justify-center flex-shrink-0 -mt-4 z-[60]">
