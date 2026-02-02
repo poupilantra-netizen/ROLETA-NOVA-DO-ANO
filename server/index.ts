@@ -65,20 +65,18 @@ app.use(compression({
 // IMPORTANTE: Rate limits configurados para NÃO atrapalhar usuários legítimos
 // Apenas proteção contra ataques extremos (bots/scripts)
 
-// Rate limiter para login - MUITO PERMISSIVO
-// 100 tentativas por minuto por IP (protege apenas contra brute force extremo)
+// Rate limiter para login - PRATICAMENTE SEM LIMITE
+// 0 = ilimitado (desativado) - não bloquear logins legítimos
 const loginLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minuto
-  max: 100, // 100 tentativas por minuto
-  message: { message: "Aguarde um momento e tente novamente." },
+  windowMs: 60 * 1000,
+  max: 0, // 0 = SEM LIMITE
   standardHeaders: false,
   legacyHeaders: false,
-  skipSuccessfulRequests: true, // Não conta logins bem-sucedidos
   validate: { xForwardedForHeader: false },
 });
 
-// CADASTRO E DEPÓSITOS: SEM LIMITE (0 = ilimitado)
-// Nunca bloquear usuários tentando se cadastrar ou depositar
+// TODAS AS OPERAÇÕES: SEM LIMITE
+// Nunca bloquear usuários em cadastro, login, depósitos ou saques
 
 declare module "http" {
   interface IncomingMessage {
