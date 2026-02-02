@@ -11,12 +11,15 @@ if (!process.env.DATABASE_URL) {
 }
 
 // Use DATABASE_URL directly - do not modify the connection string
+// Pool otimizado para milhares de usuários simultâneos
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
-  max: 10,
+  max: 50, // Aumentado para suportar mais conexões simultâneas
+  min: 5, // Manter conexões prontas
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
   ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  allowExitOnIdle: false, // Manter pool ativo
 });
 
 let connectionLogged = false;

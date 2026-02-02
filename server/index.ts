@@ -4,6 +4,7 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import compression from "compression";
 import { ROUTES, API_PREFIX } from "@shared/routes";
 
 const app = express();
@@ -45,62 +46,39 @@ app.use(helmet({
 }));
 
 // ============================================
-// RATE LIMITING
+// COMPRESSION (GZIP)
 // ============================================
+app.use(compression({
+  filter: (req, res) => {
+    if (req.headers['x-no-compression']) {
+      return false;
+    }
+    return compression.filter(req, res);
+  },
+  level: 6, // Bom equilíbrio entre compressão e velocidade
+  threshold: 1024, // Apenas comprimir respostas > 1KB
+}));
 
-// Rate limiter global DESATIVADO
-const globalLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 0, // 0 = sem limite
-  standardHeaders: false,
-  legacyHeaders: false,
-  validate: { xForwardedForHeader: false },
-});
+// ============================================
+// RATE LIMITING (MUITO PERMISSIVO)
+// ============================================
+// IMPORTANTE: Rate limits configurados para NÃO atrapalhar usuários legítimos
+// Apenas proteção contra ataques extremos (bots/scripts)
 
-// Rate limiter para login (5 tentativas/15 min por IP)
+// Rate limiter para login - MUITO PERMISSIVO
+// 100 tentativas por minuto por IP (protege apenas contra brute force extremo)
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  message: { message: "Muitas tentativas de login. Aguarde 15 minutos." },
-  standardHeaders: true,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  validate: { xForwardedForHeader: false },
-});
-
-// Rate limiter para registro (DESATIVADO - sem limite)
-const registerLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 0, // 0 = ilimitado
+  windowMs: 60 * 1000, // 1 minuto
+  max: 100, // 100 tentativas por minuto
+  message: { message: "Aguarde um momento e tente novamente." },
   standardHeaders: false,
   legacyHeaders: false,
+  skipSuccessfulRequests: true, // Não conta logins bem-sucedidos
   validate: { xForwardedForHeader: false },
 });
 
-// Rate limiter para transações financeiras (10/min por IP)
-const financialLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 10,
-  message: { message: "Muitas operações financeiras. Aguarde 1 minuto." },
-  standardHeaders: true,
-  legacyHeaders: false,
-  validate: { xForwardedForHeader: false },
-});
-
-// Rate limiter para admin (50 req/min)
-const adminLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 50,
-  message: { message: "Limite de requisições admin atingido." },
-  standardHeaders: true,
-  legacyHeaders: false,
-  validate: { xForwardedForHeader: false },
-});
-
-// Aplicar rate limiters por rota (usando rotas ofuscadas)
-// TODOS OS RATE LIMITS REMOVIDOS - solicitação do admin
-// Apenas login mantém limite para segurança contra brute force
-app.use(ROUTES.auth.login, loginLimiter);
+// CADASTRO E DEPÓSITOS: SEM LIMITE (0 = ilimitado)
+// Nunca bloquear usuários tentando se cadastrar ou depositar
 
 declare module "http" {
   interface IncomingMessage {
