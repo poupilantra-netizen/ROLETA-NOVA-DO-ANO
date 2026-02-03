@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import rateLimit from "express-rate-limit";
 import { setupAuth, hashPassword, comparePasswords, regenerateSession, requireFreshUser } from "./auth";
-import { db } from "./db";
+import { db, withRetry } from "./db";
 import { requireAuth, requireAdmin, validateBody, validateIdParam, webhookRateLimit, auditLog, require2FA } from "./middleware/validation";
 import { validateApiOrigin, addSecurityHeaders } from "./middleware/apiSecurity";
 import { generateCSRFToken, csrfProtection, refreshCSRFToken } from "./middleware/csrf";
@@ -2026,19 +2026,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         referralCode = `REF-${Date.now()}`;
       }
 
-      const [newUser] = await db
-        .insert(users)
-        .values({
-          username: userData.username,
-          password: hashedPassword,
-          email: userData.email || null,
-          phone: userData.phone || null,
-          role: finalRole,
-          referralCode,
-          isAdmin: finalRole === "admin",
-          isDemo: userData.isDemo || false,
-        })
-        .returning();
+      const [newUser] = await withRetry(async () => 
+        db.insert(users)
+          .values({
+            username: userData.username,
+            password: hashedPassword,
+            email: userData.email || null,
+            phone: userData.phone || null,
+            role: finalRole,
+            referralCode,
+            isAdmin: finalRole === "admin",
+            isDemo: userData.isDemo || false,
+          })
+          .returning()
+      );
 
       console.log("✅ Usuario criado pelo admin:", {
         admin: user.username,
@@ -2048,10 +2049,24 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       res.status(201).json(newUser);
     } catch (error: any) {
-      console.error("❌ Erro ao criar usuario:", error);
-      res.status(400).json({
-        message: error.message || "Erro ao criar usuario",
+      console.error("❌ Erro ao criar usuario:", {
+        message: error.message,
+        code: error.code,
+        detail: error.detail,
+        constraint: error.constraint,
+        stack: error.stack?.split('\n').slice(0, 3).join('\n')
       });
+      
+      let userMessage = "Erro ao criar usuario";
+      if (error.code === '23505') {
+        userMessage = "Nome de usuário já existe";
+      } else if (error.code === '57P01' || error.message?.includes('Connection')) {
+        userMessage = "Erro de conexão com banco. Tente novamente.";
+      } else if (error.message) {
+        userMessage = error.message;
+      }
+      
+      res.status(400).json({ message: userMessage });
     }
   });
 
