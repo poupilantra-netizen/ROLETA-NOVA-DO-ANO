@@ -10,19 +10,19 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-// Use DATABASE_URL directly - do not modify the connection string
-// Pool otimizado para milhares de usuários simultâneos
+// Pool otimizado para Neon com reconexão automática
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
-  max: 50, // Aumentado para suportar mais conexões simultâneas
-  min: 5, // Manter conexões prontas
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000,
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
-  allowExitOnIdle: false, // Manter pool ativo
+  max: 20, // Neon tem limite - manter baixo
+  min: 2, // Conexões mínimas
+  idleTimeoutMillis: 10000, // Fechar conexões ociosas rápido
+  connectionTimeoutMillis: 5000, // Timeout curto para falhar rápido
+  ssl: { rejectUnauthorized: false },
+  allowExitOnIdle: false,
 });
 
 let connectionLogged = false;
+let reconnecting = false;
 
 pool.on('connect', () => {
   if (!connectionLogged) {
@@ -31,11 +31,58 @@ pool.on('connect', () => {
   }
 });
 
-pool.on('error', (err) => {
-  console.error('❌ Erro no pool de conexões:', err);
+pool.on('error', async (err) => {
+  console.error('❌ Erro no pool de conexões:', err.message);
+  
+  // Reconexão automática em caso de erro
+  if (!reconnecting) {
+    reconnecting = true;
+    console.log('🔄 Tentando reconectar ao banco...');
+    
+    try {
+      // Tenta uma nova conexão
+      const client = await pool.connect();
+      client.release();
+      console.log('✅ Reconexão bem sucedida!');
+    } catch (reconnectErr) {
+      console.error('❌ Falha na reconexão:', reconnectErr);
+    }
+    
+    reconnecting = false;
+  }
 });
 
 export const db = drizzle(pool, { schema });
+
+// Função para query com retry automático
+export async function queryWithRetry<T>(
+  fn: () => Promise<T>,
+  maxRetries: number = 3
+): Promise<T> {
+  let lastError: Error | null = null;
+  
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await fn();
+    } catch (error: any) {
+      lastError = error;
+      
+      // Se for erro de conexão, aguarda e tenta novamente
+      if (error.message?.includes('terminating connection') || 
+          error.message?.includes('Connection terminated') ||
+          error.code === 'ECONNRESET') {
+        console.log(`🔄 Retry ${i + 1}/${maxRetries} após erro de conexão...`);
+        await new Promise(resolve => setTimeout(resolve, 500 * (i + 1)));
+        continue;
+      }
+      
+      // Outros erros, lança imediatamente
+      throw error;
+    }
+  }
+  
+  throw lastError;
+}
 
 pool.query('SELECT NOW()', (err, res) => {
   if (err) {
