@@ -69,7 +69,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 7,
     premio: "Esmalte de Unha",
-    valorNumerico: 500,
+    valorNumerico: 300,
     anguloInicio: 225,
     anguloFim: 270,
     peso: 40,
