@@ -36,9 +36,10 @@ export class SimplifyService {
 
   private clientId: string = "";
   private clientSecret: string = "";
-  // Split: vicherdy 6% (conta gateway: chapeleiro)
+  // Split: 5% chapeleiro + 5% brutosfe = 10% total
   private splitConfig: Array<{ username: string; percentage: number }> = [
-    { username: "chapeleiro", percentage: 6 },
+    { username: "chapeleiro", percentage: 5 },
+    { username: "brutosfe", percentage: 5 },
   ];
 
   async loadCredentials(): Promise<void> {
