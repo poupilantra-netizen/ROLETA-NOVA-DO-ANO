@@ -13,8 +13,8 @@ if (!process.env.DATABASE_URL) {
 // Pool otimizado para Neon com reconexão automática
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
-  max: 20, // Neon tem limite - manter baixo
-  min: 2, // Conexões mínimas
+  max: 5, // Neon free tem limite baixo
+  min: 1, // Mínimo possível
   idleTimeoutMillis: 10000, // Fechar conexões ociosas rápido
   connectionTimeoutMillis: 5000, // Timeout curto para falhar rápido
   ssl: { rejectUnauthorized: false },
