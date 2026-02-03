@@ -1,0 +1,103 @@
+Caminho: server/db.ts
+
+Código COMPLETO:
+
+import { drizzle } from "drizzle-orm/node-postgres";
+import pg from "pg";
+import * as schema from "@shared/schema";
+const { Pool } = pg;
+if (!process.env.DATABASE_URL) {
+  throw new Error(
+    "DATABASE_URL must be set. Did you forget to provision a database?",
+  );
+}
+// Pool para lançamento
+export const pool = new Pool({ 
+  connectionString: process.env.DATABASE_URL,
+  max: 10,  // Conservador para Neon
+  min: 2,   // 2 conexões prontas
+  idleTimeoutMillis: 60000, // 60s (maior que keep-alive de 30s)
+  connectionTimeoutMillis: 15000, // 15s (cold start do Neon pode demorar)
+  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  allowExitOnIdle: false,
+});
+2. Valores ATUAIS
+Config	Valor
+idleTimeoutMillis	60000 (60s)
+connectionTimeoutMillis	15000 (15s)
+max	10
+min	2
+3. Keep-alive
+Arquivo: server/db.ts (linhas 101-112)
+
+// Keep-alive: ping a cada 30 segundos para manter Neon acordado
+const KEEP_ALIVE_INTERVAL = 30000; // 30 segundos
+setInterval(async () => {
+  try {
+    await pool.query('SELECT 1');
+  } catch (err: any) {
+    // Silencioso - o pool vai reconectar automaticamente
+    if (err.code !== '57P01') {
+      console.log('🔄 Keep-alive: reconectando...');
+    }
+  }
+}, KEEP_ALIVE_INTERVAL);
+4. Funções safeQuery e withRetry
+safeQuery (linhas 48-61):
+
+export async function safeQuery<T>(queryFn: () => Promise<T>): Promise<T> {
+  try {
+    return await queryFn();
+  } catch (err: any) {
+    if (err.code === '57P01' || err.message?.includes('Connection terminated')) {
+      console.log('🔄 Conexão expirou, tentando novamente...');
+      await new Promise(r => setTimeout(r, 100));
+      return await queryFn();
+    }
+    throw err;
+  }
+}
+withRetry (linhas 66-99):
+
+export async function withRetry<T>(
+  operation: () => Promise<T>,
+  maxRetries: number = 3,
+  delayMs: number = 500
+): Promise<T> {
+  let lastError: any;
+  
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await operation();
+    } catch (err: any) {
+      lastError = err;
+      
+      const isRetryable = 
+        err.code === '57P01' || err.code === '57P03' || 
+        err.code === '08006' || err.code === '08003' ||
+        err.code === 'ECONNRESET' || err.code === 'ETIMEDOUT' ||
+        err.message?.includes('Connection terminated');
+      
+      if (!isRetryable || attempt === maxRetries) throw err;
+      
+      console.log(`🔄 Retry ${attempt}/${maxRetries} após erro de conexão...`);
+      await new Promise(resolve => setTimeout(resolve, delayMs * attempt));
+    }
+  }
+  throw lastError;
+}
+Rotas/handlers que usam withRetry (em server/storage.ts):
+
+Linha 100: createUser
+Linha 107: findUserByUsername
+Linha 114: getUserById
+Linha 121: updateUser
+Linha 142: createDeposit
+Linha 149: getUserDeposits
+Linha 194: createWithdrawal
+Linha 201: getUserWithdrawals
+5. Verificação
+Código duplicado: ❌ Não há. Só existe UM new Pool em todo o projeto.
+
+Arquivo .env sobrescrevendo: ❌ Não. Apenas DATABASE_URL é lido do env.
+

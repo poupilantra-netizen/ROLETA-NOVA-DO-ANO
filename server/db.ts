@@ -10,19 +10,18 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-// Pool otimizado para Neon com reconexão automática
+// Pool para lançamento
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
-  max: 5, // Neon free tem limite baixo
-  min: 1, // Mínimo possível
-  idleTimeoutMillis: 10000, // Fechar conexões ociosas rápido
-  connectionTimeoutMillis: 5000, // Timeout curto para falhar rápido
-  ssl: { rejectUnauthorized: false },
+  max: 10,  // Conservador para Neon
+  min: 2,   // 2 conexões prontas
+  idleTimeoutMillis: 60000, // 60s (maior que keep-alive de 30s)
+  connectionTimeoutMillis: 15000, // 15s (cold start do Neon pode demorar)
+  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
   allowExitOnIdle: false,
 });
 
 let connectionLogged = false;
-let reconnecting = false;
 
 pool.on('connect', () => {
   if (!connectionLogged) {
@@ -31,56 +30,50 @@ pool.on('connect', () => {
   }
 });
 
-pool.on('error', async (err) => {
+pool.on('error', (err) => {
   console.error('❌ Erro no pool de conexões:', err.message);
-  
-  // Reconexão automática em caso de erro
-  if (!reconnecting) {
-    reconnecting = true;
-    console.log('🔄 Tentando reconectar ao banco...');
-    
-    try {
-      // Tenta uma nova conexão
-      const client = await pool.connect();
-      client.release();
-      console.log('✅ Reconexão bem sucedida!');
-    } catch (reconnectErr) {
-      console.error('❌ Falha na reconexão:', reconnectErr);
-    }
-    
-    reconnecting = false;
-  }
 });
 
 export const db = drizzle(pool, { schema });
 
-// Função para query com retry automático
-export async function queryWithRetry<T>(
-  fn: () => Promise<T>,
-  maxRetries: number = 3
+export async function safeQuery<T>(queryFn: () => Promise<T>): Promise<T> {
+  try {
+    return await queryFn();
+  } catch (err: any) {
+    if (err.code === '57P01' || err.message?.includes('Connection terminated')) {
+      console.log('🔄 Conexão expirou, tentando novamente...');
+      await new Promise(r => setTimeout(r, 100));
+      return await queryFn();
+    }
+    throw err;
+  }
+}
+
+export async function withRetry<T>(
+  operation: () => Promise<T>,
+  maxRetries: number = 3,
+  delayMs: number = 500
 ): Promise<T> {
-  let lastError: Error | null = null;
+  let lastError: any;
   
-  for (let i = 0; i < maxRetries; i++) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      return await fn();
-    } catch (error: any) {
-      lastError = error;
+      return await operation();
+    } catch (err: any) {
+      lastError = err;
       
-      // Se for erro de conexão, aguarda e tenta novamente
-      if (error.message?.includes('terminating connection') || 
-          error.message?.includes('Connection terminated') ||
-          error.code === 'ECONNRESET') {
-        console.log(`🔄 Retry ${i + 1}/${maxRetries} após erro de conexão...`);
-        await new Promise(resolve => setTimeout(resolve, 500 * (i + 1)));
-        continue;
-      }
+      const isRetryable = 
+        err.code === '57P01' || err.code === '57P03' || 
+        err.code === '08006' || err.code === '08003' ||
+        err.code === 'ECONNRESET' || err.code === 'ETIMEDOUT' ||
+        err.message?.includes('Connection terminated');
       
-      // Outros erros, lança imediatamente
-      throw error;
+      if (!isRetryable || attempt === maxRetries) throw err;
+      
+      console.log(`🔄 Retry ${attempt}/${maxRetries} após erro de conexão...`);
+      await new Promise(resolve => setTimeout(resolve, delayMs * attempt));
     }
   }
-  
   throw lastError;
 }
 
@@ -91,3 +84,16 @@ pool.query('SELECT NOW()', (err, res) => {
     console.log('✅ Banco de dados conectado:', res.rows[0]);
   }
 });
+
+// Keep-alive: ping a cada 30 segundos para manter Neon acordado
+const KEEP_ALIVE_INTERVAL = 30000; // 30 segundos
+setInterval(async () => {
+  try {
+    await pool.query('SELECT 1');
+  } catch (err: any) {
+    // Silencioso - o pool vai reconectar automaticamente
+    if (err.code !== '57P01') {
+      console.log('🔄 Keep-alive: reconectando...');
+    }
+  }
+}, KEEP_ALIVE_INTERVAL);
