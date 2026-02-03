@@ -41,6 +41,6 @@ waitForPort = 5000
 [userenv]
 
 [userenv.shared]
-ALLOWED_HOSTS = "roleta2026.com,bloquinhodaroleta.com"
+ALLOWED_HOSTS = "roleta2026.com,bloquinhodaroleta.com,roletadecarnaval.bet"
 
 [userenv.production]
