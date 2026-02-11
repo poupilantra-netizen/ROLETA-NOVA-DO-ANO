@@ -10,8 +10,8 @@ export function useBalance() {
       if (!res.ok) throw new Error("Failed to fetch balance");
       return api.wallet.balance.responses[200].parse(await res.json());
     },
-    staleTime: 5000, // Cache por 5 segundos para evitar requisições duplicadas
-    refetchOnWindowFocus: false, // Não refetch ao focar na janela
+    staleTime: 15000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -67,6 +67,8 @@ export function useTransactions() {
       if (!res.ok) throw new Error("Failed to fetch history");
       return api.wallet.history.responses[200].parse(await res.json());
     },
+    staleTime: 10000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -149,7 +151,8 @@ export function useCheckDepositStatus(transactionId: string | null) {
       }>;
     },
     enabled: !!transactionId,
-    refetchInterval: transactionId ? 3000 : false, // Poll every 3 seconds
+    refetchInterval: transactionId ? 3000 : false,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -282,6 +285,8 @@ export function useReferralStats() {
       if (!res.ok) throw new Error("Failed to fetch referral stats");
       return api.referral.stats.responses[200].parse(await res.json());
     },
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -293,6 +298,8 @@ export function useAffiliateStats(page: number = 1) {
       if (!res.ok) throw new Error("Failed to fetch affiliate stats");
       return res.json();
     },
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -361,6 +368,8 @@ export function useAffiliateWithdrawals() {
       if (!res.ok) throw new Error("Failed to fetch affiliate withdrawals");
       return api.affiliate.withdrawals.responses[200].parse(await res.json());
     },
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -403,5 +412,7 @@ export function useUser() {
       if (!res.ok) throw new Error("Failed to fetch user");
       return api.auth.me.responses[200].parse(await res.json());
     },
+    staleTime: 10000,
+    refetchOnWindowFocus: false,
   });
 }

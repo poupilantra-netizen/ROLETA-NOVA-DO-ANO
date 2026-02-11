@@ -24,6 +24,8 @@ export function useUser() {
       return api.auth.me.responses[200].parse(await res.json());
     },
     retry: false,
+    staleTime: 10000,
+    refetchOnWindowFocus: false,
   });
 }
 

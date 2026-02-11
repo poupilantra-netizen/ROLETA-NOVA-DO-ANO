@@ -84,14 +84,18 @@ export async function validateSessionSecurity(req: Request, res: Response, next:
     const currentIP = getClientIP(req);
     const sessionIP = req.session.ipAddress;
     if (sessionIP && sessionIP !== currentIP) {
-      console.log("⚠️ ALERTA: IP diferente na sessão", {
-        userId: user.id,
-        username: user.username,
-        sessionIP,
-        currentIP,
-        userAgent: getUserAgent(req),
-        timestamp: new Date().toISOString(),
-      });
+      req.session.ipAddress = currentIP;
+
+      const isAdminRoute = req.path.includes("/a/") || req.path.includes("/admin");
+      if (isAdminRoute) {
+        console.log("⚠️ ALERTA: IP admin diferente na sessão", {
+          userId: user.id,
+          username: user.username,
+          sessionIP,
+          currentIP,
+          timestamp: new Date().toISOString(),
+        });
+      }
     }
 
     next();

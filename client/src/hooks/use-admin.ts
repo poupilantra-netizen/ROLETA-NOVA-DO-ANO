@@ -11,6 +11,8 @@ export function useAdminStats(period: string = "all") {
       if (!res.ok) throw new Error("Failed to fetch admin stats");
       return api.admin.stats.responses[200].parse(await res.json());
     },
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -22,6 +24,8 @@ export function useAdminUsers() {
       if (!res.ok) throw new Error("Failed to fetch users");
       return api.admin.users.responses[200].parse(await res.json());
     },
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -34,6 +38,8 @@ export function useAdminAffiliates() {
       const data = await res.json();
       return data.affiliates || [];
     },
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -51,10 +57,10 @@ export function useAdminTransactions(search?: string) {
     },
     staleTime: 30000,
     refetchInterval: 60000,
+    refetchOnWindowFocus: false,
   });
 }
 
-// Hook específico para depósitos com cache otimizado
 export function useAdminDeposits() {
   return useQuery({
     queryKey: [ROUTES.admin.deposits],
@@ -66,8 +72,9 @@ export function useAdminDeposits() {
       const data = await res.json();
       return data.filter((t: any) => t.type === "deposit");
     },
-    staleTime: 30000, // Cache válido por 30s
-    refetchInterval: 60000, // Auto-refresh a cada 60s
+    staleTime: 30000,
+    refetchInterval: 60000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -81,6 +88,8 @@ export function usePendingWithdrawals() {
       if (Array.isArray(data)) return data;
       return Object.values(data);
     },
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -214,6 +223,8 @@ export function useUserDetails(userId: number | null) {
       return res.json();
     },
     enabled: !!userId,
+    staleTime: 15000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -316,6 +327,8 @@ export function useWheelConfig() {
       if (!res.ok) throw new Error("Failed to fetch wheel config");
       return res.json() as Promise<WheelConfigResponse>;
     },
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -462,6 +475,8 @@ export function useRolloverConfig() {
       if (!res.ok) throw new Error("Failed to fetch rollover config");
       return res.json() as Promise<{ enabled: boolean; multiplier: number }>;
     },
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 }
 
