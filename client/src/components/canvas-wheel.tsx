@@ -346,7 +346,7 @@ export function CanvasWheel({
           src={wheelImage}
           alt="Prize Wheel"
           className={cn(
-            "relative z-10 rounded-full object-cover select-none",
+            "relative z-10 object-contain select-none",
             showOuterGlow && "wheel-glow",
             isIdle && "wheel-idle-glow",
           )}
