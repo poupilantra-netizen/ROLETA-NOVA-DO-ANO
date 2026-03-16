@@ -30,7 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import carnivalBg from "@assets/gemini-image-2_REFAÇA_ESSA_IMAGEM_IDENTICA_A_ESSA-1_1769795658630.jpg";
-import carnivalBgMobile from "@assets/gemini-image-2_REFAÇA_ESSA_IMAGEM_IDENTICA_A_ESSA_porem_mais_l_1769798553811.jpg";
+import carnivalBgMobile from "@assets/download_1773642533425.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 import spinButtonImg from "@assets/ChatGPT_Image_30_de_jan._de_2026,_15_29_14_(1)_1769797788595.png";
@@ -366,10 +366,10 @@ export default function Dashboard() {
         className={`md:hidden fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
         style={{
           backgroundImage: `url(${carnivalBgMobile})`,
-          backgroundSize: "115%",
-          backgroundPosition: "center calc(100% + 100px)",
+          backgroundSize: "cover",
+          backgroundPosition: "center top",
           backgroundRepeat: "no-repeat",
-          backgroundColor: "#1a0a2e",
+          backgroundColor: "#3b1a0a",
         }}
       />
       {/* Fallback background color while loading */}
