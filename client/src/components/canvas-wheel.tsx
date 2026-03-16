@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import pointerImg from "@assets/gemini-image-2_Create_a_carnival_themed_roulette_pointer_for_a_1769529486945.png";
+import pointerImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_19_12_38_(1)_1773699195287.png";
 import innerPointerImg from "@assets/gemini-image-2_Pointer_de_roleta_pequeno_e_elegante_formato_tr_1769893162391.png";
 import wheelImageSmall from "@assets/gemini-image-2_Image_is_a_digital_illustration_featuring_a_cir_1773643841895.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(3)_1766531744721.png";
