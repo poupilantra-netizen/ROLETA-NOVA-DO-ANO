@@ -311,7 +311,7 @@ export default function Dashboard() {
           <div className="flex gap-3 items-center">
             <button
               data-testid="button-bet-300"
-              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
               onClick={() => setBetAmount(300)}
             >
               <img
@@ -322,7 +322,7 @@ export default function Dashboard() {
             </button>
             <button
               data-testid="button-bet-500"
-              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
               onClick={() => setBetAmount(500)}
             >
               <img
@@ -460,7 +460,7 @@ export default function Dashboard() {
           <div className="flex gap-3 justify-center relative z-[70]">
             <button
               data-testid="button-bet-300-mobile"
-              className={`w-[120px] sm:w-36 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              className={`w-[120px] sm:w-36 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
               onClick={() => setBetAmount(300)}
             >
               <img
@@ -471,7 +471,7 @@ export default function Dashboard() {
             </button>
             <button
               data-testid="button-bet-500-mobile"
-              className={`w-[120px] sm:w-36 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "ring-2 ring-white/80 rounded-full" : "opacity-60"}`}
+              className={`w-[120px] sm:w-36 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
               onClick={() => setBetAmount(500)}
             >
               <img
