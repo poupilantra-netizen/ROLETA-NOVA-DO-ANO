@@ -36,8 +36,6 @@ import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_pa
 import spinButtonImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_17_55_12_(1)_1773694633447.png";
 import bet3ButtonImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_04_31_58_(1)_1773646354627.png";
 import bet5ButtonImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_17_40_35_(1)_1773693677221.png";
-import depositButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_02_59_10_(1)_1769493585277.png";
-import withdrawButtonImg from "@assets/ChatGPT_Image_27_de_jan._de_2026,_03_03_29_(1)_1769493846335.png";
 import { WHEEL_ITEMS_SMALL, WHEEL_ITEMS_BIG } from "@shared/wheel-config";
 
 // 🔧 FUNÇÃO HELPER PARA GARANTIR QUE ÂNGULOS SÃO NÚMEROS
@@ -409,37 +407,6 @@ export default function Dashboard() {
         {/* Wheel with Deposit/Withdraw buttons next to pointer */}
         {!isDesktop && (
           <div className="relative flex items-center justify-center flex-shrink-0 -mt-4 z-[60]">
-            {/* Deposit button - Left side of pointer */}
-            {user && user.role !== "affiliate" && (
-              <Link href="/wallet" className="absolute left-8 -top-2 z-20">
-                <button
-                  className="w-[120px] sm:w-[140px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
-                  data-testid="button-deposit-mobile"
-                >
-                  <img
-                    src={depositButtonImg}
-                    alt="Depositar"
-                    className="w-full h-auto drop-shadow-[0_4px_12px_rgba(0,200,0,0.3)]"
-                  />
-                </button>
-              </Link>
-            )}
-
-            {/* Withdraw button - Right side of pointer */}
-            {user && (
-              <Link href="/wallet?tab=withdraw" className="absolute right-8 -top-2 z-20">
-                <button
-                  className="w-[120px] sm:w-[140px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
-                  data-testid="button-withdraw-mobile"
-                >
-                  <img
-                    src={withdrawButtonImg}
-                    alt="Sacar"
-                    className="w-full h-auto drop-shadow-[0_4px_12px_rgba(200,180,0,0.3)]"
-                  />
-                </button>
-              </Link>
-            )}
 
             <CanvasWheel
               items={items}
