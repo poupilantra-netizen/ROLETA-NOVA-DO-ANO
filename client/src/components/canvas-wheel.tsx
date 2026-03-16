@@ -369,8 +369,8 @@ export function CanvasWheel({
                 isIdle && "wheel-idle-glow",
               )}
               style={{
-                width: wheelSize * 0.38,
-                height: wheelSize * 0.38,
+                width: wheelSize * 0.42,
+                height: wheelSize * 0.42,
                 top: "50%",
                 left: "50%",
                 transform: `translate(-50%, -50%) rotate(${innerRotationDeg + innerIdleRotation}deg)`,
@@ -386,7 +386,7 @@ export function CanvasWheel({
               style={{
                 width: wheelSize * 0.05,
                 height: wheelSize * 0.06,
-                top: `calc(50% - ${wheelSize * 0.19}px - ${wheelSize * 0.02}px)`,
+                top: `calc(50% - ${wheelSize * 0.21}px - ${wheelSize * 0.02}px)`,
                 left: "50%",
                 transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
                 filter: "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8))",
