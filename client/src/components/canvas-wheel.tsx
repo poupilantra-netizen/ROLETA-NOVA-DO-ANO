@@ -4,7 +4,7 @@ import pointerImg from "@assets/gemini-image-2_Create_a_carnival_themed_roulette
 import innerPointerImg from "@assets/gemini-image-2_Pointer_de_roleta_pequeno_e_elegante_formato_tr_1769893162391.png";
 import wheelImageSmall from "@assets/gemini-image-2_Image_is_a_digital_illustration_featuring_a_cir_1773643841895.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(3)_1766531744721.png";
-import innerMoneyWheel from "@assets/imagem_cortada_circular_(4)_1769800954719.png";
+import innerMoneyWheel from "@assets/gemini-image-2_quero_uma_roleta_identica_a_essa_aqui_menorzinh_1773645109032.png";
 
 interface CanvasWheelProps {
   items: string[];
@@ -364,7 +364,7 @@ export function CanvasWheel({
               src={innerMoneyWheel}
               alt="Money Wheel"
               className={cn(
-                "absolute rounded-full object-cover select-none pointer-events-none",
+                "absolute object-contain select-none pointer-events-none",
                 showInnerGlow && "wheel-glow",
                 isIdle && "wheel-idle-glow",
               )}

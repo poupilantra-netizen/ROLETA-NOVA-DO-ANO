@@ -88,7 +88,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
 // ============================================
 // ROLETA INTERNA (INNER) - PRÊMIOS EM DINHEIRO (Centro da Roleta Prêmios)
 // Esta é a roleta pequena que fica no centro da roleta de prêmios físicos
-// 6 setores iguais de 60° cada: NADA, R$10, R$1.000, R$1, R$3, R$100
+// 6 setores iguais de 60° cada: NADA, R$1.000, R$100, R$1, R$5, R$3
 // Ordem baseada na imagem da roleta (sentido horário a partir do topo)
 // ============================================
 export const SETORES_ROLETA_INNER: SetorRoleta[] = [
@@ -102,19 +102,19 @@ export const SETORES_ROLETA_INNER: SetorRoleta[] = [
   },
   {
     numero: 2,
-    premio: "R$ 10",
-    valorNumerico: 1000,
+    premio: "R$ 1.000",
+    valorNumerico: 100000,
     anguloInicio: 30,
     anguloFim: 90,
-    peso: 20,
+    peso: 1,
   },
   {
     numero: 3,
-    premio: "R$ 1.000",
-    valorNumerico: 100000,
+    premio: "R$ 100",
+    valorNumerico: 10000,
     anguloInicio: 90,
     anguloFim: 150,
-    peso: 1,
+    peso: 5,
   },
   {
     numero: 4,
@@ -126,19 +126,19 @@ export const SETORES_ROLETA_INNER: SetorRoleta[] = [
   },
   {
     numero: 5,
-    premio: "R$ 3",
-    valorNumerico: 300,
+    premio: "R$ 5",
+    valorNumerico: 500,
     anguloInicio: 210,
     anguloFim: 270,
-    peso: 30,
+    peso: 25,
   },
   {
     numero: 6,
-    premio: "R$ 100",
-    valorNumerico: 10000,
+    premio: "R$ 3",
+    valorNumerico: 300,
     anguloInicio: 270,
     anguloFim: 330,
-    peso: 5,
+    peso: 30,
   },
 ];
 
