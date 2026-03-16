@@ -372,12 +372,11 @@ export default function Dashboard() {
           style={{
             position: "absolute",
             top: 0,
-            left: "50%",
-            transform: "translateX(-50%)",
+            left: 0,
             width: "100%",
             height: "100%",
-            objectFit: "contain",
-            objectPosition: "center top",
+            objectFit: "cover",
+            objectPosition: "center center",
           }}
         />
       </div>
