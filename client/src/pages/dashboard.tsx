@@ -363,15 +363,24 @@ export default function Dashboard() {
         }}
       />
       <div
-        className={`md:hidden fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
-        style={{
-          backgroundImage: `url(${carnivalBgMobile})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center top",
-          backgroundRepeat: "no-repeat",
-          backgroundColor: "#3b1a0a",
-        }}
-      />
+        className={`md:hidden fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 overflow-hidden ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
+        style={{ backgroundColor: "#3a1505" }}
+      >
+        <img
+          src={carnivalBgMobile}
+          alt=""
+          style={{
+            position: "absolute",
+            top: 0,
+            left: "50%",
+            transform: "translateX(-50%)",
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            objectPosition: "center top",
+          }}
+        />
+      </div>
       {/* Fallback background color while loading */}
       <div 
         className="fixed inset-0 z-[-1] pointer-events-none"
