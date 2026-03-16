@@ -257,13 +257,15 @@ export type DashboardStats = {
 
 export type PrizeLabel =
   | "NADA"
-  | "iPhone"
-  | "Esmalte de unha"
-  | "Geladeira"
-  | "TV Smart"
-  | "PlayStation"
+  | "iPhone 17"
+  | "Esmalte de Unha"
+  | "PlayStation 5"
+  | "Ventilador"
   | "Fone de ouvido"
-  | "Bicicleta";
+  | "Caixa de som bluetooth"
+  | "Ovo Kinder Joy"
+  | "Ovo Cacau Show"
+  | "Sanduícheira";
 
 export type TransactionStatus = "pending" | "completed" | "rejected" | "failed";
 export type DepositStatus = "pending" | "completed" | "expired";
@@ -275,8 +277,9 @@ export type UserRole = "user" | "admin" | "affiliate" | "manager";
 
 export function isValidPrize(prize: string): prize is PrizeLabel {
   const validPrizes: PrizeLabel[] = [
-    "NADA", "iPhone", "Esmalte de unha", "Geladeira",
-    "TV Smart", "PlayStation", "Fone de ouvido", "Bicicleta",
+    "NADA", "iPhone 17", "Esmalte de Unha", "PlayStation 5",
+    "Ventilador", "Fone de ouvido", "Caixa de som bluetooth",
+    "Ovo Kinder Joy", "Ovo Cacau Show", "Sanduícheira",
   ];
   return validPrizes.includes(prize as PrizeLabel);
 }
@@ -296,8 +299,9 @@ export function formatCurrency(cents: number): string {
 // === CONSTANTES ===
 
 export const PRIZE_LABELS: PrizeLabel[] = [
-  "NADA", "iPhone", "Esmalte de unha", "Geladeira",
-  "TV Smart", "PlayStation", "Fone de ouvido", "Bicicleta",
+  "NADA", "iPhone 17", "Esmalte de Unha", "PlayStation 5",
+  "Ventilador", "Fone de ouvido", "Caixa de som bluetooth",
+  "Ovo Kinder Joy", "Ovo Cacau Show", "Sanduícheira",
 ];
 
 export const DEPOSIT_STATUSES: DepositStatus[] = ["pending", "completed", "expired"];

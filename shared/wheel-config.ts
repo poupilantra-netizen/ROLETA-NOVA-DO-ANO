@@ -142,72 +142,75 @@ export const SETORES_ROLETA_INNER: SetorRoleta[] = [
 ];
 
 // ============================================
-// ROLETA BIG - PRÊMIOS EM DINHEIRO
+// ROLETA BIG - PRÊMIOS FÍSICOS (PÁSCOA)
+// 8 setores de 45° cada (sentido horário a partir do topo)
+// iPhone 17, Esmalte de Unha, PlayStation 5, Ventilador,
+// Fone de ouvido, Caixa de som bluetooth, Ovo Kinder Joy, Ovo Cacau Show
 // ============================================
 export const SETORES_ROLETA_BIG: SetorRoleta[] = [
   {
     numero: 1,
-    premio: "R$ 0,50",
-    valorNumerico: 50,
+    premio: "iPhone 17",
+    valorNumerico: 900000,
     anguloInicio: 315,
     anguloFim: 360,
-    peso: 40,
+    peso: 0,
   },
   {
     numero: 2,
-    premio: "R$ 3",
+    premio: "Esmalte de Unha",
     valorNumerico: 300,
     anguloInicio: 0,
     anguloFim: 45,
-    peso: 20,
+    peso: 40,
   },
   {
     numero: 3,
-    premio: "R$ 6",
-    valorNumerico: 600,
+    premio: "PlayStation 5",
+    valorNumerico: 450000,
     anguloInicio: 45,
     anguloFim: 90,
-    peso: 15,
+    peso: 0,
   },
   {
     numero: 4,
-    premio: "R$ 10",
-    valorNumerico: 1000,
+    premio: "Ventilador",
+    valorNumerico: 15000,
     anguloInicio: 90,
     anguloFim: 135,
-    peso: 10,
+    peso: 5,
   },
   {
     numero: 5,
-    premio: "R$ 50",
-    valorNumerico: 5000,
+    premio: "Fone de ouvido",
+    valorNumerico: 10000,
     anguloInicio: 135,
     anguloFim: 180,
-    peso: 8,
+    peso: 10,
   },
   {
     numero: 6,
-    premio: "R$ 100",
-    valorNumerico: 10000,
+    premio: "Caixa de som bluetooth",
+    valorNumerico: 8000,
     anguloInicio: 180,
     anguloFim: 225,
-    peso: 3,
+    peso: 8,
   },
   {
     numero: 7,
-    premio: "R$ 500",
-    valorNumerico: 50000,
+    premio: "Ovo Kinder Joy",
+    valorNumerico: 400,
     anguloInicio: 225,
     anguloFim: 270,
-    peso: 2,
+    peso: 40,
   },
   {
     numero: 8,
-    premio: "R$ 1.000",
-    valorNumerico: 100000,
+    premio: "Ovo Cacau Show",
+    valorNumerico: 5000,
     anguloInicio: 270,
     anguloFim: 315,
-    peso: 2,
+    peso: 15,
   },
 ];
 
