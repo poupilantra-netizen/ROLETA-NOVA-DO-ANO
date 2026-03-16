@@ -15,7 +15,7 @@ export interface SetorRoleta {
 // ============================================
 // ROLETA SMALL - PRÊMIOS FÍSICOS (PÁSCOA)
 // 8 setores de 45° cada (sentido horário a partir do topo)
-// iPhone 17, Esmalte de Unha, PlayStation 5, Ventilador,
+// iPhone 17, NADA, PlayStation 5, Ventilador,
 // Fone de ouvido, Caixa de som bluetooth, Ovo Kinder Joy, Ovo Cacau Show
 // ============================================
 export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
@@ -29,11 +29,11 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   },
   {
     numero: 2,
-    premio: "Esmalte de Unha",
-    valorNumerico: 300,
+    premio: "NADA",
+    valorNumerico: 0,
     anguloInicio: 0,
     anguloFim: 45,
-    peso: 40,
+    peso: 50,
   },
   {
     numero: 3,
