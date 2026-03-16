@@ -40,11 +40,17 @@ export const users = pgTable("users", {
   skipRatio: integer("skip_ratio").default(0).notNull(),
   skipCounter: integer("skip_counter").default(0).notNull(),
   cpaMode: boolean("cpa_mode").default(false).notNull(),
+  cpaValue: integer("cpa_value").default(0).notNull(),
   twoFactorSecret: text("two_factor_secret"),
   twoFactorEnabled: boolean("two_factor_enabled").default(false).notNull(),
   twoFactorBackupCodes: text("two_factor_backup_codes").array(),
   passwordChangedAt: timestamp("password_changed_at"),
   sessionVersion: integer("session_version").default(1).notNull(),
+  sessionToken: text("session_token"),
+  sessionIp: text("session_ip"),
+  sessionUserAgent: text("session_user_agent"),
+  sessionExpiresAt: timestamp("session_expires_at"),
+  sessionCreatedAt: timestamp("session_created_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
