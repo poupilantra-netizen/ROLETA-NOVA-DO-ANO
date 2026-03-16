@@ -486,7 +486,7 @@ export default function Dashboard() {
           <button
             onClick={handleSpin}
             disabled={isSpinning || shouldShowResult}
-            className="w-[45%] mx-auto relative -mt-3 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-[62%] mx-auto relative -mt-3 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
             data-testid="button-spin-mobile"
           >
             <img
