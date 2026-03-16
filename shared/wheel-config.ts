@@ -13,9 +13,10 @@ export interface SetorRoleta {
 }
 
 // ============================================
-// ROLETA SMALL - PRÊMIOS FÍSICOS
+// ROLETA SMALL - PRÊMIOS FÍSICOS (PÁSCOA)
 // 8 setores de 45° cada (sentido horário a partir do topo)
-// iPhone 17, NADA, PlayStation 5, Ventilador, Fone de ouvido, Caixa de som bluetooth, Esmalte de Unha, Sanduícheira
+// iPhone 17, Esmalte de Unha, PlayStation 5, Ventilador,
+// Fone de ouvido, Caixa de som bluetooth, Ovo Kinder Joy, Ovo Cacau Show
 // ============================================
 export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
@@ -28,11 +29,11 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   },
   {
     numero: 2,
-    premio: "NADA",
-    valorNumerico: 0,
+    premio: "Esmalte de Unha",
+    valorNumerico: 300,
     anguloInicio: 0,
     anguloFim: 45,
-    peso: 50,
+    peso: 40,
   },
   {
     numero: 3,
@@ -53,7 +54,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 5,
     premio: "Fone de ouvido",
-    valorNumerico: 1000,
+    valorNumerico: 10000,
     anguloInicio: 135,
     anguloFim: 180,
     peso: 10,
@@ -68,19 +69,19 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   },
   {
     numero: 7,
-    premio: "Esmalte de Unha",
-    valorNumerico: 300,
+    premio: "Ovo Kinder Joy",
+    valorNumerico: 400,
     anguloInicio: 225,
     anguloFim: 270,
     peso: 40,
   },
   {
     numero: 8,
-    premio: "Sanduícheira",
-    valorNumerico: 3000,
+    premio: "Ovo Cacau Show",
+    valorNumerico: 5000,
     anguloInicio: 270,
     anguloFim: 315,
-    peso: 20,
+    peso: 15,
   },
 ];
 
