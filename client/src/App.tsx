@@ -13,10 +13,10 @@ import WalletPage from "@/pages/wallet";
 import ReferralsPage from "@/pages/referrals";
 import ProfilePage from "@/pages/profile";
 import NotFound from "@/pages/not-found";
+import SplitPage from "@/pages/split";
 
 const AdminPage = lazy(() => import("@/pages/admin"));
 const ManagerPage = lazy(() => import("@/pages/manager"));
-const SplitPage = lazy(() => import("@/pages/split"));
 
 function PageLoader() {
   return (
@@ -72,7 +72,8 @@ function AuthRoute() {
 
   useEffect(() => {
     if (!isLoading && user) {
-      setLocation("/dashboard");
+      const dest = (user as any).username === "splitmanager" ? "/split" : "/dashboard";
+      setLocation(dest);
     }
   }, [isLoading, user, setLocation]);
 
@@ -103,6 +104,10 @@ function Router() {
       <Route path="/auth">
         <AuthRoute />
       </Route>
+
+      <Route path="/split">
+        <ProtectedRoute component={SplitPage} />
+      </Route>
       
       <Route path="/dashboard">
         <ProtectedRoute component={Dashboard} />
@@ -129,12 +134,6 @@ function Router() {
       <Route path="/manager">
         <Suspense fallback={<PageLoader />}>
           <ProtectedRoute component={ManagerPage} />
-        </Suspense>
-      </Route>
-
-      <Route path="/split">
-        <Suspense fallback={<PageLoader />}>
-          <ProtectedRoute component={SplitPage} />
         </Suspense>
       </Route>
 
