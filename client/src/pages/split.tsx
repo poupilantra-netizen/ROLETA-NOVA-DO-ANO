@@ -146,7 +146,7 @@ export default function SplitPage() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch("/api/split/config", { credentials: "include" });
+        const res = await fetch("/api/x7k9m2/split/config", { credentials: "include" });
         if (res.status === 403) {
           setDenied(true);
           return;
@@ -166,7 +166,7 @@ export default function SplitPage() {
   }, []);
 
   const handleSave = async (gateway: string, splits: SplitEntry[]) => {
-    const res = await apiRequest("PUT", "/api/split/config", { gateway, splits });
+    const res = await apiRequest("PUT", "/api/x7k9m2/split/config", { gateway, splits });
     if (!res.ok) {
       const json = await res.json();
       throw new Error(json.message || "Erro ao salvar");

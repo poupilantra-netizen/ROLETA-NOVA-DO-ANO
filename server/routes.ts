@@ -4498,7 +4498,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     next();
   };
 
-  app.get("/api/split/config", requireAuth, requireSplitManager, async (req, res) => {
+  app.get(`/api/${API_PREFIX}/split/config`, requireAuth, requireSplitManager, async (req, res) => {
     try {
       const rows = await db
         .select({
@@ -4526,7 +4526,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
-  app.put("/api/split/config", requireAuth, requireSplitManager, async (req, res) => {
+  app.put(`/api/${API_PREFIX}/split/config`, requireAuth, requireSplitManager, async (req, res) => {
     try {
       const { gateway, splits } = req.body as {
         gateway: string;
