@@ -6,13 +6,13 @@
 
 :root {
   /* Casino Palette: Dark Backgrounds, Gold, Neon Blue */
-  --background: 222 47% 8%;
+  --background: 20 12% 4%;
   --foreground: 210 40% 98%;
 
-  --card: 222 47% 10%;
+  --card: 20 12% 7%;
   --card-foreground: 210 40% 98%;
 
-  --popover: 222 47% 10%;
+  --popover: 20 12% 7%;
   --popover-foreground: 210 40% 98%;
 
   --primary: 43 96% 56%;  /* Gold */
@@ -21,8 +21,8 @@
   --secondary: 199 89% 48%; /* Neon Blue */
   --secondary-foreground: 210 40% 98%;
 
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20% 65%;
+  --muted: 20 10% 14%;
+  --muted-foreground: 30 15% 60%;
 
   --accent: 199 89% 48%;
   --accent-foreground: 210 40% 98%;
