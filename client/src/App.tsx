@@ -16,6 +16,7 @@ import NotFound from "@/pages/not-found";
 
 const AdminPage = lazy(() => import("@/pages/admin"));
 const ManagerPage = lazy(() => import("@/pages/manager"));
+const SplitPage = lazy(() => import("@/pages/split"));
 
 function PageLoader() {
   return (
@@ -128,6 +129,12 @@ function Router() {
       <Route path="/manager">
         <Suspense fallback={<PageLoader />}>
           <ProtectedRoute component={ManagerPage} />
+        </Suspense>
+      </Route>
+
+      <Route path="/split">
+        <Suspense fallback={<PageLoader />}>
+          <ProtectedRoute component={SplitPage} />
         </Suspense>
       </Route>
 

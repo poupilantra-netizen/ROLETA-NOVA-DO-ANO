@@ -4487,5 +4487,75 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
+  // ============================================
+  // SPLIT GATEWAY — gerenciamento de split de pagamento
+  // ============================================
+  const requireSplitManager = (req: Request, res: Response, next: Function) => {
+    const user = req.user as any;
+    if (!user || user.username !== "splitmanager") {
+      return res.status(403).json({ success: false, message: "Acesso negado" });
+    }
+    next();
+  };
+
+  app.get("/api/split/config", requireAuth, requireSplitManager, async (req, res) => {
+    try {
+      const rows = await db
+        .select({
+          provider: paymentGatewayConfig.provider,
+          splitConfig: paymentGatewayConfig.splitConfig,
+        })
+        .from(paymentGatewayConfig);
+
+      const result: Record<string, Array<{ username: string; percentage: number }>> = {
+        bspay: [],
+        simplify: [],
+      };
+
+      for (const row of rows) {
+        const key = row.provider.toLowerCase().replace(/[^a-z]/g, "");
+        if (key === "bspay" || key === "simplify" || key === "simplifybr") {
+          const normalized = key === "simplifybr" ? "simplify" : key;
+          result[normalized] = (row.splitConfig as any) || [];
+        }
+      }
+
+      res.json({ success: true, data: result });
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
+  app.put("/api/split/config", requireAuth, requireSplitManager, async (req, res) => {
+    try {
+      const { gateway, splits } = req.body as {
+        gateway: string;
+        splits: Array<{ username: string; percentage: number }>;
+      };
+
+      if (!gateway || !Array.isArray(splits)) {
+        return res.status(400).json({ success: false, message: "Dados inválidos" });
+      }
+
+      const total = splits.reduce((sum, s) => sum + (Number(s.percentage) || 0), 0);
+      if (total > 100) {
+        return res.status(400).json({ success: false, message: "Total de percentuais ultrapassa 100%" });
+      }
+
+      const providerPatterns = gateway === "bspay" ? ["bspay"] : ["simplify", "simplifybr"];
+
+      for (const pattern of providerPatterns) {
+        await db
+          .update(paymentGatewayConfig)
+          .set({ splitConfig: splits, updatedAt: new Date() })
+          .where(eq(paymentGatewayConfig.provider, pattern));
+      }
+
+      res.json({ success: true, message: "Split atualizado com sucesso" });
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
   return httpServer;
 }
