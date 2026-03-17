@@ -2,8 +2,8 @@ import { useRef, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import pointerImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_19_12_38_(1)_1773699195287.png";
 import innerPointerImg from "@assets/gemini-image-2_Pointer_de_roleta_pequeno_e_elegante_formato_tr_1769893162391.png";
-import wheelImageSmall from "@assets/gemini-image-2_Image_is_a_digital_illustration_featuring_a_cir_1773643841895.png";
-import wheelImageBig from "@assets/gemini-image-2_quero_uma_roleta_identica_a_essa_aqui_porem_vam_1773706323357.png";
+import wheelImageSmall from "@assets/gemini-image-2_quero_uma_roleta_identica_a_essa_aqui_porem_vam_1773706323357.png";
+import wheelImageBig from "@assets/gemini-image-2_Image_is_a_digital_illustration_featuring_a_cir_1773643841895.png";
 import innerMoneyWheel from "@assets/gemini-image-2_quero_uma_roleta_identica_a_essa_aqui_menorzinh_1773645109032.png";
 
 interface CanvasWheelProps {
