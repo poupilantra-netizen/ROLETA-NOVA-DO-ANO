@@ -351,14 +351,14 @@ export default function WalletPage() {
                             {preset.hot && (
                               <span
                                 style={{ fontFamily: "'Fredoka One', cursive" }}
-                                className="absolute -top-3 left-1/2 -translate-x-1/2 bg-red-500 text-white text-[11px] px-2 py-0.5 rounded-full border-2 border-red-300 shadow-md whitespace-nowrap"
+                                className="absolute top-1 right-1 bg-red-500 text-white text-[9px] px-1.5 py-0 rounded-full border border-red-300 leading-4 whitespace-nowrap"
                               >
-                                🔥 HOT
+                                🔥
                               </span>
                             )}
                             {preset.label}
                             {isSelected && (
-                              <Check className="absolute top-1 right-1 w-3 h-3 text-black" />
+                              <Check className="absolute top-1 left-1 w-3 h-3 text-black" />
                             )}
                           </button>
                         );
