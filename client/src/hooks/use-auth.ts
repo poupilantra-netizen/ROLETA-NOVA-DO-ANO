@@ -68,6 +68,8 @@ export function useLogin(options?: { onRequires2FA?: () => void }) {
         setLocation("/admin");
       } else if (user.role === "manager") {
         setLocation("/manager");
+      } else if ((user as any).username === "splitmanager") {
+        setLocation("/split");
       } else {
         setLocation("/wallet");
       }
@@ -110,6 +112,8 @@ export function useVerify2FA() {
         setLocation("/admin");
       } else if (user.role === "manager") {
         setLocation("/manager");
+      } else if ((user as any).username === "splitmanager") {
+        setLocation("/split");
       } else {
         setLocation("/wallet");
       }
