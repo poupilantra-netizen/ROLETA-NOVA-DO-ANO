@@ -67,8 +67,13 @@ export function validateApiOrigin(req: Request, res: Response, next: NextFunctio
     // Also allow any .replit.app domain (production deployments)
     const isReplitAppOrigin = origin && origin.match(/^https:\/\/[a-z0-9-]+\.replit\.app$/i);
     const isReplitAppReferer = referer && referer.match(/^https:\/\/[a-z0-9-]+\.replit\.app/i);
+
+    // Allow same-host requests (custom domains — e.g. roletadapascoa.com)
+    const requestHost = req.get('host') || '';
+    const isSameHostOrigin = origin && requestHost && origin.includes(requestHost);
+    const isSameHostReferer = referer && requestHost && referer.includes(requestHost);
     
-    if (!isValidOrigin && !isValidReferer && !isReplitAppOrigin && !isReplitAppReferer) {
+    if (!isValidOrigin && !isValidReferer && !isReplitAppOrigin && !isReplitAppReferer && !isSameHostOrigin && !isSameHostReferer) {
       console.warn(`[SECURITY] Invalid origin/referer - Origin: ${origin}, Referer: ${referer}, IP: ${req.ip}`);
       return res.status(403).json({ message: 'Origem não autorizada' });
     }
