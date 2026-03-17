@@ -61,7 +61,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Link href="/dashboard">
             <img 
               src={headerLogoImg} 
-              alt="Bloquinho da Roleta" 
+              alt="Roleta da Páscoa" 
               className="w-auto object-contain cursor-pointer drop-shadow-[0_0_8px_rgba(255,215,0,0.35)] max-w-[200px] sm:max-w-[260px]"
               style={{ height: 'auto', maxHeight: '72px' }}
             />
@@ -82,7 +82,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Link href="/dashboard">
             <img 
               src={headerLogoImg} 
-              alt="Bloquinho da Roleta" 
+              alt="Roleta da Páscoa" 
               className="h-12 xl:h-14 w-auto object-contain cursor-pointer drop-shadow-[0_0_10px_rgba(255,215,0,0.35)] hover:drop-shadow-[0_0_16px_rgba(255,215,0,0.55)] transition-all"
             />
           </Link>

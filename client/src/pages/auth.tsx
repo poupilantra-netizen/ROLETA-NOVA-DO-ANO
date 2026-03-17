@@ -108,7 +108,7 @@ export default function AuthPage() {
           <div className="w-full flex justify-center pt-4 -mb-2">
             <img 
               src={logoImg} 
-              alt="Bloquinho da Roleta" 
+              alt="Roleta da Páscoa" 
               className="w-[200px] sm:w-[260px] lg:w-[320px] h-auto object-contain drop-shadow-2xl"
             />
           </div>
