@@ -329,7 +329,7 @@ export default function WalletPage() {
                       )}
                     />
                     
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-3">
                       {presetAmounts.map((preset) => {
                         const currentValue = depositForm.watch("amount");
                         const isSelected = currentValue === preset.value;
@@ -338,23 +338,27 @@ export default function WalletPage() {
                             key={preset.value}
                             type="button"
                             onClick={() => depositForm.setValue("amount", preset.value)}
+                            style={{ fontFamily: "'Fredoka One', cursive" }}
                             className={cn(
-                              "relative py-3 px-2 rounded-lg font-bold text-sm transition-all duration-200",
-                              "border-2",
+                              "relative py-3 px-2 rounded-2xl text-base transition-all duration-150 select-none",
+                              "border-[3px]",
                               isSelected
-                                ? "border-amber-400 bg-amber-400/10 text-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.4)]"
-                                : "border-white/20 bg-background/50 text-white hover:border-white/40"
+                                ? "border-amber-400 bg-amber-500 text-black translate-y-[2px] shadow-[2px_2px_0px_#78350f]"
+                                : "border-amber-900/70 bg-amber-950/50 text-amber-100 shadow-[3px_3px_0px_rgba(0,0,0,0.6)] hover:brightness-110 hover:-translate-y-[1px] hover:shadow-[4px_4px_0px_rgba(0,0,0,0.6)]"
                             )}
                             data-testid={`button-preset-${preset.value}`}
                           >
                             {preset.hot && (
-                              <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-amber-500 text-black text-[10px] font-bold px-1.5 py-0.5 rounded">
-                                HOT
+                              <span
+                                style={{ fontFamily: "'Fredoka One', cursive" }}
+                                className="absolute -top-3 left-1/2 -translate-x-1/2 bg-red-500 text-white text-[11px] px-2 py-0.5 rounded-full border-2 border-red-300 shadow-md whitespace-nowrap"
+                              >
+                                🔥 HOT
                               </span>
                             )}
                             {preset.label}
                             {isSelected && (
-                              <Check className="absolute top-1 right-1 w-3 h-3 text-amber-400" />
+                              <Check className="absolute top-1 right-1 w-3 h-3 text-black" />
                             )}
                           </button>
                         );
