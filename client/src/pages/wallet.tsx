@@ -210,7 +210,7 @@ export default function WalletPage() {
     <Layout>
       <div className="max-w-4xl mx-auto space-y-4 sm:space-y-8 px-2 sm:px-4 py-2 sm:py-4">
         {/* Banner de Depósito */}
-        <div className="relative rounded-xl overflow-hidden shadow-2xl border border-primary/30">
+        <div className="relative rounded-xl overflow-hidden shadow-2xl border border-yellow-700/50">
           <img
             src={depositBannerImg}
             alt="Deposite Agora"
@@ -245,7 +245,7 @@ export default function WalletPage() {
           id="deposit-section"
           className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8"
         >
-          <Card className="border-white/10 bg-card/50">
+          <Card className="border-amber-800/40 bg-amber-950/20">
             <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6 pb-2 sm:pb-4">
               <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                 <ArrowDownLeft className="text-green-500 w-4 h-4 sm:w-5 sm:h-5" />
@@ -387,7 +387,7 @@ export default function WalletPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-white/10 bg-card/50">
+          <Card className="border-amber-800/40 bg-amber-950/20">
             <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6 pb-2 sm:pb-4">
               <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                 <ArrowUpRight className="text-red-500 w-4 h-4 sm:w-5 sm:h-5" />
@@ -579,7 +579,7 @@ export default function WalletPage() {
           </Card>
         </div>
 
-        <Card className="border-white/10 bg-card/50">
+        <Card className="border-amber-800/30 bg-amber-950/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <History className="text-blue-500" />
