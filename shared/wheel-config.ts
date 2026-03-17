@@ -175,7 +175,7 @@ export const SETORES_ROLETA_BIG: SetorRoleta[] = [
   },
   {
     numero: 4,
-    premio: "Ventilador",
+    premio: "Kit Wepink",
     valorNumerico: 15000,
     anguloInicio: 90,
     anguloFim: 135,
