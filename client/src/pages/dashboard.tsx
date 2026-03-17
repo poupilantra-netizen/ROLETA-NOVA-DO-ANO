@@ -29,7 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import carnivalBg from "@assets/gemini-image-2_quero_um_background_identico_a_esse_aqui_porem__1773710901750.jpg";
+import carnivalBg from "@assets/gemini-image-2_identica-1_(1)_1773712232880.jpg";
 import carnivalBgMobile from "@assets/gemini-image-2_quero_um_background_identico_a_esse_aqui_porem__1773710901750.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
