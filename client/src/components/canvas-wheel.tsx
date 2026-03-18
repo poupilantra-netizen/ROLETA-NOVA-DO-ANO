@@ -64,11 +64,11 @@ export function CanvasWheel({
       } else if (width >= 768) {
         setWheelSize(720);
       } else {
-        // Mobile: fixed size based on screen width only (no height dependency to prevent resizing on scroll)
-        // iPhone SE: 375px width -> ~337px wheel
-        // iPhone 12/13: 390px width -> ~351px wheel
-        // Larger phones: ~420px wheel max
-        const mobileSize = Math.min(width * 1.03, 460);
+        // Mobile: consider both width and available height so the wheel fits on any phone.
+        // Available height = viewport - header (80px) - bottom nav (56px) - buttons area (~120px) = viewport - 256px
+        // Use 88% of that available space for the wheel so there's breathing room.
+        const availableForWheel = Math.floor((height - 256) * 0.88);
+        const mobileSize = Math.min(width * 1.03, availableForWheel, 460);
         setWheelSize(mobileSize);
       }
     };

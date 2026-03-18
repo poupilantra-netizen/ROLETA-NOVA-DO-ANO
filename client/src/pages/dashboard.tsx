@@ -403,10 +403,10 @@ export default function Dashboard() {
       {/* Action Buttons - Mobile - positioned in the mobile layout container */}
 
       {/* Mobile Layout */}
-      <div className="lg:hidden flex flex-col items-center justify-start h-[calc(100dvh-8rem)] sm:h-[calc(100dvh-9rem)] relative z-10 px-2 sm:px-4 pt-0 pb-16 overflow-visible touch-none">
+      <div className="lg:hidden fixed inset-0 flex flex-col items-center justify-center z-10 px-2 sm:px-4 pt-20 sm:pt-24 pb-14 sm:pb-16 overflow-hidden touch-none">
         {/* Wheel with Deposit/Withdraw buttons next to pointer */}
         {!isDesktop && (
-          <div className="relative flex items-center justify-center flex-shrink-0 -mt-4 z-[60]">
+          <div className="relative flex items-center justify-center flex-shrink-0 z-[60]">
 
             <CanvasWheel
               items={items}
@@ -422,7 +422,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="w-full max-w-[320px] sm:max-w-[380px] flex flex-col gap-1 flex-shrink-0 -mt-8 relative z-[70]">
+        <div className="w-full max-w-[320px] sm:max-w-[380px] flex flex-col gap-1 flex-shrink-0 -mt-4 relative z-[70]">
           {/* Bet amount buttons - ABOVE spin button */}
           <div className="flex gap-3 justify-center relative z-[70]">
             <button
