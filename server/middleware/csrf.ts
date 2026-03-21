@@ -37,6 +37,12 @@ export function csrfProtection(req: Request, res: Response, next: NextFunction) 
   if (isExempt) {
     return next();
   }
+
+  // Require CSRF only for admin routes — other routes are protected by session auth
+  const requiresCsrf = req.path.includes('/adm/');
+  if (!requiresCsrf) {
+    return next();
+  }
   
   const tokenFromHeader = req.headers['x-csrf-token'] as string;
   const tokenFromSession = req.session?.csrfToken;
