@@ -3214,6 +3214,17 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .from(users)
       .where(and(eq(users.referredBy, referralCode), eq(users.role, "user")));
 
+    // Total sacado pelo gerente (saques aprovados)
+    const managerWithdrawnResult = await db
+      .select({ total: sum(withdrawals.amount) })
+      .from(withdrawals)
+      .where(
+        and(
+          eq(withdrawals.userId, userData.id),
+          eq(withdrawals.status, "completed"),
+        ),
+      );
+
     res.json({
       manager: {
         id: userData.id,
@@ -3234,6 +3245,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         totalAffiliates: affiliatesWithStats.length,
         totalEarnings: Number(managerEarnings[0]?.total) || 0,
         totalDistributed: Number(affiliateTotalDistributed[0]?.total) || 0,
+        totalWithdrawn: Number(managerWithdrawnResult[0]?.total) || 0,
       },
     });
   });

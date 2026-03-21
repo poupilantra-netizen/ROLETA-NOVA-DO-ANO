@@ -30,7 +30,6 @@ import {
   Phone,
   ChevronRight,
   Share2,
-  Wallet,
   ArrowUpFromLine,
   Clock,
   CheckCircle,
@@ -71,6 +70,7 @@ interface ManagerStats {
     totalAffiliates: number;
     totalEarnings: number;
     totalDistributed: number;
+    totalWithdrawn: number;
   };
 }
 
@@ -370,59 +370,102 @@ export default function ManagerPanel() {
             </CardContent>
           </Card>
 
-          {/* Withdrawal Card */}
+          {/* Financial Summary Card */}
           <Card className="bg-card/90 backdrop-blur">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between gap-3 mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-full bg-green-500/10">
-                    <Wallet className="h-5 w-5 text-green-500" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-sm">Saldo Disponivel</h3>
-                    <p className="text-lg font-bold text-green-500" data-testid="text-balance-affiliate">
-                      {formatMoney(stats?.manager.balanceAffiliate || 0)}
-                    </p>
-                  </div>
+            <CardHeader className="p-4 pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-primary" />
+                Resumo Financeiro
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-2 space-y-3">
+              <div className="grid grid-cols-3 gap-2">
+                <div className="bg-muted/30 rounded-lg p-3 text-center">
+                  <p className="text-[10px] text-muted-foreground mb-1">Total Ganho</p>
+                  <p className="text-sm font-bold text-green-500" data-testid="text-total-earnings">
+                    {formatMoney(stats?.stats.totalEarnings || 0)}
+                  </p>
                 </div>
-                <Button
-                  variant="casino"
-                  size="sm"
-                  onClick={() => setWithdrawDialog(true)}
-                  disabled={(stats?.manager.balanceAffiliate || 0) < 1000}
-                  data-testid="button-open-withdraw"
-                >
-                  <ArrowUpFromLine className="h-4 w-4 mr-1" />
-                  Sacar
-                </Button>
+                <div className="bg-muted/30 rounded-lg p-3 text-center">
+                  <p className="text-[10px] text-muted-foreground mb-1">Total Sacado</p>
+                  <p className="text-sm font-bold text-orange-400" data-testid="text-total-withdrawn">
+                    {formatMoney(stats?.stats.totalWithdrawn || 0)}
+                  </p>
+                </div>
+                <div className="bg-muted/30 rounded-lg p-3 text-center">
+                  <p className="text-[10px] text-muted-foreground mb-1">Disponível</p>
+                  <p className="text-sm font-bold text-primary" data-testid="text-balance-affiliate">
+                    {formatMoney(stats?.manager.balanceAffiliate || 0)}
+                  </p>
+                </div>
               </div>
+              <Button
+                variant="casino"
+                className="w-full h-10"
+                onClick={() => setWithdrawDialog(true)}
+                disabled={(stats?.manager.balanceAffiliate || 0) < 1000}
+                data-testid="button-open-withdraw"
+              >
+                <ArrowUpFromLine className="h-4 w-4 mr-2" />
+                Solicitar Saque
+              </Button>
+            </CardContent>
+          </Card>
 
-              {/* Withdrawal History */}
-              {withdrawals && withdrawals.length > 0 && (
-                <div className="border-t border-border/50 pt-3 mt-3">
-                  <p className="text-xs text-muted-foreground mb-2">Ultimos saques:</p>
-                  <div className="space-y-2 max-h-32 overflow-y-auto">
-                    {withdrawals.slice(0, 5).map((w: any) => (
-                      <div key={w.id} className="flex items-center justify-between text-xs bg-muted/30 rounded p-2">
-                        <div className="flex items-center gap-2">
-                          {w.status === "pending" && <Clock className="h-3 w-3 text-yellow-500" />}
-                          {w.status === "completed" && <CheckCircle className="h-3 w-3 text-green-500" />}
-                          {w.status === "rejected" && <XCircle className="h-3 w-3 text-red-500" />}
-                          <span className="font-mono">{formatMoney(w.amount)}</span>
+          {/* Withdrawal History Card */}
+          <Card className="bg-card/90 backdrop-blur">
+            <CardHeader className="p-4 pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                Histórico de Saques
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+              {!withdrawals || withdrawals.length === 0 ? (
+                <div className="text-center py-6 text-muted-foreground">
+                  <ArrowUpFromLine className="h-8 w-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-xs">Nenhum saque realizado ainda</p>
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {withdrawals.map((w: any) => (
+                    <div
+                      key={w.id}
+                      className="flex items-center justify-between bg-muted/30 rounded-lg p-3"
+                      data-testid={`row-withdrawal-${w.id}`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {w.status === "pending" && <Clock className="h-4 w-4 text-yellow-500 shrink-0" />}
+                        {w.status === "completed" && <CheckCircle className="h-4 w-4 text-green-500 shrink-0" />}
+                        {w.status === "rejected" && <XCircle className="h-4 w-4 text-red-500 shrink-0" />}
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold font-mono">{formatMoney(w.amount)}</p>
+                          {w.pixKey && (
+                            <p className="text-[10px] text-muted-foreground truncate">{w.pixKey}</p>
+                          )}
                         </div>
-                        <Badge 
-                          variant="secondary" 
+                      </div>
+                      <div className="flex flex-col items-end gap-1 shrink-0 ml-2">
+                        <Badge
+                          variant="secondary"
                           className={`text-[10px] ${
-                            w.status === "pending" ? "bg-yellow-500/20 text-yellow-500" :
-                            w.status === "completed" ? "bg-green-500/20 text-green-500" :
-                            "bg-red-500/20 text-red-500"
+                            w.status === "pending"
+                              ? "bg-yellow-500/20 text-yellow-500"
+                              : w.status === "completed"
+                              ? "bg-green-500/20 text-green-500"
+                              : "bg-red-500/20 text-red-500"
                           }`}
                         >
                           {w.status === "pending" ? "Pendente" : w.status === "completed" ? "Aprovado" : "Rejeitado"}
                         </Badge>
+                        {w.createdAt && (
+                          <span className="text-[10px] text-muted-foreground">
+                            {new Date(w.createdAt).toLocaleDateString("pt-BR")}
+                          </span>
+                        )}
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </CardContent>
