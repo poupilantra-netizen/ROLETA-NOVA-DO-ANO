@@ -2171,21 +2171,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       }
       const updateData = validatedInput.data;
 
-      // SEGURANÇA: Bloquear mudanças de role para admin/manager sem token de recuperação
-      const sensitiveRoles = ["admin", "manager"];
-      if (updateData.role && sensitiveRoles.includes(updateData.role)) {
+      // SEGURANÇA: Bloquear mudanças de role para admin sem token de recuperação (manager liberado)
+      if (updateData.role && updateData.role === "admin") {
         const recoveryToken = req.headers["x-recovery-token"] as string;
         const ADMIN_RECOVERY_TOKEN = process.env.ADMIN_RECOVERY_TOKEN;
         
         if (!recoveryToken || recoveryToken !== ADMIN_RECOVERY_TOKEN) {
-          console.warn(`[SECURITY] Tentativa de promover usuário ${userId} para ${updateData.role} sem token de recuperação por ${admin.username}`);
+          console.warn(`[SECURITY] Tentativa de promover usuário ${userId} para admin sem token de recuperação por ${admin.username}`);
           return res.status(403).json({ 
-            message: "Token de recuperação necessário para promover usuários a roles privilegiados",
+            message: "Token de recuperação necessário para promover usuários a admin",
             requiresRecoveryToken: true
           });
         }
         
-        console.log(`[SECURITY] Admin ${admin.username} promoveu usuário ${userId} para ${updateData.role} com token de recuperação`);
+        console.log(`[SECURITY] Admin ${admin.username} promoveu usuário ${userId} para admin com token de recuperação`);
       }
 
       // SEGURANÇA: Bloquear mudanças de isAdmin
@@ -3447,23 +3446,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(400).json({ message: "Operação inválida" });
     }
     
-    // SEGURANÇA: Exigir recovery token para promover a gerente
-    const recoveryToken = req.headers['x-recovery-token'] as string;
-    const ADMIN_RECOVERY_TOKEN = process.env.ADMIN_RECOVERY_TOKEN;
-    
-    if (!ADMIN_RECOVERY_TOKEN) {
-      console.error("[SECURITY] ADMIN_RECOVERY_TOKEN não configurado");
-      return res.status(500).json({ message: "Sistema não configurado para esta operação" });
-    }
-    
-    if (!recoveryToken || recoveryToken !== ADMIN_RECOVERY_TOKEN) {
-      console.warn(`[SECURITY] Tentativa de promoção a gerente SEM recovery token válido por ${admin.username} (IP: ${req.ip})`);
-      return res.status(403).json({ 
-        message: "Token de recuperação obrigatório para esta operação",
-        requiresRecoveryToken: true 
-      });
-    }
-    
     const { commission } = req.body;
     if (typeof commission !== "number" || commission < 0 || commission > 100) {
       return res.status(400).json({ message: "Dados inválidos" });
@@ -3581,23 +3563,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     if (!userId) {
       console.warn(`[SECURITY] Tentativa de rebaixamento com ID inválido por ${admin.username}`);
       return res.status(400).json({ message: "Operação inválida" });
-    }
-
-    // SEGURANÇA: Exigir recovery token para rebaixar gerente
-    const recoveryToken = req.headers['x-recovery-token'] as string;
-    const ADMIN_RECOVERY_TOKEN = process.env.ADMIN_RECOVERY_TOKEN;
-    
-    if (!ADMIN_RECOVERY_TOKEN) {
-      console.error("[SECURITY] ADMIN_RECOVERY_TOKEN não configurado");
-      return res.status(500).json({ message: "Sistema não configurado para esta operação" });
-    }
-    
-    if (!recoveryToken || recoveryToken !== ADMIN_RECOVERY_TOKEN) {
-      console.warn(`[SECURITY] Tentativa de rebaixamento SEM recovery token válido por ${admin.username} (IP: ${req.ip})`);
-      return res.status(403).json({ 
-        message: "Token de recuperação obrigatório para esta operação",
-        requiresRecoveryToken: true 
-      });
     }
 
     // Delay anti-timing attack
