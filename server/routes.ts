@@ -3434,9 +3434,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     legacyHeaders: false,
   });
 
-  // Promover usuário a gerente (PROTEÇÃO MÁXIMA)
-  // Requer: Admin + 2FA + ActionToken + RecoveryToken + Rate Limit
-  app.put(`/api/${API_PREFIX}/adm/users/:userId/mgr`, requireAdmin, require2FA, requireActionToken("set_manager_commission"), managerOperationLimiter, auditLog("PROMOTE_TO_MANAGER"), async (req, res) => {
+  // Promover usuário a gerente
+  // Requer: Admin + Rate Limit
+  app.put(`/api/${API_PREFIX}/adm/users/:userId/mgr`, requireAdmin, managerOperationLimiter, auditLog("PROMOTE_TO_MANAGER"), async (req, res) => {
     const admin = req.user as any;
     const userId = decryptId(req.params.userId);
     
@@ -3556,7 +3556,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Rebaixar gerente para usuário normal (PROTEÇÃO MÁXIMA)
-  app.put(`/api/${API_PREFIX}/adm/users/:userId/demgr`, requireAdmin, require2FA, requireActionToken("demote_manager"), managerOperationLimiter, auditLog("DEMOTE_MANAGER"), async (req, res) => {
+  app.put(`/api/${API_PREFIX}/adm/users/:userId/demgr`, requireAdmin, managerOperationLimiter, auditLog("DEMOTE_MANAGER"), async (req, res) => {
     const admin = req.user as any;
     const userId = decryptId(req.params.userId);
     

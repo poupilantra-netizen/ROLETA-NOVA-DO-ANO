@@ -3118,9 +3118,10 @@ function ManagersView() {
 
   const handleSetManager = async (userId: number, commission: number) => {
     try {
-      const res = await fetch(ROUTES.admin.setManagerCommission(userId), {
+      const res = await fetch(ROUTES.admin.promoteManager(userId), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ commission }),
       });
       if (res.ok) {
