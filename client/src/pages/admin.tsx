@@ -3141,41 +3141,23 @@ function ManagersView() {
     const value = parseInt(commissionValue) || 0;
     if (value >= 0 && value <= 100) {
       try {
-        const res = await fetch(ROUTES.admin.setManagerCommission(managerId), {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ commission: value }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (res.ok) {
-          toast({ title: "Sucesso", description: "Comissão atualizada!" });
-          refetch();
-          setEditingId(null);
-        } else {
-          toast({ title: "Erro", description: json.message || "Falha ao atualizar comissão", variant: "destructive" });
-        }
+        await apiRequest("PUT", ROUTES.admin.setManagerCommission(managerId), { commission: value });
+        toast({ title: "Sucesso", description: "Comissão atualizada!" });
+        refetch();
+        setEditingId(null);
       } catch (e: any) {
-        toast({ title: "Erro", description: e.message, variant: "destructive" });
+        toast({ title: "Erro", description: e.message || "Falha ao atualizar comissão", variant: "destructive" });
       }
     }
   };
 
   const handleDemote = async (userId: number) => {
     try {
-      const res = await fetch(ROUTES.admin.demoteManager(userId), {
-        method: "PUT",
-        credentials: "include",
-      });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok) {
-        toast({ title: "Sucesso", description: "Gerente rebaixado para usuário." });
-        refetch();
-      } else {
-        toast({ title: "Erro", description: json.message || "Falha ao rebaixar gerente", variant: "destructive" });
-      }
+      await apiRequest("PUT", ROUTES.admin.demoteManager(userId));
+      toast({ title: "Sucesso", description: "Gerente rebaixado para usuário." });
+      refetch();
     } catch (e: any) {
-      toast({ title: "Erro", description: e.message, variant: "destructive" });
+      toast({ title: "Erro", description: e.message || "Falha ao rebaixar gerente", variant: "destructive" });
     }
   };
 
