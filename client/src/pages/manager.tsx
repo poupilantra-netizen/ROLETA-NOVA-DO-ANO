@@ -157,7 +157,7 @@ export default function ManagerPanel() {
 
   const updateCommissionMutation = useMutation({
     mutationFn: async ({ affiliateId, commission }: { affiliateId: string; commission: number }) => {
-      const response = await apiRequest("PUT", ROUTES.manager.affiliates + `/${affiliateId}/commission`, { commission });
+      const response = await apiRequest("PUT", ROUTES.manager.updateAffiliateCommission(affiliateId), { commission });
       return response.json();
     },
     onSuccess: () => {

@@ -3298,7 +3298,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
   };
 
   // Promover usuário a afiliado (gerente) - SEM 2FA para gerentes
-  app.post(`/api/${API_PREFIX}/m/promote/:userId`, requireAuth, requireManager, requireActionToken("promote_affiliate"), managerMutationLimiter, auditLog("MANAGER_PROMOTE_AFFILIATE"), async (req, res) => {
+  app.post(`/api/${API_PREFIX}/m/promote/:userId`, requireAuth, requireManager, managerMutationLimiter, auditLog("MANAGER_PROMOTE_AFFILIATE"), async (req, res) => {
     const manager = req.user as any;
     const managerData = (req as any).managerData;
     const userId = decryptId(req.params.userId);
@@ -3364,7 +3364,6 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     `/api/${API_PREFIX}/m/aff/:affiliateId/comm`,
     requireAuth,
     requireManager,
-    requireActionToken("update_affiliate_commission"),
     managerMutationLimiter,
     auditLog("MANAGER_UPDATE_AFFILIATE_COMMISSION"),
     async (req, res) => {
