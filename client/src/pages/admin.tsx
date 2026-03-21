@@ -3144,12 +3144,16 @@ function ManagersView() {
         const res = await fetch(ROUTES.admin.setManagerCommission(managerId), {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
+          credentials: "include",
           body: JSON.stringify({ commission: value }),
         });
+        const json = await res.json().catch(() => ({}));
         if (res.ok) {
-          toast({ title: "Sucesso", description: "Comissao atualizada!" });
+          toast({ title: "Sucesso", description: "Comissão atualizada!" });
           refetch();
           setEditingId(null);
+        } else {
+          toast({ title: "Erro", description: json.message || "Falha ao atualizar comissão", variant: "destructive" });
         }
       } catch (e: any) {
         toast({ title: "Erro", description: e.message, variant: "destructive" });
@@ -3159,10 +3163,16 @@ function ManagersView() {
 
   const handleDemote = async (userId: number) => {
     try {
-      const res = await fetch(ROUTES.admin.demoteManager(userId), { method: "PUT" });
+      const res = await fetch(ROUTES.admin.demoteManager(userId), {
+        method: "PUT",
+        credentials: "include",
+      });
+      const json = await res.json().catch(() => ({}));
       if (res.ok) {
-        toast({ title: "Sucesso", description: "Gerente rebaixado para usuario." });
+        toast({ title: "Sucesso", description: "Gerente rebaixado para usuário." });
         refetch();
+      } else {
+        toast({ title: "Erro", description: json.message || "Falha ao rebaixar gerente", variant: "destructive" });
       }
     } catch (e: any) {
       toast({ title: "Erro", description: e.message, variant: "destructive" });

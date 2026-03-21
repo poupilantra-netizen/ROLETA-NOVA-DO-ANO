@@ -3507,6 +3507,27 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({ admins });
   });
 
+  // Atualizar comissão de gerente existente (admin)
+  app.put(`/api/${API_PREFIX}/adm/users/:userId/mgr-comm`, requireAdmin, auditLog("UPDATE_MANAGER_COMMISSION"), async (req, res) => {
+    const userId = decryptId(req.params.userId);
+    if (!userId) return res.status(400).json({ message: "ID inválido" });
+
+    const { commission } = req.body;
+    if (typeof commission !== "number" || commission < 0 || commission > 100) {
+      return res.status(400).json({ message: "Comissão inválida" });
+    }
+
+    const [updated] = await db
+      .update(users)
+      .set({ managerCommission: commission })
+      .where(eq(users.id, userId))
+      .returning();
+
+    if (!updated) return res.status(404).json({ message: "Gerente não encontrado" });
+
+    res.json({ success: true, managerCommission: updated.managerCommission });
+  });
+
   // Listar todos os gerentes (admin) - Query otimizada
   app.get(ROUTES.admin.managers, requireAdmin, async (req, res) => {
     // Query otimizada - buscar gerentes com stats em uma única query
