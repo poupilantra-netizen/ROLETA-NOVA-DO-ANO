@@ -2947,7 +2947,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         WHERE d.is_skipped = false
         GROUP BY ac.affiliate_id
       ) comm ON comm.affiliate_id = u.id
-      WHERE u.manager_id = ${userData.id}
+      WHERE u.manager_id = ${userData.id} AND u.role = 'affiliate'
       ORDER BY u.created_at DESC
     `);
 
