@@ -59,6 +59,16 @@ interface ManagerStats {
     totalEarnings: number;
     createdAt: string;
   }>;
+  subManagers: Array<{
+    id: string;
+    username: string;
+    phone: string;
+    email: string | null;
+    managerCommission: number;
+    referralCode: string;
+    balanceAffiliate: number;
+    createdAt: string;
+  }>;
   potentialAffiliates: Array<{
     id: string;
     username: string;
@@ -68,6 +78,7 @@ interface ManagerStats {
   }>;
   stats: {
     totalAffiliates: number;
+    totalSubManagers: number;
     totalEarnings: number;
     totalDistributed: number;
     totalWithdrawn: number;
@@ -85,8 +96,11 @@ export default function ManagerPanel() {
   const [copied, setCopied] = useState(false);
   const [promoteDialog, setPromoteDialog] = useState<{ open: boolean; userId: string; username: string }>({ open: false, userId: "", username: "" });
   const [promoteCommission, setPromoteCommission] = useState(50);
+  const [promoteRole, setPromoteRole] = useState<"affiliate" | "manager">("affiliate");
   const [editDialog, setEditDialog] = useState<{ open: boolean; affiliateId: string; username: string; currentCommission: number }>({ open: false, affiliateId: "", username: "", currentCommission: 0 });
   const [newCommission, setNewCommission] = useState(50);
+  const [editSubMgrDialog, setEditSubMgrDialog] = useState<{ open: boolean; subMgrId: string; username: string; currentCommission: number }>({ open: false, subMgrId: "", username: "", currentCommission: 0 });
+  const [newSubMgrCommission, setNewSubMgrCommission] = useState(50);
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawPixKey, setWithdrawPixKey] = useState("");
   const [withdrawPassword, setWithdrawPassword] = useState("");
@@ -134,14 +148,14 @@ export default function ManagerPanel() {
   });
 
   const promoteMutation = useMutation({
-    mutationFn: async ({ userId, commission }: { userId: string; commission: number }) => {
-      const response = await apiRequest("POST", ROUTES.manager.promoteAffiliate(userId), { commission });
+    mutationFn: async ({ userId, commission, role }: { userId: string; commission: number; role: string }) => {
+      const response = await apiRequest("POST", ROUTES.manager.promoteAffiliate(userId), { commission, role });
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (_, vars) => {
       toast({
         title: "Sucesso",
-        description: "Usuario promovido a afiliado!",
+        description: vars.role === "manager" ? "Usuario promovido a sub-gerente!" : "Usuario promovido a afiliado!",
       });
       queryClient.invalidateQueries({ queryKey: [ROUTES.manager.stats] });
       setPromoteDialog({ open: false, userId: "", username: "" });
@@ -152,6 +166,21 @@ export default function ManagerPanel() {
         description: error.message || "Erro ao promover usuario",
         variant: "destructive",
       });
+    },
+  });
+
+  const updateSubMgrCommissionMutation = useMutation({
+    mutationFn: async ({ subMgrId, commission }: { subMgrId: string; commission: number }) => {
+      const response = await apiRequest("PUT", ROUTES.manager.updateSubManagerCommission(subMgrId), { commission });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Sucesso", description: "Comissao do sub-gerente atualizada!" });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.manager.stats] });
+      setEditSubMgrDialog({ open: false, subMgrId: "", username: "", currentCommission: 0 });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro", description: error.message || "Erro ao atualizar comissao", variant: "destructive" });
     },
   });
 
@@ -503,12 +532,68 @@ export default function ManagerPanel() {
                           className="shrink-0"
                           onClick={() => {
                             setPromoteCommission(50);
+                            setPromoteRole("affiliate");
                             setPromoteDialog({ open: true, userId: potential.id, username: potential.username });
                           }}
                           data-testid={`button-promote-${potential.id}`}
                         >
                           <UserPlus className="h-4 w-4 sm:mr-1" />
                           <span className="hidden sm:inline">Promover</span>
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Sub-managers List */}
+          {stats?.subManagers && stats.subManagers.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 px-1">
+                <Users className="h-4 w-4 text-amber-500" />
+                <h2 className="text-sm font-semibold text-muted-foreground">
+                  Meus Sub-gerentes ({stats.subManagers.length})
+                </h2>
+              </div>
+              <div className="space-y-2">
+                {stats.subManagers.map((subMgr) => (
+                  <Card key={subMgr.id} className="bg-card/90 backdrop-blur border-amber-500/20">
+                    <CardContent className="p-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
+                          <span className="text-sm font-bold text-amber-500">
+                            {subMgr.username.charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-medium text-sm">{subMgr.username}</p>
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-amber-500/50 text-amber-500">
+                              {subMgr.managerCommission}%
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                            <span>Cod: {subMgr.referralCode}</span>
+                          </div>
+                        </div>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="shrink-0"
+                          onClick={() => {
+                            setNewSubMgrCommission(subMgr.managerCommission);
+                            setEditSubMgrDialog({
+                              open: true,
+                              subMgrId: subMgr.id,
+                              username: subMgr.username,
+                              currentCommission: subMgr.managerCommission,
+                            });
+                          }}
+                          data-testid={`button-edit-submgr-${subMgr.id}`}
+                        >
+                          <ChevronRight className="h-5 w-5" />
                         </Button>
                       </div>
                     </CardContent>
@@ -592,25 +677,55 @@ export default function ManagerPanel() {
         <Dialog open={promoteDialog.open} onOpenChange={(open) => setPromoteDialog({ ...promoteDialog, open })}>
           <DialogContent className="max-w-[90vw] sm:max-w-md rounded-lg">
             <DialogHeader>
-              <DialogTitle>Promover a Afiliado</DialogTitle>
+              <DialogTitle>Promover Usuario</DialogTitle>
               <DialogDescription>
-                Defina a comissao para {promoteDialog.username}
+                Defina o papel e a comissao para {promoteDialog.username}
               </DialogDescription>
             </DialogHeader>
-            <div className="py-4">
-              <label className="text-sm font-medium">Comissao (%)</label>
-              <Input
-                type="number"
-                min={0}
-                max={100}
-                value={promoteCommission}
-                onChange={(e) => setPromoteCommission(parseInt(e.target.value) || 0)}
-                className="mt-2 h-12 text-lg text-center"
-                data-testid="input-promote-commission"
-              />
-              <p className="text-xs text-muted-foreground mt-2 text-center">
-                Porcentagem da sua comissao ({stats?.manager.managerCommission}%) repassada ao afiliado
-              </p>
+            <div className="py-4 space-y-4">
+              <div>
+                <label className="text-sm font-medium">Papel</label>
+                <div className="flex gap-2 mt-2">
+                  <Button
+                    type="button"
+                    variant={promoteRole === "affiliate" ? "default" : "outline"}
+                    className="flex-1"
+                    onClick={() => setPromoteRole("affiliate")}
+                    data-testid="button-role-affiliate"
+                  >
+                    Afiliado
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={promoteRole === "manager" ? "default" : "outline"}
+                    className="flex-1"
+                    onClick={() => setPromoteRole("manager")}
+                    data-testid="button-role-manager"
+                  >
+                    Sub-gerente
+                  </Button>
+                </div>
+                {promoteRole === "manager" && (
+                  <p className="text-xs text-amber-500 mt-1.5">
+                    Sub-gerentes podem convidar e gerenciar seus proprios afiliados.
+                  </p>
+                )}
+              </div>
+              <div>
+                <label className="text-sm font-medium">Comissao (%)</label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={stats?.manager.managerCommission || 100}
+                  value={promoteCommission}
+                  onChange={(e) => setPromoteCommission(parseInt(e.target.value) || 0)}
+                  className="mt-2 h-12 text-lg text-center"
+                  data-testid="input-promote-commission"
+                />
+                <p className="text-xs text-muted-foreground mt-2 text-center">
+                  Teto maximo: {stats?.manager.managerCommission}%
+                </p>
+              </div>
             </div>
             <DialogFooter className="flex-col sm:flex-row gap-2">
               <Button 
@@ -621,7 +736,7 @@ export default function ManagerPanel() {
                 Cancelar
               </Button>
               <Button
-                onClick={() => promoteMutation.mutate({ userId: promoteDialog.userId, commission: promoteCommission })}
+                onClick={() => promoteMutation.mutate({ userId: promoteDialog.userId, commission: promoteCommission, role: promoteRole })}
                 disabled={promoteMutation.isPending}
                 className="w-full sm:w-auto"
                 data-testid="button-confirm-promote"
@@ -678,6 +793,57 @@ export default function ManagerPanel() {
                 data-testid="button-confirm-edit"
               >
                 {updateCommissionMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <Check className="h-4 w-4 mr-2" />
+                    Salvar
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit Sub-Manager Commission Dialog */}
+        <Dialog open={editSubMgrDialog.open} onOpenChange={(open) => setEditSubMgrDialog({ ...editSubMgrDialog, open })}>
+          <DialogContent className="max-w-[90vw] sm:max-w-md rounded-lg">
+            <DialogHeader>
+              <DialogTitle>Comissao do Sub-gerente</DialogTitle>
+              <DialogDescription>
+                Alterar comissao de {editSubMgrDialog.username}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <label className="text-sm font-medium">Nova Comissao (%)</label>
+              <Input
+                type="number"
+                min={0}
+                max={stats?.manager.managerCommission || 100}
+                value={newSubMgrCommission}
+                onChange={(e) => setNewSubMgrCommission(parseInt(e.target.value) || 0)}
+                className="mt-2 h-12 text-lg text-center"
+                data-testid="input-submgr-commission"
+              />
+              <p className="text-xs text-muted-foreground mt-2 text-center">
+                Atual: {editSubMgrDialog.currentCommission}% | Maximo: {stats?.manager.managerCommission}%
+              </p>
+            </div>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setEditSubMgrDialog({ open: false, subMgrId: "", username: "", currentCommission: 0 })}
+                className="w-full sm:w-auto"
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => updateSubMgrCommissionMutation.mutate({ subMgrId: editSubMgrDialog.subMgrId, commission: newSubMgrCommission })}
+                disabled={updateSubMgrCommissionMutation.isPending}
+                className="w-full sm:w-auto"
+                data-testid="button-confirm-edit-submgr"
+              >
+                {updateSubMgrCommissionMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <>

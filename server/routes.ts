@@ -930,228 +930,32 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           }
         }
 
-        if (
-          affiliate &&
-          (affiliate.role === "affiliate" || affiliate.role === "manager") &&
-          affiliate.affiliateCommission > 0
-        ) {
+        if (affiliate && (affiliate.role === "affiliate" || affiliate.role === "manager")) {
           // ✅ VERIFICAR MODO CPA - Se ativo, só conta primeiro depósito (FTD)
           let shouldProcessCommission = true;
-          
-          if (affiliate.cpaMode) {
-            // Verificar se este usuário já tem depósitos anteriores completados
+
+          if (affiliate.cpaMode && affiliate.role === "affiliate") {
             const previousDeposits = await db
               .select({ count: count() })
               .from(deposits)
-              .where(
-                and(
-                  eq(deposits.userId, userData.id),
-                  eq(deposits.status, "completed")
-                )
-              );
-            
+              .where(and(eq(deposits.userId, userData.id), eq(deposits.status, "completed")));
             const depositCount = previousDeposits[0]?.count || 0;
-            
-            // Se já tem mais de 1 depósito (o atual já foi inserido), não processa comissão
             if (depositCount > 1) {
               shouldProcessCommission = false;
-              console.log("⏭️ Modo CPA ativo - Usuário já fez FTD, comissão não processada:", {
-                afiliado: affiliate.username,
-                usuario: userData.username,
-                depositosAnteriores: depositCount - 1,
-              });
-            } else {
-              console.log("💰 Modo CPA ativo - Primeiro depósito (FTD) detectado:", {
+              console.log("⏭️ Modo CPA ativo - comissão não processada:", {
                 afiliado: affiliate.username,
                 usuario: userData.username,
               });
             }
           }
-          
+
           if (shouldProcessCommission) {
-          // ✅ AFILIADO com comissão - verificar se tem gerente
-          let manager = null;
-          if (affiliate.managerId) {
-            [manager] = await db
-              .select()
-              .from(users)
-              .where(eq(users.id, affiliate.managerId));
-          }
-
-          if (
-            manager &&
-            manager.role === "manager" &&
-            manager.managerCommission > 0
-          ) {
-            // ✅ TEM GERENTE - Distribuição em 3 níveis
-            // NOVA LÓGICA: Afiliado recebe % do valor TOTAL do depósito
-            // Exemplo: Admin define 80% pro gerente, gerente define 60% pro afiliado
-            // - Afiliado: 60% do depósito
-            // - Gerente: 80% - 60% = 20% do depósito
-            // - Admin: 100% - 80% = 20% do depósito
-            const managerRate = manager.managerCommission; // Ex: 80 (teto que gerente administra)
-            let affiliateRate = affiliate.affiliateCommission; // Ex: 60 (% direto do depósito)
-
-            // Garantir que afiliado não receba mais que o teto do gerente
-            if (affiliateRate > managerRate) {
-              affiliateRate = managerRate;
-            }
-
-            // Calcular valores (todas as % são do valor TOTAL do depósito)
-            const affiliateAmount = Math.floor(amount * (affiliateRate / 100)); // 60% de R$100 = R$60
-            const managerAmount = Math.floor(
-              amount * ((managerRate - affiliateRate) / 100),
-            ); // (80-60)% = R$20
-            const adminAmount = amount - affiliateAmount - managerAmount; // R$100 - R$60 - R$20 = R$20
-
             try {
-              console.log("📊 [DEBUG] Valores calculados:", {
-                affiliateId: affiliate.id,
-                affiliateName: affiliate.username,
-                affiliateAmount,
-                managerId: manager.id,
-                managerName: manager.username,
-                managerAmount,
-                adminAmount,
-              });
-
               await db.transaction(async (tx) => {
-                // Creditar ao afiliado
-                if (affiliateAmount > 0) {
-                  await tx
-                    .update(users)
-                    .set({
-                      balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${affiliateAmount}`,
-                    })
-                    .where(eq(users.id, affiliate.id));
-                  console.log(
-                    `✅ Afiliado ${affiliate.username} creditado: R$ ${(affiliateAmount / 100).toFixed(2)}`,
-                  );
-                }
-
-                // Creditar ao gerente (somente se > 0)
-                if (managerAmount > 0) {
-                  await tx
-                    .update(users)
-                    .set({
-                      balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${managerAmount}`,
-                    })
-                    .where(eq(users.id, manager.id));
-                  console.log(
-                    `✅ Gerente ${manager.username} creditado: R$ ${(managerAmount / 100).toFixed(2)}`,
-                  );
-                } else {
-                  console.log(
-                    `⚠️ Gerente ${manager.username} não recebe nada (managerAmount = 0)`,
-                  );
-                }
-
-                // Registrar comissão do afiliado
-                await tx.insert(affiliateCommissions).values({
-                  affiliateId: affiliate.id,
-                  referredUserId: userData.id,
-                  depositId: transaction.id,
-                  depositAmount: amount,
-                  commissionRate: affiliateRate,
-                  commissionAmount: affiliateAmount,
-                });
-
-                // Registrar comissão do gerente
-                await tx.insert(managerCommissions).values({
-                  managerId: manager.id,
-                  affiliateId: affiliate.id,
-                  userId: userData.id,
-                  depositId: transaction.id,
-                  depositAmount: amount,
-                  managerRate,
-                  affiliateRate,
-                  managerAmount,
-                  affiliateAmount,
-                  adminAmount,
-                });
-              });
-
-              console.log(
-                "💰 Comissões distribuídas (3 níveis - nova lógica):",
-                {
-                  deposito: `R$ ${(amount / 100).toFixed(2)}`,
-                  afiliado: `${affiliate.username}: R$ ${(affiliateAmount / 100).toFixed(2)} (${affiliateRate}%)`,
-                  gerente: `${manager.username}: R$ ${(managerAmount / 100).toFixed(2)} (${managerRate - affiliateRate}%)`,
-                  admin: `R$ ${(adminAmount / 100).toFixed(2)} (${100 - managerRate}%)`,
-                },
-              );
-            } catch (commissionError) {
-              console.error(
-                "⚠️ Erro ao creditar comissão hierárquica:",
-                commissionError,
-              );
-            }
-          } else {
-            // ✅ SEM GERENTE - Distribuição normal (2 níveis)
-            const commissionAmount = Math.floor(
-              amount * (affiliate.affiliateCommission / 100),
-            );
-
-            if (commissionAmount > 0) {
-              try {
-                await db.transaction(async (tx) => {
-                  await tx
-                    .update(users)
-                    .set({
-                      balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
-                    })
-                    .where(eq(users.id, affiliate.id));
-
-                  await tx.insert(affiliateCommissions).values({
-                    affiliateId: affiliate.id,
-                    referredUserId: userData.id,
-                    depositId: transaction.id,
-                    depositAmount: amount,
-                    commissionRate: affiliate.affiliateCommission,
-                    commissionAmount,
-                  });
-                });
-
-                console.log("💰 Comissão afiliado (sem gerente):", {
-                  afiliado: affiliate.username,
-                  taxa: `${affiliate.affiliateCommission}%`,
-                  comissao: `R$ ${(commissionAmount / 100).toFixed(2)}`,
-                });
-              } catch (commissionError) {
-                console.error("⚠️ Erro ao creditar comissão:", commissionError);
-              }
-            }
-          }
-          } // Fim do if (shouldProcessCommission)
-        } else if (
-          affiliate &&
-          affiliate.role === "manager" &&
-          affiliate.managerCommission > 0
-        ) {
-          // ✅ Usuário foi indicado diretamente pelo gerente (sem afiliado intermediário)
-          const commissionAmount = Math.floor(
-            amount * (affiliate.managerCommission / 100),
-          );
-
-          if (commissionAmount > 0) {
-            try {
-              await db
-                .update(users)
-                .set({
-                  balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
-                })
-                .where(eq(users.id, affiliate.id));
-
-              console.log("💰 Comissão gerente direto:", {
-                gerente: affiliate.username,
-                taxa: `${affiliate.managerCommission}%`,
-                comissao: `R$ ${(commissionAmount / 100).toFixed(2)}`,
+                await processNLevelCommissions(tx, affiliate, userData, transaction.id, amount);
               });
             } catch (commissionError) {
-              console.error(
-                "⚠️ Erro ao creditar comissão gerente:",
-                commissionError,
-              );
+              console.error("⚠️ Erro ao processar comissões N-nível:", commissionError);
             }
           }
         }
@@ -1899,110 +1703,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         }
 
         if (shouldSkip) {
-          console.log("⏭️  Comissão PULADA (aprovação manual) — apenas admin contabiliza:", {
+          console.log("⏭️  Comissão PULADA (aprovação manual):", {
             afiliado: affiliate.username,
             depositId: deposit.id,
-            motivoSkip: deposit.isSkipped ? "depósito já marcado como skip" : `skipRatio:${affiliate.skipRatio}`,
+            motivo: deposit.isSkipped ? "depósito já marcado como skip" : `skipRatio:${affiliate.skipRatio}`,
           });
-        } else if (affiliate.role === "affiliate" && affiliate.affiliateCommission > 0) {
-          // ✅ AFILIADO COM GERENTE - distribuição 3 níveis
-          let manager = null;
-          if (affiliate.managerId) {
-            const [mgr] = await db
-              .select()
-              .from(users)
-              .where(eq(users.id, affiliate.managerId));
-            manager = mgr;
-          }
-
-          if (manager && manager.role === "manager" && manager.managerCommission > 0) {
-            const managerRate = manager.managerCommission;
-            let affiliateRate = affiliate.affiliateCommission;
-            if (affiliateRate > managerRate) affiliateRate = managerRate;
-
-            const affiliateAmount = Math.floor(deposit.amount * (affiliateRate / 100));
-            const managerAmount = Math.floor(deposit.amount * ((managerRate - affiliateRate) / 100));
-
+        } else if (affiliate.role === "affiliate" || affiliate.role === "manager") {
+          try {
             await db.transaction(async (tx) => {
-              if (affiliateAmount > 0) {
-                await tx.update(users).set({
-                  balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${affiliateAmount}`,
-                }).where(eq(users.id, affiliate.id));
-
-                await tx.insert(affiliateCommissions).values({
-                  affiliateId: affiliate.id,
-                  referredUserId: depositUser.id,
-                  depositId: deposit.id,
-                  depositAmount: deposit.amount,
-                  commissionRate: affiliateRate,
-                  commissionAmount: affiliateAmount,
-                });
-              }
-
-              if (managerAmount > 0) {
-                await tx.update(users).set({
-                  balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${managerAmount}`,
-                }).where(eq(users.id, manager.id));
-              }
-
-              await tx.insert(managerCommissions).values({
-                managerId: manager.id,
-                affiliateId: affiliate.id,
-                referredUserId: depositUser.id,
-                depositId: deposit.id,
-                depositAmount: deposit.amount,
-                managerRate,
-                affiliateRate,
-                affiliateAmount,
-                managerAmount,
-              });
+              await processNLevelCommissions(tx, affiliate, depositUser, deposit.id, deposit.amount);
             });
-
-            console.log("💰 Comissões creditadas (aprovação manual, 3 níveis):", {
-              afiliado: `${affiliate.username}: R$ ${(affiliateAmount / 100).toFixed(2)}`,
-              gerente: `${manager.username}: R$ ${(managerAmount / 100).toFixed(2)}`,
-            });
-          } else {
-            // ✅ AFILIADO SEM GERENTE - distribuição 2 níveis
-            const commissionAmount = Math.floor(deposit.amount * (affiliate.affiliateCommission / 100));
-
-            if (commissionAmount > 0) {
-              await db.transaction(async (tx) => {
-                await tx.update(users).set({
-                  balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
-                }).where(eq(users.id, affiliate.id));
-
-                await tx.insert(affiliateCommissions).values({
-                  affiliateId: affiliate.id,
-                  referredUserId: depositUser.id,
-                  depositId: deposit.id,
-                  depositAmount: deposit.amount,
-                  commissionRate: affiliate.affiliateCommission,
-                  commissionAmount,
-                });
-              });
-
-              console.log("💰 Comissão creditada (aprovação manual, 2 níveis):", {
-                afiliado: affiliate.username,
-                taxa: `${affiliate.affiliateCommission}%`,
-                valor: `R$ ${(commissionAmount / 100).toFixed(2)}`,
-              });
-            }
-          }
-        } else if (affiliate.role === "manager" && affiliate.managerCommission > 0) {
-          // ✅ INDICADO DIRETAMENTE PELO GERENTE (sem afiliado intermediário)
-          const commissionAmount = Math.floor(deposit.amount * (affiliate.managerCommission / 100));
-
-          if (commissionAmount > 0) {
-            await db.update(users).set({
-              balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
-            }).where(eq(users.id, affiliate.id));
-
-            console.log("💰 Comissão gerente direto (aprovação manual):", {
-              gerente: affiliate.username,
-              taxa: `${affiliate.managerCommission}%`,
-              valor: `R$ ${(commissionAmount / 100).toFixed(2)}`,
-            });
+          } catch (commissionError) {
+            console.error("⚠️ Erro ao processar comissões N-nível (aprovação manual):", commissionError);
           }
         }
       }
@@ -3283,6 +2995,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .from(users)
       .where(and(eq(users.referredBy, referralCode), eq(users.role, "user")));
 
+    // Sub-gerentes vinculados a este gerente
+    const subManagers = await db
+      .select()
+      .from(users)
+      .where(and(eq(users.managerId, userData.id), eq(users.role, "manager")));
+
     // Total sacado pelo gerente (saques aprovados)
     const managerWithdrawnResult = await db
       .select({ total: sum(withdrawals.amount) })
@@ -3303,6 +3021,16 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         balanceAffiliate: userData.balanceAffiliate,
       },
       affiliates: affiliatesWithStats,
+      subManagers: subManagers.map((u) => ({
+        id: u.id,
+        username: u.username,
+        phone: u.phone,
+        email: u.email,
+        managerCommission: u.managerCommission,
+        referralCode: u.referralCode || `MGR-${u.id}`,
+        balanceAffiliate: u.balanceAffiliate,
+        createdAt: u.createdAt,
+      })),
       potentialAffiliates: potentialAffiliates.map((u) => ({
         id: u.id,
         username: u.username,
@@ -3312,6 +3040,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       })),
       stats: {
         totalAffiliates: affiliatesWithStats.length,
+        totalSubManagers: subManagers.length,
         totalEarnings: Number(managerEarnings[0]?.total) || 0,
         totalDistributed: Number(affiliateTotalDistributed[0]?.total) || 0,
         totalWithdrawn: Number(managerWithdrawnResult[0]?.total) || 0,
@@ -3363,6 +3092,92 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     legacyHeaders: false,
   });
 
+  // ─── HELPER: distribuição de comissões em N níveis ────────────────────────
+  async function processNLevelCommissions(
+    dbOrTx: any,
+    affiliateUser: any,
+    depositUser: any,
+    depositId: number,
+    depositAmount: number,
+  ): Promise<void> {
+    type ChainLink = { user: any; rate: number; isAffiliate: boolean };
+    const chain: ChainLink[] = [];
+
+    if (affiliateUser.role === "affiliate" && affiliateUser.affiliateCommission > 0) {
+      chain.push({ user: affiliateUser, rate: affiliateUser.affiliateCommission, isAffiliate: true });
+    } else if (affiliateUser.role === "manager" && affiliateUser.managerCommission > 0) {
+      chain.push({ user: affiliateUser, rate: affiliateUser.managerCommission, isAffiliate: false });
+    } else {
+      return;
+    }
+
+    // Subir na cadeia de gerentes (limitado a 10 níveis para evitar loops)
+    let currentManagerId = affiliateUser.managerId;
+    const visited = new Set<number>([affiliateUser.id]);
+    let depth = 0;
+    while (currentManagerId && !visited.has(currentManagerId) && depth < 10) {
+      visited.add(currentManagerId);
+      depth++;
+      const [mgr] = await dbOrTx.select().from(users).where(eq(users.id, currentManagerId));
+      if (!mgr || mgr.role !== "manager" || mgr.managerCommission <= 0) break;
+      chain.push({ user: mgr, rate: mgr.managerCommission, isAffiliate: false });
+      currentManagerId = mgr.managerId;
+    }
+
+    const topRate = chain[chain.length - 1].rate;
+    const adminAmount = Math.floor(depositAmount * ((100 - topRate) / 100));
+
+    for (let i = 0; i < chain.length; i++) {
+      const myRate = chain[i].rate;
+      const lowerRate = i === 0 ? 0 : chain[i - 1].rate;
+      const spread = myRate - lowerRate;
+      const amount = Math.floor(depositAmount * (spread / 100));
+
+      if (amount <= 0) continue;
+
+      await dbOrTx.update(users).set({
+        balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${amount}`,
+      }).where(eq(users.id, chain[i].user.id));
+
+      if (chain[i].isAffiliate) {
+        await dbOrTx.insert(affiliateCommissions).values({
+          affiliateId: chain[i].user.id,
+          referredUserId: depositUser.id,
+          depositId,
+          depositAmount,
+          commissionRate: myRate,
+          commissionAmount: amount,
+        });
+      } else {
+        const lowerUser = i > 0 ? chain[i - 1].user : chain[i].user;
+        await dbOrTx.insert(managerCommissions).values({
+          managerId: chain[i].user.id,
+          affiliateId: lowerUser.id,
+          userId: depositUser.id,
+          depositId,
+          depositAmount,
+          managerRate: myRate,
+          affiliateRate: lowerRate,
+          managerAmount: amount,
+          affiliateAmount: Math.floor(depositAmount * (lowerRate / 100)),
+          adminAmount,
+        });
+      }
+    }
+
+    console.log("💰 Comissões N-nível:", {
+      deposito: `R$ ${(depositAmount / 100).toFixed(2)}`,
+      cadeia: chain.map((l, i) => ({
+        nivel: l.isAffiliate ? "afiliado" : "gerente",
+        usuario: l.user.username,
+        taxa: `${l.rate}%`,
+        ganho: `R$ ${(Math.floor(depositAmount * ((l.rate - (i > 0 ? chain[i - 1].rate : 0)) / 100)) / 100).toFixed(2)}`,
+      })),
+      admin: `R$ ${(adminAmount / 100).toFixed(2)}`,
+    });
+  }
+  // ──────────────────────────────────────────────────────────────────────────
+
   // Middleware para verificar se é gerente válido
   const requireManager = async (req: Request, res: Response, next: NextFunction) => {
     const user = req.user as any;
@@ -3390,10 +3205,20 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     }
 
     try {
-      const { commission } = req.body;
+      const { commission, role: targetRole = "affiliate" } = req.body;
 
       if (commission === undefined || commission < 0 || commission > 100) {
         return res.status(400).json({ message: "Dados inválidos" });
+      }
+      if (!["affiliate", "manager"].includes(targetRole)) {
+        return res.status(400).json({ message: "Papel inválido" });
+      }
+
+      // Sub-gerente não pode ter comissão maior que o gerente pai
+      if (targetRole === "manager" && commission > managerData.managerCommission) {
+        return res.status(400).json({
+          message: `Comissão do sub-gerente não pode exceder o teto do gerente (${managerData.managerCommission}%)`,
+        });
       }
 
       const [userToPromote] = await db
@@ -3416,29 +3241,91 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       // Delay anti-timing attack
       await new Promise(resolve => setTimeout(resolve, 100 + Math.random() * 200));
 
-      const affiliateCode = `AFF-${userId}`;
+      let updateFields: any;
+      if (targetRole === "manager") {
+        // Promover a sub-gerente
+        const mgrCode = `MGR-${userId}`;
+        updateFields = {
+          role: "manager",
+          managerCommission: commission,
+          affiliateCommission: 0,
+          managerId: managerData.id,
+          referralCode: mgrCode,
+        };
+      } else {
+        // Promover a afiliado (padrão)
+        const affiliateCode = `AFF-${userId}`;
+        updateFields = {
+          role: "affiliate",
+          affiliateCommission: commission,
+          managerCommission: 0,
+          managerId: managerData.id,
+          referralCode: affiliateCode,
+        };
+      }
 
       const [updatedUser] = await db
         .update(users)
-        .set({
-          role: "affiliate",
-          affiliateCommission: commission,
-          managerId: managerData.id,
-          referralCode: affiliateCode,
-        })
+        .set(updateFields)
         .where(eq(users.id, userId))
         .returning();
 
       console.log(
-        `🔒 [CRITICAL] Gerente ${managerData.username} (ID: ${managerData.id}, IP: ${req.ip}) promoveu ${updatedUser.username} (ID: ${userId}) a AFILIADO (${commission}%)`,
+        `🔒 [CRITICAL] Gerente ${managerData.username} (ID: ${managerData.id}, IP: ${req.ip}) promoveu ${updatedUser.username} (ID: ${userId}) a ${targetRole.toUpperCase()} (${commission}%)`,
       );
 
       res.json(sanitizeResponse(updatedUser));
     } catch (error: any) {
-      console.error("❌ Erro ao promover afiliado:", error);
+      console.error("❌ Erro ao promover:", error);
       res.status(400).json({ message: error.message });
     }
   });
+
+  // Atualizar comissão de sub-gerente (gerente pai)
+  app.put(
+    `/api/${API_PREFIX}/m/sub-mgr/:subMgrId/comm`,
+    requireAuth,
+    requireManager,
+    managerMutationLimiter,
+    auditLog("MANAGER_UPDATE_SUBMANAGER_COMMISSION"),
+    async (req, res) => {
+      const managerData = (req as any).managerData;
+      const subMgrId = decryptId(req.params.subMgrId);
+
+      if (!subMgrId) {
+        return res.status(400).json({ message: "Operação inválida" });
+      }
+
+      try {
+        const { commission } = req.body;
+
+        if (commission === undefined || commission < 0 || commission > managerData.managerCommission) {
+          return res.status(400).json({
+            message: `Comissão deve estar entre 0 e ${managerData.managerCommission}%`,
+          });
+        }
+
+        const [subMgr] = await db.select().from(users).where(eq(users.id, subMgrId));
+
+        if (!subMgr || subMgr.managerId !== managerData.id || subMgr.role !== "manager") {
+          return res.status(403).json({ message: "Sub-gerente não encontrado ou não pertence a você" });
+        }
+
+        const [updated] = await db
+          .update(users)
+          .set({ managerCommission: commission })
+          .where(eq(users.id, subMgrId))
+          .returning();
+
+        console.log(`✅ Gerente ${managerData.username} atualizou comissão de sub-gerente ${subMgr.username} para ${commission}%`);
+
+        res.json(sanitizeResponse(updated));
+      } catch (error: any) {
+        console.error("❌ Erro ao atualizar comissão sub-gerente:", error);
+        res.status(400).json({ message: error.message });
+      }
+    }
+  );
 
   // Atualizar comissão de afiliado (gerente) - SEM 2FA para gerentes
   app.put(
@@ -4169,145 +4056,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               }
 
               // ✅ PROCESSAR COMISSÃO APENAS SE NÃO PULADO
-              if (!shouldSkip && affiliate.affiliateCommission > 0) {
-                // Verificar se afiliado tem gerente
-                let manager = null;
-                if (affiliate.managerId) {
-                  const [mgr] = await db
-                    .select()
-                    .from(users)
-                    .where(eq(users.id, affiliate.managerId));
-                  manager = mgr;
+              if (!shouldSkip) {
+                try {
+                  await processNLevelCommissions(db, affiliate, userData, deposit.id, amountInCents);
+                } catch (commissionError) {
+                  console.error("⚠️ [WEBHOOK] Erro ao processar comissões N-nível:", commissionError);
                 }
-
-                if (
-                  manager &&
-                  manager.role === "manager" &&
-                  manager.managerCommission > 0
-                ) {
-                  // ✅ TEM GERENTE - Distribuição em 3 níveis (NOVA LÓGICA)
-                  const managerRate = manager.managerCommission;
-                  let affiliateRate = affiliate.affiliateCommission;
-
-                  // Garantir que afiliado não receba mais que o teto do gerente
-                  if (affiliateRate > managerRate) {
-                    affiliateRate = managerRate;
-                  }
-
-                  // Calcular valores (todas as % são do valor TOTAL do depósito)
-                  const affiliateAmount = Math.floor(
-                    amountInCents * (affiliateRate / 100),
-                  );
-                  const managerAmount = Math.floor(
-                    amountInCents * ((managerRate - affiliateRate) / 100),
-                  );
-                  const adminAmount =
-                    amountInCents - affiliateAmount - managerAmount;
-
-                  console.log("📊 [WEBHOOK] Valores calculados (3 níveis):", {
-                    deposito: `R$ ${(amountInCents / 100).toFixed(2)}`,
-                    affiliateRate,
-                    managerRate,
-                    affiliateAmount,
-                    managerAmount,
-                    adminAmount,
-                  });
-
-                  // Creditar afiliado
-                  if (affiliateAmount > 0) {
-                    await db
-                      .update(users)
-                      .set({
-                        balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${affiliateAmount}`,
-                      })
-                      .where(eq(users.id, affiliate.id));
-                    console.log(
-                      `✅ [WEBHOOK] Afiliado ${affiliate.username} creditado: R$ ${(affiliateAmount / 100).toFixed(2)} (${affiliateRate}%)`,
-                    );
-                  }
-
-                  // Creditar gerente
-                  if (managerAmount > 0) {
-                    await db
-                      .update(users)
-                      .set({
-                        balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${managerAmount}`,
-                      })
-                      .where(eq(users.id, manager.id));
-                    console.log(
-                      `✅ [WEBHOOK] Gerente ${manager.username} creditado: R$ ${(managerAmount / 100).toFixed(2)} (${managerRate - affiliateRate}%)`,
-                    );
-                  } else {
-                    console.log(
-                      `⚠️ [WEBHOOK] Gerente ${manager.username} não recebe (affiliateRate >= managerRate)`,
-                    );
-                  }
-
-                  // Registrar comissão do afiliado
-                  await db.insert(affiliateCommissions).values({
-                    affiliateId: affiliate.id,
-                    referredUserId: userData.id,
-                    depositId: deposit.id,
-                    depositAmount: amountInCents,
-                    commissionRate: affiliateRate,
-                    commissionAmount: affiliateAmount,
-                  });
-
-                  // Registrar comissão do gerente
-                  await db.insert(managerCommissions).values({
-                    managerId: manager.id,
-                    affiliateId: affiliate.id,
-                    userId: userData.id,
-                    depositId: deposit.id,
-                    depositAmount: amountInCents,
-                    managerRate,
-                    affiliateRate,
-                    managerAmount,
-                    affiliateAmount,
-                    adminAmount,
-                  });
-
-                  console.log(
-                    "💰 [WEBHOOK] Comissões distribuídas (3 níveis):",
-                    {
-                      deposito: `R$ ${(amountInCents / 100).toFixed(2)}`,
-                      afiliado: `${affiliate.username}: R$ ${(affiliateAmount / 100).toFixed(2)} (${affiliateRate}%)`,
-                      gerente: `${manager.username}: R$ ${(managerAmount / 100).toFixed(2)} (${managerRate - affiliateRate}%)`,
-                      admin: `R$ ${(adminAmount / 100).toFixed(2)} (${100 - managerRate}%)`,
-                    },
-                  );
-                } else {
-                  // ✅ SEM GERENTE - Distribuição normal (2 níveis)
-                  const commissionRate = affiliate.affiliateCommission;
-                  const commissionAmount = Math.floor(
-                    (amountInCents * commissionRate) / 100,
-                  );
-
-                  if (commissionAmount > 0) {
-                    await db.insert(affiliateCommissions).values({
-                      affiliateId: affiliate.id,
-                      referredUserId: userData.id,
-                      depositId: deposit.id,
-                      depositAmount: amountInCents,
-                      commissionRate,
-                      commissionAmount,
-                    });
-
-                    await db
-                      .update(users)
-                      .set({
-                        balanceAffiliate: sql`COALESCE(${users.balanceAffiliate}, 0) + ${commissionAmount}`,
-                      })
-                      .where(eq(users.id, affiliate.id));
-
-                    console.log("💰 [WEBHOOK] Comissão creditada (2 níveis):", {
-                      afiliado: affiliate.username,
-                      taxa: `${commissionRate}%`,
-                      valor: `R$ ${(commissionAmount / 100).toFixed(2)}`,
-                    });
-                  }
-                }
-              } else if (shouldSkip) {
+              } else {
                 console.log("⏭️  Comissão PULADA (webhook):", {
                   afiliado: affiliate.username,
                   depositId: deposit.id,

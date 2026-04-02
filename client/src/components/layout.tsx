@@ -42,7 +42,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="h-screen flex flex-col bg-background overflow-hidden">
+    <div className="h-screen flex flex-col bg-transparent overflow-hidden">
       {/* Mobile Header */}
       <header className="lg:hidden fixed top-0 left-0 right-0 z-50 overflow-hidden">
         <div className="flex items-center justify-center px-3 sm:px-4 h-20 sm:h-24 relative z-10">
