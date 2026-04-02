@@ -3528,7 +3528,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     `);
 
     const result = managersWithStats.rows.map((row: any) => ({
-      id: row.id,
+      id: encryptId(Number(row.id)),
       username: row.username,
       phone: row.phone,
       email: row.email,

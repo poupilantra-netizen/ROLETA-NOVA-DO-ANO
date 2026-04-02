@@ -3106,9 +3106,9 @@ function RolloverConfigView() {
 
 function ManagersView() {
   const { toast } = useToast();
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [commissionValue, setCommissionValue] = useState<string>("");
-  const [promoteDialog, setPromoteDialog] = useState<{ open: boolean; userId: number; username: string }>({ open: false, userId: 0, username: "" });
+  const [promoteDialog, setPromoteDialog] = useState<{ open: boolean; userId: string; username: string }>({ open: false, userId: "", username: "" });
   const [promoteCommission, setPromoteCommission] = useState(80);
   
   const { data: users } = useAdminUsers();
@@ -3116,28 +3116,18 @@ function ManagersView() {
     queryKey: [ROUTES.admin.managers],
   });
 
-  const handleSetManager = async (userId: number, commission: number) => {
+  const handleSetManager = async (userId: string, commission: number) => {
     try {
-      const res = await fetch(ROUTES.admin.promoteManager(userId), {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ commission }),
-      });
-      if (res.ok) {
-        toast({ title: "Sucesso", description: "Gerente definido com sucesso!" });
-        refetch();
-        setPromoteDialog({ open: false, userId: 0, username: "" });
-      } else {
-        const error = await res.json();
-        toast({ title: "Erro", description: error.message, variant: "destructive" });
-      }
+      await apiRequest("PUT", ROUTES.admin.promoteManager(userId), { commission });
+      toast({ title: "Sucesso", description: "Gerente definido com sucesso!" });
+      refetch();
+      setPromoteDialog({ open: false, userId: "", username: "" });
     } catch (e: any) {
-      toast({ title: "Erro", description: e.message, variant: "destructive" });
+      toast({ title: "Erro", description: e.message || "Falha ao promover gerente", variant: "destructive" });
     }
   };
 
-  const handleUpdateCommission = async (managerId: number) => {
+  const handleUpdateCommission = async (managerId: string) => {
     const value = parseInt(commissionValue) || 0;
     if (value >= 0 && value <= 100) {
       try {
@@ -3151,7 +3141,7 @@ function ManagersView() {
     }
   };
 
-  const handleDemote = async (userId: number) => {
+  const handleDemote = async (userId: string) => {
     try {
       await apiRequest("PUT", ROUTES.admin.demoteManager(userId));
       toast({ title: "Sucesso", description: "Gerente rebaixado para usuário." });
@@ -3178,7 +3168,7 @@ function ManagersView() {
         <Button
           onClick={() => {
             setPromoteCommission(80);
-            setPromoteDialog({ open: true, userId: 0, username: "" });
+            setPromoteDialog({ open: true, userId: "", username: "" });
           }}
           data-testid="button-add-manager"
           size="sm"
@@ -3377,10 +3367,10 @@ function ManagersView() {
             <div>
               <Label>Selecionar Usuario</Label>
               <Select
-                value={promoteDialog.userId.toString()}
+                value={promoteDialog.userId}
                 onValueChange={(val) => {
-                  const u = nonManagerUsers.find((usr: any) => usr.id.toString() === val);
-                  setPromoteDialog({ ...promoteDialog, userId: parseInt(val), username: u?.username || "" });
+                  const u = nonManagerUsers.find((usr: any) => usr.id === val);
+                  setPromoteDialog({ ...promoteDialog, userId: val, username: u?.username || "" });
                 }}
               >
                 <SelectTrigger data-testid="select-user-manager">
@@ -3411,7 +3401,7 @@ function ManagersView() {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setPromoteDialog({ open: false, userId: 0, username: "" })}>
+            <Button variant="outline" onClick={() => setPromoteDialog({ open: false, userId: "", username: "" })}>
               Cancelar
             </Button>
             <Button

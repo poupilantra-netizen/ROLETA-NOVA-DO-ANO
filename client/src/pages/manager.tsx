@@ -768,14 +768,14 @@ export default function ManagerPanel() {
               <Input
                 type="number"
                 min={0}
-                max={100}
+                max={stats?.manager.managerCommission || 100}
                 value={newCommission}
                 onChange={(e) => setNewCommission(parseInt(e.target.value) || 0)}
                 className="mt-2 h-12 text-lg text-center"
                 data-testid="input-new-commission"
               />
               <p className="text-xs text-muted-foreground mt-2 text-center">
-                Atual: {editDialog.currentCommission}%
+                Atual: {editDialog.currentCommission}% | Maximo: {stats?.manager.managerCommission}%
               </p>
             </div>
             <DialogFooter className="flex-col sm:flex-row gap-2">
