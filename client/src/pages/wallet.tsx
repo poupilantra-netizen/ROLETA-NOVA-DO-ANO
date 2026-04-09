@@ -64,6 +64,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { ROUTES } from "@shared/routes";
 import depositBannerImg from "@assets/gemini-image-2_crie_um_banner_igual_esse_aqui_porem_agora_na_t_1773711162966.jpg";
+import walletTopBannerImg from "@assets/gemini-image-2_a_lush_3d_render_of_a_banner_with_a_vibrant_pal_1775772237692.jpg";
 
 const amountSchema = z.object({
   amount: z.coerce.number().min(20, "O valor mínimo é R$ 20,00"),
@@ -209,6 +210,12 @@ export default function WalletPage() {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto space-y-4 sm:space-y-8 px-2 sm:px-4 py-2 sm:py-4">
+        <img
+          src={walletTopBannerImg}
+          alt="Roleta da Copa - Você pode levar mais de R$1.000"
+          className="w-full rounded-xl object-cover"
+          style={{ maxHeight: "180px" }}
+        />
         {/* Banner de Depósito */}
         <div className="relative rounded-xl overflow-hidden shadow-2xl border border-yellow-700/50">
           <img
