@@ -437,7 +437,7 @@ export default function Dashboard() {
       </div>
 
       {/* Buttons fixed above footer nav */}
-      <div className="lg:hidden fixed bottom-[72px] left-0 right-0 z-[70] flex items-center justify-center gap-1 py-1 px-2">
+      <div className="lg:hidden fixed bottom-[100px] left-0 right-0 z-[70] flex items-center justify-center gap-1 py-1 px-2">
         <button
           data-testid="button-bet-300-mobile"
           className={`flex-shrink-0 transition-all duration-200 hover:scale-[1.04] active:scale-[0.96] ${betAmount === 300 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
