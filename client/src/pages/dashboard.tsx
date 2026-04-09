@@ -294,12 +294,6 @@ export default function Dashboard() {
       {/* Desktop Layout */}
       <div
         className="hidden lg:flex items-center justify-center min-h-[calc(100vh-4rem)] relative z-16 px-8 py-4 gap-8 xl:gap-12"
-        style={{
-          backgroundImage: `url(${desktopBgImg})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center top",
-          backgroundRepeat: "no-repeat",
-        }}
       >
         <div className="flex flex-col items-center gap-1 z-30 mt-8">
           <button
@@ -361,8 +355,19 @@ export default function Dashboard() {
       </div>
 
       {/* Background images - preloaded with fade-in transition */}
+      {/* Desktop (lg+): new characters background */}
       <div
-        className={`hidden md:block fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
+        className={`hidden lg:block fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
+        style={{
+          backgroundImage: `url(${desktopBgImg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center top",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
+      {/* Tablet (md–lg): carnival background */}
+      <div
+        className={`hidden md:block lg:hidden fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
         style={{
           backgroundImage: `url(${carnivalBg})`,
           backgroundSize: "cover",
