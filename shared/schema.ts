@@ -258,8 +258,13 @@ export type DashboardStats = {
 export type PrizeLabel =
   | "NADA"
   | "iPhone 17"
-  | "Esmalte de Unha"
   | "PlayStation 5"
+  | "MOTO HONDA 150"
+  | "GELADEIRA"
+  | "Isqueiro"
+  | "Camisa da seleção"
+  | "Boné"
+  | "Esmalte de Unha"
   | "Ventilador"
   | "Fone de ouvido"
   | "Caixa de som bluetooth"
@@ -267,9 +272,6 @@ export type PrizeLabel =
   | "Ovo Cacau Show"
   | "Sanduícheira"
   | "Caixa JBL"
-  | "Isqueiro"
-  | "Camisa da seleção"
-  | "Boné"
   | "Kit Wepink";
 
 export type TransactionStatus = "pending" | "completed" | "rejected" | "failed";
@@ -282,9 +284,10 @@ export type UserRole = "user" | "admin" | "affiliate" | "manager";
 
 export function isValidPrize(prize: string): prize is PrizeLabel {
   const validPrizes: PrizeLabel[] = [
-    "NADA", "iPhone 17", "Esmalte de Unha", "PlayStation 5",
-    "Ventilador", "Fone de ouvido", "Caixa de som bluetooth",
-    "Ovo Kinder Joy", "Ovo Cacau Show", "Sanduícheira",
+    "NADA", "iPhone 17", "PlayStation 5", "MOTO HONDA 150", "GELADEIRA",
+    "Isqueiro", "Camisa da seleção", "Boné",
+    "Esmalte de Unha", "Ventilador", "Fone de ouvido", "Caixa de som bluetooth",
+    "Ovo Kinder Joy", "Ovo Cacau Show", "Sanduícheira", "Caixa JBL", "Kit Wepink",
   ];
   return validPrizes.includes(prize as PrizeLabel);
 }
@@ -304,10 +307,10 @@ export function formatCurrency(cents: number): string {
 // === CONSTANTES ===
 
 export const PRIZE_LABELS: PrizeLabel[] = [
-  "NADA", "iPhone 17", "Esmalte de Unha", "PlayStation 5",
-  "Ventilador", "Fone de ouvido", "Caixa de som bluetooth",
-  "Ovo Kinder Joy", "Ovo Cacau Show", "Sanduícheira",
-  "Caixa JBL", "Isqueiro", "Camisa da seleção", "Boné", "Kit Wepink",
+  "NADA", "iPhone 17", "PlayStation 5", "MOTO HONDA 150", "GELADEIRA",
+  "Isqueiro", "Camisa da seleção", "Boné",
+  "Esmalte de Unha", "Ventilador", "Fone de ouvido", "Caixa de som bluetooth",
+  "Ovo Kinder Joy", "Ovo Cacau Show", "Sanduícheira", "Caixa JBL", "Kit Wepink",
 ];
 
 export const DEPOSIT_STATUSES: DepositStatus[] = ["pending", "completed", "expired"];
