@@ -69,11 +69,10 @@ export function CanvasWheel({
       } else if (width >= 768) {
         setWheelSize(380);
       } else {
-        // Mobile: consider both width and available height so the wheel fits on any phone.
-        // Available height = viewport - header (80px) - bottom nav (56px) - buttons area (~120px) = viewport - 256px
-        // Use 88% of that available space for the wheel so there's breathing room.
-        const availableForWheel = Math.floor((height - 256) * 0.88);
-        const mobileSize = Math.min(width * 1.03, availableForWheel, 460);
+        // Mobile: header(56px) + bottom nav(56px) + button bar(64px) + breathing room(40px) = 216px
+        const availableForWheel = Math.floor((height - 216) * 0.90);
+        // Also cap by width so wheel doesn't overflow horizontally
+        const mobileSize = Math.min(width * 0.92, availableForWheel, 400);
         setWheelSize(mobileSize);
       }
     };
@@ -324,13 +323,13 @@ export function CanvasWheel({
   return (
     <div className="flex flex-col items-center gap-0">
       <div
-        className="relative flex items-center justify-center mt-[30px] mb-[13px]"
+        className="relative flex items-center justify-center mt-1 mb-0"
         style={{ width: displaySize, height: displaySize, overflow: 'visible' }}
       >
         <img
           src={pointerImg}
           alt="Pointer"
-          className="absolute z-20 w-32 h-32 md:w-40 md:h-40 object-contain pointer-events-none"
+          className="absolute z-20 w-16 h-16 sm:w-20 sm:h-20 md:w-32 md:h-32 lg:w-36 lg:h-36 object-contain pointer-events-none"
           style={{
             top: "-15px",
             left: "50%",

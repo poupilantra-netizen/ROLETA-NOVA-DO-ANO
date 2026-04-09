@@ -401,7 +401,7 @@ export default function Dashboard() {
 
       {/* Auth Buttons - Mobile */}
       <div
-        className="lg:hidden fixed bottom-14 sm:bottom-16 left-2 sm:left-3 z-[60] flex gap-2"
+        className="lg:hidden fixed bottom-14 left-2 z-[60] flex gap-2"
         style={{ visibility: user ? "hidden" : "visible" }}
       >
         <Link href="/auth">
@@ -418,7 +418,7 @@ export default function Dashboard() {
       {/* Action Buttons - Mobile - positioned in the mobile layout container */}
 
       {/* Mobile Layout - wheel only */}
-      <div className="lg:hidden fixed inset-0 flex flex-col items-center justify-center z-10 px-2 sm:px-4 pt-16 sm:pt-20 pb-28 overflow-hidden touch-none">
+      <div className="lg:hidden fixed inset-0 flex flex-col items-center justify-center z-10 px-2 sm:px-4 pt-14 sm:pt-16 pb-24 overflow-hidden touch-none">
         {!isDesktop && (
           <div className="relative flex items-center justify-center flex-shrink-0 z-[60] -mt-4">
             <CanvasWheel

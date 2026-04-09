@@ -45,14 +45,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="h-screen flex flex-col bg-transparent overflow-hidden">
       {/* Mobile Header */}
       <header className="lg:hidden fixed top-0 left-0 right-0 z-50 overflow-hidden">
-        <div className="flex items-center justify-between px-3 sm:px-4 h-20 sm:h-24 relative z-10">
+        <div className="flex items-center justify-between px-3 sm:px-4 h-14 sm:h-16 relative z-10">
           {/* Logo - top left */}
           <Link href="/dashboard">
             <img 
               src={headerLogoImg} 
-              alt="Roleta da Páscoa" 
-              className="w-auto object-contain cursor-pointer drop-shadow-[0_0_8px_rgba(255,215,0,0.35)] max-w-[140px] sm:max-w-[180px]"
-              style={{ height: 'auto', maxHeight: '60px' }}
+              alt="Roleta da Copa" 
+              className="w-auto object-contain cursor-pointer drop-shadow-[0_0_8px_rgba(255,215,0,0.35)] max-w-[110px] sm:max-w-[140px]"
+              style={{ height: 'auto', maxHeight: '48px' }}
             />
           </Link>
 
@@ -144,7 +144,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main 
         className={cn(
           "flex-1 animate-in fade-in duration-500 transition-all duration-300 flex justify-center overflow-y-auto",
-          "pt-20 sm:pt-24 pb-14 sm:pb-16 lg:pt-16 lg:pb-0"
+          "pt-14 sm:pt-16 pb-14 sm:pb-16 lg:pt-16 lg:pb-0"
         )}
       >
         <div className="w-full max-w-7xl px-1 sm:px-2 lg:px-4">
