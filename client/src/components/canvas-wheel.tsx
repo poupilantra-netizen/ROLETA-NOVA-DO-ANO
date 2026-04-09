@@ -332,7 +332,7 @@ export function CanvasWheel({
           alt="Pointer"
           className="absolute z-20 w-16 h-16 md:w-20 md:h-20 object-contain pointer-events-none"
           style={{
-            top: "-8px",
+            top: "10px",
             left: "50%",
             transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
             filter: "drop-shadow(0 6px 12px rgba(0, 0, 0, 0.9))",
