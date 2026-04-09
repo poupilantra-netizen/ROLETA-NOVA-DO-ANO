@@ -20,7 +20,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Loader2, Gift, UserPlus, Sparkles, Shield } from "lucide-react";
 import carnivalBg from "@assets/gemini-image-2_a_lush_3D_render_of_two_characters_positioned_a_1775758461859.jpg";
 import carnivalBgMobile from "@assets/gemini-image-2_a_lush_3D_render_of_two_characters_positioned_a_1775758461859.jpg";
-import logoImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_18_56_35_(1)_1773698248895.png";
+import logoImg from "@assets/IMG_1661_1775769767174.PNG";
 import bonusBanner from "@assets/download_1773711781541.jpg";
 
 const loginSchema = z.object({

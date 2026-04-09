@@ -15,7 +15,7 @@ import {
 import { SiTelegram } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import headerLogoImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_18_56_35_(1)_1773698248895.png";
+import headerLogoImg from "@assets/IMG_1661_1775769767174.PNG";
 import jogarButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_22_13_(1)_(1)_1769898243294.png";
 import carteiraButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_26_58_(1)_1769898523027.png";
 import indiqueButtonImg from "@assets/ChatGPT_Image_31_de_jan._de_2026,_19_31_14_(1)_1769898755412.png";
