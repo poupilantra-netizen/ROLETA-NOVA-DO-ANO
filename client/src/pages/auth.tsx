@@ -339,12 +339,12 @@ export default function AuthPage() {
           </Card>
 
           {/* Banner */}
-          <div className="w-full max-w-full sm:max-w-xl lg:max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-500 delay-300">
-            <div className="relative rounded-xl overflow-hidden shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
+          <div className="w-full max-w-full sm:max-w-2xl lg:max-w-4xl animate-in fade-in slide-in-from-bottom-4 duration-500 delay-300">
+            <div className="relative rounded-xl shadow-2xl shadow-yellow-500/20 border border-yellow-500/30">
               <img 
                 src={bonusBanner} 
                 alt="Bonificação Exclusiva" 
-                className="w-full h-auto object-contain"
+                className="w-full h-auto object-contain rounded-xl"
               />
             </div>
           </div>

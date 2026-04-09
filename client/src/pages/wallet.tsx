@@ -212,8 +212,7 @@ export default function WalletPage() {
         <img
           src={walletTopBannerImg}
           alt="Roleta da Copa - Você pode levar mais de R$1.000"
-          className="w-full rounded-xl object-cover"
-          style={{ maxHeight: "180px" }}
+          className="w-full rounded-xl object-contain"
         />
         {/* Aviso de Rollover */}
         {rollover > 0 && (
