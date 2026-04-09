@@ -342,13 +342,16 @@ export function CanvasWheel({
           src={wheelImage}
           alt="Prize Wheel"
           className={cn(
-            "relative z-10 object-contain select-none",
+            "absolute z-10 object-contain select-none",
             showOuterGlow && "wheel-glow",
           )}
           style={{
             width: displaySize,
             height: displaySize,
-            transform: `rotate(${outerRotationDeg + idleRotation}deg) translateZ(0)`,
+            top: "50%",
+            left: "50%",
+            transform: `translate(-50%, -50%) rotate(${outerRotationDeg + idleRotation}deg) translateZ(0)`,
+            transformOrigin: "center center",
             willChange: "transform",
             backfaceVisibility: "hidden",
             WebkitBackfaceVisibility: "hidden",
@@ -369,9 +372,10 @@ export function CanvasWheel({
               style={{
                 width: innerDisplaySize,
                 height: innerDisplaySize,
-                top: "54%",
+                top: "50%",
                 left: "50%",
-                transform: `translate(-50%, -50%) rotate(${innerRotationDeg + innerIdleRotation}deg)`,
+                transform: `translate(-50%, -50%) rotate(${innerRotationDeg + innerIdleRotation}deg) translateZ(0)`,
+                transformOrigin: "center center",
                 filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))",
                 zIndex: 15,
               }}
