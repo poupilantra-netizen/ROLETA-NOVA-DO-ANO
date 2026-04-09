@@ -56,7 +56,7 @@ export function CanvasWheel({
   // Roleta externa (aro/prêmios físicos): big = 1.4x, small = 1.18x do tamanho base
   const displaySize = wheelType === "big" ? Math.round(wheelSize * 1.40) : Math.round(wheelSize * 1.25);
   // Roleta interna (dinheiro) — levemente reduzida e deslocada para baixo
-  const innerDisplaySize = Math.round(wheelSize * 0.52);
+  const innerDisplaySize = Math.round(wheelSize * 0.60);
 
   useEffect(() => {
     const updateSize = () => {
@@ -373,7 +373,7 @@ export function CanvasWheel({
                 width: innerDisplaySize,
                 height: innerDisplaySize,
                 position: "absolute",
-                top: "50%",
+                top: "53%",
                 left: "50%",
                 transform: `translate(-50%, -50%) rotate(${innerRotationDeg + innerIdleRotation}deg) translateZ(0)`,
                 transformOrigin: "50% 50%",
@@ -391,7 +391,7 @@ export function CanvasWheel({
               style={{
                 width: innerDisplaySize * 0.118,
                 height: innerDisplaySize * 0.142,
-                top: `calc(50% - ${innerDisplaySize * 0.455}px - ${innerDisplaySize * 0.047}px)`,
+                top: `calc(53% - ${innerDisplaySize * 0.455}px - ${innerDisplaySize * 0.047}px)`,
                 left: "50%",
                 transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
                 filter: "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8))",
