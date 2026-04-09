@@ -45,32 +45,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="h-screen flex flex-col bg-transparent overflow-hidden">
       {/* Mobile Header */}
       <header className="lg:hidden fixed top-0 left-0 right-0 z-50 overflow-hidden">
-        <div className="flex items-center justify-center px-3 sm:px-4 h-20 sm:h-24 relative z-10">
-          {/* Admin button - positioned absolute left (only for admins) */}
-          {user?.isAdmin ? (
-            <Link href="/admin" className="absolute left-3 sm:left-4">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-[#C9A962] to-[#8B7355] flex items-center justify-center shadow-lg shadow-[#C9A962]/30 hover:scale-110 transition-transform">
-                <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-black" />
-              </div>
-            </Link>
-          ) : (
-            <div className="absolute left-3 sm:left-4 w-9 h-9 sm:w-10 sm:h-10" />
-          )}
-
-          {/* Logo centered */}
+        <div className="flex items-center justify-between px-3 sm:px-4 h-20 sm:h-24 relative z-10">
+          {/* Logo - top left */}
           <Link href="/dashboard">
             <img 
               src={headerLogoImg} 
               alt="Roleta da Páscoa" 
-              className="w-auto object-contain cursor-pointer drop-shadow-[0_0_8px_rgba(255,215,0,0.35)] max-w-[200px] sm:max-w-[260px]"
-              style={{ height: 'auto', maxHeight: '72px' }}
+              className="w-auto object-contain cursor-pointer drop-shadow-[0_0_8px_rgba(255,215,0,0.35)] max-w-[140px] sm:max-w-[180px]"
+              style={{ height: 'auto', maxHeight: '60px' }}
             />
           </Link>
 
-          {/* Balance pill - positioned absolute right */}
-          <div className="absolute right-2 sm:right-4 flex items-center gap-1 sm:gap-1.5 bg-gradient-to-r from-[#1a365d]/90 to-[#0f1d32]/90 backdrop-blur-sm px-2 sm:px-3 py-1 sm:py-1.5 rounded-full border border-[#C9A962]/50 shadow-[0_0_20px_rgba(201,169,98,0.3)]">
-            <DollarSign className="w-3 h-3 sm:w-4 sm:h-4 text-[#C9A962]" />
-            <span className="font-bold text-[10px] sm:text-sm text-[#C9A962] font-mono">R$ {balance.toFixed(2)}</span>
+          {/* Right side: balance + admin button below */}
+          <div className="flex flex-col items-end gap-1">
+            {/* Balance pill */}
+            <div className="flex items-center gap-1 sm:gap-1.5 bg-gradient-to-r from-[#1a365d]/90 to-[#0f1d32]/90 backdrop-blur-sm px-2 sm:px-3 py-1 sm:py-1.5 rounded-full border border-[#C9A962]/50 shadow-[0_0_20px_rgba(201,169,98,0.3)]">
+              <DollarSign className="w-3 h-3 sm:w-4 sm:h-4 text-[#C9A962]" />
+              <span className="font-bold text-[10px] sm:text-sm text-[#C9A962] font-mono">R$ {balance.toFixed(2)}</span>
+            </div>
+            {/* Admin button below balance */}
+            {user?.isAdmin && (
+              <Link href="/admin">
+                <div className="flex items-center gap-1 bg-gradient-to-r from-[#C9A962]/20 to-[#8B7355]/20 backdrop-blur-sm px-2 py-0.5 rounded-full border border-[#C9A962]/50 hover:scale-105 transition-transform">
+                  <ShieldCheck className="w-3 h-3 text-[#C9A962]" />
+                  <span className="text-[9px] font-bold text-[#C9A962]">Admin</span>
+                </div>
+              </Link>
+            )}
           </div>
         </div>
       </header>
