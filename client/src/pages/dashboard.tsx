@@ -360,7 +360,7 @@ export default function Dashboard() {
         className={`hidden lg:block fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
         style={{
           backgroundImage: `url(${desktopBgImg})`,
-          backgroundSize: "cover",
+          backgroundSize: "130% auto",
           backgroundPosition: "center top",
           backgroundRepeat: "no-repeat",
         }}
@@ -370,7 +370,7 @@ export default function Dashboard() {
         className={`hidden md:block lg:hidden fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
         style={{
           backgroundImage: `url(${carnivalBg})`,
-          backgroundSize: "cover",
+          backgroundSize: "130% auto",
           backgroundPosition: "center",
         }}
       />
@@ -385,8 +385,8 @@ export default function Dashboard() {
             position: "absolute",
             top: "-8%",
             left: "50%",
-            width: "110%",
-            height: "110%",
+            width: "130%",
+            height: "130%",
             objectFit: "cover",
             objectPosition: "center top",
             transform: "translateX(-50%)",
