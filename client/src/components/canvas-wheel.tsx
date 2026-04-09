@@ -54,26 +54,26 @@ export function CanvasWheel({
 
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
 
-  // Roleta externa (aro/prêmios físicos): big = 1.4x, small = 1.18x do tamanho base
-  const displaySize = wheelType === "big" ? Math.round(wheelSize * 1.40) : Math.round(wheelSize * 1.25);
-  // Roleta interna (dinheiro) — levemente reduzida e deslocada para baixo
-  const innerDisplaySize = Math.round(wheelSize * 0.60);
+  // Roleta externa (aro/prêmios físicos): big = 1.25x, small = 1.10x do tamanho base
+  const displaySize = wheelType === "big" ? Math.round(wheelSize * 1.25) : Math.round(wheelSize * 1.10);
+  // Roleta interna (dinheiro)
+  const innerDisplaySize = Math.round(wheelSize * 0.52);
 
   useEffect(() => {
     const updateSize = () => {
       const width = window.innerWidth;
       const height = window.innerHeight;
       if (width >= 1280) {
-        setWheelSize(Math.min(480, height - 220));
+        setWheelSize(Math.min(400, height - 220));
       } else if (width >= 1024) {
-        setWheelSize(Math.min(420, height - 200));
+        setWheelSize(Math.min(350, height - 200));
       } else if (width >= 768) {
-        setWheelSize(380);
+        setWheelSize(320);
       } else {
         // Mobile: header(56px) + bottom nav(56px) + button bar(64px) + breathing room(40px) = 216px
-        const availableForWheel = Math.floor((height - 216) * 0.90);
+        const availableForWheel = Math.floor((height - 216) * 0.85);
         // Also cap by width so wheel doesn't overflow horizontally
-        const mobileSize = Math.min(width * 0.92, availableForWheel, 400);
+        const mobileSize = Math.min(width * 0.85, availableForWheel, 340);
         setWheelSize(mobileSize);
       }
     };
