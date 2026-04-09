@@ -265,7 +265,12 @@ export type PrizeLabel =
   | "Caixa de som bluetooth"
   | "Ovo Kinder Joy"
   | "Ovo Cacau Show"
-  | "Sanduícheira";
+  | "Sanduícheira"
+  | "Caixa JBL"
+  | "Isqueiro"
+  | "Camisa da seleção"
+  | "Boné"
+  | "Kit Wepink";
 
 export type TransactionStatus = "pending" | "completed" | "rejected" | "failed";
 export type DepositStatus = "pending" | "completed" | "expired";
@@ -302,6 +307,7 @@ export const PRIZE_LABELS: PrizeLabel[] = [
   "NADA", "iPhone 17", "Esmalte de Unha", "PlayStation 5",
   "Ventilador", "Fone de ouvido", "Caixa de som bluetooth",
   "Ovo Kinder Joy", "Ovo Cacau Show", "Sanduícheira",
+  "Caixa JBL", "Isqueiro", "Camisa da seleção", "Boné", "Kit Wepink",
 ];
 
 export const DEPOSIT_STATUSES: DepositStatus[] = ["pending", "completed", "expired"];
