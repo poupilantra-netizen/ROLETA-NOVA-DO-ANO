@@ -394,7 +394,7 @@ export function CanvasWheel({
               style={{
                 width: innerDisplaySize * 0.118,
                 height: innerDisplaySize * 0.142,
-                top: `calc(50% - ${innerDisplaySize * 0.495}px - ${innerDisplaySize * 0.047}px)`,
+                top: `calc(50% - ${innerDisplaySize * 0.455}px - ${innerDisplaySize * 0.047}px)`,
                 left: "50%",
                 transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
                 filter: "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8))",
