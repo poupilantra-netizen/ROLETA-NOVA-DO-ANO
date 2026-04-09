@@ -296,7 +296,7 @@ export default function Dashboard() {
           <button
             onClick={handleSpin}
             disabled={isSpinning || shouldShowResult}
-            className="w-full max-w-[380px] relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full max-w-[300px] relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
             data-testid="button-spin-desktop"
           >
             <img
@@ -309,7 +309,7 @@ export default function Dashboard() {
           <div className="flex gap-3 items-center">
             <button
               data-testid="button-bet-300"
-              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+              className={`w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
               onClick={() => setBetAmount(300)}
             >
               <img
@@ -320,7 +320,7 @@ export default function Dashboard() {
             </button>
             <button
               data-testid="button-bet-500"
-              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+              className={`w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
               onClick={() => setBetAmount(500)}
             >
               <img
@@ -332,7 +332,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="flex flex-col items-center">
+        <div className="flex flex-col items-center mt-20">
           {isDesktop && (
             <div className="relative flex items-center justify-center">
               <CanvasWheel
@@ -406,7 +406,7 @@ export default function Dashboard() {
       <div className="lg:hidden fixed inset-0 flex flex-col items-center justify-center z-10 px-2 sm:px-4 pt-20 sm:pt-24 pb-14 sm:pb-16 overflow-hidden touch-none">
         {/* Wheel with Deposit/Withdraw buttons next to pointer */}
         {!isDesktop && (
-          <div className="relative flex items-center justify-center flex-shrink-0 z-[60]">
+          <div className="relative flex items-center justify-center flex-shrink-0 z-[60] mt-10">
 
             <CanvasWheel
               items={items}
@@ -427,7 +427,7 @@ export default function Dashboard() {
           <div className="flex gap-3 justify-center relative z-[70]">
             <button
               data-testid="button-bet-300-mobile"
-              className={`w-[100px] sm:w-28 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+              className={`w-[80px] sm:w-24 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
               onClick={() => setBetAmount(300)}
             >
               <img
@@ -438,7 +438,7 @@ export default function Dashboard() {
             </button>
             <button
               data-testid="button-bet-500-mobile"
-              className={`w-[100px] sm:w-28 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+              className={`w-[80px] sm:w-24 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
               onClick={() => setBetAmount(500)}
             >
               <img
@@ -453,7 +453,7 @@ export default function Dashboard() {
           <button
             onClick={handleSpin}
             disabled={isSpinning || shouldShowResult}
-            className="w-[62%] mx-auto relative -mt-3 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-[50%] mx-auto relative -mt-3 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
             data-testid="button-spin-mobile"
           >
             <img
