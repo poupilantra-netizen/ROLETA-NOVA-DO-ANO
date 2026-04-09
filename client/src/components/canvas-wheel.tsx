@@ -4,7 +4,7 @@ import pointerImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_19_12_38_(1)_1
 import innerPointerImg from "@assets/gemini-image-2_Pointer_de_roleta_pequeno_e_elegante_formato_tr_1769893162391.png";
 import wheelImageSmall from "@assets/gemini-image-2_a_lush_3D_render_of_a_highly_detailed_3D_luxury_1775762366612.png";
 import wheelImageBig from "@assets/gemini-image-2_a_lush_3D_render_of_a_highly_detailed_3D_luxury_1775762366612.png";
-import innerMoneyWheel from "@assets/gemini-image-2_quero_uma_roleta_identica_a_essa_aqui_menorzinh_1773645109032.png";
+import innerMoneyWheel from "@assets/gemini-image-2_a_lush_3D_render_of_a_roulette_wheel_with_a_Cop_1775763669372.png";
 
 interface CanvasWheelProps {
   items: string[];
