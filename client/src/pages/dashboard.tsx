@@ -422,47 +422,38 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="w-full max-w-[320px] sm:max-w-[380px] flex flex-col gap-1 flex-shrink-0 -mt-4 relative z-[70]">
-          {/* Bet amount buttons - ABOVE spin button */}
-          <div className="flex gap-3 justify-center relative z-[70]">
+        <div className="w-full max-w-[320px] sm:max-w-[380px] flex-shrink-0 -mt-2 relative z-[70]">
+          {/* Single row: [R$3] [Girar Agora] [R$5] */}
+          <div className="flex items-center justify-center gap-2 relative z-[70]">
             <button
               data-testid="button-bet-300-mobile"
-              className={`w-[80px] sm:w-24 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+              className={`w-[72px] sm:w-[84px] flex-shrink-0 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
               onClick={() => setBetAmount(300)}
             >
-              <img
-                src={bet3ButtonImg}
-                alt="R$ 3"
-                className="w-full h-auto"
-              />
+              <img src={bet3ButtonImg} alt="R$ 3" className="w-full h-auto" />
             </button>
+
             <button
-              data-testid="button-bet-500-mobile"
-              className={`w-[80px] sm:w-24 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
-              onClick={() => setBetAmount(500)}
+              onClick={handleSpin}
+              disabled={isSpinning || shouldShowResult}
+              className="w-[120px] sm:w-[140px] flex-shrink-0 relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+              data-testid="button-spin-mobile"
             >
               <img
-                src={bet5ButtonImg}
-                alt="R$ 5"
-                className="w-full h-auto"
+                src={spinButtonImg}
+                alt="Girar Agora"
+                className={`w-full h-auto ${isSpinning || shouldShowResult ? "animate-pulse" : ""}`}
               />
             </button>
+
+            <button
+              data-testid="button-bet-500-mobile"
+              className={`w-[72px] sm:w-[84px] flex-shrink-0 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+              onClick={() => setBetAmount(500)}
+            >
+              <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
+            </button>
           </div>
-
-          {/* Spin button - BELOW bet buttons */}
-          <button
-            onClick={handleSpin}
-            disabled={isSpinning || shouldShowResult}
-            className="w-[50%] mx-auto relative -mt-3 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
-            data-testid="button-spin-mobile"
-          >
-            <img
-              src={spinButtonImg}
-              alt="Girar Agora"
-              className={`w-full h-auto ${isSpinning || shouldShowResult ? "animate-pulse" : ""}`}
-            />
-          </button>
-
         </div>
       </div>
 
