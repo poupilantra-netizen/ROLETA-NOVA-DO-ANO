@@ -339,15 +339,6 @@ export function CanvasWheel({
           }}
         />
 
-        <div
-          className={cn(
-            "absolute rounded-full blur-2xl bg-primary/20 z-0 transition-all duration-300",
-            (spinning || innerSpinning) && "animate-pulse scale-110 bg-primary/40",
-            isIdle && "wheel-idle-glow",
-          )}
-          style={{ width: displaySize, height: displaySize }}
-        />
-
         <img
           src={wheelImage}
           alt="Prize Wheel"
