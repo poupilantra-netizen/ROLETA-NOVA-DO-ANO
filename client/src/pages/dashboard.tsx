@@ -424,13 +424,15 @@ export default function Dashboard() {
 
       {/* Buttons fixed above footer nav */}
       <div className="lg:hidden fixed bottom-16 left-0 right-0 z-[70] flex items-center justify-center gap-2 pb-2 px-2">
-        <button
-          data-testid="button-bet-300-mobile"
-          className={`w-[80px] sm:w-[95px] flex-shrink-0 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
-          onClick={() => setBetAmount(300)}
-        >
-          <img src={bet3ButtonImg} alt="R$ 3" className="w-full h-auto" />
-        </button>
+        <div style={{ transform: 'translateY(-10px)' }} className="flex-shrink-0">
+          <button
+            data-testid="button-bet-300-mobile"
+            className={`w-[80px] sm:w-[95px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+            onClick={() => setBetAmount(300)}
+          >
+            <img src={bet3ButtonImg} alt="R$ 3" className="w-full h-auto" />
+          </button>
+        </div>
 
         <button
           onClick={handleSpin}
@@ -445,13 +447,15 @@ export default function Dashboard() {
           />
         </button>
 
-        <button
-          data-testid="button-bet-1000-mobile"
-          className={`w-[80px] sm:w-[95px] flex-shrink-0 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
-          onClick={() => setBetAmount(1000)}
-        >
-          <img src={bet5ButtonImg} alt="R$ 10" className="w-full h-auto" />
-        </button>
+        <div style={{ transform: 'translateY(-10px)' }} className="flex-shrink-0">
+          <button
+            data-testid="button-bet-1000-mobile"
+            className={`w-[80px] sm:w-[95px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+            onClick={() => setBetAmount(1000)}
+          >
+            <img src={bet5ButtonImg} alt="R$ 10" className="w-full h-auto" />
+          </button>
+        </div>
       </div>
 
       {/* Modal de Resultado - Código igual ao anterior... */}
