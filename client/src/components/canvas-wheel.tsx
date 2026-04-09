@@ -372,12 +372,15 @@ export function CanvasWheel({
               style={{
                 width: innerDisplaySize,
                 height: innerDisplaySize,
+                position: "absolute",
                 top: "50%",
                 left: "50%",
                 transform: `translate(-50%, -50%) rotate(${innerRotationDeg + innerIdleRotation}deg) translateZ(0)`,
-                transformOrigin: "center center",
+                transformOrigin: "50% 50%",
                 filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))",
                 zIndex: 15,
+                margin: 0,
+                padding: 0,
               }}
               draggable="false"
             />
