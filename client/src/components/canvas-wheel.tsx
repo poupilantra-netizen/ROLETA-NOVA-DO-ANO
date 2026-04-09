@@ -53,8 +53,10 @@ export function CanvasWheel({
 
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
 
-  // Roleta maior fica ~40% maior; roleta menor fica ~85% do tamanho base
-  const displaySize = wheelType === "big" ? Math.round(wheelSize * 1.4) : Math.round(wheelSize * 0.85);
+  // Roleta externa (aro/prêmios físicos): big = 1.4x, small = 1.05x do tamanho base
+  const displaySize = wheelType === "big" ? Math.round(wheelSize * 1.4) : Math.round(wheelSize * 1.05);
+  // Roleta interna (dinheiro) mantém tamanho fixo — independente do displaySize
+  const innerDisplaySize = Math.round(wheelSize * 0.357);
 
   useEffect(() => {
     const updateSize = () => {
@@ -372,8 +374,8 @@ export function CanvasWheel({
                 isIdle && "wheel-idle-glow",
               )}
               style={{
-                width: displaySize * 0.42,
-                height: displaySize * 0.42,
+                width: innerDisplaySize,
+                height: innerDisplaySize,
                 top: "50%",
                 left: "50%",
                 transform: `translate(-50%, -50%) rotate(${innerRotationDeg + innerIdleRotation}deg)`,
@@ -387,9 +389,9 @@ export function CanvasWheel({
               alt="Inner Pointer"
               className="absolute pointer-events-none"
               style={{
-                width: displaySize * 0.05,
-                height: displaySize * 0.06,
-                top: `calc(50% - ${displaySize * 0.21}px - ${displaySize * 0.02}px)`,
+                width: innerDisplaySize * 0.118,
+                height: innerDisplaySize * 0.142,
+                top: `calc(50% - ${innerDisplaySize * 0.495}px - ${innerDisplaySize * 0.047}px)`,
                 left: "50%",
                 transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
                 filter: "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8))",
