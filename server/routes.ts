@@ -231,11 +231,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Nova lógica de apostas:
       // R$ 3 (300) = Gira APENAS a roleta interna (dinheiro)
-      // R$ 10 (1000) = Gira AMBAS roletas (prêmio físico + dinheiro)
-      if (betAmount !== 300 && betAmount !== 1000) {
+      // R$ 5 (500) = Gira AMBAS roletas (prêmio físico + dinheiro)
+      if (betAmount !== 300 && betAmount !== 500) {
         return res
           .status(400)
-          .json({ message: "Aposta deve ser R$ 3 ou R$ 10" });
+          .json({ message: "Aposta deve ser R$ 3 ou R$ 5" });
       }
 
       // Validar saldo
@@ -258,7 +258,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
       // Determinar qual roleta girar baseado no valor da aposta
       const spinInnerOnly = betAmount === 300; // R$3 = só inner
-      const spinBoth = betAmount === 1000; // R$10 = ambas
+      const spinBoth = betAmount === 500; // R$5 = ambas
 
       // Sortear prêmio da roleta INTERNA (sempre gira)
       const setorInner: SetorRoleta = sortearPremioComPesoDinamico("inner", isDemo);
@@ -318,7 +318,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           spinBoth ? "🎁💰 Spin Result - DUPLO:" : "💰 Spin Result - INNER:",
           {
             usuario: userData.username,
-            tipo: spinBoth ? "AMBAS ROLETAS (R$10)" : "SÓ INTERNA (R$3)",
+            tipo: spinBoth ? "AMBAS ROLETAS (R$5)" : "SÓ INTERNA (R$3)",
             aposta: `R$ ${(betAmount / 100).toFixed(2)}`,
             innerPrize,
             innerAngle: `${innerAngle}°`,

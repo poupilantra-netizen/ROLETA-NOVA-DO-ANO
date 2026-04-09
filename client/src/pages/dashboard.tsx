@@ -36,7 +36,7 @@ import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobi
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 import spinButtonImg from "@assets/IMG_1649_(1)-Photoroom_(1)_1775768545119.png";
 import bet3ButtonImg from "@assets/IMG_1648_(1)-Photoroom_(1)_1775768539034.png";
-import bet5ButtonImg from "@assets/IMG_1650_(1)-Photoroom_(1)_1775768542425.png";
+import bet5ButtonImg from "@assets/fb409203-23eb-468b-b0e6-2436a111130e-Photoroom_(1)_1775773589614.png";
 import { WHEEL_ITEMS_SMALL, WHEEL_ITEMS_BIG } from "@shared/wheel-config";
 
 // 🔧 FUNÇÃO HELPER PARA GARANTIR QUE ÂNGULOS SÃO NÚMEROS
@@ -328,13 +328,13 @@ export default function Dashboard() {
               />
             </button>
             <button
-              data-testid="button-bet-1000"
-              className={`w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
-              onClick={() => setBetAmount(1000)}
+              data-testid="button-bet-500"
+              className={`w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+              onClick={() => setBetAmount(500)}
             >
               <img
                 src={bet5ButtonImg}
-                alt="R$ 10"
+                alt="R$ 5"
                 className="w-full h-auto"
               />
             </button>
@@ -458,11 +458,11 @@ export default function Dashboard() {
 
         <div style={{ transform: 'translateY(-10px)' }} className="flex-shrink-0">
           <button
-            data-testid="button-bet-1000-mobile"
-            className={`w-[80px] sm:w-[95px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
-            onClick={() => setBetAmount(1000)}
+            data-testid="button-bet-500-mobile"
+            className={`w-[80px] sm:w-[95px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+            onClick={() => setBetAmount(500)}
           >
-            <img src={bet5ButtonImg} alt="R$ 10" className="w-full h-auto" />
+            <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
           </button>
         </div>
       </div>
