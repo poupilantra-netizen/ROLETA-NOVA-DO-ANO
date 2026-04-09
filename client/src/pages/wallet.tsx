@@ -63,7 +63,6 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { ROUTES } from "@shared/routes";
-import depositBannerImg from "@assets/gemini-image-2_crie_um_banner_igual_esse_aqui_porem_agora_na_t_1773711162966.jpg";
 import walletTopBannerImg from "@assets/gemini-image-2_a_lush_3d_render_of_a_banner_with_a_vibrant_pal_1775772237692.jpg";
 
 const amountSchema = z.object({
@@ -216,15 +215,6 @@ export default function WalletPage() {
           className="w-full rounded-xl object-cover"
           style={{ maxHeight: "180px" }}
         />
-        {/* Banner de Depósito */}
-        <div className="relative rounded-xl overflow-hidden shadow-2xl border border-yellow-700/50">
-          <img
-            src={depositBannerImg}
-            alt="Deposite Agora"
-            className="w-full h-auto object-cover"
-          />
-        </div>
-
         {/* Aviso de Rollover */}
         {rollover > 0 && (
           <Card className="border-amber-500/30 bg-amber-500/10" data-testid="card-rollover-warning">
