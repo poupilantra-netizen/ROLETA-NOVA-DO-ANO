@@ -358,7 +358,11 @@ export function CanvasWheel({
           style={{
             width: displaySize,
             height: displaySize,
-            transform: `rotate(${outerRotationDeg + idleRotation}deg)`,
+            transform: `rotate(${outerRotationDeg + idleRotation}deg) translateZ(0)`,
+            willChange: "transform",
+            backfaceVisibility: "hidden",
+            WebkitBackfaceVisibility: "hidden",
+            imageRendering: "-webkit-optimize-contrast" as any,
           }}
           draggable="false"
         />
