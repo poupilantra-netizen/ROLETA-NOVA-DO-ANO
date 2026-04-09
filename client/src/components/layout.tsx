@@ -153,38 +153,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile Bottom Navigation - Always show */}
-      <nav className={cn(
-        "lg:hidden fixed bottom-0 left-0 right-0 z-50 overflow-hidden",
-        location !== "/dashboard" && location !== "/" && "shadow-[0_-4px_20px_rgba(0,0,0,0.5)]"
-      )}>
-        {location !== "/dashboard" && location !== "/" && (
-          <div 
-            className="absolute inset-0 z-0"
-            style={{
-              background: `
-                linear-gradient(180deg, 
-                  rgba(18, 28, 45, 0.99) 0%, 
-                  rgba(15, 24, 40, 1) 100%
-                )
-              `,
-              backdropFilter: 'blur(12px)',
-            }}
-          />
-        )}
-        {location !== "/dashboard" && location !== "/" && (
-          <div 
-            className="absolute top-0 left-0 right-0 h-[1px] z-[1]"
-            style={{
-              background: `linear-gradient(90deg, 
-                transparent 0%, 
-                rgba(201, 169, 98, 0.4) 20%, 
-                rgba(201, 169, 98, 0.6) 50%, 
-                rgba(201, 169, 98, 0.4) 80%, 
-                transparent 100%
-              )`
-            }}
-          />
-        )}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 overflow-hidden shadow-[0_-4px_24px_rgba(0,0,0,0.6)]">
+        <div 
+          className="absolute inset-0 z-0"
+          style={{
+            background: `linear-gradient(180deg, 
+              rgba(0, 60, 30, 0.92) 0%, 
+              rgba(0, 40, 80, 0.97) 60%,
+              rgba(0, 28, 60, 1) 100%
+            )`,
+            backdropFilter: 'blur(14px)',
+          }}
+        />
+        <div 
+          className="absolute top-0 left-0 right-0 h-[1px] z-[1]"
+          style={{
+            background: `linear-gradient(90deg, 
+              transparent 0%, 
+              rgba(255, 220, 0, 0.35) 20%, 
+              rgba(255, 220, 0, 0.65) 50%, 
+              rgba(255, 220, 0, 0.35) 80%, 
+              transparent 100%
+            )`
+          }}
+        />
         <div className="flex items-center justify-around h-14 sm:h-16 safe-area-inset-bottom px-2 relative z-10">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href}>
