@@ -53,8 +53,8 @@ export function CanvasWheel({
 
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
 
-  // Roleta externa (aro/prêmios físicos): big = 1.4x, small = 1.05x do tamanho base
-  const displaySize = wheelType === "big" ? Math.round(wheelSize * 1.4) : Math.round(wheelSize * 1.05);
+  // Roleta externa (aro/prêmios físicos): big = 1.4x, small = 1.18x do tamanho base
+  const displaySize = wheelType === "big" ? Math.round(wheelSize * 1.4) : Math.round(wheelSize * 1.18);
   // Roleta interna (dinheiro) mantém tamanho fixo — independente do displaySize
   const innerDisplaySize = Math.round(wheelSize * 0.357);
 
