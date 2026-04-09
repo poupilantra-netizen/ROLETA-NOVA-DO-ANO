@@ -330,9 +330,9 @@ export function CanvasWheel({
         <img
           src={pointerImg}
           alt="Pointer"
-          className="absolute z-20 w-24 h-24 md:w-32 md:h-32 object-contain pointer-events-none"
+          className="absolute z-20 w-32 h-32 md:w-40 md:h-40 object-contain pointer-events-none"
           style={{
-            top: "10px",
+            top: "-15px",
             left: "50%",
             transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
             filter: "drop-shadow(0 6px 12px rgba(0, 0, 0, 0.9))",
