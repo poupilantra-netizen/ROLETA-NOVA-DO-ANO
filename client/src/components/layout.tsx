@@ -184,22 +184,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
             }}
           />
         )}
-        <div className="flex items-center justify-around h-16 sm:h-20 safe-area-inset-bottom px-4 relative z-10">
+        <div className="flex items-center justify-around h-14 sm:h-16 safe-area-inset-bottom px-2 relative z-10">
           {navItems.map((item) => (
             <Link key={item.href} href={item.href}>
               <div 
                 className={cn(
-                  "flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all",
+                  "flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl transition-all",
                   location === item.href 
                     ? "text-[#C9A962] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" 
                     : "text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
                 )}
               >
                 <item.icon className={cn(
-                  "w-6 h-6 sm:w-7 sm:h-7",
+                  "w-5 h-5 sm:w-6 sm:h-6",
                   location === item.href && "drop-shadow-[0_0_8px_rgba(201,169,98,0.8)]"
                 )} />
-                <span className="text-[10px] sm:text-xs font-bold">{item.label}</span>
+                <span className="text-[9px] sm:text-[10px] font-bold">{item.label}</span>
               </div>
             </Link>
           ))}
@@ -208,25 +208,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
             href="https://t.me/premiacao2026"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
+            className="flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl transition-all text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
             data-testid="link-telegram-support-nav"
           >
-            <SiTelegram className="w-6 h-6 sm:w-7 sm:h-7" />
-            <span className="text-[10px] sm:text-xs font-bold">Suporte</span>
+            <SiTelegram className="w-5 h-5 sm:w-6 sm:h-6" />
+            <span className="text-[9px] sm:text-[10px] font-bold">Suporte</span>
           </a>
           {user ? (
             <div 
               onClick={() => logout()}
-              className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl transition-all text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] cursor-pointer"
+              className="flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl transition-all text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] cursor-pointer"
             >
-              <LogOut className="w-6 h-6 sm:w-7 sm:h-7" />
-              <span className="text-[10px] sm:text-xs font-bold">Sair</span>
+              <LogOut className="w-5 h-5 sm:w-6 sm:h-6" />
+              <span className="text-[9px] sm:text-[10px] font-bold">Sair</span>
             </div>
           ) : (
             <Link href="/auth">
-              <div className="flex flex-col items-center gap-0.5 px-3 sm:px-4 py-2 rounded-xl text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] cursor-pointer transition-all">
-                <LogOut className="w-6 h-6 sm:w-7 sm:h-7" />
-                <span className="text-[10px] sm:text-xs font-bold">Entrar</span>
+              <div className="flex flex-col items-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] cursor-pointer transition-all">
+                <LogOut className="w-5 h-5 sm:w-6 sm:h-6" />
+                <span className="text-[9px] sm:text-[10px] font-bold">Entrar</span>
               </div>
             </Link>
           )}
