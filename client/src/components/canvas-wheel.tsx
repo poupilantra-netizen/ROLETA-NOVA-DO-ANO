@@ -2,8 +2,8 @@ import { useRef, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import pointerImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_19_12_38_(1)_1773699195287.png";
 import innerPointerImg from "@assets/gemini-image-2_Pointer_de_roleta_pequeno_e_elegante_formato_tr_1769893162391.png";
-import wheelImageSmall from "@assets/gemini-image-2_a_lush_3D_render_of_a_highly_detailed_3D_luxury_1775762366612.png";
-import wheelImageBig from "@assets/gemini-image-2_a_lush_3D_render_of_a_highly_detailed_3D_luxury_1775762366612.png";
+import wheelImageSmall from "@assets/gemini-image-2_a_highly_detailed_3D_render_of_a_vibrant_roulet_1775766100077.png";
+import wheelImageBig from "@assets/gemini-image-2_a_highly_detailed_3D_render_of_a_vibrant_roulet_1775766100077.png";
 import innerMoneyWheel from "@assets/gemini-image-2_a_lush_3D_render_of_a_roulette_wheel_with_a_Cop_1775763669372.png";
 
 interface CanvasWheelProps {
@@ -55,8 +55,8 @@ export function CanvasWheel({
 
   // Roleta externa (aro/prêmios físicos): big = 1.4x, small = 1.18x do tamanho base
   const displaySize = wheelType === "big" ? Math.round(wheelSize * 1.4) : Math.round(wheelSize * 1.18);
-  // Roleta interna (dinheiro) mantém tamanho fixo — independente do displaySize
-  const innerDisplaySize = Math.round(wheelSize * 0.357);
+  // Roleta interna (dinheiro) — tamanho aumentado para preencher o círculo central
+  const innerDisplaySize = Math.round(wheelSize * 0.48);
 
   useEffect(() => {
     const updateSize = () => {
