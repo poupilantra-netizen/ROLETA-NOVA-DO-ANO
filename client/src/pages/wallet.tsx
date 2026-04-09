@@ -141,7 +141,7 @@ export default function WalletPage() {
 
   const depositForm = useForm<z.infer<typeof amountSchema>>({
     resolver: zodResolver(amountSchema),
-    defaultValues: { amount: 50 },
+    defaultValues: { amount: 20 },
   });
 
   const presetAmounts = [
