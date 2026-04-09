@@ -437,11 +437,11 @@ export default function Dashboard() {
       </div>
 
       {/* Buttons fixed above footer nav */}
-      <div className="lg:hidden fixed bottom-14 left-0 right-0 z-[70] flex items-center justify-center gap-1 py-2 px-2">
+      <div className="lg:hidden fixed bottom-[72px] left-0 right-0 z-[70] flex items-center justify-center gap-1 py-1 px-2">
         <button
           data-testid="button-bet-300-mobile"
           className={`flex-shrink-0 transition-all duration-200 hover:scale-[1.04] active:scale-[0.96] ${betAmount === 300 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
-          style={{ width: 'clamp(80px, 21vw, 110px)' }}
+          style={{ width: 'clamp(100px, 26vw, 130px)' }}
           onClick={() => setBetAmount(300)}
         >
           <img src={bet3ButtonImg} alt="R$ 3" className="w-full h-auto" />
@@ -451,7 +451,7 @@ export default function Dashboard() {
           onClick={handleSpin}
           disabled={isSpinning || shouldShowResult}
           className="flex-shrink-0 relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
-          style={{ width: 'clamp(145px, 36vw, 200px)' }}
+          style={{ width: 'clamp(160px, 40vw, 215px)' }}
           data-testid="button-spin-mobile"
         >
           <img
@@ -464,7 +464,7 @@ export default function Dashboard() {
         <button
           data-testid="button-bet-500-mobile"
           className={`flex-shrink-0 transition-all duration-200 hover:scale-[1.04] active:scale-[0.96] ${betAmount === 500 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
-          style={{ width: 'clamp(80px, 21vw, 110px)' }}
+          style={{ width: 'clamp(100px, 26vw, 130px)' }}
           onClick={() => setBetAmount(500)}
         >
           <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
