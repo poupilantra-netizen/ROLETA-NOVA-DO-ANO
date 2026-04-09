@@ -364,7 +364,7 @@ export function CanvasWheel({
         {wheelType === "small" && (() => {
           const NUM_BALLS = 8;
           const ballSize = Math.round(displaySize * 0.085);
-          const radiusPct = 46.5;
+          const radiusPct = 49.5;
           const balls = Array.from({ length: NUM_BALLS }, (_, i) => {
             const angle = (i / NUM_BALLS) * 2 * Math.PI;
             const left = 50 + radiusPct * Math.sin(angle);
