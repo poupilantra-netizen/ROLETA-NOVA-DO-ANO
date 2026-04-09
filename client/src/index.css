@@ -321,3 +321,14 @@ html, body {
 .wheel-border-spin {
   animation: wheel-border-spin 8s linear infinite;
 }
+
+@keyframes orbitSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes ballGlowPulse {
+  0%   { filter: drop-shadow(0 0 8px #ffd700) brightness(1.5); }
+  50%  { filter: drop-shadow(0 0 20px #ffd700) brightness(2.0); }
+  100% { filter: drop-shadow(0 0 8px #ffd700) brightness(1.5); }
+}

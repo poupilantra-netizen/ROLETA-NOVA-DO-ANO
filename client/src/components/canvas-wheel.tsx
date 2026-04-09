@@ -5,6 +5,7 @@ import innerPointerImg from "@assets/gemini-image-2_Pointer_de_roleta_pequeno_e_
 import wheelImageSmall from "@assets/imagem_cortada_circular_(1)_1775776634906.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(1)_1775776634906.png";
 import innerMoneyWheel from "@assets/gemini-image-2_a_lush_3D_render_of_a_roulette_wheel_with_a_Cop_1775763669372.png";
+import goldenBall from "@assets/imagem_cortada_circular_(2)-Photoroom_(1)_1775777410573.png";
 
 interface CanvasWheelProps {
   items: string[];
@@ -358,6 +359,68 @@ export function CanvasWheel({
           }}
           draggable="false"
         />
+
+        {/* Bolas douradas orbitando na borda da roleta */}
+        {wheelType === "small" && (() => {
+          const NUM_BALLS = 8;
+          const ballSize = Math.round(displaySize * 0.085);
+          const radiusPct = 46.5;
+          const balls = Array.from({ length: NUM_BALLS }, (_, i) => {
+            const angle = (i / NUM_BALLS) * 2 * Math.PI;
+            const left = 50 + radiusPct * Math.sin(angle);
+            const top  = 50 - radiusPct * Math.cos(angle);
+            return { left, top };
+          });
+          return (
+            <div
+              style={{
+                position: "absolute",
+                top: "50%",
+                left: "50%",
+                transform: "translate(-50%, -50%)",
+                width: displaySize,
+                height: displaySize,
+                zIndex: 19,
+                pointerEvents: "none",
+              }}
+            >
+              <div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  animationName: "orbitSpin",
+                  animationDuration: spinning ? "0.7s" : "9s",
+                  animationTimingFunction: "linear",
+                  animationIterationCount: "infinite",
+                  position: "relative",
+                }}
+              >
+                {balls.map(({ left, top }, i) => (
+                  <img
+                    key={i}
+                    src={goldenBall}
+                    draggable="false"
+                    style={{
+                      position: "absolute",
+                      width: ballSize,
+                      height: ballSize,
+                      left: `${left}%`,
+                      top: `${top}%`,
+                      transform: "translate(-50%, -50%)",
+                      animation: spinning
+                        ? "ballGlowPulse 0.4s ease-in-out infinite"
+                        : "none",
+                      filter: spinning
+                        ? undefined
+                        : "drop-shadow(0 2px 6px rgba(0,0,0,0.7))",
+                      transition: "filter 0.3s ease",
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {wheelType === "small" && (
           <>
