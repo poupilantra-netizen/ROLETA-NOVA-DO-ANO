@@ -33,9 +33,9 @@ import carnivalBg from "@assets/gemini-image-2_a_lush_3d_render_of_two_character
 import carnivalBgMobile from "@assets/gemini-image-2_a_lush_3d_render_of_two_characters_positioned_a_1775767478460.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
-import spinButtonImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_17_55_12_(1)_1773694633447.png";
-import bet3ButtonImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_04_31_58_(1)_1773646354627.png";
-import bet5ButtonImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_17_40_35_(1)_1773693677221.png";
+import spinButtonImg from "@assets/IMG_1649_(1)-Photoroom_(1)_1775768545119.png";
+import bet3ButtonImg from "@assets/IMG_1648_(1)-Photoroom_(1)_1775768539034.png";
+import bet5ButtonImg from "@assets/IMG_1650_(1)-Photoroom_(1)_1775768542425.png";
 import { WHEEL_ITEMS_SMALL, WHEEL_ITEMS_BIG } from "@shared/wheel-config";
 
 // 🔧 FUNÇÃO HELPER PARA GARANTIR QUE ÂNGULOS SÃO NÚMEROS
@@ -63,7 +63,7 @@ export default function Dashboard() {
   const [betAmount, setBetAmount] = useState(300);
 
   useEffect(() => {
-    if (betAmount !== 300 && betAmount !== 500) {
+    if (betAmount !== 300 && betAmount !== 1000) {
       setBetAmount(300);
     }
   }, [activeWheel]);
@@ -319,13 +319,13 @@ export default function Dashboard() {
               />
             </button>
             <button
-              data-testid="button-bet-500"
-              className={`w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
-              onClick={() => setBetAmount(500)}
+              data-testid="button-bet-1000"
+              className={`w-32 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+              onClick={() => setBetAmount(1000)}
             >
               <img
                 src={bet5ButtonImg}
-                alt="R$ 5"
+                alt="R$ 10"
                 className="w-full h-auto"
               />
             </button>
@@ -446,11 +446,11 @@ export default function Dashboard() {
         </button>
 
         <button
-          data-testid="button-bet-500-mobile"
-          className={`w-[72px] sm:w-[84px] flex-shrink-0 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
-          onClick={() => setBetAmount(500)}
+          data-testid="button-bet-1000-mobile"
+          className={`w-[72px] sm:w-[84px] flex-shrink-0 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 1000 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+          onClick={() => setBetAmount(1000)}
         >
-          <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
+          <img src={bet5ButtonImg} alt="R$ 10" className="w-full h-auto" />
         </button>
       </div>
 
