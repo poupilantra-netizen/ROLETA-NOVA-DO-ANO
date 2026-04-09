@@ -29,8 +29,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import carnivalBg from "@assets/gemini-image-2_a_lush_3D_render_of_two_characters_positioned_a_1775758461859.jpg";
-import carnivalBgMobile from "@assets/gemini-image-2_a_lush_3D_render_of_two_characters_positioned_a_1775758461859.jpg";
+import carnivalBg from "@assets/gemini-image-2_a_lush_3d_render_of_two_characters_positioned_a_1775767478460.jpg";
+import carnivalBgMobile from "@assets/gemini-image-2_a_lush_3d_render_of_two_characters_positioned_a_1775767478460.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 import spinButtonImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_17_55_12_(1)_1773694633447.png";
