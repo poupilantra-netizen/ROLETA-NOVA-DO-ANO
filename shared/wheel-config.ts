@@ -13,10 +13,10 @@ export interface SetorRoleta {
 }
 
 // ============================================
-// ROLETA SMALL - PRÊMIOS FÍSICOS (PÁSCOA)
+// ROLETA SMALL - PRÊMIOS FÍSICOS (COPA/BRASIL)
 // 8 setores de 45° cada (sentido horário a partir do topo)
-// iPhone 17, NADA, PlayStation 5, Ventilador,
-// Fone de ouvido, Caixa de som bluetooth, Ovo Kinder Joy, Ovo Cacau Show
+// iPhone 17, NADA, PlayStation 5, Caixa JBL,
+// Fone de ouvido, Isqueiro, Camisa da seleção, Boné
 // ============================================
 export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
@@ -33,7 +33,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
     valorNumerico: 0,
     anguloInicio: 0,
     anguloFim: 45,
-    peso: 50,
+    peso: 40,
   },
   {
     numero: 3,
@@ -45,8 +45,8 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   },
   {
     numero: 4,
-    premio: "Kit Wepink",
-    valorNumerico: 15000,
+    premio: "Caixa JBL",
+    valorNumerico: 30000,
     anguloInicio: 90,
     anguloFim: 135,
     peso: 5,
@@ -54,34 +54,34 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 5,
     premio: "Fone de ouvido",
-    valorNumerico: 10000,
+    valorNumerico: 2000,
     anguloInicio: 135,
     anguloFim: 180,
-    peso: 10,
+    peso: 15,
   },
   {
     numero: 6,
-    premio: "Caixa de som bluetooth",
-    valorNumerico: 8000,
+    premio: "Isqueiro",
+    valorNumerico: 200,
     anguloInicio: 180,
     anguloFim: 225,
-    peso: 8,
+    peso: 35,
   },
   {
     numero: 7,
-    premio: "Ovo Kinder Joy",
-    valorNumerico: 400,
+    premio: "Camisa da seleção",
+    valorNumerico: 10000,
     anguloInicio: 225,
     anguloFim: 270,
-    peso: 40,
+    peso: 8,
   },
   {
     numero: 8,
-    premio: "Ovo Cacau Show",
-    valorNumerico: 5000,
+    premio: "Boné",
+    valorNumerico: 6000,
     anguloInicio: 270,
     anguloFim: 315,
-    peso: 15,
+    peso: 12,
   },
 ];
 
