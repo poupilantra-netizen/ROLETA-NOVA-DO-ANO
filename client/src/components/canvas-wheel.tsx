@@ -53,6 +53,9 @@ export function CanvasWheel({
 
   const wheelImage = wheelType === "big" ? wheelImageBig : wheelImageSmall;
 
+  // Roleta maior fica ~20% maior que a pequena
+  const displaySize = wheelType === "big" ? Math.round(wheelSize * 1.2) : wheelSize;
+
   useEffect(() => {
     const updateSize = () => {
       const width = window.innerWidth;
@@ -320,7 +323,7 @@ export function CanvasWheel({
     <div className="flex flex-col items-center gap-0">
       <div
         className="relative flex items-center justify-center mt-[30px] mb-[13px]"
-        style={{ width: wheelSize, height: wheelSize, overflow: 'visible' }}
+        style={{ width: displaySize, height: displaySize, overflow: 'visible' }}
       >
         <img
           src={pointerImg}
@@ -339,7 +342,7 @@ export function CanvasWheel({
             "absolute rounded-full blur-2xl bg-primary/20 z-0 transition-all duration-300",
             (spinning || innerSpinning) && "animate-pulse scale-110 bg-primary/40",
           )}
-          style={{ width: wheelSize, height: wheelSize }}
+          style={{ width: displaySize, height: displaySize }}
         />
 
         <img
@@ -351,8 +354,8 @@ export function CanvasWheel({
             isIdle && "wheel-idle-glow",
           )}
           style={{
-            width: wheelSize,
-            height: wheelSize,
+            width: displaySize,
+            height: displaySize,
             transform: `rotate(${outerRotationDeg + idleRotation}deg)`,
           }}
           draggable="false"
