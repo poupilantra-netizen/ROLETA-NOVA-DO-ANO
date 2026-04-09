@@ -63,11 +63,11 @@ export function CanvasWheel({
       const width = window.innerWidth;
       const height = window.innerHeight;
       if (width >= 1280) {
-        setWheelSize(Math.min(900, height - 80));
+        setWheelSize(Math.min(480, height - 220));
       } else if (width >= 1024) {
-        setWheelSize(Math.min(800, height - 60));
+        setWheelSize(Math.min(420, height - 200));
       } else if (width >= 768) {
-        setWheelSize(720);
+        setWheelSize(380);
       } else {
         // Mobile: consider both width and available height so the wheel fits on any phone.
         // Available height = viewport - header (80px) - bottom nav (56px) - buttons area (~120px) = viewport - 256px

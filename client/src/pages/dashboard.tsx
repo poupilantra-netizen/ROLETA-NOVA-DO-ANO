@@ -301,7 +301,7 @@ export default function Dashboard() {
           backgroundRepeat: "no-repeat",
         }}
       >
-        <div className="flex flex-col items-center gap-1 z-30 mt-56">
+        <div className="flex flex-col items-center gap-1 z-30 mt-8">
           <button
             onClick={handleSpin}
             disabled={isSpinning || shouldShowResult}
@@ -341,7 +341,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="flex flex-col items-center mt-20">
+        <div className="flex flex-col items-center mt-4">
           {isDesktop && (
             <div className="relative flex items-center justify-center">
               <CanvasWheel
