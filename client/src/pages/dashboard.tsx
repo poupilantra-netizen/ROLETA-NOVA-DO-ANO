@@ -369,7 +369,7 @@ export default function Dashboard() {
           alt=""
           style={{
             position: "absolute",
-            top: 0,
+            top: "-15%",
             left: "50%",
             width: "120%",
             height: "120%",
