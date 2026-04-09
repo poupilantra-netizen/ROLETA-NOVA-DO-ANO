@@ -312,7 +312,7 @@ export default function Dashboard() {
           <div className="flex gap-3 items-center">
             <button
               data-testid="button-bet-300"
-              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
               onClick={() => setBetAmount(300)}
             >
               <img
@@ -323,7 +323,7 @@ export default function Dashboard() {
             </button>
             <button
               data-testid="button-bet-500"
-              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
+              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
               onClick={() => setBetAmount(500)}
             >
               <img
@@ -418,7 +418,7 @@ export default function Dashboard() {
       {/* Action Buttons - Mobile - positioned in the mobile layout container */}
 
       {/* Mobile Layout - wheel only */}
-      <div className="lg:hidden fixed inset-0 flex flex-col items-center justify-center z-10 px-2 sm:px-4 pt-14 sm:pt-16 pb-24 overflow-hidden touch-none">
+      <div className="lg:hidden fixed inset-0 flex flex-col items-center justify-center z-10 px-2 sm:px-4 pt-14 sm:pt-16 pb-[120px] overflow-hidden touch-none">
         {!isDesktop && (
           <div className="relative flex items-center justify-center flex-shrink-0 z-[60] -mt-4">
             <CanvasWheel
@@ -437,21 +437,21 @@ export default function Dashboard() {
       </div>
 
       {/* Buttons fixed above footer nav */}
-      <div className="lg:hidden fixed bottom-16 left-0 right-0 z-[70] flex items-center justify-center gap-2 pb-2 px-2">
-        <div style={{ transform: 'translateY(-28px)' }} className="flex-shrink-0">
-          <button
-            data-testid="button-bet-300-mobile"
-            className={`w-[105px] sm:w-[120px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
-            onClick={() => setBetAmount(300)}
-          >
-            <img src={bet3ButtonImg} alt="R$ 3" className="w-full h-auto" />
-          </button>
-        </div>
+      <div className="lg:hidden fixed bottom-14 left-0 right-0 z-[70] flex items-center justify-center gap-1 py-2 px-2">
+        <button
+          data-testid="button-bet-300-mobile"
+          className={`flex-shrink-0 transition-all duration-200 hover:scale-[1.04] active:scale-[0.96] ${betAmount === 300 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
+          style={{ width: 'clamp(80px, 21vw, 110px)' }}
+          onClick={() => setBetAmount(300)}
+        >
+          <img src={bet3ButtonImg} alt="R$ 3" className="w-full h-auto" />
+        </button>
 
         <button
           onClick={handleSpin}
           disabled={isSpinning || shouldShowResult}
-          className="w-[180px] sm:w-[200px] flex-shrink-0 relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+          className="flex-shrink-0 relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+          style={{ width: 'clamp(145px, 36vw, 200px)' }}
           data-testid="button-spin-mobile"
         >
           <img
@@ -461,15 +461,14 @@ export default function Dashboard() {
           />
         </button>
 
-        <div style={{ transform: 'translateY(-28px)' }} className="flex-shrink-0">
-          <button
-            data-testid="button-bet-500-mobile"
-            className={`w-[105px] sm:w-[120px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-105 drop-shadow-[0_0_14px_rgba(255,215,0,0.9)]" : "opacity-60"}`}
-            onClick={() => setBetAmount(500)}
-          >
-            <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
-          </button>
-        </div>
+        <button
+          data-testid="button-bet-500-mobile"
+          className={`flex-shrink-0 transition-all duration-200 hover:scale-[1.04] active:scale-[0.96] ${betAmount === 500 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
+          style={{ width: 'clamp(80px, 21vw, 110px)' }}
+          onClick={() => setBetAmount(500)}
+        >
+          <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
+        </button>
       </div>
 
       {/* Modal de Resultado - Código igual ao anterior... */}
