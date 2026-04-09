@@ -330,7 +330,7 @@ export function CanvasWheel({
         <img
           src={pointerImg}
           alt="Pointer"
-          className="absolute z-20 w-16 h-16 md:w-20 md:h-20 object-contain pointer-events-none"
+          className="absolute z-20 w-24 h-24 md:w-32 md:h-32 object-contain pointer-events-none"
           style={{
             top: "10px",
             left: "50%",
