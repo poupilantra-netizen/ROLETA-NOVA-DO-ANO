@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import pointerImg from "@assets/ChatGPT_Image_16_de_mar._de_2026,_19_12_38_(1)_1773699195287.png";
 import innerPointerImg from "@assets/gemini-image-2_Pointer_de_roleta_pequeno_e_elegante_formato_tr_1769893162391.png";
 import wheelImageSmall from "@assets/gemini-image-2_a_highly_detailed_3D_render_of_a_vibrant_roulet_1775766375801.png";
-import wheelImageBig from "@assets/gemini-image-2_a_highly_detailed_3D_render_of_a_vibrant_roulet_1775766375801.png";
+import wheelImageBig from "@assets/gemini-image-2_a_lush_3d_render_of_a_vibrant_scene_with_a_red__1775769386318.png";
 import innerMoneyWheel from "@assets/gemini-image-2_a_lush_3D_render_of_a_roulette_wheel_with_a_Cop_1775763669372.png";
 
 interface CanvasWheelProps {
