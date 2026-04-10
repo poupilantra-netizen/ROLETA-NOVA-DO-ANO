@@ -441,7 +441,7 @@ export default function Dashboard() {
         <button
           data-testid="button-bet-300-mobile"
           className={`flex-shrink-0 transition-all duration-200 hover:scale-[1.04] active:scale-[0.96] ${betAmount === 300 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
-          style={{ width: 'clamp(100px, 26vw, 130px)' }}
+          style={{ width: 'clamp(80px, 20vw, 105px)', transform: 'translateY(-22px)' }}
           onClick={() => setBetAmount(300)}
         >
           <img src={bet3ButtonImg} alt="R$ 3" className="w-full h-auto" />
@@ -464,7 +464,7 @@ export default function Dashboard() {
         <button
           data-testid="button-bet-500-mobile"
           className={`flex-shrink-0 transition-all duration-200 hover:scale-[1.04] active:scale-[0.96] ${betAmount === 500 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
-          style={{ width: 'clamp(100px, 26vw, 130px)' }}
+          style={{ width: 'clamp(80px, 20vw, 105px)', transform: 'translateY(-22px)' }}
           onClick={() => setBetAmount(500)}
         >
           <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
