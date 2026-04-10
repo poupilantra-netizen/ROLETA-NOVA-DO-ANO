@@ -211,7 +211,7 @@ export default function WalletPage() {
       <div className="max-w-4xl mx-auto space-y-4 sm:space-y-8 px-2 sm:px-4 py-2 sm:py-4">
         <img
           src={walletTopBannerImg}
-          alt="Roleta da Copa - Você pode levar mais de R$1.000"
+          alt="Roleta da Copa - Jogue e Ganhe Prêmios Incríveis"
           className="w-full rounded-xl object-contain"
         />
         {/* Aviso de Rollover */}
