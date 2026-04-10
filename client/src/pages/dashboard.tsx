@@ -451,7 +451,7 @@ export default function Dashboard() {
           onClick={handleSpin}
           disabled={isSpinning || shouldShowResult}
           className="flex-shrink-0 relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
-          style={{ width: 'clamp(160px, 40vw, 215px)' }}
+          style={{ width: 'clamp(190px, 50vw, 260px)' }}
           data-testid="button-spin-mobile"
         >
           <img
