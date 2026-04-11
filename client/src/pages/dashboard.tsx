@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout";
 import { CanvasWheel } from "@/components/canvas-wheel";
+import { NotificationBanner } from "@/components/notification-banner";
 import { useSpin, useBalance, useClaimPrize, useUser } from "@/hooks/use-game";
 import { useRegister, useLogin } from "@/hooks/use-auth";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
@@ -282,6 +283,7 @@ export default function Dashboard() {
 
   return (
     <Layout>
+      <NotificationBanner />
       {showWinModal && !isNada && (
         <Confetti
           width={width}

@@ -313,6 +313,21 @@ export const PRIZE_LABELS: PrizeLabel[] = [
   "Ovo Kinder Joy", "Ovo Cacau Show", "Sanduícheira", "Caixa JBL", "Kit Wepink",
 ];
 
+// TABELA DE NOTIFICAÇÕES - Mensagens para usuários
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  type: text("type").default("info").notNull(),
+  read: boolean("read").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true });
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type Notification = typeof notifications.$inferSelect;
+
 export const DEPOSIT_STATUSES: DepositStatus[] = ["pending", "completed", "expired"];
 export const WITHDRAWAL_STATUSES: WithdrawalStatus[] = ["pending", "completed", "rejected", "failed"];
 export const USER_ROLES: UserRole[] = ["user", "admin", "affiliate", "manager"];

@@ -21,6 +21,7 @@ import {
   paymentGatewayConfig,
   skipJumpConfig,
   systemConfig as systemConfigTable,
+  notifications,
 } from "@shared/schema";
 import { systemConfig } from "./internal";
 import { bspayService } from "./services/bspay";
@@ -4375,6 +4376,54 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       res.json({ success: true, message: "Split atualizado com sucesso" });
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
+  // ============================================
+  // ROTAS: Notificações do Usuário
+  // ============================================
+
+  // Listar notificações do usuário logado
+  app.get(`/api/${API_PREFIX}/n/list`, requireAuth, async (req, res) => {
+    try {
+      const user = (req as any).user;
+      const userNotifications = await db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.userId, user.id))
+        .orderBy(desc(notifications.createdAt));
+      res.json(userNotifications);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Marcar notificação como lida
+  app.patch(`/api/${API_PREFIX}/n/:id/read`, requireAuth, async (req, res) => {
+    try {
+      const user = (req as any).user;
+      const notifId = parseInt(req.params.id);
+      await db
+        .update(notifications)
+        .set({ read: true })
+        .where(eq(notifications.id, notifId));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Marcar todas como lidas
+  app.patch(`/api/${API_PREFIX}/n/read-all`, requireAuth, async (req, res) => {
+    try {
+      const user = (req as any).user;
+      await db
+        .update(notifications)
+        .set({ read: true })
+        .where(eq(notifications.userId, user.id));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 

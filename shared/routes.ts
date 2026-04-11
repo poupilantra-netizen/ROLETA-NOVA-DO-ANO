@@ -51,6 +51,11 @@ export const ROUTES = {
     cpf: `/api/${API_PREFIX}/p/doc`,
     history: `/api/${API_PREFIX}/p/log`,
   },
+  notifications: {
+    list: `/api/${API_PREFIX}/n/list`,
+    markRead: (id: number | string) => `/api/${API_PREFIX}/n/${id}/read`,
+    markAllRead: `/api/${API_PREFIX}/n/read-all`,
+  },
   affiliate: {
     stats: `/api/${API_PREFIX}/a/info`,
     commissions: `/api/${API_PREFIX}/a/earnings`,
