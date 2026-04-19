@@ -121,7 +121,8 @@ function detectPixKeyType(pixKey: string): string {
 function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const createUser = useCreateUser();
   const { toast } = useToast();
-  const [formData, setFormData] = useState({
+
+  const emptyForm = {
     username: "",
     password: "",
     email: "",
@@ -129,7 +130,12 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
     role: "user",
     balance: 0,
     isDemo: false,
-  });
+    balanceDemo: 0,
+    affiliateCommission: 50,
+    skipRatio: 0,
+  };
+
+  const [formData, setFormData] = useState(emptyForm);
 
   const handleSubmit = () => {
     if (!formData.username || !formData.password) {
@@ -144,22 +150,16 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
     createUser.mutate(formData, {
       onSuccess: () => {
         onOpenChange(false);
-        setFormData({
-          username: "",
-          password: "",
-          email: "",
-          phone: "",
-          role: "user",
-          balance: 0,
-          isDemo: false,
-        });
+        setFormData(emptyForm);
       },
     });
   };
 
+  const isAffiliate = formData.role === "affiliate" || formData.role === "manager";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Criar Novo Usuario</DialogTitle>
         </DialogHeader>
@@ -202,8 +202,9 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
               data-testid="input-create-phone"
             />
           </div>
+
           <div>
-            <Label>Funcao</Label>
+            <Label>Tipo de Usuario</Label>
             <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
               <SelectTrigger data-testid="select-create-role">
                 <SelectValue />
@@ -216,29 +217,95 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
               </SelectContent>
             </Select>
           </div>
-          <div>
-            <Label>Saldo Inicial (R$)</Label>
-            <Input
-              type="number"
-              value={(formData.balance / 100).toFixed(2)}
-              onChange={(e) => setFormData({ ...formData, balance: Math.round(parseFloat(e.target.value || "0") * 100) })}
-              placeholder="0.00"
-              data-testid="input-create-balance"
-            />
-          </div>
-          <div className="flex items-center gap-3 p-3 rounded-md bg-muted/50">
-            <Checkbox
-              id="isDemo"
-              checked={formData.isDemo}
-              onCheckedChange={(checked) => setFormData({ ...formData, isDemo: checked === true })}
-              data-testid="checkbox-create-demo"
-            />
-            <div>
-              <Label htmlFor="isDemo" className="cursor-pointer font-medium">Usuario DEMO</Label>
-              <p className="text-xs text-muted-foreground">Ganhos maiores, sem deposito/saque</p>
+
+          {isAffiliate && (
+            <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 p-4 space-y-4">
+              <p className="text-xs font-semibold text-yellow-500 uppercase tracking-wide">
+                Configuracoes de Afiliacao
+              </p>
+              <div>
+                <Label className="flex items-center gap-1.5">
+                  <span>Comissao (%)</span>
+                  <span className="text-xs text-muted-foreground font-normal">— % de cada deposito</span>
+                </Label>
+                <div className="flex items-center gap-3 mt-1.5">
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={formData.affiliateCommission}
+                    onChange={(e) => setFormData({ ...formData, affiliateCommission: Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) })}
+                    className="w-28 text-center font-mono text-lg"
+                    data-testid="input-create-affiliate-commission"
+                  />
+                  <span className="text-2xl font-bold text-yellow-500">{formData.affiliateCommission}%</span>
+                </div>
+              </div>
+              <div>
+                <Label className="flex items-center gap-1.5">
+                  <span>Pulo / Skip</span>
+                  <span className="text-xs text-muted-foreground font-normal">— a cada N depositos, 1 e pulado (0 = off)</span>
+                </Label>
+                <div className="flex items-center gap-3 mt-1.5">
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={formData.skipRatio}
+                    onChange={(e) => setFormData({ ...formData, skipRatio: Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) })}
+                    className="w-28 text-center font-mono text-lg"
+                    data-testid="input-create-skip-ratio"
+                  />
+                  <span className="text-sm text-muted-foreground">
+                    {formData.skipRatio === 0 ? "Sem pulo" : `1 em cada ${formData.skipRatio} pulado`}
+                  </span>
+                </div>
+              </div>
             </div>
+          )}
+
+          <div className="rounded-lg border border-border/50 bg-muted/20 p-4 space-y-3">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Saldo Inicial</p>
+            <div>
+              <Label>Saldo em Conta (R$)</Label>
+              <Input
+                type="number"
+                value={(formData.balance / 100).toFixed(2)}
+                onChange={(e) => setFormData({ ...formData, balance: Math.round(parseFloat(e.target.value || "0") * 100) })}
+                placeholder="0.00"
+                data-testid="input-create-balance"
+              />
+            </div>
+
+            <div className="flex items-center gap-3 p-3 rounded-md bg-muted/50">
+              <Checkbox
+                id="isDemo"
+                checked={formData.isDemo}
+                onCheckedChange={(checked) => setFormData({ ...formData, isDemo: checked === true })}
+                data-testid="checkbox-create-demo"
+              />
+              <div>
+                <Label htmlFor="isDemo" className="cursor-pointer font-medium">Usuario DEMO</Label>
+                <p className="text-xs text-muted-foreground">Ganhos maiores, sem deposito/saque real</p>
+              </div>
+            </div>
+
+            {formData.isDemo && (
+              <div>
+                <Label>Saldo Demo (R$)</Label>
+                <Input
+                  type="number"
+                  value={(formData.balanceDemo / 100).toFixed(2)}
+                  onChange={(e) => setFormData({ ...formData, balanceDemo: Math.round(parseFloat(e.target.value || "0") * 100) })}
+                  placeholder="0.00"
+                  data-testid="input-create-balance-demo"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Este e o saldo usado pelo usuario demo para jogar</p>
+              </div>
+            )}
           </div>
-          <div className="flex gap-2 pt-4">
+
+          <div className="flex gap-2 pt-2">
             <Button
               variant="outline"
               onClick={() => onOpenChange(false)}

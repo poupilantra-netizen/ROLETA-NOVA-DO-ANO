@@ -1819,6 +1819,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
             referralCode,
             isAdmin: finalRole === "admin",
             isDemo: userData.isDemo || false,
+            balance: userData.balance || 0,
+            balanceDemo: userData.balanceDemo || 0,
+            affiliateCommission: userData.affiliateCommission || 0,
+            skipRatio: userData.skipRatio || 0,
           })
           .returning()
       );
