@@ -77,9 +77,20 @@ export const withdrawals = pgTable("withdrawals", {
   amount: integer("amount").notNull(),
   status: text("status").notNull().default("pending"),
   pixKey: text("pix_key"),
+  pixKeyType: text("pix_key_type"),
   withdrawalType: text("withdrawal_type").default("user"),
   processedAt: timestamp("processed_at"),
   processedBy: integer("processed_by"),
+  externalId: text("external_id"),
+  simplifyTransactionId: text("simplify_transaction_id"),
+  simplifyError: text("simplify_error"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const withdrawalSessions = pgTable("withdrawal_sessions", {
+  id: serial("id").primaryKey(),
+  adminId: integer("admin_id").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

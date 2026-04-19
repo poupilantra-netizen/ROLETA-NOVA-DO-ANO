@@ -93,7 +93,22 @@ Preferred communication style: Simple, everyday language.
 - react-confetti for win celebrations
 
 ### Payment Integration
-- Placeholder infrastructure ready for PIX/MercadoPago integration
+- **SimplifyBR**: Full PIX integration for deposits (QR code) and withdrawals (automatic PIX transfer)
+- **Withdrawal Approval System** (implemented 2026-04):
+  - Multi-layer security for approving withdrawals:
+    1. Withdrawal-specific 5-minute 2FA session (`withdrawal_sessions` table)
+    2. Hardcoded approval password verified with SHA-256 + timingSafeEqual (configurable via `WITHDRAWAL_APPROVAL_KEY` env var)
+    3. HMAC-SHA256 anti-replay token per approval (3-minute TTL, single-use nonce)
+    4. IP brute-force protection: 5 attempts then 15-minute block
+    5. Rate limit: max 5 approvals/minute/IP
+  - On approval: calls `simplifyService.makePayment()` → POST /pix/withdraw to SimplifyBR
+  - On failure: withdrawal status set to "failed", error stored in `simplify_error` column
+  - Rejection: refunds balance back to correct bucket (user or affiliate)
+  - New DB columns on `withdrawals`: `pix_key_type`, `external_id`, `simplify_transaction_id`, `simplify_error`
+  - New DB table: `withdrawal_sessions` (admin_id, expires_at)
+  - Server module: `server/middleware/withdrawalSecurity.ts`
+  - New admin routes: `wd2faVerify`, `wd2faStatus`, `wdApproveToken`
+  - Frontend: `WithdrawalApprovalDialog` multi-step (2FA → password) in admin.tsx
 - Transaction system supports deposits, withdrawals, and referral bonuses with status tracking
 
 ### Environment Variables Required

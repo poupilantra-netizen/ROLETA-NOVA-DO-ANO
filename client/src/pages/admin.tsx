@@ -21,6 +21,8 @@ import {
   useCreateUser,
   useRolloverConfig,
   useUpdateRolloverConfig,
+  useWd2FAStatus,
+  useVerifyWd2FA,
 } from "@/hooks/use-admin";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -67,6 +69,8 @@ import {
   Dices,
   Download,
   Shield,
+  ShieldCheck,
+  Lock,
   Trash2,
   RotateCcw,
   Search,
@@ -2503,14 +2507,165 @@ function DepositsView() {
   );
 }
 
+function WithdrawalApprovalDialog({
+  open,
+  onClose,
+  withdrawalId,
+  onApproved,
+}: {
+  open: boolean;
+  onClose: () => void;
+  withdrawalId: string | null;
+  onApproved: () => void;
+}) {
+  const { data: wd2faStatus, refetch: refetchStatus } = useWd2FAStatus();
+  const verifyWd2FA = useVerifyWd2FA();
+  const { mutate: approve, isPending: isApproving } = useApproveWithdrawal();
+  const { toast } = useToast();
+
+  const [step, setStep] = useState<"2fa" | "password">("2fa");
+  const [totpCode, setTotpCode] = useState("");
+  const [approvalKey, setApprovalKey] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (open) {
+      setError("");
+      setTotpCode("");
+      setApprovalKey("");
+      if (wd2faStatus?.active) {
+        setStep("password");
+      } else {
+        setStep("2fa");
+      }
+    }
+  }, [open, wd2faStatus?.active]);
+
+  const handleVerify2FA = async () => {
+    setError("");
+    try {
+      await verifyWd2FA.mutateAsync(totpCode);
+      await refetchStatus();
+      setStep("password");
+    } catch (e: any) {
+      setError(e.message || "Codigo invalido");
+    }
+  };
+
+  const handleApprove = () => {
+    if (!withdrawalId || !approvalKey) {
+      setError("Informe a senha de aprovacao");
+      return;
+    }
+    setError("");
+    approve(
+      { id: withdrawalId, approvalKey },
+      {
+        onSuccess: () => {
+          setApprovalKey("");
+          onApproved();
+          onClose();
+        },
+        onError: (e: any) => {
+          if (e.requiresWd2FA) {
+            setStep("2fa");
+            setError("Sessao 2FA expirada. Verifique novamente.");
+          } else {
+            setError(e.message || "Erro ao aprovar saque");
+          }
+        },
+      }
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-primary" />
+            Aprovar Saque
+          </DialogTitle>
+        </DialogHeader>
+
+        {step === "2fa" ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Para aprovar saques, primeiro confirme sua identidade com o codigo do autenticador.
+            </p>
+            <div className="space-y-1">
+              <Label>Codigo 2FA</Label>
+              <Input
+                placeholder="000000"
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                onKeyDown={(e) => e.key === "Enter" && handleVerify2FA()}
+                maxLength={6}
+                data-testid="input-wd-totp"
+              />
+            </div>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={onClose} data-testid="button-wd-cancel-2fa">Cancelar</Button>
+              <Button
+                onClick={handleVerify2FA}
+                disabled={totpCode.length < 6 || verifyWd2FA.isPending}
+                data-testid="button-wd-verify-2fa"
+              >
+                {verifyWd2FA.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirmar"}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-xs text-green-600 bg-green-50 dark:bg-green-950/30 dark:text-green-400 rounded px-2 py-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Sessao 2FA ativa{wd2faStatus?.expiresAt ? ` ate ${new Date(wd2faStatus.expiresAt).toLocaleTimeString("pt-BR")}` : ""}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Digite a senha de aprovacao para liberar o PIX via SimplifyBR.
+            </p>
+            <div className="space-y-1">
+              <Label>Senha de Aprovacao</Label>
+              <Input
+                type="password"
+                placeholder="Senha de aprovacao"
+                value={approvalKey}
+                onChange={(e) => setApprovalKey(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleApprove()}
+                data-testid="input-wd-approval-key"
+              />
+            </div>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={onClose} data-testid="button-wd-cancel-approve">Cancelar</Button>
+              <Button
+                onClick={handleApprove}
+                disabled={!approvalKey || isApproving}
+                className="bg-green-600 hover:bg-green-700 text-white"
+                data-testid="button-wd-confirm-approve"
+              >
+                {isApproving ? <Loader2 className="w-4 h-4 animate-spin" /> : (
+                  <><CheckCircle className="w-4 h-4 mr-1" />Aprovar e Enviar PIX</>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function WithdrawalsView() {
   const { data: pendingWithdrawals, isLoading: pendingLoading } = usePendingWithdrawals();
   const { data: allTransactions, isLoading: allLoading } = useAdminTransactions();
-  const { mutate: approve, isPending: isApproving } = useApproveWithdrawal();
   const { mutate: rejectWithdrawal, isPending: isRejecting } = useRejectWithdrawal();
   const { toast } = useToast();
+  const [showApprovalDialog, setShowApprovalDialog] = useState(false);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
   const [show2FADialog, setShow2FADialog] = useState(false);
-  const [pendingAction, setPendingAction] = useState<{ type: "approve" | "reject"; id: string } | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ type: "reject"; id: string } | null>(null);
   const [search, setSearch] = useState("");
 
   const withdrawals = allTransactions?.filter((t: any) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
@@ -2526,8 +2681,8 @@ function WithdrawalsView() {
   ) || [];
 
   const handleApproveClick = (id: string) => {
-    setPendingAction({ type: "approve", id });
-    setShow2FADialog(true);
+    setApprovingId(id);
+    setShowApprovalDialog(true);
   };
 
   const handleRejectClick = (id: string) => {
@@ -2539,8 +2694,7 @@ function WithdrawalsView() {
     if (!pendingAction) return;
     
     return new Promise<void>((resolve, promiseReject) => {
-      const mutation = pendingAction.type === "approve" ? approve : rejectWithdrawal;
-      mutation({ id: pendingAction.id, twoFactorCode: code }, {
+      rejectWithdrawal({ id: pendingAction.id, twoFactorCode: code }, {
         onSuccess: () => {
           setShow2FADialog(false);
           setPendingAction(null);
@@ -2611,7 +2765,7 @@ function WithdrawalsView() {
                         variant="outline"
                         className="border-green-500/50 text-green-500"
                         onClick={() => handleApproveClick(w.id)}
-                        disabled={isApproving || isRejecting}
+                        disabled={isRejecting}
                         data-testid={`button-approve-mobile-${w.id}`}
                       >
                         <CheckCircle className="w-4 h-4" />
@@ -2621,7 +2775,7 @@ function WithdrawalsView() {
                         variant="outline"
                         className="border-red-500/50 text-red-500"
                         onClick={() => handleRejectClick(w.id)}
-                        disabled={isApproving || isRejecting}
+                        disabled={isRejecting}
                         data-testid={`button-reject-mobile-${w.id}`}
                       >
                         {isRejecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
@@ -2675,7 +2829,7 @@ function WithdrawalsView() {
                             variant="outline"
                             className="border-green-500/50 text-green-500"
                             onClick={() => handleApproveClick(w.id)}
-                            disabled={isApproving || isRejecting}
+                            disabled={isRejecting}
                             data-testid={`button-approve-${w.id}`}
                           >
                             <CheckCircle className="w-4 h-4" />
@@ -2685,7 +2839,7 @@ function WithdrawalsView() {
                             variant="outline"
                             className="border-red-500/50 text-red-500"
                             onClick={() => handleRejectClick(w.id)}
-                            disabled={isApproving || isRejecting}
+                            disabled={isRejecting}
                             data-testid={`button-reject-${w.id}`}
                           >
                             {isRejecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
@@ -2815,6 +2969,16 @@ function WithdrawalsView() {
         </CardContent>
       </Card>
 
+      <WithdrawalApprovalDialog
+        open={showApprovalDialog}
+        onClose={() => {
+          setShowApprovalDialog(false);
+          setApprovingId(null);
+        }}
+        withdrawalId={approvingId}
+        onApproved={() => {}}
+      />
+
       <TwoFactorVerifyDialog
         open={show2FADialog}
         onClose={() => {
@@ -2822,7 +2986,7 @@ function WithdrawalsView() {
           setPendingAction(null);
         }}
         onVerify={handle2FAVerify}
-        title={pendingAction?.type === "approve" ? "Aprovar Saque" : "Rejeitar Saque"}
+        title="Rejeitar Saque"
         description="Digite o codigo do autenticador para confirmar"
       />
     </div>

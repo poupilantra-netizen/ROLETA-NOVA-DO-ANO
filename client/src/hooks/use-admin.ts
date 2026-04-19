@@ -93,6 +93,54 @@ export function usePendingWithdrawals() {
   });
 }
 
+export function useWd2FAStatus() {
+  return useQuery({
+    queryKey: [ROUTES.admin.wd2faStatus],
+    queryFn: async () => {
+      const res = await fetch(ROUTES.admin.wd2faStatus, { credentials: "include" });
+      if (!res.ok) return { active: false };
+      return res.json() as Promise<{ active: boolean; expiresAt?: string }>;
+    },
+    staleTime: 10000,
+    refetchInterval: 30000,
+  });
+}
+
+export function useVerifyWd2FA() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const res = await fetch(ROUTES.admin.wd2faVerify, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ code }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Codigo 2FA invalido");
+      }
+      return res.json() as Promise<{ ok: boolean; expiresAt: string }>;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [ROUTES.admin.wd2faStatus] });
+    },
+  });
+}
+
+async function getApproveToken(): Promise<string> {
+  const res = await fetch(ROUTES.admin.wdApproveToken, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Falha ao obter token de aprovacao");
+  }
+  const data = await res.json();
+  return data.token;
+}
+
 let cachedCsrfToken: string | null = null;
 let csrfTokenExpiry: number = 0;
 
@@ -141,35 +189,33 @@ export function useApproveWithdrawal() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, twoFactorCode }: { id: string; twoFactorCode: string }) => {
-      const actionToken = await getActionToken('approve_withdrawal', id);
-      const csrfToken = await getCsrfToken();
+    mutationFn: async ({ id, approvalKey }: { id: string; approvalKey: string }) => {
+      const approveToken = await getApproveToken();
       const url = buildUrl(api.admin.approveWithdrawal.path, { id });
-      const headers: Record<string, string> = { 
-        "x-2fa-code": twoFactorCode,
-        "x-action-token": actionToken,
+      const headers: Record<string, string> = {
+        "x-approve-token": approveToken,
+        "x-approval-key": approvalKey,
       };
-      if (csrfToken) headers["x-csrf-token"] = csrfToken;
-      
-      const res = await fetch(url, { 
+
+      const res = await fetch(url, {
         method: api.admin.approveWithdrawal.method,
         headers,
         credentials: "include",
       });
       if (!res.ok) {
-        const error = await res.json();
-        if (error.requires2FA) {
-          throw { requires2FA: true, message: error.message, attemptsRemaining: error.attemptsRemaining };
+        const error = await res.json().catch(() => ({}));
+        if (error.requiresWd2FA) {
+          throw { requiresWd2FA: true, message: error.message };
         }
-        throw new Error(error.message || "Failed to approve withdrawal");
+        throw new Error(error.message || "Falha ao aprovar saque");
       }
-      return api.admin.approveWithdrawal.responses[200].parse(await res.json());
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.admin.pendingWithdrawals.path] });
       queryClient.invalidateQueries({ queryKey: [api.admin.stats.path] });
       queryClient.invalidateQueries({ queryKey: [api.admin.transactions.path] });
-      toast({ title: "Aprovado", description: "Saque aprovado com sucesso." });
+      toast({ title: "Aprovado", description: "Saque aprovado e PIX enviado." });
     },
   });
 }

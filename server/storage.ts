@@ -210,16 +210,20 @@ export class DatabaseStorage implements IStorage {
       amount: withdrawals.amount,
       status: withdrawals.status,
       pixKey: withdrawals.pixKey,
+      pixKeyType: withdrawals.pixKeyType,
       withdrawalType: withdrawals.withdrawalType,
       processedAt: withdrawals.processedAt,
       processedBy: withdrawals.processedBy,
+      externalId: withdrawals.externalId,
+      simplifyTransactionId: withdrawals.simplifyTransactionId,
+      simplifyError: withdrawals.simplifyError,
       createdAt: withdrawals.createdAt,
       username: users.username,
     })
     .from(withdrawals)
     .innerJoin(users, eq(withdrawals.userId, users.id))
     .where(eq(withdrawals.status, 'pending'))
-    .orderBy(desc(withdrawals.createdAt));
+    .orderBy(desc(withdrawals.createdAt)) as any;
   }
 
   // Referrals
@@ -380,15 +384,19 @@ export class DatabaseStorage implements IStorage {
       amount: withdrawals.amount,
       status: withdrawals.status,
       pixKey: withdrawals.pixKey,
+      pixKeyType: withdrawals.pixKeyType,
       withdrawalType: withdrawals.withdrawalType,
       processedAt: withdrawals.processedAt,
       processedBy: withdrawals.processedBy,
+      externalId: withdrawals.externalId,
+      simplifyTransactionId: withdrawals.simplifyTransactionId,
+      simplifyError: withdrawals.simplifyError,
       createdAt: withdrawals.createdAt,
       username: users.username,
     })
     .from(withdrawals)
     .innerJoin(users, eq(withdrawals.userId, users.id))
-    .orderBy(desc(withdrawals.createdAt));
+    .orderBy(desc(withdrawals.createdAt)) as any;
   }
 
   async getUserDetails(userId: number): Promise<{

@@ -4,6 +4,19 @@ import rateLimit from "express-rate-limit";
 import { setupAuth, hashPassword, comparePasswords, regenerateSession, requireFreshUser } from "./auth";
 import { db, withRetry } from "./db";
 import { requireAuth, requireAdmin, validateBody, validateIdParam, webhookRateLimit, auditLog, require2FA } from "./middleware/validation";
+import {
+  generateApproveToken,
+  verifyApproveToken,
+  verifyApprovalPassword,
+  checkApprovalBruteForce,
+  recordFailedApprovalAttempt,
+  clearApprovalBruteForce,
+  checkApprovalRateLimit,
+  hasActiveWithdrawalSession,
+  createWithdrawalSession,
+  requireWithdrawal2FASession,
+  detectPixKeyTypeForSimplify,
+} from "./middleware/withdrawalSecurity";
 import { validateApiOrigin, addSecurityHeaders } from "./middleware/apiSecurity";
 import { generateCSRFToken, csrfProtection, refreshCSRFToken } from "./middleware/csrf";
 import { encryptId, decryptId, hashToken, sanitizeResponse, createRef } from "./utils/crypto";
@@ -14,6 +27,7 @@ import {
   users,
   deposits,
   withdrawals,
+  withdrawalSessions,
   spins,
   wheelConfig,
   affiliateCommissions,
@@ -1456,10 +1470,81 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.send(JSON.stringify(encryptedWithdrawals));
   });
 
-  app.post(api.admin.approveWithdrawal.path, requireAdmin, require2FA, requireActionToken("approve_withdrawal"), auditLog("APPROVE_WITHDRAWAL"), async (req, res) => {
+  // --- WITHDRAWAL 2FA SESSION ---
+
+  app.post(ROUTES.admin.wd2faVerify, requireAdmin, async (req, res) => {
+    const user = req.user as any;
+    const { code } = req.body;
+    if (!code) return res.status(400).json({ message: "Codigo 2FA obrigatorio" });
+
+    const { verifyTwoFactorCode } = await import("./services/twoFactor");
+
+    if (user.twoFactorEnabled && user.twoFactorSecret) {
+      const ok = verifyTwoFactorCode(user.twoFactorSecret, code);
+      if (!ok) {
+        return res.status(401).json({ message: "Codigo 2FA invalido" });
+      }
+    }
+
+    const expiresAt = await createWithdrawalSession(user.id);
+    res.json({ ok: true, expiresAt: expiresAt.toISOString() });
+  });
+
+  app.get(ROUTES.admin.wd2faStatus, requireAdmin, async (req, res) => {
+    const user = req.user as any;
+    const result = await hasActiveWithdrawalSession(user.id);
+    res.json({
+      active: result.active,
+      expiresAt: result.expiresAt?.toISOString(),
+    });
+  });
+
+  app.post(ROUTES.admin.wdApproveToken, requireAdmin, requireWithdrawal2FASession, async (req, res) => {
+    const user = req.user as any;
+    const token = generateApproveToken(user.id);
+    res.json({ token });
+  });
+
+  // --- APPROVE WITHDRAWAL (via SimplifyBR PIX) ---
+
+  app.post(api.admin.approveWithdrawal.path, requireAdmin, requireWithdrawal2FASession, auditLog("APPROVE_WITHDRAWAL"), async (req, res) => {
+    const user = req.user as any;
+    const ip = req.ip || req.socket.remoteAddress || "";
+
+    // Rate limit: max 5 approvals/minute/IP
+    if (!checkApprovalRateLimit(ip)) {
+      return res.status(429).json({ message: "Limite de aprovacoes por minuto atingido. Aguarde." });
+    }
+
+    // Brute-force check on approval password
+    const bfCheck = checkApprovalBruteForce(ip);
+    if (bfCheck.blocked) {
+      return res.status(429).json({ message: `Muitas tentativas. Aguarde ${bfCheck.remaining}s.` });
+    }
+
+    // Anti-replay token
+    const approveToken = req.headers["x-approve-token"] as string;
+    if (!approveToken || !verifyApproveToken(approveToken, user.id)) {
+      return res.status(400).json({ message: "Token de aprovacao invalido ou expirado. Gere um novo token." });
+    }
+
+    // Approval password
+    const approvalPassword = req.headers["x-approval-key"] as string || req.body?.approvalKey;
+    if (!approvalPassword) {
+      return res.status(400).json({ message: "Senha de aprovacao obrigatoria" });
+    }
+    if (!verifyApprovalPassword(approvalPassword)) {
+      const attemptsLeft = recordFailedApprovalAttempt(ip);
+      return res.status(401).json({
+        message: "Senha de aprovacao incorreta",
+        attemptsLeft: attemptsLeft > 0 ? attemptsLeft : 0,
+      });
+    }
+    clearApprovalBruteForce(ip);
+
     const withdrawalId = decryptId(req.params.id);
     if (withdrawalId === null) {
-      return res.status(400).json({ message: "ID de saque inválido" });
+      return res.status(400).json({ message: "ID de saque invalido" });
     }
 
     const [withdrawal] = await db
@@ -1468,33 +1553,75 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .where(eq(withdrawals.id, withdrawalId));
 
     if (!withdrawal) {
-      return res.status(404).json({ message: "Saque não encontrado" });
+      return res.status(404).json({ message: "Saque nao encontrado" });
     }
 
     if (withdrawal.status !== "pending") {
-      return res.status(400).json({ message: "Saque já foi processado" });
+      return res.status(400).json({ message: "Saque ja foi processado" });
     }
 
-    // Aprovar saque manualmente (admin fará o pagamento PIX manualmente)
+    // Fetch user for beneficiary data
+    const [withdrawalUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, withdrawal.userId));
+
+    if (!withdrawalUser) {
+      return res.status(404).json({ message: "Usuario do saque nao encontrado" });
+    }
+
+    const externalId = `WD-${Date.now()}-${withdrawalId}`;
+    const pixKeyType = detectPixKeyTypeForSimplify(withdrawal.pixKey || "");
+    const amountInReais = withdrawal.amount / 100;
+
+    let simplifyTransactionId: string | null = null;
+    let simplifyError: string | null = null;
+    let finalStatus: string = "completed";
+
+    try {
+      const result = await simplifyService.makePayment({
+        amount: amountInReais,
+        pixKey: withdrawal.pixKey || "",
+        pixKeyType,
+        name: withdrawalUser.fullName || withdrawalUser.username,
+        document: withdrawalUser.cpf?.replace(/\D/g, "") || "00000000000",
+        externalId,
+        description: `Saque #${withdrawalId} - ${withdrawalUser.username}`,
+      });
+      simplifyTransactionId = result.transactionId;
+      console.log(`✅ Saque ${withdrawalId} enviado via SimplifyBR:`, result);
+    } catch (err: any) {
+      simplifyError = err.message || "Erro desconhecido";
+      finalStatus = "failed";
+      console.error(`❌ Erro ao processar saque ${withdrawalId} via SimplifyBR:`, err.message);
+    }
+
     await db
       .update(withdrawals)
       .set({
-        status: "completed",
+        status: finalStatus,
         processedAt: new Date(),
+        processedBy: user.id,
+        externalId,
+        pixKeyType,
+        simplifyTransactionId,
+        simplifyError,
       })
       .where(eq(withdrawals.id, withdrawalId));
 
-    console.log(`✅ Saque aprovado (pagamento manual):`, {
-      withdrawalId,
-      userId: withdrawal.userId,
-      valor: `R$ ${(withdrawal.amount / 100).toFixed(2)}`,
-      pixKey: withdrawal.pixKey,
-    });
+    if (finalStatus === "failed") {
+      return res.status(502).json({
+        message: `Erro ao processar PIX: ${simplifyError}. Saque marcado como falhou.`,
+        error: simplifyError,
+        status: "failed",
+      });
+    }
 
     res.json({
       ...withdrawal,
-      status: "completed",
-      message: "Saque aprovado - realize o pagamento PIX manualmente",
+      status: finalStatus,
+      simplifyTransactionId,
+      message: "Saque aprovado e PIX enviado via SimplifyBR",
     });
   });
 

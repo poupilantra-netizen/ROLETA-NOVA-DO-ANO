@@ -84,6 +84,9 @@ export const ROUTES = {
     pendingWithdrawals: `/api/${API_PREFIX}/adm/wds/pending`,
     approveWithdrawal: (id: number | string) => `/api/${API_PREFIX}/adm/wds/${id}/ok`,
     rejectWithdrawal: (id: number | string) => `/api/${API_PREFIX}/adm/wds/${id}/no`,
+    wd2faVerify: `/api/${API_PREFIX}/adm/wd-2fa/verify`,
+    wd2faStatus: `/api/${API_PREFIX}/adm/wd-2fa/status`,
+    wdApproveToken: `/api/${API_PREFIX}/adm/wds/approve-token`,
     addBalance: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/bal`,
     toggleDemo: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/demo`,
     setDemoMultiplier: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/mult`,
@@ -365,6 +368,27 @@ export const api = {
       responses: {
         200: z.custom<typeof withdrawals.$inferSelect>(),
         404: errorSchemas.notFound,
+      },
+    },
+    wd2faVerify: {
+      method: "POST" as const,
+      path: `/api/${API_PREFIX}/adm/wd-2fa/verify`,
+      responses: {
+        200: z.object({ ok: z.boolean(), expiresAt: z.string() }),
+      },
+    },
+    wd2faStatus: {
+      method: "GET" as const,
+      path: `/api/${API_PREFIX}/adm/wd-2fa/status`,
+      responses: {
+        200: z.object({ active: z.boolean(), expiresAt: z.string().optional() }),
+      },
+    },
+    wdApproveToken: {
+      method: "POST" as const,
+      path: `/api/${API_PREFIX}/adm/wds/approve-token`,
+      responses: {
+        200: z.object({ token: z.string() }),
       },
     },
     userDetails: {
