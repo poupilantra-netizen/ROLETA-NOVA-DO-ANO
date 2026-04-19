@@ -2327,17 +2327,17 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     const result = await db.execute(sql`
       SELECT
-        u.id            AS "userId",
+        u.id            AS user_id,
         u.username,
-        COUNT(s.id)     AS "totalSpins",
-        COALESCE(SUM(s.payout), 0) AS "totalPayout",
-        MAX(s.created_at) AS "lastSpin"
+        COUNT(s.id)     AS total_spins,
+        COALESCE(SUM(s.payout), 0) AS total_payout,
+        MAX(s.created_at) AS last_spin
       FROM users u
       INNER JOIN spins s ON s.user_id = u.id
       WHERE u.is_demo = false
         ${search ? sql`AND u.username ILIKE ${'%' + search + '%'}` : sql``}
       GROUP BY u.id, u.username
-      ORDER BY "lastSpin" DESC
+      ORDER BY last_spin DESC
       LIMIT ${limit} OFFSET ${offset}
     `);
 
@@ -2353,11 +2353,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     res.json({
       users: result.rows.map((r: any) => ({
-        userId: Number(r.userId),
+        userId: Number(r.user_id),
         username: r.username,
-        totalSpins: Number(r.totalSpins),
-        totalPayout: Number(r.totalPayout),
-        lastSpin: r.lastSpin instanceof Date ? r.lastSpin.toISOString() : r.lastSpin,
+        totalSpins: Number(r.total_spins),
+        totalPayout: Number(r.total_payout),
+        lastSpin: r.last_spin instanceof Date ? r.last_spin.toISOString() : r.last_spin,
       })),
       total,
       page,
@@ -2377,7 +2377,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const [userRow, spinsResult, countResult] = await Promise.all([
       db.execute(sql`SELECT username FROM users WHERE id = ${userId} AND is_demo = false LIMIT 1`),
       db.execute(sql`
-        SELECT id, wheel_type AS "wheelType", prize_label AS "prizeLabel", payout, created_at AS "createdAt"
+        SELECT id, wheel_type AS wheel_type, prize_label AS prize_label, payout, created_at AS created_at
         FROM spins
         WHERE user_id = ${userId}
         ORDER BY created_at DESC
@@ -2394,10 +2394,10 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       username: (userRow.rows[0] as any).username,
       spins: spinsResult.rows.map((r: any) => ({
         id: Number(r.id),
-        wheelType: r.wheelType,
-        prizeLabel: r.prizeLabel,
+        wheelType: r.wheel_type,
+        prizeLabel: r.prize_label,
         payout: Number(r.payout),
-        createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+        createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
       })),
       total,
       page,
