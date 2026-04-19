@@ -2358,7 +2358,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.setHeader("Cache-Control", "no-store");
     res.json({
       users: rows.map((r) => ({
-        userId: r.userId,
+        uid: r.userId,
         username: r.username,
         totalSpins: Number(r.totalSpins),
         totalPayout: Number(r.totalPayout ?? 0),

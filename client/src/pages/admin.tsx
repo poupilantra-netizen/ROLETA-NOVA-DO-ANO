@@ -3937,7 +3937,7 @@ function SpinsView() {
   const [selectedUser, setSelectedUser] = useState<{ id: number; username: string } | null>(null);
 
   const { data, isLoading } = useQuery<{
-    users: Array<{ userId: number; username: string; totalSpins: number; totalPayout: number; lastSpin: string }>;
+    users: Array<{ uid: number; username: string; totalSpins: number; totalPayout: number; lastSpin: string }>;
     total: number; page: number; totalPages: number;
   }>({
     queryKey: [ROUTES.admin.spins, page, search],
@@ -4006,10 +4006,10 @@ function SpinsView() {
               <TableBody>
                 {data.users.map((u) => (
                   <TableRow
-                    key={u.userId}
+                    key={u.uid}
                     className="border-border/50 cursor-pointer hover:bg-muted/40 transition-colors"
-                    onClick={() => setSelectedUser({ id: u.userId, username: u.username })}
-                    data-testid={`row-user-spins-${u.userId}`}
+                    onClick={() => setSelectedUser({ id: u.uid, username: u.username })}
+                    data-testid={`row-user-spins-${u.uid}`}
                   >
                     <TableCell>
                       <div className="flex items-center gap-2">
