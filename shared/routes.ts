@@ -107,6 +107,7 @@ export const ROUTES = {
     financialStats: `/api/${API_PREFIX}/adm/fin`,
     guardStatus: `/api/${API_PREFIX}/adm/guard`,
     spins: `/api/${API_PREFIX}/adm/spins`,
+    spinsUser: `/api/${API_PREFIX}/adm/spins/:userId`,
     affiliateCommissions: `/api/${API_PREFIX}/adm/aff-comm`,
     transactions: `/api/${API_PREFIX}/adm/txns`,
     affiliateSkipStats: (affiliateId: number | string) => `/api/${API_PREFIX}/adm/aff/${affiliateId}/skip`,

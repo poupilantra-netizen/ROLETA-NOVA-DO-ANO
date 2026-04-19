@@ -3834,24 +3834,111 @@ function PaymentGatewayView() {
   );
 }
 
+function SpinsUserDetail({ userId, username, onBack }: { userId: number; username: string; onBack: () => void }) {
+  const [page, setPage] = useState(1);
+  const detailUrl = ROUTES.admin.spinsUser.replace(":userId", String(userId));
+
+  const { data, isLoading } = useQuery<{
+    username: string;
+    spins: Array<{ id: number; wheelType: string; prizeLabel: string; payout: number; createdAt: string }>;
+    total: number; page: number; totalPages: number;
+  }>({
+    queryKey: [detailUrl, page],
+    queryFn: async () => {
+      const res = await apiRequest("GET", `${detailUrl}?page=${page}`);
+      return res.json();
+    },
+  });
+
+  const getPrizeColor = (prize: string) => {
+    if (prize === "NADA") return "text-muted-foreground";
+    if (["iPhone 17", "PS5", "MOTO HONDA"].includes(prize)) return "text-yellow-500 font-bold";
+    if (["GELADEIRA"].includes(prize)) return "text-blue-400 font-semibold";
+    return "text-green-400 font-semibold";
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <Button size="sm" variant="ghost" onClick={onBack} data-testid="button-back-spins">
+          <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
+        </Button>
+        <div>
+          <h2 className="text-xl font-semibold">{username}</h2>
+          <p className="text-sm text-muted-foreground">
+            {data?.total !== undefined ? `${data.total} rodadas` : "Carregando..."}
+          </p>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+      ) : !data?.spins?.length ? (
+        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
+          <RotateCcw className="h-12 w-12 opacity-20" /><p>Nenhuma rodada registrada</p>
+        </div>
+      ) : (
+        <>
+          <div className="rounded-lg border border-border/50 overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border/50">
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Premio</TableHead>
+                  <TableHead>Ganho</TableHead>
+                  <TableHead>Data/Hora</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.spins.map((spin) => (
+                  <TableRow key={spin.id} className="border-border/50" data-testid={`row-spin-${spin.id}`}>
+                    <TableCell>
+                      <Badge variant="outline" className="text-xs whitespace-nowrap">
+                        {spin.wheelType === "small" ? "Dupla R$5" : "Simples R$3"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell><span className={getPrizeColor(spin.prizeLabel)}>{spin.prizeLabel}</span></TableCell>
+                    <TableCell className="font-mono">
+                      {spin.payout > 0
+                        ? <span className="text-green-500">+{formatCurrency(spin.payout)}</span>
+                        : <span className="text-muted-foreground">—</span>}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
+                      {new Date(spin.createdAt).toLocaleString("pt-BR")}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          {data.totalPages > 1 && (
+            <div className="flex items-center justify-between pt-1">
+              <p className="text-sm text-muted-foreground">Pag. {data.page}/{data.totalPages}</p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}>
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setPage(p => Math.min(data.totalPages, p + 1))} disabled={page >= data.totalPages}>
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function SpinsView() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const [selectedUser, setSelectedUser] = useState<{ id: number; username: string } | null>(null);
 
   const { data, isLoading } = useQuery<{
-    spins: Array<{
-      id: number;
-      userId: number;
-      username: string;
-      wheelType: string;
-      prizeLabel: string;
-      payout: number;
-      createdAt: string;
-    }>;
-    total: number;
-    page: number;
-    totalPages: number;
+    users: Array<{ userId: number; username: string; totalSpins: number; totalPayout: number; lastSpin: string }>;
+    total: number; page: number; totalPages: number;
   }>({
     queryKey: [ROUTES.admin.spins, page, search],
     queryFn: async () => {
@@ -3860,34 +3947,22 @@ function SpinsView() {
       const res = await apiRequest("GET", `${ROUTES.admin.spins}?${params}`);
       return res.json();
     },
+    enabled: !selectedUser,
   });
 
-  const handleSearch = () => {
-    setSearch(searchInput);
-    setPage(1);
-  };
+  if (selectedUser) {
+    return <SpinsUserDetail userId={selectedUser.id} username={selectedUser.username} onBack={() => setSelectedUser(null)} />;
+  }
 
-  const getPrizeColor = (prize: string) => {
-    if (prize === "NADA") return "text-muted-foreground";
-    if (["iPhone 17", "PS5", "MOTO HONDA"].includes(prize)) return "text-yellow-500 font-bold";
-    if (["GELADEIRA"].includes(prize)) return "text-blue-400 font-semibold";
-    if (prize.startsWith("R$") || prize.includes("00")) return "text-green-400 font-semibold";
-    return "text-foreground";
-  };
-
-  const getPrizeBadgeVariant = (prize: string): "secondary" | "outline" | "default" | "destructive" => {
-    if (prize === "NADA") return "secondary";
-    if (["iPhone 17", "PS5", "MOTO HONDA", "GELADEIRA"].includes(prize)) return "default";
-    return "outline";
-  };
+  const handleSearch = () => { setSearch(searchInput); setPage(1); };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">Rodadas dos Depositantes</h2>
+          <h2 className="text-xl font-semibold">Rodadas por Usuario</h2>
           <p className="text-sm text-muted-foreground">
-            {data?.total !== undefined ? `${data.total.toLocaleString("pt-BR")} rodadas registradas` : "Carregando..."}
+            {data?.total !== undefined ? `${data.total} usuarios com rodadas` : "Carregando..."}
           </p>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
@@ -3903,125 +3978,73 @@ function SpinsView() {
             <Search className="h-4 w-4" />
           </Button>
           {search && (
-            <Button size="sm" variant="ghost" onClick={() => { setSearch(""); setSearchInput(""); setPage(1); }}>
-              ✕
-            </Button>
+            <Button size="sm" variant="ghost" onClick={() => { setSearch(""); setSearchInput(""); setPage(1); }}>✕</Button>
           )}
         </div>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
-      ) : !data?.spins?.length ? (
+        <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+      ) : !data?.users?.length ? (
         <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
           <RotateCcw className="h-12 w-12 opacity-20" />
-          <p>{search ? `Nenhuma rodada para "${search}"` : "Nenhuma rodada registrada"}</p>
+          <p>{search ? `Nenhum usuario para "${search}"` : "Nenhuma rodada registrada"}</p>
         </div>
       ) : (
         <>
-          {/* Mobile cards */}
-          <div className="md:hidden space-y-2">
-            {data.spins.map((spin) => (
-              <Card key={spin.id} className="border-border/50 p-3" data-testid={`card-spin-${spin.id}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                      <span className="text-xs font-bold text-primary">{spin.username.charAt(0).toUpperCase()}</span>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-medium text-sm truncate">{spin.username}</p>
-                      <p className="text-xs text-muted-foreground">{new Date(spin.createdAt).toLocaleString("pt-BR")}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    <Badge variant={getPrizeBadgeVariant(spin.prizeLabel)} className="text-[10px]">
-                      {spin.prizeLabel}
-                    </Badge>
-                    {spin.payout > 0 && (
-                      <span className="text-xs font-mono text-green-500">+{formatCurrency(spin.payout)}</span>
-                    )}
-                  </div>
-                </div>
-                <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-                  <Trophy className="h-3 w-3" />
-                  <span>{spin.wheelType === "small" ? "Roleta Dupla (R$5)" : "Roleta Simples (R$3)"}</span>
-                </div>
-              </Card>
-            ))}
-          </div>
-
-          {/* Desktop table */}
-          <div className="hidden md:block">
-            <ScrollArea className="rounded-lg border border-border/50">
-              <Table>
-                <TableHeader className="sticky top-0 bg-card z-10">
-                  <TableRow className="border-border/50">
-                    <TableHead>#</TableHead>
-                    <TableHead>Usuario</TableHead>
-                    <TableHead>Tipo de Rodada</TableHead>
-                    <TableHead>Premio</TableHead>
-                    <TableHead>Ganho</TableHead>
-                    <TableHead>Data/Hora</TableHead>
+          <div className="rounded-lg border border-border/50 overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border/50">
+                  <TableHead>Usuario</TableHead>
+                  <TableHead className="text-right">Rodadas</TableHead>
+                  <TableHead className="text-right">Total Ganho</TableHead>
+                  <TableHead>Ultima Rodada</TableHead>
+                  <TableHead></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.users.map((u) => (
+                  <TableRow
+                    key={u.userId}
+                    className="border-border/50 cursor-pointer hover:bg-muted/40 transition-colors"
+                    onClick={() => setSelectedUser({ id: u.userId, username: u.username })}
+                    data-testid={`row-user-spins-${u.userId}`}
+                  >
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                          <span className="text-xs font-bold text-primary">{u.username.charAt(0).toUpperCase()}</span>
+                        </div>
+                        <span className="font-medium">{u.username}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono">{u.totalSpins}</TableCell>
+                    <TableCell className="text-right font-mono">
+                      {u.totalPayout > 0
+                        ? <span className="text-green-500">{formatCurrency(u.totalPayout)}</span>
+                        : <span className="text-muted-foreground">—</span>}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
+                      {new Date(u.lastSpin).toLocaleString("pt-BR")}
+                    </TableCell>
+                    <TableCell>
+                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.spins.map((spin) => (
-                    <TableRow key={spin.id} className="border-border/50" data-testid={`row-spin-${spin.id}`}>
-                      <TableCell className="text-muted-foreground text-xs font-mono">{spin.id}</TableCell>
-                      <TableCell className="font-medium">{spin.username}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-xs">
-                          {spin.wheelType === "small" ? "Dupla (R$5)" : "Simples (R$3)"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <span className={getPrizeColor(spin.prizeLabel)}>{spin.prizeLabel}</span>
-                      </TableCell>
-                      <TableCell className="font-mono">
-                        {spin.payout > 0 ? (
-                          <span className="text-green-500">+{formatCurrency(spin.payout)}</span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
-                        {new Date(spin.createdAt).toLocaleString("pt-BR")}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <ScrollBar orientation="horizontal" />
-            </ScrollArea>
+                ))}
+              </TableBody>
+            </Table>
           </div>
 
-          {/* Pagination */}
           {data.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2">
-              <p className="text-sm text-muted-foreground">
-                Pagina {data.page} de {data.totalPages}
-              </p>
+            <div className="flex items-center justify-between pt-1">
+              <p className="text-sm text-muted-foreground">Pag. {data.page}/{data.totalPages}</p>
               <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page <= 1}
-                  data-testid="button-prev-page-spins"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}
-                  disabled={page >= data.totalPages}
-                  data-testid="button-next-page-spins"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
+                <Button size="sm" variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}
+                  data-testid="button-prev-page-spins"><ChevronLeft className="h-4 w-4" /></Button>
+                <Button size="sm" variant="outline" onClick={() => setPage(p => Math.min(data.totalPages, p + 1))} disabled={page >= data.totalPages}
+                  data-testid="button-next-page-spins"><ChevronRight className="h-4 w-4" /></Button>
               </div>
             </div>
           )}

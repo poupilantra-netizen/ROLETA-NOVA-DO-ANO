@@ -2318,7 +2318,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({ affiliates: result });
   });
 
-  // Rodadas jogadas por usuários depositantes (não-demo)
+  // Rodadas — resumo por usuário (agrupado)
   app.get(ROUTES.admin.spins, requireAdmin, async (req, res) => {
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
     const limit = Math.min(100, parseInt(req.query.limit as string) || 50);
@@ -2327,25 +2327,24 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
     const result = await db.execute(sql`
       SELECT
-        s.id,
-        s.user_id    AS "userId",
+        u.id            AS "userId",
         u.username,
-        s.wheel_type  AS "wheelType",
-        s.prize_label AS "prizeLabel",
-        s.payout,
-        s.created_at  AS "createdAt"
-      FROM spins s
-      INNER JOIN users u ON u.id = s.user_id
+        COUNT(s.id)     AS "totalSpins",
+        COALESCE(SUM(s.payout), 0) AS "totalPayout",
+        MAX(s.created_at) AS "lastSpin"
+      FROM users u
+      INNER JOIN spins s ON s.user_id = u.id
       WHERE u.is_demo = false
         ${search ? sql`AND u.username ILIKE ${'%' + search + '%'}` : sql``}
-      ORDER BY s.created_at DESC
+      GROUP BY u.id, u.username
+      ORDER BY "lastSpin" DESC
       LIMIT ${limit} OFFSET ${offset}
     `);
 
     const countResult = await db.execute(sql`
-      SELECT COUNT(*) AS total
-      FROM spins s
-      INNER JOIN users u ON u.id = s.user_id
+      SELECT COUNT(DISTINCT u.id) AS total
+      FROM users u
+      INNER JOIN spins s ON s.user_id = u.id
       WHERE u.is_demo = false
         ${search ? sql`AND u.username ILIKE ${'%' + search + '%'}` : sql``}
     `);
@@ -2353,13 +2352,51 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const total = Number(countResult.rows[0]?.total) || 0;
 
     res.json({
-      spins: result.rows.map((r: any) => ({
-        id: r.id,
-        userId: r.userId,
+      users: result.rows.map((r: any) => ({
+        userId: Number(r.userId),
         username: r.username,
+        totalSpins: Number(r.totalSpins),
+        totalPayout: Number(r.totalPayout),
+        lastSpin: r.lastSpin instanceof Date ? r.lastSpin.toISOString() : r.lastSpin,
+      })),
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    });
+  });
+
+  // Rodadas — detalhe de um usuário específico
+  app.get(ROUTES.admin.spinsUser, requireAdmin, async (req, res) => {
+    const userId = parseInt(req.params.userId);
+    if (!userId) return res.status(400).json({ message: "ID inválido" });
+
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = 50;
+    const offset = (page - 1) * limit;
+
+    const [userRow, spinsResult, countResult] = await Promise.all([
+      db.execute(sql`SELECT username FROM users WHERE id = ${userId} AND is_demo = false LIMIT 1`),
+      db.execute(sql`
+        SELECT id, wheel_type AS "wheelType", prize_label AS "prizeLabel", payout, created_at AS "createdAt"
+        FROM spins
+        WHERE user_id = ${userId}
+        ORDER BY created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `),
+      db.execute(sql`SELECT COUNT(*) AS total FROM spins WHERE user_id = ${userId}`),
+    ]);
+
+    if (!userRow.rows[0]) return res.status(404).json({ message: "Usuário não encontrado" });
+
+    const total = Number(countResult.rows[0]?.total) || 0;
+
+    res.json({
+      username: (userRow.rows[0] as any).username,
+      spins: spinsResult.rows.map((r: any) => ({
+        id: Number(r.id),
         wheelType: r.wheelType,
         prizeLabel: r.prizeLabel,
-        payout: r.payout,
+        payout: Number(r.payout),
         createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
       })),
       total,
