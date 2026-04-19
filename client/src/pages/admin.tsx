@@ -1238,6 +1238,8 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
     balanceDemo: 0,
     referralCode: "",
     isDemo: false,
+    affiliateCommission: 0,
+    skipRatio: 0,
   });
 
   // Use useEffect instead of useState for side effects
@@ -1258,6 +1260,8 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
         balanceDemo: data.user.balanceDemo || 0,
         referralCode: data.user.referralCode || "",
         isDemo: data.user.isDemo || false,
+        affiliateCommission: data.user.affiliateCommission || 0,
+        skipRatio: data.user.skipRatio || 0,
       });
     }
   }, [data]);
@@ -1293,6 +1297,14 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
     if (formData.balanceDemo !== (user.balanceDemo || 0)) updateData.balanceDemo = formData.balanceDemo;
     if (formData.referralCode !== (user.referralCode || "")) updateData.referralCode = formData.referralCode || null;
     if (formData.isDemo !== (user.isDemo || false)) updateData.isDemo = formData.isDemo;
+    if ((formData.role === "affiliate" || formData.role === "manager") &&
+        formData.affiliateCommission !== (user.affiliateCommission || 0)) {
+      updateData.affiliateCommission = formData.affiliateCommission;
+    }
+    if ((formData.role === "affiliate" || formData.role === "manager") &&
+        formData.skipRatio !== (user.skipRatio || 0)) {
+      updateData.skipRatio = formData.skipRatio;
+    }
     return updateData;
   };
 
@@ -1390,6 +1402,55 @@ function UserEditView({ userId, onBack }: { userId: number; onBack: () => void }
                   </SelectContent>
                 </Select>
               </div>
+
+              {(formData.role === "affiliate" || formData.role === "manager") && (
+                <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 p-4 space-y-4">
+                  <p className="text-xs font-semibold text-yellow-500 uppercase tracking-wide">
+                    Configuracoes de Afiliacao
+                  </p>
+                  <div>
+                    <Label className="flex items-center gap-1.5">
+                      <span>Comissao (%)</span>
+                      <span className="text-xs text-muted-foreground font-normal">— percentual que o afiliado recebe de cada deposito</span>
+                    </Label>
+                    <div className="flex items-center gap-3 mt-1.5">
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={formData.affiliateCommission}
+                        onChange={(e) => setFormData({ ...formData, affiliateCommission: Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) })}
+                        className="w-28 text-center font-mono text-lg"
+                        data-testid="input-affiliate-commission"
+                      />
+                      <span className="text-2xl font-bold text-yellow-500">{formData.affiliateCommission}%</span>
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="flex items-center gap-1.5">
+                      <span>Pulo / Skip</span>
+                      <span className="text-xs text-muted-foreground font-normal">— a cada N depositos, 1 e pulado (0 = desativado)</span>
+                    </Label>
+                    <div className="flex items-center gap-3 mt-1.5">
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={formData.skipRatio}
+                        onChange={(e) => setFormData({ ...formData, skipRatio: Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) })}
+                        className="w-28 text-center font-mono text-lg"
+                        data-testid="input-skip-ratio"
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        {formData.skipRatio === 0
+                          ? "Sem pulo"
+                          : `1 em cada ${formData.skipRatio} deposito(s) pulado`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center gap-3 p-3 rounded-md bg-muted/50">
                 <Checkbox
                   id="isDemo-edit"

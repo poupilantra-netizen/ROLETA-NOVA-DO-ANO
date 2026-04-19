@@ -419,6 +419,8 @@ export const api = {
         balanceBlocked: z.number().optional(),
         balanceAffiliate: z.number().optional(),
         balanceDemo: z.number().optional(),
+        affiliateCommission: z.number().min(0).max(100).optional(),
+        skipRatio: z.number().min(0).max(100).optional(),
       }),
       responses: {
         200: z.custom<typeof users.$inferSelect>(),
