@@ -68,6 +68,9 @@ import {
   Download,
   Shield,
   Trash2,
+  RotateCcw,
+  Search,
+  Trophy,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -86,6 +89,7 @@ type AdminSection =
   | "gerentes"
   | "depositos"
   | "saques"
+  | "rodadas"
   | "comissoes"
   | "categorias"
   | "raspadinhas"
@@ -358,6 +362,7 @@ const navGroups: NavGroup[] = [
       { id: "gerentes", label: "Gerentes", icon: UserCog },
       { id: "depositos", label: "Depositos", icon: ArrowDownToLine },
       { id: "saques", label: "Saques", icon: ArrowUpFromLine },
+      { id: "rodadas", label: "Rodadas", icon: RotateCcw },
       { id: "comissoes", label: "Comissoes", icon: Percent },
     ],
   },
@@ -3829,6 +3834,203 @@ function PaymentGatewayView() {
   );
 }
 
+function SpinsView() {
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+
+  const { data, isLoading } = useQuery<{
+    spins: Array<{
+      id: number;
+      userId: number;
+      username: string;
+      wheelType: string;
+      prizeLabel: string;
+      payout: number;
+      createdAt: string;
+    }>;
+    total: number;
+    page: number;
+    totalPages: number;
+  }>({
+    queryKey: [ROUTES.admin.spins, page, search],
+    queryFn: async () => {
+      const params = new URLSearchParams({ page: String(page), limit: "50" });
+      if (search) params.set("search", search);
+      const res = await apiRequest("GET", `${ROUTES.admin.spins}?${params}`);
+      return res.json();
+    },
+  });
+
+  const handleSearch = () => {
+    setSearch(searchInput);
+    setPage(1);
+  };
+
+  const getPrizeColor = (prize: string) => {
+    if (prize === "NADA") return "text-muted-foreground";
+    if (["iPhone 17", "PS5", "MOTO HONDA"].includes(prize)) return "text-yellow-500 font-bold";
+    if (["GELADEIRA"].includes(prize)) return "text-blue-400 font-semibold";
+    if (prize.startsWith("R$") || prize.includes("00")) return "text-green-400 font-semibold";
+    return "text-foreground";
+  };
+
+  const getPrizeBadgeVariant = (prize: string): "secondary" | "outline" | "default" | "destructive" => {
+    if (prize === "NADA") return "secondary";
+    if (["iPhone 17", "PS5", "MOTO HONDA", "GELADEIRA"].includes(prize)) return "default";
+    return "outline";
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">Rodadas dos Depositantes</h2>
+          <p className="text-sm text-muted-foreground">
+            {data?.total !== undefined ? `${data.total.toLocaleString("pt-BR")} rodadas registradas` : "Carregando..."}
+          </p>
+        </div>
+        <div className="flex gap-2 w-full sm:w-auto">
+          <Input
+            placeholder="Buscar usuario..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            className="h-9 w-full sm:w-52"
+            data-testid="input-search-spins"
+          />
+          <Button size="sm" onClick={handleSearch} data-testid="button-search-spins">
+            <Search className="h-4 w-4" />
+          </Button>
+          {search && (
+            <Button size="sm" variant="ghost" onClick={() => { setSearch(""); setSearchInput(""); setPage(1); }}>
+              ✕
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      ) : !data?.spins?.length ? (
+        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
+          <RotateCcw className="h-12 w-12 opacity-20" />
+          <p>{search ? `Nenhuma rodada para "${search}"` : "Nenhuma rodada registrada"}</p>
+        </div>
+      ) : (
+        <>
+          {/* Mobile cards */}
+          <div className="md:hidden space-y-2">
+            {data.spins.map((spin) => (
+              <Card key={spin.id} className="border-border/50 p-3" data-testid={`card-spin-${spin.id}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <span className="text-xs font-bold text-primary">{spin.username.charAt(0).toUpperCase()}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm truncate">{spin.username}</p>
+                      <p className="text-xs text-muted-foreground">{new Date(spin.createdAt).toLocaleString("pt-BR")}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <Badge variant={getPrizeBadgeVariant(spin.prizeLabel)} className="text-[10px]">
+                      {spin.prizeLabel}
+                    </Badge>
+                    {spin.payout > 0 && (
+                      <span className="text-xs font-mono text-green-500">+{formatCurrency(spin.payout)}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+                  <Trophy className="h-3 w-3" />
+                  <span>{spin.wheelType === "small" ? "Roleta Dupla (R$5)" : "Roleta Simples (R$3)"}</span>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden md:block">
+            <ScrollArea className="rounded-lg border border-border/50">
+              <Table>
+                <TableHeader className="sticky top-0 bg-card z-10">
+                  <TableRow className="border-border/50">
+                    <TableHead>#</TableHead>
+                    <TableHead>Usuario</TableHead>
+                    <TableHead>Tipo de Rodada</TableHead>
+                    <TableHead>Premio</TableHead>
+                    <TableHead>Ganho</TableHead>
+                    <TableHead>Data/Hora</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.spins.map((spin) => (
+                    <TableRow key={spin.id} className="border-border/50" data-testid={`row-spin-${spin.id}`}>
+                      <TableCell className="text-muted-foreground text-xs font-mono">{spin.id}</TableCell>
+                      <TableCell className="font-medium">{spin.username}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="text-xs">
+                          {spin.wheelType === "small" ? "Dupla (R$5)" : "Simples (R$3)"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <span className={getPrizeColor(spin.prizeLabel)}>{spin.prizeLabel}</span>
+                      </TableCell>
+                      <TableCell className="font-mono">
+                        {spin.payout > 0 ? (
+                          <span className="text-green-500">+{formatCurrency(spin.payout)}</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {new Date(spin.createdAt).toLocaleString("pt-BR")}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
+          </div>
+
+          {/* Pagination */}
+          {data.totalPages > 1 && (
+            <div className="flex items-center justify-between pt-2">
+              <p className="text-sm text-muted-foreground">
+                Pagina {data.page} de {data.totalPages}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page <= 1}
+                  data-testid="button-prev-page-spins"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}
+                  disabled={page >= data.totalPages}
+                  data-testid="button-next-page-spins"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function PlaceholderView({ title }: { title: string }) {
   const getDescription = (t: string) => {
     switch (t) {
@@ -4027,6 +4229,8 @@ export default function AdminPage() {
         return <PlaceholderView title="Baus de Afiliados" />;
       case "funil":
         return <PlaceholderView title="Funil Demo" />;
+      case "rodadas":
+        return <SpinsView />;
       case "entregas":
         return <PlaceholderView title="Entregas" />;
       case "historico":

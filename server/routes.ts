@@ -2318,6 +2318,56 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json({ affiliates: result });
   });
 
+  // Rodadas jogadas por usuários depositantes (não-demo)
+  app.get(ROUTES.admin.spins, requireAdmin, async (req, res) => {
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = Math.min(100, parseInt(req.query.limit as string) || 50);
+    const search = (req.query.search as string || "").trim();
+    const offset = (page - 1) * limit;
+
+    const result = await db.execute(sql`
+      SELECT
+        s.id,
+        s.user_id    AS "userId",
+        u.username,
+        s.wheel_type  AS "wheelType",
+        s.prize_label AS "prizeLabel",
+        s.payout,
+        s.created_at  AS "createdAt"
+      FROM spins s
+      INNER JOIN users u ON u.id = s.user_id
+      WHERE u.is_demo = false
+        ${search ? sql`AND u.username ILIKE ${'%' + search + '%'}` : sql``}
+      ORDER BY s.created_at DESC
+      LIMIT ${limit} OFFSET ${offset}
+    `);
+
+    const countResult = await db.execute(sql`
+      SELECT COUNT(*) AS total
+      FROM spins s
+      INNER JOIN users u ON u.id = s.user_id
+      WHERE u.is_demo = false
+        ${search ? sql`AND u.username ILIKE ${'%' + search + '%'}` : sql``}
+    `);
+
+    const total = Number(countResult.rows[0]?.total) || 0;
+
+    res.json({
+      spins: result.rows.map((r: any) => ({
+        id: r.id,
+        userId: r.userId,
+        username: r.username,
+        wheelType: r.wheelType,
+        prizeLabel: r.prizeLabel,
+        payout: r.payout,
+        createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+      })),
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    });
+  });
+
   // Definir comissão do afiliado
   app.put(api.admin.setAffiliateCommission.path, requireAdmin, async (req, res) => {
     const affiliateId = decryptId(req.params.id);
