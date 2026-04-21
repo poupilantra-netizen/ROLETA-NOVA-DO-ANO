@@ -1387,8 +1387,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       .orderBy(desc(deposits.createdAt))
       .limit(hasSearch ? 500 : 100);
 
-    // Query withdrawals
-    const withdrawalConditions = [eq(users.isGhostUser, false)];
+    // Query withdrawals — exclui demos (saques simulados não devem aparecer no admin)
+    const withdrawalConditions = [eq(users.isGhostUser, false), eq(users.isDemo, false)];
     if (hasSearch) {
       withdrawalConditions.push(ilike(users.username, `%${searchUsername.trim()}%`));
     }
@@ -1458,7 +1458,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       })
       .from(withdrawals)
       .leftJoin(users, eq(withdrawals.userId, users.id))
-      .where(eq(withdrawals.status, "pending"))
+      .where(and(eq(withdrawals.status, "pending"), eq(users.isDemo, false)))
       .orderBy(desc(withdrawals.createdAt));
 
     const encryptedWithdrawals = pendingWithdrawals.map(w => ({
