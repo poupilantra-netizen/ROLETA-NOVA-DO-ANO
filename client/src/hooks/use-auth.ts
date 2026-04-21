@@ -142,12 +142,12 @@ export function useRegister() {
       });
 
       if (!res.ok) {
+        let message = "Falha no cadastro";
         try {
           const errorData = await res.json();
-          throw new Error(errorData.message || "Falha no cadastro");
-        } catch {
-          throw new Error("Falha no cadastro");
-        }
+          message = errorData.message || message;
+        } catch {}
+        throw new Error(message);
       }
       return api.auth.register.responses[201].parse(await res.json());
     },
