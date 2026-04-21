@@ -2509,12 +2509,22 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
     const limit = Math.min(100, parseInt(req.query.limit as string) || 50);
     const search = (req.query.search as string || "").trim();
+    const sort = (req.query.sort as string) || "recent";
     const offset = (page - 1) * limit;
 
     const baseWhere = and(
       eq(users.isDemo, false),
       search ? ilike(users.username, `%${search}%`) : undefined,
     );
+
+    const orderClause =
+      sort === "spins"
+        ? desc(count(spins.id))
+        : sort === "payout"
+          ? desc(sum(spins.payout))
+          : sort === "username"
+            ? users.username
+            : desc(max(spins.createdAt));
 
     const [rows, countRows] = await Promise.all([
       db
@@ -2529,7 +2539,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .innerJoin(spins, eq(spins.userId, users.id))
         .where(baseWhere)
         .groupBy(users.id, users.username)
-        .orderBy(desc(max(spins.createdAt)))
+        .orderBy(orderClause)
         .limit(limit)
         .offset(offset),
       db

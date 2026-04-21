@@ -4512,15 +4512,16 @@ function SpinsView() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const [sort, setSort] = useState<"recent" | "spins" | "payout" | "username">("recent");
   const [selectedUser, setSelectedUser] = useState<{ id: number; username: string } | null>(null);
 
   const { data, isLoading } = useQuery<{
     users: Array<{ uid: number; username: string; totalSpins: number; totalPayout: number; lastSpin: string }>;
     total: number; page: number; totalPages: number;
   }>({
-    queryKey: [ROUTES.admin.spins, page, search],
+    queryKey: [ROUTES.admin.spins, page, search, sort],
     queryFn: async () => {
-      const params = new URLSearchParams({ page: String(page), limit: "50" });
+      const params = new URLSearchParams({ page: String(page), limit: "50", sort });
       if (search) params.set("search", search);
       const res = await apiRequest("GET", `${ROUTES.admin.spins}?${params}`);
       return res.json();
@@ -4534,6 +4535,19 @@ function SpinsView() {
 
   const handleSearch = () => { setSearch(searchInput); setPage(1); };
 
+  // Gera lista de páginas com elipses: ex 1 ... 4 5 [6] 7 8 ... 20
+  const buildPageList = (current: number, total: number): (number | "ellipsis")[] => {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const pages: (number | "ellipsis")[] = [1];
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+    if (start > 2) pages.push("ellipsis");
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < total - 1) pages.push("ellipsis");
+    pages.push(total);
+    return pages;
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -4543,7 +4557,18 @@ function SpinsView() {
             {data?.total !== undefined ? `${data.total} usuarios com rodadas` : "Carregando..."}
           </p>
         </div>
-        <div className="flex gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <Select value={sort} onValueChange={(v) => { setSort(v as any); setPage(1); }}>
+            <SelectTrigger className="h-9 w-full sm:w-44" data-testid="select-sort-spins">
+              <SelectValue placeholder="Ordenar" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="recent">Mais recentes</SelectItem>
+              <SelectItem value="spins">Mais rodadas</SelectItem>
+              <SelectItem value="payout">Maior ganho</SelectItem>
+              <SelectItem value="username">Nome (A-Z)</SelectItem>
+            </SelectContent>
+          </Select>
           <Input
             placeholder="Buscar usuario..."
             value={searchInput}
@@ -4616,13 +4641,47 @@ function SpinsView() {
           </div>
 
           {data.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-1">
-              <p className="text-sm text-muted-foreground">Pag. {data.page}/{data.totalPages}</p>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}
-                  data-testid="button-prev-page-spins"><ChevronLeft className="h-4 w-4" /></Button>
-                <Button size="sm" variant="outline" onClick={() => setPage(p => Math.min(data.totalPages, p + 1))} disabled={page >= data.totalPages}
-                  data-testid="button-next-page-spins"><ChevronRight className="h-4 w-4" /></Button>
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+              <p className="text-sm text-muted-foreground">
+                Pag. {data.page} de {data.totalPages} · {data.total} usuarios
+              </p>
+              <div className="flex flex-wrap items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 w-8 p-0"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page <= 1}
+                  data-testid="button-prev-page-spins"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                {buildPageList(data.page, data.totalPages).map((p, idx) =>
+                  p === "ellipsis" ? (
+                    <span key={`e-${idx}`} className="px-2 text-muted-foreground select-none">…</span>
+                  ) : (
+                    <Button
+                      key={p}
+                      size="sm"
+                      variant={p === data.page ? "default" : "outline"}
+                      className="h-8 min-w-[2rem] px-2"
+                      onClick={() => setPage(p)}
+                      data-testid={`button-page-spins-${p}`}
+                    >
+                      {p}
+                    </Button>
+                  )
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 w-8 p-0"
+                  onClick={() => setPage(p => Math.min(data.totalPages, p + 1))}
+                  disabled={page >= data.totalPages}
+                  data-testid="button-next-page-spins"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
               </div>
             </div>
           )}
