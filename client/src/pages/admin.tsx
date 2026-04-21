@@ -2175,10 +2175,26 @@ function AffiliateBalanceView() {
 
   const clearHidden = () => persistHidden(new Set());
 
-  const visibleAffiliates = (affiliates || []).filter(a => showHidden || !hiddenIds.has(String(a.id)));
+  // Totais sempre baseados na lista completa de afiliados (independente da busca):
+  // - Visivel: apenas afiliados NÃO ocultos
+  // - Ocultado: apenas afiliados ocultos
+  // - Geral: todos
+  const isHidden = (a: any) => hiddenIds.has(String(a.id));
+  const allAffiliates = affiliates || [];
+  const totalVisible = allAffiliates
+    .filter(a => !isHidden(a))
+    .reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
+  const visibleCount = allAffiliates.filter(a => !isHidden(a)).length;
+  const totalHidden = allAffiliates
+    .filter(isHidden)
+    .reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
+  const totalGlobal = allAffiliates.reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
 
+  // Lista exibida respeita: showHidden + busca textual
+  const visibleAffiliates = allAffiliates.filter(a => showHidden || !isHidden(a));
   const filtered = visibleAffiliates.filter(a => {
     const term = search.toLowerCase();
+    if (!term) return true;
     return (
       a.username.toLowerCase().includes(term) ||
       a.phone?.toLowerCase().includes(term) ||
@@ -2187,12 +2203,6 @@ function AffiliateBalanceView() {
       String(a.id).includes(term)
     );
   });
-
-  const totalVisible = filtered.reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
-  const totalHidden = (affiliates || [])
-    .filter(a => hiddenIds.has(String(a.id)))
-    .reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
-  const totalGlobal = (affiliates || []).reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
 
   if (isLoading) {
     return (
@@ -2221,7 +2231,7 @@ function AffiliateBalanceView() {
             <p className="text-2xl font-bold font-mono text-blue-500" data-testid="text-total-visible">
               {formatCurrency(totalVisible)}
             </p>
-            <p className="text-[11px] text-muted-foreground mt-1">{filtered.length} afiliados</p>
+            <p className="text-[11px] text-muted-foreground mt-1">{visibleCount} afiliados</p>
           </CardContent>
         </Card>
         <Card className="border-border/50 bg-muted/20">
