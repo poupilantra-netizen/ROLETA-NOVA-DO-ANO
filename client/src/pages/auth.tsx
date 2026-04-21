@@ -18,8 +18,8 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Loader2, Gift, UserPlus, Sparkles, Shield } from "lucide-react";
-import carnivalBg from "@assets/gemini-image-2_a_lush_3D_render_of_two_characters_positioned_a_1775758461859.jpg";
-import carnivalBgMobile from "@assets/gemini-image-2_a_lush_3D_render_of_two_characters_positioned_a_1775758461859.jpg";
+import carnivalBg from "@assets/download_1776733985382.jpg";
+import carnivalBgMobile from "@assets/download_1776733985382.jpg";
 import logoImg from "@assets/gemini-image-2_updated_prompt_a_lush_3D_render_of_a_detailed_l_1775772021894.png";
 import bonusBanner from "@assets/gemini-image-2_a_lush_3d_render_of_a_banner_with_a_vibrant_pal_1775772502636.jpg";
 

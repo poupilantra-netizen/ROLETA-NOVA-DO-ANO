@@ -30,9 +30,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import carnivalBg from "@assets/gemini-image-2_a_lush_3d_render_of_two_characters_positioned_a_1775767478460.jpg";
-import carnivalBgMobile from "@assets/gemini-image-2_a_lush_3d_render_of_two_characters_positioned_a_1775767478460.jpg";
-import desktopBgImg from "@assets/gemini-image-2_a_lush_3d_render_of_two_excited_characters_posi_1775772853226.jpg";
+import carnivalBg from "@assets/download_1776733985382.jpg";
+import carnivalBgMobile from "@assets/download_1776733985382.jpg";
+import desktopBgImg from "@assets/download_1776733985382.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 import spinButtonImg from "@assets/IMG_1649_(1)-Photoroom_(1)_1775768545119.png";
