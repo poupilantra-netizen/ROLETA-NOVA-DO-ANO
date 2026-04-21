@@ -296,7 +296,7 @@ export default function ManagerPanel() {
   const formatMoney = (cents: number) => `R$ ${(cents / 100).toFixed(2)}`;
 
   return (
-    <div className="min-h-screen relative">
+    <div className="h-screen relative overflow-hidden">
       {/* Background - Desktop */}
       <div 
         className="hidden md:block fixed inset-0"
@@ -317,28 +317,33 @@ export default function ManagerPanel() {
       />
       <div className="fixed inset-0 bg-black/60" />
 
-      <div className="relative z-10 min-h-screen">
+      <div className="relative z-10 h-screen flex flex-col">
         {/* Header */}
-        <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-md border-b border-white/10 px-4 py-3">
-          <div className="flex items-center gap-3 max-w-4xl mx-auto">
+        <header className="shrink-0 z-20 bg-background/80 backdrop-blur-md border-b border-white/10 px-3 sm:px-4 py-2 sm:py-3">
+          <div className="flex items-center gap-2 sm:gap-3 max-w-5xl mx-auto">
             <Link href="/dashboard">
-              <Button variant="ghost" size="icon" className="shrink-0" data-testid="button-back">
+              <Button variant="ghost" size="icon" className="shrink-0 h-9 w-9" data-testid="button-back">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             </Link>
             <div className="flex-1 min-w-0">
-              <h1 className="text-lg font-bold text-foreground truncate">Painel do Gerente</h1>
-              <p className="text-xs text-muted-foreground truncate">
+              <h1 className="text-base sm:text-lg font-bold text-foreground truncate">Painel do Gerente</h1>
+              <p className="text-[10px] sm:text-xs text-muted-foreground truncate">
                 Codigo: {stats?.manager.referralCode}
               </p>
             </div>
-            <Badge variant="secondary" className="shrink-0">
+            <Badge variant="secondary" className="shrink-0 text-xs">
               {stats?.manager.managerCommission}%
             </Badge>
           </div>
         </header>
 
-        <div className="p-4 pb-24 max-w-4xl mx-auto space-y-4">
+        <main
+          className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
+          style={{ WebkitOverflowScrolling: "touch" as any }}
+          data-testid="scroll-manager"
+        >
+          <div className="p-3 sm:p-4 pb-[max(env(safe-area-inset-bottom),6rem)] max-w-5xl mx-auto space-y-3 sm:space-y-4">
           {/* Stats Grid - 3 columns on mobile */}
           <div className="grid grid-cols-3 gap-2 sm:gap-4">
             <Card className="bg-card/90 backdrop-blur">
@@ -727,7 +732,8 @@ export default function ManagerPanel() {
               </Card>
             )}
           </div>
-        </div>
+          </div>
+        </main>
 
         {/* Create Demo Account Dialog */}
         <Dialog open={demoDialog} onOpenChange={setDemoDialog}>
