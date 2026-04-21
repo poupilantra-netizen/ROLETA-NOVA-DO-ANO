@@ -390,7 +390,6 @@ export function CanvasWheel({
               { name: "SANDUÍCHEIRA", angle: 202.5 },
               { name: "KIT WEPINK", angle: 247.5 },
               { name: "IPHONE 17", angle: 292.5 },
-              { name: "NADA", angle: 337.5 },
             ].map(({ name, angle }, i) => {
               const cx = displaySize / 2;
               const cy = displaySize / 2;
@@ -423,7 +422,6 @@ export function CanvasWheel({
             "SANDUÍCHEIRA",
             "KIT WEPINK",
             "IPHONE 17",
-            "NADA",
           ].map((name, i) => {
             const fontSize = Math.max(11, displaySize * 0.038);
             return (
