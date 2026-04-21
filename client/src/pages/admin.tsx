@@ -91,6 +91,7 @@ type AdminSection =
   | "usuarios"
   | "afiliados"
   | "afiliados-gerentes"
+  | "saldo-afiliado"
   | "gerentes"
   | "depositos"
   | "saques"
@@ -365,6 +366,7 @@ const navGroups: NavGroup[] = [
       { id: "usuarios", label: "Usuarios", icon: Users },
       { id: "afiliados", label: "Afiliados", icon: UserCheck },
       { id: "afiliados-gerentes", label: "Afiliados de Gerentes", icon: UserCheck },
+      { id: "saldo-afiliado", label: "Saldo Afiliado", icon: Wallet },
       { id: "gerentes", label: "Gerentes", icon: UserCog },
       { id: "depositos", label: "Depositos", icon: ArrowDownToLine },
       { id: "saques", label: "Saques", icon: ArrowUpFromLine },
@@ -2138,6 +2140,249 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
             </Table>
           </div>
           <ScrollBar orientation="horizontal" />
+        </ScrollArea>
+      </Card>
+    </div>
+  );
+}
+
+function AffiliateBalanceView() {
+  const { data: affiliates, isLoading } = useAdminAffiliates();
+  const [search, setSearch] = useState("");
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem("admin-affiliate-balance-hidden");
+      return raw ? new Set(JSON.parse(raw)) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+  const [showHidden, setShowHidden] = useState(false);
+
+  const persistHidden = (next: Set<string>) => {
+    setHiddenIds(next);
+    try {
+      localStorage.setItem("admin-affiliate-balance-hidden", JSON.stringify(Array.from(next)));
+    } catch {}
+  };
+
+  const toggleHidden = (id: string) => {
+    const next = new Set(hiddenIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    persistHidden(next);
+  };
+
+  const clearHidden = () => persistHidden(new Set());
+
+  const visibleAffiliates = (affiliates || []).filter(a => showHidden || !hiddenIds.has(String(a.id)));
+
+  const filtered = visibleAffiliates.filter(a => {
+    const term = search.toLowerCase();
+    return (
+      a.username.toLowerCase().includes(term) ||
+      a.phone?.toLowerCase().includes(term) ||
+      a.referralCode?.toLowerCase().includes(term) ||
+      (a.managerName?.toLowerCase().includes(term) ?? false) ||
+      String(a.id).includes(term)
+    );
+  });
+
+  const totalVisible = filtered.reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
+  const totalHidden = (affiliates || [])
+    .filter(a => hiddenIds.has(String(a.id)))
+    .reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
+  const totalGlobal = (affiliates || []).reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg sm:text-xl font-semibold" data-testid="text-balance-title">
+          Saldo Afiliado
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          Saldo disponivel para saque (ja descontado o que foi sacado)
+        </p>
+      </div>
+
+      {/* Cards de totais */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Card className="border-border/50 bg-blue-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Total Visivel</p>
+            <p className="text-2xl font-bold font-mono text-blue-500" data-testid="text-total-visible">
+              {formatCurrency(totalVisible)}
+            </p>
+            <p className="text-[11px] text-muted-foreground mt-1">{filtered.length} afiliados</p>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50 bg-muted/20">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Total Ocultado</p>
+            <p className="text-2xl font-bold font-mono text-muted-foreground" data-testid="text-total-hidden">
+              {formatCurrency(totalHidden)}
+            </p>
+            <p className="text-[11px] text-muted-foreground mt-1">{hiddenIds.size} ocultos</p>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50 bg-green-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Total Geral</p>
+            <p className="text-2xl font-bold font-mono text-green-500" data-testid="text-total-global">
+              {formatCurrency(totalGlobal)}
+            </p>
+            <p className="text-[11px] text-muted-foreground mt-1">{affiliates?.length || 0} afiliados no total</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filtros */}
+      <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+        <Input
+          placeholder="Buscar por afiliado, telefone, codigo, gerente..."
+          className="w-full sm:max-w-md"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          data-testid="input-search-balance"
+        />
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowHidden(v => !v)}
+            data-testid="button-toggle-hidden"
+          >
+            {showHidden ? <Eye className="w-4 h-4 mr-1" /> : <Eye className="w-4 h-4 mr-1" />}
+            {showHidden ? "Esconder ocultos" : `Mostrar ocultos (${hiddenIds.size})`}
+          </Button>
+          {hiddenIds.size > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearHidden}
+              data-testid="button-clear-hidden"
+            >
+              Limpar filtro
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile: cards */}
+      <div className="md:hidden space-y-2">
+        {filtered.length === 0 ? (
+          <Card className="border-border/50 p-4">
+            <p className="text-center text-muted-foreground text-sm">
+              Nenhum afiliado encontrado.
+            </p>
+          </Card>
+        ) : (
+          <ScrollArea className="h-[calc(100vh-420px)]">
+            <div className="space-y-2 pr-2">
+              {filtered.map((a: any) => {
+                const isHidden = hiddenIds.has(String(a.id));
+                return (
+                  <Card
+                    key={a.id}
+                    className={`border-border/50 p-3 ${isHidden ? "opacity-50" : ""}`}
+                    data-testid={`card-balance-${a.id}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold truncate">{a.username}</p>
+                        {a.managerName && (
+                          <p className="text-[11px] text-amber-500 truncate">
+                            Gerente: {a.managerName}
+                          </p>
+                        )}
+                        <p className="font-mono text-lg font-bold text-blue-500" data-testid={`text-balance-${a.id}`}>
+                          {formatCurrency(a.balanceAffiliate || 0)}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleHidden(String(a.id))}
+                        data-testid={`button-toggle-${a.id}`}
+                      >
+                        {isHidden ? "Mostrar" : "Ocultar"}
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        )}
+      </div>
+
+      {/* Desktop: tabela */}
+      <Card className="border-border/50 hidden md:block">
+        <ScrollArea className="h-[500px]">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border/50">
+                <TableHead>Afiliado</TableHead>
+                <TableHead>Gerente</TableHead>
+                <TableHead>Codigo</TableHead>
+                <TableHead className="text-right">Saldo Disponivel</TableHead>
+                <TableHead className="w-[120px] text-right">Acoes</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                    Nenhum afiliado encontrado.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map((a: any) => {
+                  const isHidden = hiddenIds.has(String(a.id));
+                  return (
+                    <TableRow
+                      key={a.id}
+                      className={`border-border/50 ${isHidden ? "opacity-50" : ""}`}
+                      data-testid={`row-balance-${a.id}`}
+                    >
+                      <TableCell className="font-medium">{a.username}</TableCell>
+                      <TableCell className="text-sm">
+                        {a.managerName ? (
+                          <span className="text-amber-500">{a.managerName}</span>
+                        ) : (
+                          <span className="text-muted-foreground">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {a.referralCode || "-"}
+                      </TableCell>
+                      <TableCell className="text-right font-mono font-semibold text-blue-500">
+                        {formatCurrency(a.balanceAffiliate || 0)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toggleHidden(String(a.id))}
+                          data-testid={`button-toggle-row-${a.id}`}
+                        >
+                          {isHidden ? "Mostrar" : "Ocultar"}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
         </ScrollArea>
       </Card>
     </div>
@@ -4516,6 +4761,8 @@ export default function AdminPage() {
         return <AffiliatesView withManager={false} />;
       case "afiliados-gerentes":
         return <AffiliatesView withManager={true} />;
+      case "saldo-afiliado":
+        return <AffiliateBalanceView />;
       case "depositos":
         return <DepositsView />;
       case "saques":
