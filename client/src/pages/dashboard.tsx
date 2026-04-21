@@ -31,7 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import carnivalBg from "@assets/download_1776737730788.jpg";
-import carnivalBgMobile from "@assets/gemini-image-2_a_lush_3d_render_of_a_vibrant_scene_with_scatte_1776734523504.jpg";
+import carnivalBgMobile from "@assets/download_1776737730788.jpg";
 import desktopBgImg from "@assets/download_1776737730788.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
