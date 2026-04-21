@@ -4,7 +4,7 @@ import pointerImg from "@assets/IMG_1665_1775774749025.PNG";
 import innerPointerImg from "@assets/gemini-image-2_Pointer_de_roleta_pequeno_e_elegante_formato_tr_1769893162391.png";
 import wheelImageSmall from "@assets/imagem_cortada_circular_(7)_1776742675408.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(7)_1776742675408.png";
-import innerMoneyWheel from "@assets/imagem_cortada_circular_(6)_1776741330265.png";
+import innerMoneyWheel from "@assets/imagem_cortada_circular_(8)_1776743153916.png";
 import goldenBall from "@assets/imagem_cortada_circular_(2)-Photoroom_(1)_1775777410573.png";
 
 interface CanvasWheelProps {
