@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import carnivalBg from "@assets/download_1776737730788.jpg";
 import carnivalBgMobile from "@assets/download_1776737730788.jpg";
-import desktopBgImg from "@assets/download_1776737730788.jpg";
+import desktopBgImg from "@assets/gemini-image-2_a_highly_detailed_and_lush_3D_render_of_a_vibra_1776747031093.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
 import spinButtonImg from "@assets/ChatGPT_Image_20_de_abr._de_2026,_22_45_30_(1)_1776736029706.png";
@@ -294,85 +294,100 @@ export default function Dashboard() {
       )}
 
       {/* Desktop Layout */}
-      <div
-        className="hidden lg:flex items-center justify-center min-h-[calc(100vh-4rem)] relative z-16 px-8 py-4 gap-8 xl:gap-12"
-      >
-        <div className="flex flex-col items-center gap-1 z-30 mt-8">
+      <div className="hidden lg:flex items-center justify-center min-h-[calc(100vh-4rem)] relative z-16 px-6 xl:px-12 py-4 gap-6 xl:gap-10">
+
+        {/* Left panel: balance + buttons */}
+        <div className="flex flex-col items-center gap-4 z-30 flex-shrink-0">
+
+          {/* Balance card */}
+          {user && (
+            <div className="bg-black/50 backdrop-blur-md border border-yellow-500/40 rounded-2xl px-6 py-3 text-center shadow-xl">
+              <p className="text-white/60 text-xs uppercase tracking-widest mb-0.5">Seu Saldo</p>
+              <p className="text-yellow-400 font-bold text-2xl xl:text-3xl font-mono">
+                R$ {((balance?.balance ?? 0) / 100).toFixed(2)}
+              </p>
+            </div>
+          )}
+
+          {/* Spin button */}
           <button
             onClick={handleSpin}
             disabled={isSpinning || shouldShowResult}
-            className="w-full max-w-[300px] relative transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`w-[260px] xl:w-[300px] relative transition-all duration-200 hover:scale-[1.04] active:scale-[0.96] disabled:opacity-60 disabled:cursor-not-allowed drop-shadow-[0_8px_24px_rgba(0,0,0,0.7)] ${!isSpinning && !shouldShowResult ? "animate-heartbeat" : ""}`}
             data-testid="button-spin-desktop"
           >
-            <img
-              src={spinButtonImg}
-              alt="Girar Agora"
-              className={`w-full h-auto ${isSpinning || shouldShowResult ? "animate-pulse" : ""}`}
-            />
+            <img src={spinButtonImg} alt="Girar Agora" className="w-full h-auto" />
           </button>
 
+          {/* Bet buttons */}
           <div className="flex gap-3 items-center">
             <button
               data-testid="button-bet-300"
-              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 300 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
+              className={`w-[130px] xl:w-[150px] transition-all duration-200 hover:scale-[1.05] active:scale-[0.96] drop-shadow-[0_6px_16px_rgba(0,0,0,0.7)] ${betAmount === 300 ? "scale-110 drop-shadow-[0_0_20px_rgba(255,215,0,0.9)]" : ""}`}
               onClick={() => setBetAmount(300)}
             >
-              <img
-                src={bet3ButtonImg}
-                alt="R$ 3"
-                className="w-full h-auto"
-              />
+              <img src={bet3ButtonImg} alt="R$ 3" className="w-full h-auto" />
             </button>
             <button
               data-testid="button-bet-500"
-              className={`w-40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] ${betAmount === 500 ? "scale-110 drop-shadow-[0_0_16px_rgba(255,215,0,0.95)]" : ""}`}
+              className={`w-[130px] xl:w-[150px] transition-all duration-200 hover:scale-[1.05] active:scale-[0.96] drop-shadow-[0_6px_16px_rgba(0,0,0,0.7)] ${betAmount === 500 ? "scale-110 drop-shadow-[0_0_20px_rgba(255,215,0,0.9)]" : ""}`}
               onClick={() => setBetAmount(500)}
             >
-              <img
-                src={bet5ButtonImg}
-                alt="R$ 5"
-                className="w-full h-auto"
-              />
+              <img src={bet5ButtonImg} alt="R$ 5" className="w-full h-auto" />
             </button>
           </div>
+
+          {/* Login button for non-authenticated desktop users */}
+          {!user && (
+            <Link href="/auth">
+              <Button
+                data-testid="button-login-desktop"
+                variant="casino"
+                className="px-8 py-3 font-bold text-base rounded-xl hover:scale-105 active:scale-95 transition-all shadow-lg"
+              >
+                ENTRAR / CADASTRAR
+              </Button>
+            </Link>
+          )}
         </div>
 
-        <div className="flex flex-col items-center mt-4">
+        {/* Wheel */}
+        <div className="flex flex-col items-center flex-shrink-0 z-30">
           {isDesktop && (
-            <div className="relative flex items-center justify-center">
-              <CanvasWheel
-                items={items}
-                onSpin={handleSpin}
-                spinning={outerSpinning}
-                targetAngle={outerTargetAngle}
-                wheelType={activeWheel}
-                isActive={true}
-                innerSpinning={innerSpinning}
-                innerTargetAngle={innerTargetAngle}
-                spinBoth={prizeResult?.spinBoth ?? false}
-              />
-            </div>
+            <CanvasWheel
+              items={items}
+              onSpin={handleSpin}
+              spinning={outerSpinning}
+              targetAngle={outerTargetAngle}
+              wheelType={activeWheel}
+              isActive={true}
+              innerSpinning={innerSpinning}
+              innerTargetAngle={innerTargetAngle}
+              spinBoth={prizeResult?.spinBoth ?? false}
+            />
           )}
         </div>
       </div>
 
       {/* Background images - preloaded with fade-in transition */}
-      {/* Desktop (lg+): new characters background */}
+      {/* Desktop (lg+): new prizes background */}
       <div
-        className={`hidden lg:block fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
+        className={`hidden lg:block fixed inset-0 z-0 pointer-events-none transition-opacity duration-500 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
         style={{
           backgroundImage: `url(${desktopBgImg})`,
-          backgroundSize: "contain",
+          backgroundSize: "cover",
           backgroundPosition: "center center",
           backgroundRepeat: "no-repeat",
         }}
       />
+      {/* Dark overlay for desktop readability */}
+      <div className="hidden lg:block fixed inset-0 z-[1] pointer-events-none bg-black/45" />
       {/* Tablet (md–lg): carnival background */}
       <div
         className={`hidden md:block lg:hidden fixed inset-0 z-0 pointer-events-none transition-opacity duration-300 ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
         style={{
           backgroundImage: `url(${carnivalBg})`,
-          backgroundSize: "contain",
+          backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
         }}
