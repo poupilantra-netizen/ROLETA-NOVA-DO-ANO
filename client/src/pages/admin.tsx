@@ -2744,7 +2744,12 @@ function WithdrawalsView() {
                 <Card key={w.id} className="border-border/50 bg-background/50 p-3" data-testid={`card-pending-withdrawal-${w.id}`}>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="min-w-0">
-                      <p className="font-semibold truncate">{w.username}</p>
+                      <p className="font-semibold truncate" data-testid={`text-username-pending-${w.id}`}>{w.username}</p>
+                      {w.managerName && w.type !== "manager_withdrawal" && (
+                        <p className="text-[11px] text-amber-500 truncate mt-0.5" data-testid={`text-manager-pending-${w.id}`}>
+                          Gerente: {w.managerName}
+                        </p>
+                      )}
                       <Badge variant={w.type === "manager_withdrawal" ? "default" : w.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={`text-xs mt-1 ${w.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}`}>
                         {w.type === "manager_withdrawal" ? "Gerente" : w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                       </Badge>
@@ -2802,7 +2807,16 @@ function WithdrawalsView() {
                 <TableBody>
                   {filteredPendingWithdrawals.map((w: any) => (
                     <TableRow key={w.id} className="border-border/50" data-testid={`row-pending-withdrawal-${w.id}`}>
-                      <TableCell className="font-medium">{w.username}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex flex-col">
+                          <span>{w.username}</span>
+                          {w.managerName && w.type !== "manager_withdrawal" && (
+                            <span className="text-[11px] text-amber-500 font-normal" data-testid={`text-manager-pending-row-${w.id}`}>
+                              Gerente: {w.managerName}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell>
                         <Badge variant={w.type === "manager_withdrawal" ? "default" : w.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={w.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}>
                           {w.type === "manager_withdrawal" ? "Gerente" : w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
@@ -2876,7 +2890,12 @@ function WithdrawalsView() {
                     <Card key={tx.id} className="border-border/50 p-3" data-testid={`card-withdrawal-${tx.id}`}>
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
-                          <p className="font-semibold truncate">{tx.username}</p>
+                          <p className="font-semibold truncate" data-testid={`text-username-history-${tx.id}`}>{tx.username}</p>
+                          {tx.managerName && tx.type !== "manager_withdrawal" && (
+                            <p className="text-[11px] text-amber-500 truncate mt-0.5" data-testid={`text-manager-history-${tx.id}`}>
+                              Gerente: {tx.managerName}
+                            </p>
+                          )}
                           <Badge variant={tx.type === "manager_withdrawal" ? "default" : tx.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={`text-xs mt-1 ${tx.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}`}>
                             {tx.type === "manager_withdrawal" ? "Gerente" : tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                           </Badge>
@@ -2932,7 +2951,16 @@ function WithdrawalsView() {
                   ) : (
                     filteredWithdrawals.map((tx) => (
                       <TableRow key={tx.id} className="border-border/50" data-testid={`row-withdrawal-${tx.id}`}>
-                        <TableCell className="font-medium">{tx.username}</TableCell>
+                        <TableCell className="font-medium">
+                          <div className="flex flex-col">
+                            <span>{tx.username}</span>
+                            {tx.managerName && tx.type !== "manager_withdrawal" && (
+                              <span className="text-[11px] text-amber-500 font-normal" data-testid={`text-manager-history-row-${tx.id}`}>
+                                Gerente: {tx.managerName}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell>
                           <Badge variant={tx.type === "manager_withdrawal" ? "default" : tx.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={tx.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}>
                             {tx.type === "manager_withdrawal" ? "Gerente" : tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}

@@ -1403,12 +1403,26 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         withdrawalType: withdrawals.withdrawalType,
         createdAt: withdrawals.createdAt,
         username: users.username,
+        managerId: users.managerId,
       })
       .from(withdrawals)
       .leftJoin(users, eq(withdrawals.userId, users.id))
       .where(and(...withdrawalConditions))
       .orderBy(desc(withdrawals.createdAt))
       .limit(hasSearch ? 500 : 100);
+
+    // Buscar nomes dos gerentes responsáveis
+    const managerIdSet = Array.from(
+      new Set(allWithdrawals.map(w => w.managerId).filter((id): id is number => id != null))
+    );
+    const managerNameMap = new Map<number, string>();
+    if (managerIdSet.length > 0) {
+      const managersList = await db
+        .select({ id: users.id, username: users.username })
+        .from(users)
+        .where(inArray(users.id, managerIdSet));
+      for (const m of managersList) managerNameMap.set(m.id, m.username);
+    }
 
     // Combine and sort
     const allTransactions = [
@@ -1421,6 +1435,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         pixKey: null,
         createdAt: d.createdAt ? d.createdAt.toISOString() : null,
         username: d.username,
+        managerName: null as string | null,
       })),
       ...allWithdrawals.map(w => ({
         id: encryptId(w.id),
@@ -1435,6 +1450,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         pixKey: w.pixKey,
         createdAt: w.createdAt ? w.createdAt.toISOString() : null,
         username: w.username,
+        managerName: w.managerId ? managerNameMap.get(w.managerId) ?? null : null,
       })),
     ].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
      .slice(0, hasSearch ? 500 : 100);
@@ -1455,11 +1471,25 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         createdAt: withdrawals.createdAt,
         username: users.username,
         userRole: users.role,
+        managerId: users.managerId,
       })
       .from(withdrawals)
       .leftJoin(users, eq(withdrawals.userId, users.id))
       .where(and(eq(withdrawals.status, "pending"), eq(users.isDemo, false)))
       .orderBy(desc(withdrawals.createdAt));
+
+    // Buscar nomes dos gerentes responsáveis
+    const pendingMgrIds = Array.from(
+      new Set(pendingWithdrawals.map(w => w.managerId).filter((id): id is number => id != null))
+    );
+    const pendingMgrMap = new Map<number, string>();
+    if (pendingMgrIds.length > 0) {
+      const mgrs = await db
+        .select({ id: users.id, username: users.username })
+        .from(users)
+        .where(inArray(users.id, pendingMgrIds));
+      for (const m of mgrs) pendingMgrMap.set(m.id, m.username);
+    }
 
     const encryptedWithdrawals = pendingWithdrawals.map(w => ({
       id: encryptId(w.id),
@@ -1475,6 +1505,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       createdAt: w.createdAt ? w.createdAt.toISOString() : null,
       username: w.username,
       userRole: w.userRole,
+      managerName: w.managerId ? pendingMgrMap.get(w.managerId) ?? null : null,
     }));
 
     console.log("[DEBUG] Pending withdrawals response:", JSON.stringify(encryptedWithdrawals[0]));
