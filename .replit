@@ -42,5 +42,6 @@ waitForPort = 5000
 
 [userenv.shared]
 ALLOWED_HOSTS = "girosdasorte.bet"
+WITHDRAWAL_APPROVAL_KEY = "F5rQIEXtDKcSnfEtdwCu8NIL"
 
 [userenv.production]
