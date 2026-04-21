@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Loader2, Gift, UserPlus, Sparkles, Shield } from "lucide-react";
 import carnivalBg from "@assets/download_1776733985382.jpg";
-import carnivalBgMobile from "@assets/download_1776733985382.jpg";
+import carnivalBgMobile from "@assets/gemini-image-2_a_lush_3d_render_of_a_vibrant_scene_with_scatte_1776734523504.jpg";
 import logoImg from "@assets/gemini-image-2_updated_prompt_a_lush_3D_render_of_a_detailed_l_1775772021894.png";
 import bonusBanner from "@assets/gemini-image-2_a_lush_3d_render_of_a_banner_with_a_vibrant_pal_1775772502636.jpg";
 
@@ -91,8 +91,8 @@ export default function AuthPage() {
             left: 0,
             width: "100%",
             height: "100%",
-            objectFit: "contain",
-            objectPosition: "center center",
+            objectFit: "cover",
+            objectPosition: "center top",
           }}
         />
       </div>
