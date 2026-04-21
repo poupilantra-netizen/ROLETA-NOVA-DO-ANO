@@ -299,16 +299,6 @@ export default function Dashboard() {
         {/* Left panel: balance + buttons */}
         <div className="flex flex-col items-center gap-4 z-30 flex-shrink-0">
 
-          {/* Balance card */}
-          {user && (
-            <div className="bg-black/50 backdrop-blur-md border border-yellow-500/40 rounded-2xl px-6 py-3 text-center shadow-xl">
-              <p className="text-white/60 text-xs uppercase tracking-widest mb-0.5">Seu Saldo</p>
-              <p className="text-yellow-400 font-bold text-2xl xl:text-3xl font-mono">
-                R$ {((balance?.balance ?? 0) / 100).toFixed(2)}
-              </p>
-            </div>
-          )}
-
           {/* Spin button */}
           <button
             onClick={handleSpin}
