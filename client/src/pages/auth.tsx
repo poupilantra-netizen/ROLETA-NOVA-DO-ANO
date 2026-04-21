@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Loader2, Gift, UserPlus, Sparkles, Shield } from "lucide-react";
-import carnivalBg from "@assets/download_1776733985382.jpg";
+import carnivalBg from "@assets/gemini-image-2_a_lush_3D_render_of_awards_floating_in_the_sky__1776737542056.jpg";
 import carnivalBgMobile from "@assets/gemini-image-2_a_lush_3d_render_of_a_vibrant_scene_with_scatte_1776734523504.jpg";
 import logoImg from "@assets/ChatGPT_Image_20_de_abr._de_2026,_22_58_10_(1)_1776736728625.png";
 import bonusBanner from "@assets/gemini-image-2_a_lush_3d_render_of_a_banner_with_a_vibrant_pal_1775772502636.jpg";
