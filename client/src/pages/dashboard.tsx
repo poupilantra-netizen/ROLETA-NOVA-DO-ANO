@@ -378,8 +378,8 @@ export default function Dashboard() {
         }}
       />
       <div
-        className={`md:hidden fixed top-0 left-0 right-0 bottom-14 z-0 pointer-events-none transition-opacity duration-300 overflow-hidden ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
-        style={{ backgroundColor: "#3d1a05" }}
+        className={`md:hidden fixed top-0 left-0 right-0 z-0 pointer-events-none transition-opacity duration-300 overflow-hidden ${bgLoaded ? 'opacity-100' : 'opacity-0'}`}
+        style={{ backgroundColor: "#3d1a05", bottom: "calc(3.5rem + env(safe-area-inset-bottom, 0px))" }}
       >
         <img
           src={carnivalBgMobile}
