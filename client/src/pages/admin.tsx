@@ -1862,6 +1862,11 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
                         {formatCurrency(affiliate.skippedAmount || 0)}
                       </p>
                       <p className="text-[10px] text-muted-foreground">{affiliate.skippedCount || 0} pulos</p>
+                      {(affiliate.skipRatio ?? 0) > 0 && (
+                        <p className="text-[10px] text-blue-400 mt-0.5" data-testid={`text-skip-progress-card-${affiliate.id}`}>
+                          {affiliate.skipCounter ?? 0}/{affiliate.skipRatio} • faltam {Math.max(0, (affiliate.skipRatio ?? 0) - (affiliate.skipCounter ?? 0))}
+                        </p>
+                      )}
                     </div>
                     <div className="bg-muted/30 rounded p-2 col-span-2">
                       <p className="text-xs text-muted-foreground">Desde</p>
@@ -2129,6 +2134,11 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
                           <span className="text-[10px] text-muted-foreground font-normal">
                             {affiliate.skippedCount || 0} pulos
                           </span>
+                          {(affiliate.skipRatio ?? 0) > 0 && (
+                            <span className="text-[10px] text-blue-400 font-normal" data-testid={`text-skip-progress-row-${affiliate.id}`}>
+                              {affiliate.skipCounter ?? 0}/{affiliate.skipRatio} • faltam {Math.max(0, (affiliate.skipRatio ?? 0) - (affiliate.skipCounter ?? 0))}
+                            </span>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell className="text-muted-foreground text-sm">
