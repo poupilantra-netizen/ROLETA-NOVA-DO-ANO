@@ -158,11 +158,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
           className="absolute inset-0 z-0"
           style={{
             background: `linear-gradient(180deg, 
-              rgba(0, 60, 30, 0.92) 0%, 
-              rgba(0, 40, 80, 0.97) 60%,
-              rgba(0, 28, 60, 1) 100%
+              rgba(0, 60, 30, 0.45) 0%, 
+              rgba(0, 40, 80, 0.55) 60%,
+              rgba(0, 28, 60, 0.65) 100%
             )`,
-            backdropFilter: 'blur(14px)',
+            backdropFilter: 'blur(8px)',
           }}
         />
         <div 
