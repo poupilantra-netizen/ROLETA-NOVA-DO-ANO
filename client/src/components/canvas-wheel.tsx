@@ -392,17 +392,19 @@ export function CanvasWheel({
               draggable="false"
             />
             <img
-              src={pointerImg}
+              src={innerPointerImg}
               alt="Inner Pointer"
               className="absolute pointer-events-none"
               style={{
-                width: innerDisplaySize * 0.22,
-                height: innerDisplaySize * 0.22,
-                top: `calc(50% - ${innerDisplaySize * 0.455}px - ${innerDisplaySize * 0.07}px)`,
+                width: innerDisplaySize * 0.14,
+                height: "auto",
+                top: `calc(50% - ${innerDisplaySize * 0.52}px)`,
                 left: "50%",
                 transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
+                transformOrigin: "50% 100%",
                 filter: "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8))",
                 zIndex: 16,
+                objectFit: "contain",
               }}
               draggable="false"
             />
