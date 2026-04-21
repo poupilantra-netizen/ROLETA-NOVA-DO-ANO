@@ -448,7 +448,7 @@ export default function Dashboard() {
             filter: 'blur(2px)',
           }}
         />
-        <div className="relative flex items-center justify-center gap-1 py-2 px-2 w-full">
+        <div className="relative flex items-start justify-center gap-1 py-2 px-2 w-full">
           <button
             data-testid="button-bet-300-mobile"
             className={`transition-all duration-200 active:scale-[0.96] drop-shadow-[0_6px_16px_rgba(0,0,0,0.85)] ${betAmount === 300 ? "scale-105 drop-shadow-[0_0_18px_rgba(255,215,0,0.95)]" : ""}`}
@@ -462,13 +462,13 @@ export default function Dashboard() {
             onClick={handleSpin}
             disabled={isSpinning || shouldShowResult}
             className="relative transition-all duration-200 active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed drop-shadow-[0_6px_20px_rgba(0,0,0,0.9)]"
-            style={{ width: '46%', maxWidth: '200px' }}
+            style={{ width: '46%', maxWidth: '200px', marginTop: '18px' }}
             data-testid="button-spin-mobile"
           >
             <img
               src={spinButtonImg}
               alt="Girar Agora"
-              className={`w-full h-auto ${isSpinning || shouldShowResult ? "animate-pulse" : ""}`}
+              className={`w-full h-auto ${!isSpinning && !shouldShowResult ? "animate-pulse" : ""}`}
             />
           </button>
 
