@@ -439,7 +439,7 @@ export default function Dashboard() {
       </div>
 
       {/* Buttons fixed above footer nav */}
-      <div className="lg:hidden fixed bottom-[56px] left-0 right-0 z-[70]">
+      <div className="lg:hidden fixed bottom-[100px] left-0 right-0 z-[70]">
         {/* Glowing backdrop behind buttons */}
         <div
           className="absolute inset-0 pointer-events-none"
