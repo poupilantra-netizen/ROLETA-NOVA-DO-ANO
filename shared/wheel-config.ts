@@ -16,8 +16,8 @@ export interface SetorRoleta {
 // ROLETA SMALL - PRÊMIOS FÍSICOS
 // 8 setores de 45° cada (sentido horário a partir do topo)
 // Mapeamento calibrado com a imagem atual da roleta:
-// PS5 (0-45°), MOTO HONDA (45-90°), GELADEIRA (90-135°), Sanduícheira (135-180°),
-// Ventilador (180-225°), Esmalte de Unha (225-270°), iPhone 17 (270-315°), NADA (315-360°)
+// PS5 (0-45°), MOTO HONDA (45-90°), GELADEIRA (90-135°), Máquina de Lavar (135-180°),
+// Sanduícheira (180-225°), Kit Wepink (225-270°), iPhone 17 (270-315°), NADA (315-360°)
 // ============================================
 export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
@@ -46,24 +46,24 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   },
   {
     numero: 4,
-    premio: "Sanduícheira",
-    valorNumerico: 20000,
+    premio: "Máquina de Lavar",
+    valorNumerico: 200000,
     anguloInicio: 135,
     anguloFim: 180,
     peso: 35,
   },
   {
     numero: 5,
-    premio: "Ventilador",
-    valorNumerico: 30000,
+    premio: "Sanduícheira",
+    valorNumerico: 20000,
     anguloInicio: 180,
     anguloFim: 225,
     peso: 8,
   },
   {
     numero: 6,
-    premio: "Esmalte de Unha",
-    valorNumerico: 3000,
+    premio: "Kit Wepink",
+    valorNumerico: 15000,
     anguloInicio: 225,
     anguloFim: 270,
     peso: 12,
@@ -147,8 +147,8 @@ export const SETORES_ROLETA_INNER: SetorRoleta[] = [
 // ROLETA BIG - PRÊMIOS FÍSICOS
 // 8 setores de 45° cada (sentido horário a partir do topo)
 // Mapeamento calibrado com a imagem atual da roleta:
-// PS5 (0-45°), MOTO HONDA (45-90°), GELADEIRA (90-135°), Sanduícheira (135-180°),
-// Ventilador (180-225°), Esmalte de Unha (225-270°), iPhone 17 (270-315°), NADA (315-360°)
+// PS5 (0-45°), MOTO HONDA (45-90°), GELADEIRA (90-135°), Máquina de Lavar (135-180°),
+// Sanduícheira (180-225°), Kit Wepink (225-270°), iPhone 17 (270-315°), NADA (315-360°)
 // ============================================
 export const SETORES_ROLETA_BIG: SetorRoleta[] = [
   {
@@ -177,24 +177,24 @@ export const SETORES_ROLETA_BIG: SetorRoleta[] = [
   },
   {
     numero: 4,
-    premio: "Sanduícheira",
-    valorNumerico: 20000,
+    premio: "Máquina de Lavar",
+    valorNumerico: 200000,
     anguloInicio: 135,
     anguloFim: 180,
     peso: 35,
   },
   {
     numero: 5,
-    premio: "Ventilador",
-    valorNumerico: 30000,
+    premio: "Sanduícheira",
+    valorNumerico: 20000,
     anguloInicio: 180,
     anguloFim: 225,
     peso: 8,
   },
   {
     numero: 6,
-    premio: "Esmalte de Unha",
-    valorNumerico: 3000,
+    premio: "Kit Wepink",
+    valorNumerico: 15000,
     anguloInicio: 225,
     anguloFim: 270,
     peso: 12,

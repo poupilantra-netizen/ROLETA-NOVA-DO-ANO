@@ -272,6 +272,9 @@ export type PrizeLabel =
   | "PlayStation 5"
   | "MOTO HONDA 150"
   | "GELADEIRA"
+  | "Máquina de Lavar"
+  | "Sanduícheira"
+  | "Kit Wepink"
   | "Isqueiro"
   | "Camisa da seleção"
   | "Boné"
@@ -281,9 +284,7 @@ export type PrizeLabel =
   | "Caixa de som bluetooth"
   | "Ovo Kinder Joy"
   | "Ovo Cacau Show"
-  | "Sanduícheira"
-  | "Caixa JBL"
-  | "Kit Wepink";
+  | "Caixa JBL";
 
 export type TransactionStatus = "pending" | "completed" | "rejected" | "failed";
 export type DepositStatus = "pending" | "completed" | "expired";
@@ -296,9 +297,10 @@ export type UserRole = "user" | "admin" | "affiliate" | "manager";
 export function isValidPrize(prize: string): prize is PrizeLabel {
   const validPrizes: PrizeLabel[] = [
     "NADA", "iPhone 17", "PlayStation 5", "MOTO HONDA 150", "GELADEIRA",
+    "Máquina de Lavar", "Sanduícheira", "Kit Wepink",
     "Isqueiro", "Camisa da seleção", "Boné",
     "Esmalte de Unha", "Ventilador", "Fone de ouvido", "Caixa de som bluetooth",
-    "Ovo Kinder Joy", "Ovo Cacau Show", "Sanduícheira", "Caixa JBL", "Kit Wepink",
+    "Ovo Kinder Joy", "Ovo Cacau Show", "Caixa JBL",
   ];
   return validPrizes.includes(prize as PrizeLabel);
 }
@@ -319,9 +321,10 @@ export function formatCurrency(cents: number): string {
 
 export const PRIZE_LABELS: PrizeLabel[] = [
   "NADA", "iPhone 17", "PlayStation 5", "MOTO HONDA 150", "GELADEIRA",
+  "Máquina de Lavar", "Sanduícheira", "Kit Wepink",
   "Isqueiro", "Camisa da seleção", "Boné",
   "Esmalte de Unha", "Ventilador", "Fone de ouvido", "Caixa de som bluetooth",
-  "Ovo Kinder Joy", "Ovo Cacau Show", "Sanduícheira", "Caixa JBL", "Kit Wepink",
+  "Ovo Kinder Joy", "Ovo Cacau Show", "Caixa JBL",
 ];
 
 // TABELA DE NOTIFICAÇÕES - Mensagens para usuários
