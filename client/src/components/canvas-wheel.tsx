@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import pointerImg from "@assets/ChatGPT_Image_21_de_abr._de_2026,_01_04_51_(1)_1776744345958.png";
+import pointerImg from "@assets/ChatGPT_Image_21_de_abr._de_2026,_01_15_19_(1)_1776745012609.png";
 import innerPointerImg from "@assets/ChatGPT_Image_21_de_abr._de_2026,_01_04_51_(1)_1776744345958.png";
 import wheelImageSmall from "@assets/imagem_cortada_circular_(7)_1776742675408.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(7)_1776742675408.png";
