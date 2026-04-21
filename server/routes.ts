@@ -3223,7 +3223,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const potentialAffiliates = await db
       .select()
       .from(users)
-      .where(and(eq(users.referredBy, referralCode), eq(users.role, "user")));
+      .where(
+        and(
+          eq(users.referredBy, referralCode),
+          eq(users.role, "user"),
+          eq(users.isDemo, false),
+        ),
+      );
 
     // Sub-gerentes vinculados a este gerente
     const subManagers = await db
