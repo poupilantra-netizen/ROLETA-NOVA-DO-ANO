@@ -2668,7 +2668,7 @@ function WithdrawalsView() {
   const [pendingAction, setPendingAction] = useState<{ type: "reject"; id: string } | null>(null);
   const [search, setSearch] = useState("");
 
-  const withdrawals = allTransactions?.filter((t: any) => t.type === "withdrawal" || t.type === "affiliate_withdrawal") || [];
+  const withdrawals = allTransactions?.filter((t: any) => t.type === "withdrawal" || t.type === "affiliate_withdrawal" || t.type === "manager_withdrawal") || [];
   
   const filteredWithdrawals = withdrawals.filter((w: any) => 
     w.username.toLowerCase().includes(search.toLowerCase()) ||
@@ -2745,8 +2745,8 @@ function WithdrawalsView() {
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="min-w-0">
                       <p className="font-semibold truncate">{w.username}</p>
-                      <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"} className="text-xs mt-1">
-                        {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                      <Badge variant={w.type === "manager_withdrawal" ? "default" : w.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={`text-xs mt-1 ${w.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}`}>
+                        {w.type === "manager_withdrawal" ? "Gerente" : w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                       </Badge>
                     </div>
                     <p className="font-mono text-lg font-bold text-red-500 flex-shrink-0">{formatCurrency(w.amount)}</p>
@@ -2804,8 +2804,8 @@ function WithdrawalsView() {
                     <TableRow key={w.id} className="border-border/50" data-testid={`row-pending-withdrawal-${w.id}`}>
                       <TableCell className="font-medium">{w.username}</TableCell>
                       <TableCell>
-                        <Badge variant={w.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
-                          {w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                        <Badge variant={w.type === "manager_withdrawal" ? "default" : w.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={w.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}>
+                          {w.type === "manager_withdrawal" ? "Gerente" : w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                         </Badge>
                       </TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground max-w-[200px]">
@@ -2877,8 +2877,8 @@ function WithdrawalsView() {
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
                           <p className="font-semibold truncate">{tx.username}</p>
-                          <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"} className="text-xs mt-1">
-                            {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                          <Badge variant={tx.type === "manager_withdrawal" ? "default" : tx.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={`text-xs mt-1 ${tx.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}`}>
+                            {tx.type === "manager_withdrawal" ? "Gerente" : tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                           </Badge>
                         </div>
                         <Badge
@@ -2934,8 +2934,8 @@ function WithdrawalsView() {
                       <TableRow key={tx.id} className="border-border/50" data-testid={`row-withdrawal-${tx.id}`}>
                         <TableCell className="font-medium">{tx.username}</TableCell>
                         <TableCell>
-                          <Badge variant={tx.type === "affiliate_withdrawal" ? "secondary" : "outline"}>
-                            {tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                          <Badge variant={tx.type === "manager_withdrawal" ? "default" : tx.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={tx.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}>
+                            {tx.type === "manager_withdrawal" ? "Gerente" : tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
                           </Badge>
                         </TableCell>
                         <TableCell className="font-mono text-xs text-muted-foreground max-w-[200px]">

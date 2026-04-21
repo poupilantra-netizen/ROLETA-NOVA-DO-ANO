@@ -624,7 +624,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       })),
       ...userWithdrawals.map(w => ({
         ref: hashToken(`wd:${w.id}:${w.createdAt}:${user.id}`).slice(0, 12),
-        type: w.withdrawalType === "affiliate" ? "affiliate_withdrawal" as const : "withdrawal" as const,
+        type: w.withdrawalType === "manager"
+          ? "manager_withdrawal" as const
+          : w.withdrawalType === "affiliate"
+            ? "affiliate_withdrawal" as const
+            : "withdrawal" as const,
         amount: w.amount,
         status: w.status,
         createdAt: w.createdAt ? w.createdAt.toISOString() : null,
@@ -1421,7 +1425,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       ...allWithdrawals.map(w => ({
         id: encryptId(w.id),
         userId: w.userId ? encryptId(w.userId) : null,
-        type: w.withdrawalType === "affiliate" ? "affiliate_withdrawal" as const : "withdrawal" as const,
+        type: w.withdrawalType === "manager"
+          ? "manager_withdrawal" as const
+          : w.withdrawalType === "affiliate"
+            ? "affiliate_withdrawal" as const
+            : "withdrawal" as const,
         amount: w.amount,
         status: w.status,
         pixKey: w.pixKey,
@@ -1456,7 +1464,11 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const encryptedWithdrawals = pendingWithdrawals.map(w => ({
       id: encryptId(w.id),
       userId: w.userId ? encryptId(w.userId) : null,
-      type: w.withdrawalType === "affiliate" ? "affiliate_withdrawal" : "withdrawal",
+      type: w.withdrawalType === "manager"
+        ? "manager_withdrawal"
+        : w.withdrawalType === "affiliate"
+          ? "affiliate_withdrawal"
+          : "withdrawal",
       amount: w.amount,
       status: w.status,
       pixKey: w.pixKey,
@@ -1640,8 +1652,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       return res.status(404).json({ message: "Saque não encontrado" });
     }
 
-    // Devolver o valor ao saldo correto (afiliado ou normal)
-    if (withdrawal.withdrawalType === "affiliate") {
+    // Devolver o valor ao saldo correto (afiliado/gerente ou normal)
+    if (withdrawal.withdrawalType === "affiliate" || withdrawal.withdrawalType === "manager") {
       await db
         .update(users)
         .set({
@@ -2968,7 +2980,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .set({ balanceAffiliate: userData.balanceAffiliate - amount })
         .where(eq(users.id, user.id));
 
-      // Criar saque de afiliado
+      // Criar saque de afiliado/gerente — diferencia o tipo conforme o role
+      const wdType = userData.role === "manager" ? "manager" : "affiliate";
       const [affiliateWithdrawal] = await db
         .insert(withdrawals)
         .values({
@@ -2976,7 +2989,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           amount,
           status: "pending",
           pixKey,
-          withdrawalType: "affiliate",
+          withdrawalType: wdType,
         })
         .returning();
 
