@@ -21,7 +21,7 @@ import { Loader2, Gift, UserPlus, Sparkles, Shield } from "lucide-react";
 import carnivalBg from "@assets/download_1776737730788.jpg";
 import carnivalBgMobile from "@assets/download_1776737730788.jpg";
 import logoImg from "@assets/ChatGPT_Image_20_de_abr._de_2026,_22_58_10_(1)_1776736728625.png";
-import bonusBanner from "@assets/gemini-image-2_a_lush_3d_render_of_a_banner_with_a_vibrant_pal_1775772502636.jpg";
+import bonusBanner from "@assets/gemini-image-2_a_lush_3D_render_of_a_vibrant_banner_with_a_cel_1776743806583.jpg";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Digite seu nome de usuário"),
