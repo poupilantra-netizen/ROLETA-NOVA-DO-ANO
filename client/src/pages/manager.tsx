@@ -33,7 +33,8 @@ import {
   ArrowUpFromLine,
   Clock,
   CheckCircle,
-  XCircle
+  XCircle,
+  UserCog
 } from "lucide-react";
 import { Link } from "wouter";
 import carnivalBg from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491651392.jpg";
@@ -105,6 +106,10 @@ export default function ManagerPanel() {
   const [withdrawPixKey, setWithdrawPixKey] = useState("");
   const [withdrawPassword, setWithdrawPassword] = useState("");
   const [withdrawDialog, setWithdrawDialog] = useState(false);
+  const [demoDialog, setDemoDialog] = useState(false);
+  const [demoUsername, setDemoUsername] = useState("");
+  const [demoPassword, setDemoPassword] = useState("");
+  const [demoBalance, setDemoBalance] = useState("");
 
   const { data: stats, isLoading: statsLoading } = useQuery<ManagerStats>({
     queryKey: [ROUTES.manager.stats],
@@ -181,6 +186,31 @@ export default function ManagerPanel() {
     },
     onError: (error: any) => {
       toast({ title: "Erro", description: error.message || "Erro ao atualizar comissao", variant: "destructive" });
+    },
+  });
+
+  const createDemoMutation = useMutation({
+    mutationFn: async ({ username, password, balanceDemo }: { username: string; password: string; balanceDemo?: number }) => {
+      const response = await apiRequest("POST", ROUTES.manager.createDemo, { username, password, balanceDemo });
+      return response.json();
+    },
+    onSuccess: (data: any) => {
+      toast({
+        title: "Conta DEMO criada!",
+        description: `Usuario "${data.username}" criado com sucesso.`,
+      });
+      setDemoDialog(false);
+      setDemoUsername("");
+      setDemoPassword("");
+      setDemoBalance("");
+      queryClient.invalidateQueries({ queryKey: [ROUTES.manager.stats] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro",
+        description: error.message || "Erro ao criar conta demo",
+        variant: "destructive",
+      });
     },
   });
 
@@ -395,6 +425,32 @@ export default function ManagerPanel() {
               >
                 <Share2 className="h-4 w-4 mr-2" />
                 Compartilhar Link
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Criar Conta DEMO Card */}
+          <Card className="bg-card/90 backdrop-blur">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="p-2 rounded-full bg-purple-500/10">
+                  <UserCog className="h-5 w-5 text-purple-500" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold text-sm">Contas DEMO</h3>
+                  <p className="text-xs text-muted-foreground truncate">
+                    Crie contas demo para testes e demonstracoes
+                  </p>
+                </div>
+              </div>
+              <Button
+                className="w-full h-11"
+                variant="casino"
+                onClick={() => setDemoDialog(true)}
+                data-testid="button-open-create-demo"
+              >
+                <UserPlus className="h-4 w-4 mr-2" />
+                Criar Conta DEMO
               </Button>
             </CardContent>
           </Card>
@@ -672,6 +728,87 @@ export default function ManagerPanel() {
             )}
           </div>
         </div>
+
+        {/* Create Demo Account Dialog */}
+        <Dialog open={demoDialog} onOpenChange={setDemoDialog}>
+          <DialogContent className="max-w-[90vw] sm:max-w-md rounded-lg">
+            <DialogHeader>
+              <DialogTitle>Criar Conta DEMO</DialogTitle>
+              <DialogDescription>
+                Como gerente, voce pode criar contas de demonstracao para testes. Estas contas serao marcadas como DEMO automaticamente.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4 space-y-4">
+              <div>
+                <label className="text-sm font-medium">Nome de usuario</label>
+                <Input
+                  value={demoUsername}
+                  onChange={(e) => setDemoUsername(e.target.value)}
+                  placeholder="ex: demo_cliente_01"
+                  className="mt-1"
+                  data-testid="input-demo-username"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Senha</label>
+                <Input
+                  type="password"
+                  value={demoPassword}
+                  onChange={(e) => setDemoPassword(e.target.value)}
+                  placeholder="Minimo 6 caracteres"
+                  className="mt-1"
+                  data-testid="input-demo-password"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Saldo DEMO inicial (R$) <span className="text-muted-foreground text-xs">- opcional</span></label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={demoBalance}
+                  onChange={(e) => setDemoBalance(e.target.value)}
+                  placeholder="0.00"
+                  className="mt-1"
+                  data-testid="input-demo-balance"
+                />
+              </div>
+            </div>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setDemoDialog(false)}
+                data-testid="button-cancel-demo"
+              >
+                Cancelar
+              </Button>
+              <Button
+                variant="casino"
+                disabled={
+                  createDemoMutation.isPending ||
+                  demoUsername.trim().length < 3 ||
+                  demoPassword.length < 6
+                }
+                onClick={() => {
+                  const balanceReais = parseFloat(demoBalance || "0");
+                  const balanceDemo = isNaN(balanceReais) ? 0 : Math.round(balanceReais * 100);
+                  createDemoMutation.mutate({
+                    username: demoUsername.trim(),
+                    password: demoPassword,
+                    balanceDemo,
+                  });
+                }}
+                data-testid="button-confirm-create-demo"
+              >
+                {createDemoMutation.isPending ? (
+                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Criando...</>
+                ) : (
+                  <><UserPlus className="h-4 w-4 mr-2" />Criar Conta DEMO</>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Promote Dialog */}
         <Dialog open={promoteDialog.open} onOpenChange={(open) => setPromoteDialog({ ...promoteDialog, open })}>

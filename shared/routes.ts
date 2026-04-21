@@ -70,6 +70,7 @@ export const ROUTES = {
     affiliates: `/api/${API_PREFIX}/m/team`,
     updateAffiliateCommission: (affiliateId: number | string) => `/api/${API_PREFIX}/m/aff/${affiliateId}/comm`,
     updateSubManagerCommission: (subMgrId: number | string) => `/api/${API_PREFIX}/m/sub-mgr/${subMgrId}/comm`,
+    createDemo: `/api/${API_PREFIX}/m/demo`,
   },
   admin: {
     users: `/api/${API_PREFIX}/adm/users`,

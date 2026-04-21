@@ -3322,6 +3322,105 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     legacyHeaders: false,
   });
 
+  // Rate limiter para criação de contas demo pelo gerente (até 20 por hora)
+  const managerDemoCreateLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 20,
+    message: { message: "Limite de criação de demos excedido. Tente novamente em 1 hora." },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
+  // ─── GERENTE: criar conta DEMO ────────────────────────────────────────────
+  app.post(
+    ROUTES.manager.createDemo,
+    requireAuth,
+    managerDemoCreateLimiter,
+    auditLog("MANAGER_CREATE_DEMO"),
+    async (req, res) => {
+      const user = req.user as any;
+      try {
+        const [managerData] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, user.id));
+
+        if (!managerData || managerData.role !== "manager") {
+          return res.status(403).json({ message: "Apenas gerentes podem criar contas demo" });
+        }
+
+        const { z } = await import("zod");
+        const schema = z.object({
+          username: z
+            .string()
+            .min(3, "Usuario deve ter pelo menos 3 caracteres")
+            .max(40, "Usuario muito longo")
+            .regex(/^[a-zA-Z0-9_.-]+$/, "Use apenas letras, numeros, _ . -"),
+          password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres").max(80),
+          balanceDemo: z.number().int().min(0).max(100000000).optional(),
+        });
+
+        const parsed = schema.safeParse(req.body);
+        if (!parsed.success) {
+          return res
+            .status(400)
+            .json({ message: parsed.error.issues[0]?.message || "Dados invalidos" });
+        }
+
+        const { username, password, balanceDemo } = parsed.data;
+
+        // Hash password (mesmo esquema do admin createUser)
+        const { scrypt, randomBytes } = await import("crypto");
+        const { promisify } = await import("util");
+        const scryptAsync = promisify(scrypt);
+        const salt = randomBytes(16).toString("hex");
+        const buf = (await scryptAsync(password, salt, 64)) as Buffer;
+        const hashedPassword = `${buf.toString("hex")}.${salt}`;
+
+        const [newUser] = await withRetry(async () =>
+          db
+            .insert(users)
+            .values({
+              username,
+              password: hashedPassword,
+              role: "user",
+              isAdmin: false,
+              isDemo: true,
+              balance: 0,
+              balanceDemo: balanceDemo ?? 0,
+              managerId: managerData.id,
+              referredBy: `MGR-${managerData.id}`,
+            })
+            .returning(),
+        );
+
+        console.log("✅ Gerente criou conta DEMO:", {
+          gerente: managerData.username,
+          novoUsuario: newUser.username,
+          isDemo: newUser.isDemo,
+          managerId: newUser.managerId,
+        });
+
+        res.status(201).json({
+          id: newUser.id,
+          username: newUser.username,
+          isDemo: newUser.isDemo,
+          balanceDemo: newUser.balanceDemo,
+        });
+      } catch (error: any) {
+        console.error("❌ Erro ao criar conta demo (gerente):", {
+          message: error.message,
+          code: error.code,
+          detail: error.detail,
+        });
+        let userMessage = "Erro ao criar conta demo";
+        if (error.code === "23505") userMessage = "Nome de usuario ja existe";
+        else if (error.message) userMessage = error.message;
+        res.status(500).json({ message: userMessage });
+      }
+    },
+  );
+
   // ─── HELPER: distribuição de comissões em N níveis ────────────────────────
   async function processNLevelCommissions(
     dbOrTx: any,
