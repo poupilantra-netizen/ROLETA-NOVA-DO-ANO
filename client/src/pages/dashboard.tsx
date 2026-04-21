@@ -35,9 +35,9 @@ import carnivalBgMobile from "@assets/gemini-image-2_a_lush_3d_render_of_a_vibra
 import desktopBgImg from "@assets/download_1776733985382.jpg";
 import registerCardBg from "@assets/gemini-image-2_Create_a_highly_detailed_mobile-first_dashboard_1766473690026.jpg";
 import registerButtonImg from "@assets/gemini-2.5-flash-image_quero_um_botão_parecido_com_esse_fundo__1766473459115.png";
-import spinButtonImg from "@assets/IMG_1649_(1)-Photoroom_(1)_1775768545119.png";
-import bet3ButtonImg from "@assets/IMG_1648_(1)-Photoroom_(1)_1775768539034.png";
-import bet5ButtonImg from "@assets/fb409203-23eb-468b-b0e6-2436a111130e-Photoroom_(1)_1775773589614.png";
+import spinButtonImg from "@assets/ChatGPT_Image_20_de_abr._de_2026,_22_45_30_(1)_1776736029706.png";
+import bet3ButtonImg from "@assets/ChatGPT_Image_20_de_abr._de_2026,_22_45_30_(2)_1776736029705.png";
+import bet5ButtonImg from "@assets/ChatGPT_Image_20_de_abr._de_2026,_22_45_30_(3)_1776736029706.png";
 import { WHEEL_ITEMS_SMALL, WHEEL_ITEMS_BIG } from "@shared/wheel-config";
 
 // 🔧 FUNÇÃO HELPER PARA GARANTIR QUE ÂNGULOS SÃO NÚMEROS
