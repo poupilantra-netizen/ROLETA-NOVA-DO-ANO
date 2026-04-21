@@ -75,8 +75,9 @@ export default function AuthPage() {
         className="hidden md:block fixed inset-0 z-0"
         style={{
           backgroundImage: `url(${carnivalBg})`,
-          backgroundSize: "cover",
+          backgroundSize: "contain",
           backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
         }}
       />
       {/* Background - Mobile */}
@@ -90,7 +91,7 @@ export default function AuthPage() {
             left: 0,
             width: "100%",
             height: "100%",
-            objectFit: "cover",
+            objectFit: "contain",
             objectPosition: "center center",
           }}
         />
