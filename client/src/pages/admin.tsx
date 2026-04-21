@@ -1854,6 +1854,13 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
                       <p className="font-semibold">{affiliate.referralCount}</p>
                     </div>
                     <div className="bg-muted/30 rounded p-2">
+                      <p className="text-xs text-muted-foreground">Total Pulado</p>
+                      <p className="font-mono font-semibold text-orange-500" data-testid={`text-skipped-card-${affiliate.id}`}>
+                        {formatCurrency(affiliate.skippedAmount || 0)}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">{affiliate.skippedCount || 0} pulos</p>
+                    </div>
+                    <div className="bg-muted/30 rounded p-2 col-span-2">
                       <p className="text-xs text-muted-foreground">Desde</p>
                       <p className="font-medium text-xs">{new Date(affiliate.createdAt).toLocaleDateString("pt-BR")}</p>
                     </div>
@@ -1985,6 +1992,7 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
                   <TableHead className="w-[110px]">Saldo Afiliado</TableHead>
                   <TableHead className="w-[80px]">Indicados</TableHead>
                   <TableHead className="w-[110px]">Ganhos Totais</TableHead>
+                  <TableHead className="w-[120px]">Total Pulado</TableHead>
                   <TableHead className="w-[90px]">Desde</TableHead>
                 </TableRow>
               </TableHeader>
@@ -2111,6 +2119,14 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
                       <TableCell>{affiliate.referralCount}</TableCell>
                       <TableCell className="font-mono text-green-500">
                         {formatCurrency(affiliate.earnings)}
+                      </TableCell>
+                      <TableCell className="font-mono text-orange-500" data-testid={`text-skipped-row-${affiliate.id}`}>
+                        <div className="flex flex-col leading-tight">
+                          <span>{formatCurrency(affiliate.skippedAmount || 0)}</span>
+                          <span className="text-[10px] text-muted-foreground font-normal">
+                            {affiliate.skippedCount || 0} pulos
+                          </span>
+                        </div>
                       </TableCell>
                       <TableCell className="text-muted-foreground text-sm">
                         {new Date(affiliate.createdAt).toLocaleDateString("pt-BR")}

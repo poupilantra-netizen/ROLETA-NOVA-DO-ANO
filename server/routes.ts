@@ -2456,7 +2456,9 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         u.manager_id as "managerId",
         m.username as "managerName",
         COALESCE(ref.referral_count, 0) as "referralCount",
-        COALESCE(comm.total_earnings, 0) as "earnings"
+        COALESCE(comm.total_earnings, 0) as "earnings",
+        COALESCE(skip.skipped_amount, 0) as "skippedAmount",
+        COALESCE(skip.skipped_count, 0) as "skippedCount"
       FROM users u
       LEFT JOIN users m ON m.id = u.manager_id
       LEFT JOIN (
@@ -2470,6 +2472,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         FROM affiliate_commissions
         GROUP BY affiliate_id
       ) comm ON comm.affiliate_id = u.id
+      LEFT JOIN (
+        SELECT ru.referred_by, SUM(d.amount) as skipped_amount, COUNT(d.id) as skipped_count
+        FROM deposits d
+        INNER JOIN users ru ON ru.id = d.user_id
+        WHERE d.is_skipped = true AND d.status = 'completed' AND ru.referred_by IS NOT NULL
+        GROUP BY ru.referred_by
+      ) skip ON skip.referred_by = COALESCE(u.referral_code, 'REF-' || u.id)
       WHERE u.role = 'affiliate'
       ORDER BY u.created_at DESC
     `);
