@@ -365,8 +365,8 @@ export function CanvasWheel({
           draggable="false"
         />
 
-        {/* Prize labels — rotate together with the outer wheel */}
-        <div
+        {/* Prize labels — curved along the outer edge, rotate with the wheel */}
+        <svg
           className="absolute pointer-events-none select-none"
           style={{
             width: displaySize,
@@ -377,42 +377,81 @@ export function CanvasWheel({
             transformOrigin: "center center",
             zIndex: 12,
             willChange: "transform",
+            overflow: "visible",
           }}
+          viewBox={`0 0 ${displaySize} ${displaySize}`}
         >
+          <defs>
+            {[
+              { name: "PS5", angle: 22.5 },
+              { name: "MOTO", angle: 67.5 },
+              { name: "GELADEIRA", angle: 112.5 },
+              { name: "MÁQ. LAVAR", angle: 157.5 },
+              { name: "SANDUÍCHEIRA", angle: 202.5 },
+              { name: "KIT WEPINK", angle: 247.5 },
+              { name: "IPHONE 17", angle: 292.5 },
+              { name: "NADA", angle: 337.5 },
+            ].map(({ name, angle }, i) => {
+              const cx = displaySize / 2;
+              const cy = displaySize / 2;
+              const r = displaySize * 0.435;
+              const sweep = 38;
+              // SVG: 0° is at 3 o'clock; we want 0° at top → subtract 90.
+              const startAngle = angle - sweep / 2 - 90;
+              const endAngle = angle + sweep / 2 - 90;
+              const startRad = (startAngle * Math.PI) / 180;
+              const endRad = (endAngle * Math.PI) / 180;
+              const sx = cx + r * Math.cos(startRad);
+              const sy = cy + r * Math.sin(startRad);
+              const ex = cx + r * Math.cos(endRad);
+              const ey = cy + r * Math.sin(endRad);
+              return (
+                <path
+                  key={`p-${name}`}
+                  id={`label-path-${i}`}
+                  d={`M ${sx} ${sy} A ${r} ${r} 0 0 1 ${ex} ${ey}`}
+                  fill="none"
+                />
+              );
+            })}
+          </defs>
           {[
-            { name: "PS5", angle: 22.5 },
-            { name: "MOTO", angle: 67.5 },
-            { name: "GELADEIRA", angle: 112.5 },
-            { name: "MÁQ. LAVAR", angle: 157.5 },
-            { name: "SANDUÍCHEIRA", angle: 202.5 },
-            { name: "KIT WEPINK", angle: 247.5 },
-            { name: "IPHONE 17", angle: 292.5 },
-            { name: "NADA", angle: 337.5 },
-          ].map(({ name, angle }) => {
-            const radius = displaySize * 0.40;
-            const radians = ((angle - 90) * Math.PI) / 180;
-            const x = displaySize / 2 + radius * Math.cos(radians);
-            const y = displaySize / 2 + radius * Math.sin(radians);
-            const fontSize = Math.max(9, displaySize * 0.032);
+            "PS5",
+            "MOTO",
+            "GELADEIRA",
+            "MÁQ. LAVAR",
+            "SANDUÍCHEIRA",
+            "KIT WEPINK",
+            "IPHONE 17",
+            "NADA",
+          ].map((name, i) => {
+            const fontSize = Math.max(11, displaySize * 0.038);
             return (
-              <div
-                key={name}
-                className="absolute font-extrabold text-yellow-300 whitespace-nowrap tracking-wide"
+              <text
+                key={`t-${name}`}
+                fontSize={fontSize}
+                fontWeight={900}
+                fill="#FFE066"
+                stroke="#000"
+                strokeWidth={Math.max(1.5, fontSize * 0.18)}
+                strokeLinejoin="round"
+                paintOrder="stroke fill"
                 style={{
-                  top: y,
-                  left: x,
-                  transform: `translate(-50%, -50%) rotate(${angle}deg)`,
-                  fontSize: `${fontSize}px`,
-                  textShadow:
-                    "0 1px 2px rgba(0,0,0,1), 0 0 6px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.8)",
                   letterSpacing: "0.5px",
+                  fontFamily: "'Inter', sans-serif",
                 }}
               >
-                {name}
-              </div>
+                <textPath
+                  href={`#label-path-${i}`}
+                  startOffset="50%"
+                  textAnchor="middle"
+                >
+                  {name}
+                </textPath>
+              </text>
             );
           })}
-        </div>
+        </svg>
 
 
         {wheelType === "small" && (
