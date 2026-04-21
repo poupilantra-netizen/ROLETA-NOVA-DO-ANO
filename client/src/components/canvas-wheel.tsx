@@ -398,7 +398,7 @@ export function CanvasWheel({
               style={{
                 width: innerDisplaySize * 0.14,
                 height: "auto",
-                top: `calc(50% - ${innerDisplaySize * 0.52}px)`,
+                top: `calc(50% - ${innerDisplaySize * 0.62}px)`,
                 left: "50%",
                 transform: `translateX(-50%) rotate(${pointerRotation}deg)`,
                 transformOrigin: "50% 100%",
