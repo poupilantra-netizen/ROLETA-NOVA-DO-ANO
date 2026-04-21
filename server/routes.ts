@@ -1403,6 +1403,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         withdrawalType: withdrawals.withdrawalType,
         createdAt: withdrawals.createdAt,
         username: users.username,
+        userRole: users.role,
         managerId: users.managerId,
       })
       .from(withdrawals)
@@ -1450,6 +1451,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         pixKey: w.pixKey,
         createdAt: w.createdAt ? w.createdAt.toISOString() : null,
         username: w.username,
+        userRole: w.userRole,
         managerName: w.managerId ? managerNameMap.get(w.managerId) ?? null : null,
       })),
     ].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())

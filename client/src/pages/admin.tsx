@@ -80,6 +80,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -3009,18 +3010,37 @@ function WithdrawalsView() {
   const [show2FADialog, setShow2FADialog] = useState(false);
   const [pendingAction, setPendingAction] = useState<{ type: "reject"; id: string } | null>(null);
   const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState<"user" | "affiliate" | "manager">("user");
+
+  // Categoriza pelo papel real do usuário (corrige registros antigos com type incorreto)
+  const getCategory = (w: any): "user" | "affiliate" | "manager" => {
+    if (w.userRole === "manager") return "manager";
+    if (w.userRole === "affiliate") return "affiliate";
+    return "user";
+  };
 
   const withdrawals = allTransactions?.filter((t: any) => t.type === "withdrawal" || t.type === "affiliate_withdrawal" || t.type === "manager_withdrawal") || [];
-  
-  const filteredWithdrawals = withdrawals.filter((w: any) => 
-    w.username.toLowerCase().includes(search.toLowerCase()) ||
-    w.pixKey?.toLowerCase().includes(search.toLowerCase())
-  );
 
-  const filteredPendingWithdrawals = pendingWithdrawals?.filter((w: any) => 
+  const matchesSearch = (w: any) =>
     w.username.toLowerCase().includes(search.toLowerCase()) ||
-    w.pixKey?.toLowerCase().includes(search.toLowerCase())
-  ) || [];
+    w.pixKey?.toLowerCase().includes(search.toLowerCase());
+
+  const allFilteredWithdrawals = withdrawals.filter(matchesSearch);
+  const allFilteredPending = (pendingWithdrawals || []).filter(matchesSearch);
+
+  const countsHistory = {
+    user: allFilteredWithdrawals.filter((w: any) => getCategory(w) === "user").length,
+    affiliate: allFilteredWithdrawals.filter((w: any) => getCategory(w) === "affiliate").length,
+    manager: allFilteredWithdrawals.filter((w: any) => getCategory(w) === "manager").length,
+  };
+  const countsPending = {
+    user: allFilteredPending.filter((w: any) => getCategory(w) === "user").length,
+    affiliate: allFilteredPending.filter((w: any) => getCategory(w) === "affiliate").length,
+    manager: allFilteredPending.filter((w: any) => getCategory(w) === "manager").length,
+  };
+
+  const filteredWithdrawals = allFilteredWithdrawals.filter((w: any) => getCategory(w) === activeTab);
+  const filteredPendingWithdrawals = allFilteredPending.filter((w: any) => getCategory(w) === activeTab);
 
   const handleApproveClick = (id: string) => {
     setApprovingId(id);
@@ -3072,6 +3092,29 @@ function WithdrawalsView() {
         />
       </div>
 
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "user" | "affiliate" | "manager")}>
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="user" data-testid="tab-withdrawals-user">
+            Usuários
+            <span className="ml-1.5 text-[10px] opacity-70">
+              ({countsPending.user + countsHistory.user})
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="affiliate" data-testid="tab-withdrawals-affiliate">
+            Afiliados
+            <span className="ml-1.5 text-[10px] opacity-70">
+              ({countsPending.affiliate + countsHistory.affiliate})
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="manager" data-testid="tab-withdrawals-manager">
+            Gerentes
+            <span className="ml-1.5 text-[10px] opacity-70">
+              ({countsPending.manager + countsHistory.manager})
+            </span>
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
       {/* Pending Withdrawals Section */}
       {filteredPendingWithdrawals.length > 0 && (
         <Card className="border-primary/50 bg-primary/5">
@@ -3092,8 +3135,8 @@ function WithdrawalsView() {
                           Gerente: {w.managerName}
                         </p>
                       )}
-                      <Badge variant={w.type === "manager_withdrawal" ? "default" : w.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={`text-xs mt-1 ${w.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}`}>
-                        {w.type === "manager_withdrawal" ? "Gerente" : w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                      <Badge variant={getCategory(w) === "manager" ? "default" : getCategory(w) === "affiliate" ? "secondary" : "outline"} className={`text-xs mt-1 ${getCategory(w) === "manager" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}`}>
+                        {getCategory(w) === "manager" ? "Gerente" : getCategory(w) === "affiliate" ? "Afiliado" : "Usuario"}
                       </Badge>
                     </div>
                     <p className="font-mono text-lg font-bold text-red-500 flex-shrink-0">{formatCurrency(w.amount)}</p>
@@ -3160,8 +3203,8 @@ function WithdrawalsView() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={w.type === "manager_withdrawal" ? "default" : w.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={w.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}>
-                          {w.type === "manager_withdrawal" ? "Gerente" : w.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                        <Badge variant={getCategory(w) === "manager" ? "default" : getCategory(w) === "affiliate" ? "secondary" : "outline"} className={getCategory(w) === "manager" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}>
+                          {getCategory(w) === "manager" ? "Gerente" : getCategory(w) === "affiliate" ? "Afiliado" : "Usuario"}
                         </Badge>
                       </TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground max-w-[200px]">
@@ -3238,8 +3281,8 @@ function WithdrawalsView() {
                               Gerente: {tx.managerName}
                             </p>
                           )}
-                          <Badge variant={tx.type === "manager_withdrawal" ? "default" : tx.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={`text-xs mt-1 ${tx.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}`}>
-                            {tx.type === "manager_withdrawal" ? "Gerente" : tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                          <Badge variant={getCategory(tx) === "manager" ? "default" : getCategory(tx) === "affiliate" ? "secondary" : "outline"} className={`text-xs mt-1 ${getCategory(tx) === "manager" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}`}>
+                            {getCategory(tx) === "manager" ? "Gerente" : getCategory(tx) === "affiliate" ? "Afiliado" : "Usuario"}
                           </Badge>
                         </div>
                         <Badge
@@ -3304,8 +3347,8 @@ function WithdrawalsView() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={tx.type === "manager_withdrawal" ? "default" : tx.type === "affiliate_withdrawal" ? "secondary" : "outline"} className={tx.type === "manager_withdrawal" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}>
-                            {tx.type === "manager_withdrawal" ? "Gerente" : tx.type === "affiliate_withdrawal" ? "Afiliado" : "Usuario"}
+                          <Badge variant={getCategory(tx) === "manager" ? "default" : getCategory(tx) === "affiliate" ? "secondary" : "outline"} className={getCategory(tx) === "manager" ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/20" : ""}>
+                            {getCategory(tx) === "manager" ? "Gerente" : getCategory(tx) === "affiliate" ? "Afiliado" : "Usuario"}
                           </Badge>
                         </TableCell>
                         <TableCell className="font-mono text-xs text-muted-foreground max-w-[200px]">
