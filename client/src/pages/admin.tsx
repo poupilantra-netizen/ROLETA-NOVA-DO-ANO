@@ -1714,15 +1714,15 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
     withManager ? a.managerId != null : a.managerId == null
   );
 
-  // Lista de gerentes únicos para o filtro (apenas na aba de afiliados de gerentes)
+  // Lista de gerentes únicos para o filtro — dedup pelo nome do gerente
   const managerOptions = withManager
     ? Array.from(
         new Map(
           (baseAffiliates || [])
             .filter(a => a.managerName)
-            .map(a => [a.managerId, { id: a.managerId, name: a.managerName }])
+            .map(a => [a.managerName as string, { name: a.managerName as string }])
         ).values()
-      )
+      ).sort((a, b) => a.name.localeCompare(b.name))
     : [];
 
   const filteredAffiliates = baseAffiliates?.filter(a => {
@@ -1733,7 +1733,7 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
       a.id.toString().includes(search) ||
       (a.managerName?.toLowerCase().includes(search.toLowerCase()) ?? false);
     const matchesManager =
-      !withManager || managerFilter === "all" || String(a.managerId) === managerFilter;
+      !withManager || managerFilter === "all" || a.managerName === managerFilter;
     return matchesSearch && matchesManager;
   });
 
@@ -1800,7 +1800,7 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
               <SelectContent>
                 <SelectItem value="all">Todos os gerentes</SelectItem>
                 {managerOptions.map(m => (
-                  <SelectItem key={m.id} value={String(m.id)} data-testid={`option-manager-${m.id}`}>
+                  <SelectItem key={m.name} value={m.name} data-testid={`option-manager-${m.name}`}>
                     {m.name}
                   </SelectItem>
                 ))}
