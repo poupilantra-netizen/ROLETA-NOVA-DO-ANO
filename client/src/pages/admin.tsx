@@ -90,6 +90,7 @@ type AdminSection =
   | "admins"
   | "usuarios"
   | "afiliados"
+  | "afiliados-gerentes"
   | "gerentes"
   | "depositos"
   | "saques"
@@ -363,6 +364,7 @@ const navGroups: NavGroup[] = [
     items: [
       { id: "usuarios", label: "Usuarios", icon: Users },
       { id: "afiliados", label: "Afiliados", icon: UserCheck },
+      { id: "afiliados-gerentes", label: "Afiliados de Gerentes", icon: UserCheck },
       { id: "gerentes", label: "Gerentes", icon: UserCog },
       { id: "depositos", label: "Depositos", icon: ArrowDownToLine },
       { id: "saques", label: "Saques", icon: ArrowUpFromLine },
@@ -1686,7 +1688,7 @@ function SkipStatsButton({ affiliateId }: { affiliateId: number }) {
   );
 }
 
-function AffiliatesView() {
+function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
   const { data: affiliates, isLoading } = useAdminAffiliates();
   const setCommission = useSetAffiliateCommission();
   const setSkipRatio = useSetSkipRatio();
@@ -1699,17 +1701,39 @@ function AffiliatesView() {
   const [editingSkipId, setEditingSkipId] = useState<string | null>(null);
   const [skipValue, setSkipValue] = useState<string>("");
   const [search, setSearch] = useState("");
+  const [managerFilter, setManagerFilter] = useState<string>("all");
   
   const handleToggleCpa = (affiliateId: string, currentCpaMode: boolean) => {
     toggleCpaMode.mutate({ userId: affiliateId, cpaMode: !currentCpaMode });
   };
 
-  const filteredAffiliates = affiliates?.filter(a => 
-    a.username.toLowerCase().includes(search.toLowerCase()) ||
-    a.phone?.toLowerCase().includes(search.toLowerCase()) ||
-    a.referralCode?.toLowerCase().includes(search.toLowerCase()) ||
-    a.id.toString().includes(search)
+  // Separa os afiliados de acordo com a aba (com/sem gerente)
+  const baseAffiliates = affiliates?.filter(a =>
+    withManager ? a.managerId != null : a.managerId == null
   );
+
+  // Lista de gerentes únicos para o filtro (apenas na aba de afiliados de gerentes)
+  const managerOptions = withManager
+    ? Array.from(
+        new Map(
+          (baseAffiliates || [])
+            .filter(a => a.managerName)
+            .map(a => [a.managerId, { id: a.managerId, name: a.managerName }])
+        ).values()
+      )
+    : [];
+
+  const filteredAffiliates = baseAffiliates?.filter(a => {
+    const matchesSearch =
+      a.username.toLowerCase().includes(search.toLowerCase()) ||
+      a.phone?.toLowerCase().includes(search.toLowerCase()) ||
+      a.referralCode?.toLowerCase().includes(search.toLowerCase()) ||
+      a.id.toString().includes(search) ||
+      (a.managerName?.toLowerCase().includes(search.toLowerCase()) ?? false);
+    const matchesManager =
+      !withManager || managerFilter === "all" || String(a.managerId) === managerFilter;
+    return matchesSearch && matchesManager;
+  });
 
   const handleEditCommission = (id: string, currentCommission: number) => {
     setEditingId(id);
@@ -1748,14 +1772,40 @@ function AffiliatesView() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-lg sm:text-xl font-semibold">Afiliados</h2>
-        <Input
-          placeholder="Buscar afiliado..."
-          className="w-full sm:w-48 md:w-64"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          data-testid="input-search-affiliates"
-        />
+        <div>
+          <h2 className="text-lg sm:text-xl font-semibold" data-testid="text-affiliates-title">
+            {withManager ? "Afiliados de Gerentes" : "Afiliados"}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            {withManager
+              ? "Afiliados cadastrados por um gerente"
+              : "Afiliados sem vinculo com gerente"}
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <Input
+            placeholder={withManager ? "Buscar (afiliado, telefone, gerente)..." : "Buscar afiliado..."}
+            className="w-full sm:w-56 md:w-72"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            data-testid="input-search-affiliates"
+          />
+          {withManager && managerOptions.length > 0 && (
+            <Select value={managerFilter} onValueChange={setManagerFilter}>
+              <SelectTrigger className="w-full sm:w-48" data-testid="select-filter-manager">
+                <SelectValue placeholder="Filtrar por gerente" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os gerentes</SelectItem>
+                {managerOptions.map(m => (
+                  <SelectItem key={m.id} value={String(m.id)} data-testid={`option-manager-${m.id}`}>
+                    {m.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
       </div>
 
       {/* Mobile: Cards Layout */}
@@ -1780,6 +1830,11 @@ function AffiliatesView() {
                       </Avatar>
                       <div className="min-w-0">
                         <p className="font-semibold truncate">{affiliate.username}</p>
+                        {affiliate.managerName && (
+                          <p className="text-[11px] text-amber-500 truncate" data-testid={`text-manager-card-${affiliate.id}`}>
+                            Gerente: {affiliate.managerName}
+                          </p>
+                        )}
                       </div>
                     </div>
                     <Badge variant="outline" className="text-xs">Afiliado</Badge>
@@ -1921,6 +1976,7 @@ function AffiliatesView() {
               <TableHeader>
                 <TableRow className="border-border/50">
                   <TableHead className="w-[120px]">Usuario</TableHead>
+                  {withManager && <TableHead className="w-[120px]">Gerente</TableHead>}
                   <TableHead className="w-[100px]">Telefone</TableHead>
                   <TableHead className="w-[130px]">Codigo</TableHead>
                   <TableHead className="w-[120px]">Comissao</TableHead>
@@ -1935,14 +1991,29 @@ function AffiliatesView() {
               <TableBody>
                 {filteredAffiliates?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
-                      {search ? "Nenhum afiliado encontrado com esse filtro." : "Nenhum afiliado encontrado. Para adicionar um afiliado, va em Usuarios e edite o usuario para mudar a funcao para 'Afiliado'."}
+                    <TableCell colSpan={withManager ? 11 : 10} className="text-center py-8 text-muted-foreground">
+                      {search || managerFilter !== "all"
+                        ? "Nenhum afiliado encontrado com esse filtro."
+                        : withManager
+                          ? "Nenhum afiliado vinculado a gerentes ainda."
+                          : "Nenhum afiliado encontrado. Para adicionar um afiliado, va em Usuarios e edite o usuario para mudar a funcao para 'Afiliado'."}
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredAffiliates?.map((affiliate: any) => (
                     <TableRow key={affiliate.id} className="border-border/50" data-testid={`row-affiliate-${affiliate.id}`}>
                       <TableCell className="font-medium">{affiliate.username}</TableCell>
+                      {withManager && (
+                        <TableCell className="text-sm">
+                          {affiliate.managerName ? (
+                            <span className="text-amber-500" data-testid={`text-manager-row-${affiliate.id}`}>
+                              {affiliate.managerName}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">-</span>
+                          )}
+                        </TableCell>
+                      )}
                       <TableCell className="text-sm text-muted-foreground">{affiliate.phone || "-"}</TableCell>
                       <TableCell className="font-mono text-xs">
                         {affiliate.referralCode || "-"}
@@ -4426,7 +4497,9 @@ export default function AdminPage() {
       case "usuarios":
         return <UsersView onSelectUser={handleSelectUser} />;
       case "afiliados":
-        return <AffiliatesView />;
+        return <AffiliatesView withManager={false} />;
+      case "afiliados-gerentes":
+        return <AffiliatesView withManager={true} />;
       case "depositos":
         return <DepositsView />;
       case "saques":

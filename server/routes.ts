@@ -2453,9 +2453,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         u.skip_ratio as "skipRatio",
         u.cpa_mode as "cpaMode",
         u.created_at as "createdAt",
+        u.manager_id as "managerId",
+        m.username as "managerName",
         COALESCE(ref.referral_count, 0) as "referralCount",
         COALESCE(comm.total_earnings, 0) as "earnings"
       FROM users u
+      LEFT JOIN users m ON m.id = u.manager_id
       LEFT JOIN (
         SELECT referred_by, COUNT(*) as referral_count
         FROM users
@@ -2483,6 +2486,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       referralCount: Number(row.referralCount) || 0,
       earnings: Number(row.earnings) || 0,
       createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+      managerId: row.managerId ?? null,
+      managerName: row.managerName ?? null,
     }));
 
     res.json({ affiliates: result });
