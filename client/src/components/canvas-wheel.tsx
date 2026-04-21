@@ -365,63 +365,6 @@ export function CanvasWheel({
           draggable="false"
         />
 
-        {/* Itens orbitando na borda da roleta */}
-        {wheelType === "small" && (() => {
-          const NUM_BALLS = 4;
-          const ballSize = Math.round(displaySize * 0.16);
-          const radiusPct = 49.5;
-          const balls = Array.from({ length: NUM_BALLS }, (_, i) => {
-            const angle = (i / NUM_BALLS) * 2 * Math.PI;
-            const left = 50 + radiusPct * Math.sin(angle);
-            const top  = 50 - radiusPct * Math.cos(angle);
-            return { left, top, src: ORBIT_ITEMS[i % ORBIT_ITEMS.length] };
-          });
-          return (
-            <div
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                width: displaySize,
-                height: displaySize,
-                zIndex: 19,
-                pointerEvents: "none",
-              }}
-            >
-              <div
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  animationName: "orbitSpin",
-                  animationDuration: spinning ? "0.7s" : "12s",
-                  animationTimingFunction: "linear",
-                  animationIterationCount: "infinite",
-                  position: "relative",
-                }}
-              >
-                {balls.map(({ left, top, src }, i) => (
-                  <img
-                    key={i}
-                    src={src}
-                    draggable="false"
-                    style={{
-                      position: "absolute",
-                      width: ballSize,
-                      height: ballSize,
-                      left: `${left}%`,
-                      top: `${top}%`,
-                      transform: "translate(-50%, -50%)",
-                      objectFit: "contain",
-                      filter: "drop-shadow(0 3px 8px rgba(0,0,0,0.85))",
-                      transition: "filter 0.3s ease",
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-          );
-        })()}
 
         {wheelType === "small" && (
           <>
