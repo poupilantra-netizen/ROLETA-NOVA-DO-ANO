@@ -365,6 +365,55 @@ export function CanvasWheel({
           draggable="false"
         />
 
+        {/* Prize labels — rotate together with the outer wheel */}
+        <div
+          className="absolute pointer-events-none select-none"
+          style={{
+            width: displaySize,
+            height: displaySize,
+            top: "50%",
+            left: "50%",
+            transform: `translate(-50%, -50%) rotate(${outerRotationDeg + idleRotation}deg)`,
+            transformOrigin: "center center",
+            zIndex: 12,
+            willChange: "transform",
+          }}
+        >
+          {[
+            { name: "PS5", angle: 22.5 },
+            { name: "MOTO", angle: 67.5 },
+            { name: "GELADEIRA", angle: 112.5 },
+            { name: "MÁQ. LAVAR", angle: 157.5 },
+            { name: "SANDUÍCHEIRA", angle: 202.5 },
+            { name: "KIT WEPINK", angle: 247.5 },
+            { name: "IPHONE 17", angle: 292.5 },
+            { name: "NADA", angle: 337.5 },
+          ].map(({ name, angle }) => {
+            const radius = displaySize * 0.40;
+            const radians = ((angle - 90) * Math.PI) / 180;
+            const x = displaySize / 2 + radius * Math.cos(radians);
+            const y = displaySize / 2 + radius * Math.sin(radians);
+            const fontSize = Math.max(9, displaySize * 0.032);
+            return (
+              <div
+                key={name}
+                className="absolute font-extrabold text-yellow-300 whitespace-nowrap tracking-wide"
+                style={{
+                  top: y,
+                  left: x,
+                  transform: `translate(-50%, -50%) rotate(${angle}deg)`,
+                  fontSize: `${fontSize}px`,
+                  textShadow:
+                    "0 1px 2px rgba(0,0,0,1), 0 0 6px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.8)",
+                  letterSpacing: "0.5px",
+                }}
+              >
+                {name}
+              </div>
+            );
+          })}
+        </div>
+
 
         {wheelType === "small" && (
           <>
