@@ -332,3 +332,16 @@ html, body {
   50%  { filter: drop-shadow(0 0 20px #ffd700) brightness(2.0); }
   100% { filter: drop-shadow(0 0 8px #ffd700) brightness(1.5); }
 }
+
+@keyframes heartbeat {
+  0%   { transform: scale(1); }
+  14%  { transform: scale(1.07); }
+  28%  { transform: scale(1); }
+  42%  { transform: scale(1.04); }
+  56%  { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+
+.animate-heartbeat {
+  animation: heartbeat 1.4s ease-in-out infinite;
+}

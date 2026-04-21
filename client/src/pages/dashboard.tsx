@@ -468,7 +468,7 @@ export default function Dashboard() {
             <img
               src={spinButtonImg}
               alt="Girar Agora"
-              className={`w-full h-auto ${!isSpinning && !shouldShowResult ? "animate-pulse" : ""}`}
+              className={`w-full h-auto ${!isSpinning && !shouldShowResult ? "animate-heartbeat" : ""}`}
             />
           </button>
 
