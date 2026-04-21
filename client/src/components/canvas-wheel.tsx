@@ -5,7 +5,12 @@ import innerPointerImg from "@assets/gemini-image-2_Pointer_de_roleta_pequeno_e_
 import wheelImageSmall from "@assets/imagem_cortada_circular_(7)_1776742675408.png";
 import wheelImageBig from "@assets/imagem_cortada_circular_(7)_1776742675408.png";
 import innerMoneyWheel from "@assets/imagem_cortada_circular_(8)_1776743153916.png";
-import goldenBall from "@assets/imagem_cortada_circular_(2)-Photoroom_(1)_1775777410573.png";
+import orbitItem0 from "@assets/item_geladeira_frost_free_1776743219355.webp";
+import orbitItem1 from "@assets/item_iphone_12_1776743223778.webp";
+import orbitItem2 from "@assets/item_playstation_5_1776743227056.webp";
+import orbitItem3 from "@assets/100_reais_1776743234333.webp";
+
+const ORBIT_ITEMS = [orbitItem0, orbitItem1, orbitItem2, orbitItem3];
 
 interface CanvasWheelProps {
   items: string[];
@@ -360,16 +365,16 @@ export function CanvasWheel({
           draggable="false"
         />
 
-        {/* Bolas douradas orbitando na borda da roleta */}
+        {/* Itens orbitando na borda da roleta */}
         {wheelType === "small" && (() => {
-          const NUM_BALLS = 8;
-          const ballSize = Math.round(displaySize * 0.085);
+          const NUM_BALLS = 4;
+          const ballSize = Math.round(displaySize * 0.16);
           const radiusPct = 49.5;
           const balls = Array.from({ length: NUM_BALLS }, (_, i) => {
             const angle = (i / NUM_BALLS) * 2 * Math.PI;
             const left = 50 + radiusPct * Math.sin(angle);
             const top  = 50 - radiusPct * Math.cos(angle);
-            return { left, top };
+            return { left, top, src: ORBIT_ITEMS[i % ORBIT_ITEMS.length] };
           });
           return (
             <div
@@ -389,16 +394,16 @@ export function CanvasWheel({
                   width: "100%",
                   height: "100%",
                   animationName: "orbitSpin",
-                  animationDuration: spinning ? "0.7s" : "9s",
+                  animationDuration: spinning ? "0.7s" : "12s",
                   animationTimingFunction: "linear",
                   animationIterationCount: "infinite",
                   position: "relative",
                 }}
               >
-                {balls.map(({ left, top }, i) => (
+                {balls.map(({ left, top, src }, i) => (
                   <img
                     key={i}
-                    src={goldenBall}
+                    src={src}
                     draggable="false"
                     style={{
                       position: "absolute",
@@ -407,12 +412,8 @@ export function CanvasWheel({
                       left: `${left}%`,
                       top: `${top}%`,
                       transform: "translate(-50%, -50%)",
-                      animation: spinning
-                        ? "ballGlowPulse 0.4s ease-in-out infinite"
-                        : "none",
-                      filter: spinning
-                        ? undefined
-                        : "drop-shadow(0 2px 6px rgba(0,0,0,0.7))",
+                      objectFit: "contain",
+                      filter: "drop-shadow(0 3px 8px rgba(0,0,0,0.85))",
                       transition: "filter 0.3s ease",
                     }}
                   />
