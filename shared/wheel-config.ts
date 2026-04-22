@@ -63,7 +63,7 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
     numero: 6,
     premio: "Isqueiro",
-    valorNumerico: 5000,
+    valorNumerico: 300,
     anguloInicio: 225,
     anguloFim: 270,
     peso: 12,
@@ -194,7 +194,7 @@ export const SETORES_ROLETA_BIG: SetorRoleta[] = [
   {
     numero: 6,
     premio: "Isqueiro",
-    valorNumerico: 5000,
+    valorNumerico: 300,
     anguloInicio: 225,
     anguloFim: 270,
     peso: 12,
