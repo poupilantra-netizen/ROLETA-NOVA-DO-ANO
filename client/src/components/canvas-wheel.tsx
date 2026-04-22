@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import pointerImg from "@assets/ChatGPT_Image_21_de_abr._de_2026,_01_15_19_(1)_1776745012609.png";
 import innerPointerImg from "@assets/ChatGPT_Image_21_de_abr._de_2026,_01_19_06_(1)_1776745181905.png";
 import wheelImageSmall from "@assets/imagem_cortada_circular_(9)_1776748682533.png";
-import wheelImageBig from "@assets/imagem_cortada_circular_(9)_1776748682533.png";
+import wheelImageBig from "@assets/download_1776869847924.png";
 import innerMoneyWheel from "@assets/imagem_cortada_circular_(10)_1776748858154.png";
 import orbitItem0 from "@assets/item_geladeira_frost_free_1776743219355.webp";
 import orbitItem1 from "@assets/item_iphone_12_1776743223778.webp";
@@ -388,7 +388,7 @@ export function CanvasWheel({
               { name: "GELADEIRA", angle: 112.5 },
               { name: "MÁQ. LAVAR", angle: 157.5 },
               { name: "SANDUÍCHEIRA", angle: 202.5 },
-              { name: "KIT WEPINK", angle: 247.5 },
+              { name: "ISQUEIRO", angle: 247.5 },
               { name: "IPHONE 17", angle: 292.5 },
             ].map(({ name, angle }, i) => {
               const cx = displaySize / 2;
@@ -420,7 +420,7 @@ export function CanvasWheel({
             "GELADEIRA",
             "MÁQ. LAVAR",
             "SANDUÍCHEIRA",
-            "KIT WEPINK",
+            "ISQUEIRO",
             "IPHONE 17",
           ].map((name, i) => {
             const fontSize = Math.max(11, displaySize * 0.038);

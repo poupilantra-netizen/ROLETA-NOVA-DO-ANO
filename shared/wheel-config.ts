@@ -17,7 +17,7 @@ export interface SetorRoleta {
 // 8 setores de 45° cada (sentido horário a partir do topo)
 // Mapeamento calibrado com a imagem atual da roleta:
 // PS5 (0-45°), MOTO HONDA (45-90°), GELADEIRA (90-135°), Máquina de Lavar (135-180°),
-// Sanduícheira (180-225°), Kit Wepink (225-270°), iPhone 17 (270-315°), NADA (315-360°)
+// Sanduícheira (180-225°), Isqueiro (225-270°), iPhone 17 (270-315°), NADA (315-360°)
 // ============================================
 export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   {
@@ -62,8 +62,8 @@ export const SETORES_ROLETA_SMALL: SetorRoleta[] = [
   },
   {
     numero: 6,
-    premio: "Kit Wepink",
-    valorNumerico: 15000,
+    premio: "Isqueiro",
+    valorNumerico: 5000,
     anguloInicio: 225,
     anguloFim: 270,
     peso: 12,
@@ -148,7 +148,7 @@ export const SETORES_ROLETA_INNER: SetorRoleta[] = [
 // 8 setores de 45° cada (sentido horário a partir do topo)
 // Mapeamento calibrado com a imagem atual da roleta:
 // PS5 (0-45°), MOTO HONDA (45-90°), GELADEIRA (90-135°), Máquina de Lavar (135-180°),
-// Sanduícheira (180-225°), Kit Wepink (225-270°), iPhone 17 (270-315°), NADA (315-360°)
+// Sanduícheira (180-225°), Isqueiro (225-270°), iPhone 17 (270-315°), NADA (315-360°)
 // ============================================
 export const SETORES_ROLETA_BIG: SetorRoleta[] = [
   {
@@ -193,8 +193,8 @@ export const SETORES_ROLETA_BIG: SetorRoleta[] = [
   },
   {
     numero: 6,
-    premio: "Kit Wepink",
-    valorNumerico: 15000,
+    premio: "Isqueiro",
+    valorNumerico: 5000,
     anguloInicio: 225,
     anguloFim: 270,
     peso: 12,

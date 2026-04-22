@@ -4441,7 +4441,7 @@ function SpinsUserDetail({ userId, username, onBack }: { userId: number; usernam
     if (prize === "NADA") return "text-muted-foreground";
     if (["iPhone 17", "PlayStation 5", "MOTO HONDA 150"].includes(prize)) return "text-yellow-500 font-bold";
     if (["GELADEIRA", "Máquina de Lavar"].includes(prize)) return "text-blue-400 font-semibold";
-    if (["Sanduícheira", "Kit Wepink"].includes(prize)) return "text-green-400 font-semibold";
+    if (["Sanduícheira", "Isqueiro"].includes(prize)) return "text-green-400 font-semibold";
     return "text-green-400 font-semibold";
   };
 
