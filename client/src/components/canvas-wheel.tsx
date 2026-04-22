@@ -2,7 +2,7 @@ import { useRef, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import pointerImg from "@assets/ChatGPT_Image_21_de_abr._de_2026,_01_15_19_(1)_1776745012609.png";
 import innerPointerImg from "@assets/ChatGPT_Image_21_de_abr._de_2026,_01_19_06_(1)_1776745181905.png";
-import wheelImageSmall from "@assets/imagem_cortada_circular_(9)_1776748682533.png";
+import wheelImageSmall from "@assets/download_1776869847924.png";
 import wheelImageBig from "@assets/download_1776869847924.png";
 import innerMoneyWheel from "@assets/imagem_cortada_circular_(10)_1776748858154.png";
 import orbitItem0 from "@assets/item_geladeira_frost_free_1776743219355.webp";
