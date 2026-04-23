@@ -312,10 +312,12 @@ export function useAffiliateWithdraw() {
       amount,
       pixKey,
       password,
+      twoFactorCode,
     }: {
       amount: number;
       pixKey: string;
       password: string;
+      twoFactorCode?: string;
     }) => {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       try {
@@ -331,7 +333,7 @@ export function useAffiliateWithdraw() {
         method: api.affiliate.withdraw.method,
         headers,
         credentials: 'include',
-        body: JSON.stringify({ amount, pixKey, password }),
+        body: JSON.stringify({ amount, pixKey, password, twoFactorCode }),
       });
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));

@@ -564,6 +564,7 @@ export const api = {
           balanceAffiliate: z.number(),
           commissionRate: z.number(),
           isAffiliate: z.boolean(),
+          twoFactorEnabled: z.boolean().optional(),
           referredUsers: z.array(z.object({
             id: z.number(),
             username: z.string(),
@@ -581,6 +582,7 @@ export const api = {
         amount: z.number(),
         pixKey: z.string(),
         password: z.string().min(1, "Senha obrigatória"),
+        twoFactorCode: z.string().length(6).optional(),
       }),
       responses: {
         201: z.custom<typeof withdrawals.$inferSelect>(),

@@ -3109,6 +3109,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       balanceAffiliate: userData.balanceAffiliate,
       commissionRate: userData.affiliateCommission,
       isAffiliate,
+      twoFactorEnabled: userData.twoFactorEnabled,
       referredUsers: referredUsersWithStats,
       totalPages: Math.ceil((totalReferredCount?.count || 0) / limit),
       page,
@@ -3168,6 +3169,40 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res
           .status(403)
           .json({ message: "Apenas afiliados ou gerentes podem sacar saldo de afiliado" });
+      }
+
+      // SEGURANÇA: Exigir 2FA ativo para saques
+      if (!userData.twoFactorEnabled) {
+        return res.status(403).json({
+          message: "Para sua seguranca, voce precisa ativar a autenticacao de dois fatores (2FA) antes de realizar saques.",
+          code: "2FA_REQUIRED",
+        });
+      }
+
+      // Validar código 2FA fornecido
+      const { twoFactorCode } = req.body;
+      if (!twoFactorCode || twoFactorCode.length !== 6) {
+        return res.status(400).json({
+          message: "Codigo 2FA obrigatorio para sacar.",
+          code: "2FA_CODE_MISSING",
+        });
+      }
+      const speakeasy = await import("speakeasy");
+      const is2FAValid = speakeasy.default.totp.verify({
+        secret: userData.twoFactorSecret!,
+        encoding: "base32",
+        token: twoFactorCode,
+        window: 1,
+      });
+      if (!is2FAValid) {
+        console.log("⚠️ Saque afiliado bloqueado - 2FA inválido:", {
+          evento: "SAQUE_AFILIADO_2FA_INVALIDO",
+          userId: user.id,
+          username: userData.username,
+          ip: req.ip || req.headers["x-forwarded-for"],
+          timestamp: new Date().toISOString(),
+        });
+        return res.status(401).json({ message: "Codigo 2FA incorreto ou expirado." });
       }
 
       // Verificar saldo

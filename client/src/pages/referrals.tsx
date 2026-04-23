@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Layout } from "@/components/layout";
 import { useAffiliateStats, useAffiliateWithdraw, useAffiliateWithdrawals } from "@/hooks/use-game";
+import { useUser } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,9 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Copy, Users, DollarSign, Loader2, Wallet, ArrowUpFromLine, Percent, History, ChevronLeft, ChevronRight } from "lucide-react";
+import { Copy, Users, DollarSign, Loader2, Wallet, ArrowUpFromLine, Percent, History, ChevronLeft, ChevronRight, ShieldCheck, ShieldOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
+import { Affiliate2FAGuard } from "@/components/affiliate-2fa-guard";
 
 function formatCurrency(cents: number): string {
   return `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
@@ -21,13 +23,17 @@ export default function ReferralsPage() {
   const { data: stats, isLoading } = useAffiliateStats(page);
   const { data: withdrawals, isLoading: withdrawalsLoading } = useAffiliateWithdrawals();
   const affiliateWithdraw = useAffiliateWithdraw();
+  const { data: user } = useUser();
   const { toast } = useToast();
 
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [pixKey, setPixKey] = useState("");
   const [withdrawPassword, setWithdrawPassword] = useState("");
+  const [twoFactorCode, setTwoFactorCode] = useState("");
+  const [show2FAGuard, setShow2FAGuard] = useState(false);
 
   const referralLink = stats ? `${window.location.origin}/auth?ref=${stats.referralCode}` : "";
+  const has2FA = !!(user as any)?.twoFactorEnabled;
 
   const copyToClipboard = () => {
     if (!referralLink) return;
@@ -36,6 +42,11 @@ export default function ReferralsPage() {
   };
 
   const handleWithdraw = () => {
+    if (!has2FA) {
+      setShow2FAGuard(true);
+      return;
+    }
+
     const amount = Math.round(parseFloat(withdrawAmount) * 100);
     if (amount <= 0) {
       toast({ variant: "destructive", title: "Erro", description: "Valor invalido" });
@@ -49,6 +60,10 @@ export default function ReferralsPage() {
       toast({ variant: "destructive", title: "Erro", description: "Digite sua senha para confirmar" });
       return;
     }
+    if (!twoFactorCode || twoFactorCode.length !== 6) {
+      toast({ variant: "destructive", title: "Erro", description: "Digite o codigo 2FA de 6 digitos" });
+      return;
+    }
 
     const withdrawSchema = z.object({
       amount: z.coerce.number().min(30, "O valor mínimo é R$ 30,00"),
@@ -56,8 +71,7 @@ export default function ReferralsPage() {
       password: z.string().min(1, "Senha obrigatória"),
     });
 
-    const validation = withdrawSchema.safeParse({ amount: withdrawAmount, pixKey: pixKey, password: withdrawPassword });
-
+    const validation = withdrawSchema.safeParse({ amount: withdrawAmount, pixKey, password: withdrawPassword });
     if (!validation.success) {
       toast({
         variant: "destructive",
@@ -67,10 +81,17 @@ export default function ReferralsPage() {
       return;
     }
 
-    affiliateWithdraw.mutate({ amount: Math.round(parseFloat(withdrawAmount) * 100), pixKey, password: withdrawPassword });
-    setWithdrawAmount("");
-    setPixKey("");
-    setWithdrawPassword("");
+    affiliateWithdraw.mutate(
+      { amount: Math.round(parseFloat(withdrawAmount) * 100), pixKey, password: withdrawPassword, twoFactorCode },
+      {
+        onSuccess: () => {
+          setWithdrawAmount("");
+          setPixKey("");
+          setWithdrawPassword("");
+          setTwoFactorCode("");
+        },
+      }
+    );
   };
 
   if (isLoading) {
@@ -120,6 +141,22 @@ export default function ReferralsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-3 sm:space-y-4 px-3 sm:px-6 pb-3 sm:pb-6">
+              {has2FA ? (
+                <div className="flex items-center gap-2 text-xs text-green-400 bg-green-500/10 border border-green-500/20 rounded-lg px-3 py-2" data-testid="status-2fa-active">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  2FA ativo — seus saques estao protegidos
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShow2FAGuard(true)}
+                  className="w-full flex items-center gap-2 text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-2 hover:bg-yellow-500/20 transition-colors cursor-pointer"
+                  data-testid="banner-2fa-required"
+                >
+                  <ShieldOff className="w-3.5 h-3.5 shrink-0" />
+                  <span>2FA inativo — <strong>clique aqui</strong> para ativar e liberar saques</span>
+                </button>
+              )}
               <div className="grid grid-cols-1 gap-3 sm:gap-4">
                 <div>
                   <Label className="text-xs sm:text-sm">Valor do Saque (R$)</Label>
@@ -153,10 +190,26 @@ export default function ReferralsPage() {
                     data-testid="input-affiliate-withdraw-password"
                   />
                 </div>
+                {has2FA && (
+                  <div>
+                    <Label className="text-xs sm:text-sm flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-green-400" />
+                      Código 2FA
+                    </Label>
+                    <Input
+                      placeholder="000000"
+                      value={twoFactorCode}
+                      onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      maxLength={6}
+                      className="text-sm font-mono tracking-widest text-center"
+                      data-testid="input-affiliate-2fa-code"
+                    />
+                  </div>
+                )}
               </div>
               <Button
                 onClick={handleWithdraw}
-                disabled={affiliateWithdraw.isPending || !withdrawAmount || !pixKey || !withdrawPassword}
+                disabled={affiliateWithdraw.isPending || !has2FA || !withdrawAmount || !pixKey || !withdrawPassword || (has2FA && twoFactorCode.length !== 6)}
                 className="w-full"
                 data-testid="button-affiliate-withdraw"
               >
@@ -165,7 +218,7 @@ export default function ReferralsPage() {
                 ) : (
                   <ArrowUpFromLine className="h-4 w-4 mr-2" />
                 )}
-                Solicitar Saque
+                {has2FA ? "Solicitar Saque" : "Ative o 2FA para Sacar"}
               </Button>
             </CardContent>
           </Card>
@@ -403,6 +456,8 @@ export default function ReferralsPage() {
           </Card>
         )}
       </div>
+
+      <Affiliate2FAGuard open={show2FAGuard} onOpenChange={setShow2FAGuard} />
     </Layout>
   );
 }

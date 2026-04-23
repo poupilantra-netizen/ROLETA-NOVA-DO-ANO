@@ -34,9 +34,12 @@ import {
   Clock,
   CheckCircle,
   XCircle,
-  UserCog
+  UserCog,
+  ShieldCheck,
+  ShieldOff
 } from "lucide-react";
 import { Link } from "wouter";
+import { Affiliate2FAGuard } from "@/components/affiliate-2fa-guard";
 import carnivalBg from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491651392.jpg";
 import carnivalBgMobile from "@assets/gemini-image-2_Brazilian_carnival_illustrated_background_in_ca_1769491802987.jpg";
 
@@ -105,7 +108,9 @@ export default function ManagerPanel() {
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawPixKey, setWithdrawPixKey] = useState("");
   const [withdrawPassword, setWithdrawPassword] = useState("");
+  const [withdrawTwoFactorCode, setWithdrawTwoFactorCode] = useState("");
   const [withdrawDialog, setWithdrawDialog] = useState(false);
+  const [show2FAGuard, setShow2FAGuard] = useState(false);
   const [demoDialog, setDemoDialog] = useState(false);
   const [demoUsername, setDemoUsername] = useState("");
   const [demoPassword, setDemoPassword] = useState("");
@@ -127,8 +132,8 @@ export default function ManagerPanel() {
   });
 
   const withdrawMutation = useMutation({
-    mutationFn: async ({ amount, pixKey, password }: { amount: number; pixKey: string; password: string }) => {
-      const response = await apiRequest("POST", ROUTES.affiliate.withdraw, { amount, pixKey, password });
+    mutationFn: async ({ amount, pixKey, password, twoFactorCode }: { amount: number; pixKey: string; password: string; twoFactorCode?: string }) => {
+      const response = await apiRequest("POST", ROUTES.affiliate.withdraw, { amount, pixKey, password, twoFactorCode });
       return response.json();
     },
     onSuccess: () => {
@@ -140,6 +145,7 @@ export default function ManagerPanel() {
       setWithdrawAmount("");
       setWithdrawPixKey("");
       setWithdrawPassword("");
+      setWithdrawTwoFactorCode("");
       queryClient.invalidateQueries({ queryKey: [ROUTES.manager.stats] });
       refetchWithdrawals();
     },
@@ -1008,7 +1014,23 @@ export default function ManagerPanel() {
                 Saldo disponivel: {formatMoney(stats?.manager.balanceAffiliate || 0)}
               </DialogDescription>
             </DialogHeader>
-            <div className="py-4 space-y-4">
+            <div className="py-2 space-y-4">
+              {(user as any)?.twoFactorEnabled ? (
+                <div className="flex items-center gap-2 text-xs text-green-400 bg-green-500/10 border border-green-500/20 rounded-lg px-3 py-2" data-testid="status-manager-2fa-active">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  2FA ativo — seus saques estao protegidos
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => { setWithdrawDialog(false); setShow2FAGuard(true); }}
+                  className="w-full flex items-center gap-2 text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-2 hover:bg-yellow-500/20 transition-colors cursor-pointer"
+                  data-testid="banner-manager-2fa-required"
+                >
+                  <ShieldOff className="w-3.5 h-3.5 shrink-0" />
+                  <span>2FA inativo — <strong>clique aqui</strong> para ativar e liberar saques</span>
+                </button>
+              )}
               <div>
                 <label className="text-sm font-medium">Chave PIX</label>
                 <Input
@@ -1047,6 +1069,22 @@ export default function ManagerPanel() {
                   data-testid="input-withdraw-password"
                 />
               </div>
+              {(user as any)?.twoFactorEnabled && (
+                <div>
+                  <label className="text-sm font-medium flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-green-400" />
+                    Código 2FA
+                  </label>
+                  <Input
+                    placeholder="000000"
+                    value={withdrawTwoFactorCode}
+                    onChange={(e) => setWithdrawTwoFactorCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    maxLength={6}
+                    className="mt-2 font-mono tracking-widest text-center"
+                    data-testid="input-withdraw-2fa-code"
+                  />
+                </div>
+              )}
             </div>
             <DialogFooter className="flex-col sm:flex-row gap-2">
               <Button 
@@ -1056,6 +1094,7 @@ export default function ManagerPanel() {
                   setWithdrawAmount("");
                   setWithdrawPixKey("");
                   setWithdrawPassword("");
+                  setWithdrawTwoFactorCode("");
                 }}
                 className="w-full sm:w-auto"
               >
@@ -1063,12 +1102,17 @@ export default function ManagerPanel() {
               </Button>
               <Button
                 onClick={() => {
+                  if (!(user as any)?.twoFactorEnabled) {
+                    setWithdrawDialog(false);
+                    setShow2FAGuard(true);
+                    return;
+                  }
                   const amountCents = Math.round(parseFloat(withdrawAmount) * 100);
-                  if (amountCents >= 3000 && withdrawPixKey && withdrawPassword) {
-                    withdrawMutation.mutate({ amount: amountCents, pixKey: withdrawPixKey, password: withdrawPassword });
+                  if (amountCents >= 3000 && withdrawPixKey && withdrawPassword && withdrawTwoFactorCode.length === 6) {
+                    withdrawMutation.mutate({ amount: amountCents, pixKey: withdrawPixKey, password: withdrawPassword, twoFactorCode: withdrawTwoFactorCode });
                   }
                 }}
-                disabled={withdrawMutation.isPending || !withdrawAmount || parseFloat(withdrawAmount) < 30 || !withdrawPixKey || !withdrawPassword}
+                disabled={withdrawMutation.isPending || !withdrawAmount || parseFloat(withdrawAmount) < 30 || !withdrawPixKey || !withdrawPassword || ((user as any)?.twoFactorEnabled && withdrawTwoFactorCode.length !== 6)}
                 className="w-full sm:w-auto"
                 data-testid="button-confirm-withdraw"
               >
@@ -1077,13 +1121,15 @@ export default function ManagerPanel() {
                 ) : (
                   <>
                     <ArrowUpFromLine className="h-4 w-4 mr-2" />
-                    Solicitar Saque
+                    {(user as any)?.twoFactorEnabled ? "Solicitar Saque" : "Ative o 2FA para Sacar"}
                   </>
                 )}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <Affiliate2FAGuard open={show2FAGuard} onOpenChange={setShow2FAGuard} />
       </div>
     </div>
   );
