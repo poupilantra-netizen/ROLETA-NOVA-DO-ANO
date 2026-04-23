@@ -11,7 +11,7 @@ import {
   checkApprovalBruteForce,
   recordFailedApprovalAttempt,
   clearApprovalBruteForce,
-  checkApprovalRateLimit,
+  checkAndIncrementApprovalRateLimit,
   hasActiveWithdrawalSession,
   createWithdrawalSession,
   requireWithdrawal2FASession,
@@ -1626,36 +1626,44 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     const ip = req.ip || req.socket.remoteAddress || "";
 
-    // Rate limit: max 5 approvals/minute/IP
-    if (!checkApprovalRateLimit(ip)) {
-      return res.status(429).json({ message: "Limite de aprovacoes por minuto atingido. Aguarde." });
-    }
-
-    // Brute-force check on approval password
+    // ── Camada 1: Brute-force — verificar se IP está bloqueado por tentativas erradas ──
     const bfCheck = checkApprovalBruteForce(ip);
     if (bfCheck.blocked) {
-      return res.status(429).json({ message: `Muitas tentativas. Aguarde ${bfCheck.remaining}s.` });
+      return res.status(429).json({ message: `IP bloqueado por tentativas incorretas. Aguarde ${bfCheck.remaining}s.` });
     }
 
-    // Anti-replay token
+    // ── Camada 2: Anti-replay — timestamp + nonce + HMAC ──────────────────────────────
     const approveToken = req.headers["x-approve-token"] as string;
-    if (!approveToken || !verifyApproveToken(approveToken, user.id)) {
-      return res.status(400).json({ message: "Token de aprovacao invalido ou expirado. Gere um novo token." });
+    const tokenResult = approveToken ? verifyApproveToken(approveToken, user.id) : { valid: false, reason: "invalid" as const };
+    if (!tokenResult.valid) {
+      if ((tokenResult as any).reason === "replay") {
+        return res.status(403).json({ message: "Solicitacao duplicada detectada. Esta aprovacao ja foi enviada." });
+      }
+      return res.status(400).json({ message: "Token de aprovacao invalido ou expirado. Clique em aprovar novamente." });
     }
 
-    // Approval password
+    // ── Camada 1: Verificar senha de aprovação ─────────────────────────────────────────
     const approvalPassword = req.headers["x-approval-key"] as string || req.body?.approvalKey;
     if (!approvalPassword) {
       return res.status(400).json({ message: "Senha de aprovacao obrigatoria" });
     }
     if (!verifyApprovalPassword(approvalPassword)) {
-      const attemptsLeft = recordFailedApprovalAttempt(ip);
+      const { attemptsLeft, blockedFor } = recordFailedApprovalAttempt(ip);
+      if (attemptsLeft === 0) {
+        return res.status(429).json({ message: `IP bloqueado por tentativas incorretas. Aguarde ${blockedFor}s.` });
+      }
       return res.status(401).json({
         message: "Senha de aprovacao incorreta",
-        attemptsLeft: attemptsLeft > 0 ? attemptsLeft : 0,
+        attemptsLeft,
       });
     }
     clearApprovalBruteForce(ip);
+
+    // ── Camada 3: Rate limit de aprovações bem-sucedidas (max 5/min/IP) ───────────────
+    const rl = checkAndIncrementApprovalRateLimit(ip);
+    if (!rl.allowed) {
+      return res.status(429).json({ message: `Muitas aprovacoes em sequencia. Aguarde ${rl.remaining}s.` });
+    }
 
     const withdrawalId = decryptId(req.params.id);
     if (withdrawalId === null) {
@@ -1745,32 +1753,44 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     const user = req.user as any;
     const ip = req.ip || req.socket.remoteAddress || "";
 
-    if (!checkApprovalRateLimit(ip)) {
-      return res.status(429).json({ message: "Limite de aprovacoes por minuto atingido. Aguarde." });
-    }
-
+    // ── Camada 1: Brute-force — verificar se IP está bloqueado ────────────────────────
     const bfCheck = checkApprovalBruteForce(ip);
     if (bfCheck.blocked) {
-      return res.status(429).json({ message: `Muitas tentativas. Aguarde ${bfCheck.remaining}s.` });
+      return res.status(429).json({ message: `IP bloqueado por tentativas incorretas. Aguarde ${bfCheck.remaining}s.` });
     }
 
+    // ── Camada 2: Anti-replay — timestamp + nonce + HMAC ──────────────────────────────
     const approveToken = req.headers["x-approve-token"] as string;
-    if (!approveToken || !verifyApproveToken(approveToken, user.id)) {
-      return res.status(400).json({ message: "Token de aprovacao invalido ou expirado. Gere um novo token." });
+    const tokenResult = approveToken ? verifyApproveToken(approveToken, user.id) : { valid: false, reason: "invalid" as const };
+    if (!tokenResult.valid) {
+      if ((tokenResult as any).reason === "replay") {
+        return res.status(403).json({ message: "Solicitacao duplicada detectada. Esta aprovacao ja foi enviada." });
+      }
+      return res.status(400).json({ message: "Token de aprovacao invalido ou expirado. Clique em aprovar novamente." });
     }
 
+    // ── Camada 1: Verificar senha de aprovação ─────────────────────────────────────────
     const approvalPassword = req.headers["x-approval-key"] as string || req.body?.approvalKey;
     if (!approvalPassword) {
       return res.status(400).json({ message: "Senha de aprovacao obrigatoria" });
     }
     if (!verifyApprovalPassword(approvalPassword)) {
-      const attemptsLeft = recordFailedApprovalAttempt(ip);
+      const { attemptsLeft, blockedFor } = recordFailedApprovalAttempt(ip);
+      if (attemptsLeft === 0) {
+        return res.status(429).json({ message: `IP bloqueado por tentativas incorretas. Aguarde ${blockedFor}s.` });
+      }
       return res.status(401).json({
         message: "Senha de aprovacao incorreta",
-        attemptsLeft: attemptsLeft > 0 ? attemptsLeft : 0,
+        attemptsLeft,
       });
     }
     clearApprovalBruteForce(ip);
+
+    // ── Camada 3: Rate limit de aprovações bem-sucedidas (max 5/min/IP) ───────────────
+    const rl = checkAndIncrementApprovalRateLimit(ip);
+    if (!rl.allowed) {
+      return res.status(429).json({ message: `Muitas aprovacoes em sequencia. Aguarde ${rl.remaining}s.` });
+    }
 
     const withdrawalId = decryptId(req.params.id);
     if (withdrawalId === null) {
