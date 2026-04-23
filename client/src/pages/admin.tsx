@@ -12,6 +12,7 @@ import {
   useApproveWithdrawal,
   useManualApproveWithdrawal,
   useRejectWithdrawal,
+  useAdminWithdrawalHistory,
   useUserDetails,
   useUpdateUser,
   useWheelConfig,
@@ -3029,7 +3030,6 @@ function WithdrawalApprovalDialog({
 
 function WithdrawalsView() {
   const { data: pendingWithdrawals, isLoading: pendingLoading } = usePendingWithdrawals();
-  const { data: allTransactions, isLoading: allLoading } = useAdminTransactions();
   const { mutate: rejectWithdrawal, isPending: isRejecting } = useRejectWithdrawal();
   const { toast } = useToast();
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
@@ -3039,7 +3039,15 @@ function WithdrawalsView() {
   const [show2FADialog, setShow2FADialog] = useState(false);
   const [pendingAction, setPendingAction] = useState<{ type: "reject"; id: string } | null>(null);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"user" | "affiliate" | "manager">("user");
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 400);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const { data: withdrawalHistory, isLoading: allLoading } = useAdminWithdrawalHistory(debouncedSearch || undefined);
 
   // Categoriza pelo papel real do usuário (corrige registros antigos com type incorreto)
   const getCategory = (w: any): "user" | "affiliate" | "manager" => {
@@ -3048,13 +3056,12 @@ function WithdrawalsView() {
     return "user";
   };
 
-  const withdrawals = allTransactions?.filter((t: any) => t.type === "withdrawal" || t.type === "affiliate_withdrawal" || t.type === "manager_withdrawal") || [];
-
   const matchesSearch = (w: any) =>
-    w.username.toLowerCase().includes(search.toLowerCase()) ||
+    !search ||
+    w.username?.toLowerCase().includes(search.toLowerCase()) ||
     w.pixKey?.toLowerCase().includes(search.toLowerCase());
 
-  const allFilteredWithdrawals = withdrawals.filter(matchesSearch);
+  const allFilteredWithdrawals = (withdrawalHistory || []).filter(matchesSearch);
   const allFilteredPending = (pendingWithdrawals || []).filter(matchesSearch);
 
   const countsHistory = {

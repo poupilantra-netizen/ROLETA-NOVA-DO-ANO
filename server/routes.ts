@@ -41,7 +41,7 @@ import { systemConfig } from "./internal";
 import { bspayService } from "./services/bspay";
 import { simplifyService } from "./services/simplify";
 import { gatewayManager } from "./services/gateway";
-import { eq, desc, sql, and, count, sum, gte, gt, or, inArray, ilike, max } from "drizzle-orm";
+import { eq, ne, desc, sql, and, count, sum, gte, gt, or, inArray, ilike, max } from "drizzle-orm";
 import { api, ROUTES, API_PREFIX } from "@shared/routes";
 import {
   getSetoresByType,
@@ -1519,6 +1519,70 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     console.log("[DEBUG] Pending withdrawals response:", JSON.stringify(encryptedWithdrawals[0]));
     res.setHeader('Content-Type', 'application/json');
     res.send(JSON.stringify(encryptedWithdrawals));
+  });
+
+  // ─── Histórico completo de saques (exceto pendentes) ─────────────────────
+  app.get(api.admin.withdrawalHistory.path, requireAdmin, async (req, res) => {
+    const searchUsername = (req.query.search as string) || "";
+    const hasSearch = searchUsername.trim().length > 0;
+
+    const conditions = [
+      ne(withdrawals.status, "pending" as any),
+      eq(users.isDemo, false),
+      eq(users.isGhostUser, false),
+    ];
+    if (hasSearch) {
+      conditions.push(ilike(users.username, `%${searchUsername.trim()}%`));
+    }
+
+    const rows = await db
+      .select({
+        id: withdrawals.id,
+        userId: withdrawals.userId,
+        amount: withdrawals.amount,
+        status: withdrawals.status,
+        pixKey: withdrawals.pixKey,
+        withdrawalType: withdrawals.withdrawalType,
+        processedAt: withdrawals.processedAt,
+        isManualApproval: withdrawals.isManualApproval,
+        createdAt: withdrawals.createdAt,
+        username: users.username,
+        userRole: users.role,
+        managerId: users.managerId,
+      })
+      .from(withdrawals)
+      .leftJoin(users, eq(withdrawals.userId, users.id))
+      .where(and(...conditions))
+      .orderBy(desc(withdrawals.createdAt))
+      .limit(hasSearch ? 1000 : 500);
+
+    const mgrIdSet = Array.from(new Set(rows.map(w => w.managerId).filter((id): id is number => id != null)));
+    const mgrMap = new Map<number, string>();
+    if (mgrIdSet.length > 0) {
+      const mgrs = await db.select({ id: users.id, username: users.username }).from(users).where(inArray(users.id, mgrIdSet));
+      for (const m of mgrs) mgrMap.set(m.id, m.username);
+    }
+
+    const result = rows.map(w => ({
+      id: encryptId(w.id),
+      userId: w.userId ? encryptId(w.userId) : null,
+      type: w.withdrawalType === "manager"
+        ? "manager_withdrawal"
+        : w.withdrawalType === "affiliate"
+          ? "affiliate_withdrawal"
+          : "withdrawal",
+      amount: w.amount,
+      status: w.status,
+      pixKey: w.pixKey,
+      createdAt: w.createdAt ? w.createdAt.toISOString() : null,
+      processedAt: w.processedAt ? w.processedAt.toISOString() : null,
+      isManualApproval: w.isManualApproval ?? false,
+      username: w.username,
+      userRole: w.userRole,
+      managerName: w.managerId ? mgrMap.get(w.managerId) ?? null : null,
+    }));
+
+    res.json(result);
   });
 
   // --- WITHDRAWAL 2FA SESSION ---

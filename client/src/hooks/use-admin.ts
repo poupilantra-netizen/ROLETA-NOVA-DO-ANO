@@ -61,6 +61,23 @@ export function useAdminTransactions(search?: string) {
   });
 }
 
+export function useAdminWithdrawalHistory(search?: string) {
+  return useQuery({
+    queryKey: [ROUTES.admin.withdrawalHistory, search || ""],
+    queryFn: async () => {
+      const url = search
+        ? `${ROUTES.admin.withdrawalHistory}?search=${encodeURIComponent(search)}`
+        : ROUTES.admin.withdrawalHistory;
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) throw new Error("Erro ao carregar histórico de saques");
+      return res.json();
+    },
+    staleTime: 30000,
+    refetchInterval: 90000,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export function useAdminDeposits() {
   return useQuery({
     queryKey: [ROUTES.admin.deposits],
@@ -215,6 +232,7 @@ export function useApproveWithdrawal() {
       queryClient.invalidateQueries({ queryKey: [api.admin.pendingWithdrawals.path] });
       queryClient.invalidateQueries({ queryKey: [api.admin.stats.path] });
       queryClient.invalidateQueries({ queryKey: [api.admin.transactions.path] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.admin.withdrawalHistory] });
       toast({ title: "Aprovado", description: "Saque aprovado e PIX enviado." });
     },
   });
@@ -251,6 +269,7 @@ export function useManualApproveWithdrawal() {
       queryClient.invalidateQueries({ queryKey: [api.admin.pendingWithdrawals.path] });
       queryClient.invalidateQueries({ queryKey: [api.admin.stats.path] });
       queryClient.invalidateQueries({ queryKey: [api.admin.transactions.path] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.admin.withdrawalHistory] });
       toast({ title: "Aprovado manualmente", description: "Saque marcado como aprovado. Faça o pagamento PIX manualmente." });
     },
   });
@@ -289,6 +308,7 @@ export function useRejectWithdrawal() {
       queryClient.invalidateQueries({ queryKey: [api.admin.pendingWithdrawals.path] });
       queryClient.invalidateQueries({ queryKey: [api.admin.stats.path] });
       queryClient.invalidateQueries({ queryKey: [api.admin.transactions.path] });
+      queryClient.invalidateQueries({ queryKey: [ROUTES.admin.withdrawalHistory] });
       toast({ title: "Rejeitado", description: "Saque rejeitado." });
     },
   });

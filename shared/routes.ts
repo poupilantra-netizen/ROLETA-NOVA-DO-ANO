@@ -83,6 +83,7 @@ export const ROUTES = {
     rejectDeposit: (id: number | string) => `/api/${API_PREFIX}/adm/deps/${id}/no`,
     withdrawals: `/api/${API_PREFIX}/adm/wds`,
     pendingWithdrawals: `/api/${API_PREFIX}/adm/wds/pending`,
+    withdrawalHistory: `/api/${API_PREFIX}/adm/wds/history`,
     approveWithdrawal: (id: number | string) => `/api/${API_PREFIX}/adm/wds/${id}/ok`,
     rejectWithdrawal: (id: number | string) => `/api/${API_PREFIX}/adm/wds/${id}/no`,
     wd2faVerify: `/api/${API_PREFIX}/adm/wd-2fa/verify`,
@@ -351,6 +352,13 @@ export const api = {
     pendingWithdrawals: {
       method: "GET" as const,
       path: ROUTES.admin.pendingWithdrawals,
+      responses: {
+        200: z.array(z.any()),
+      },
+    },
+    withdrawalHistory: {
+      method: "GET" as const,
+      path: ROUTES.admin.withdrawalHistory,
       responses: {
         200: z.array(z.any()),
       },
