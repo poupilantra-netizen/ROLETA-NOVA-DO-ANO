@@ -1401,6 +1401,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         status: withdrawals.status,
         pixKey: withdrawals.pixKey,
         withdrawalType: withdrawals.withdrawalType,
+        processedAt: withdrawals.processedAt,
+        isManualApproval: withdrawals.isManualApproval,
         createdAt: withdrawals.createdAt,
         username: users.username,
         userRole: users.role,
@@ -1450,6 +1452,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         status: w.status,
         pixKey: w.pixKey,
         createdAt: w.createdAt ? w.createdAt.toISOString() : null,
+        processedAt: w.processedAt ? w.processedAt.toISOString() : null,
+        isManualApproval: w.isManualApproval ?? false,
         username: w.username,
         userRole: w.userRole,
         managerName: w.managerId ? managerNameMap.get(w.managerId) ?? null : null,
@@ -1505,6 +1509,8 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       status: w.status,
       pixKey: w.pixKey,
       createdAt: w.createdAt ? w.createdAt.toISOString() : null,
+      processedAt: null,
+      isManualApproval: false,
       username: w.username,
       userRole: w.userRole,
       managerName: w.managerId ? pendingMgrMap.get(w.managerId) ?? null : null,
@@ -1667,6 +1673,78 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       status: finalStatus,
       simplifyTransactionId,
       message: "Saque aprovado e PIX enviado via SimplifyBR",
+    });
+  });
+
+  // ─── Aprovação Manual (sem gateway) ───────────────────────────────────────
+  app.post(api.admin.manualApproveWithdrawal.path, requireAdmin, requireWithdrawal2FASession, auditLog("MANUAL_APPROVE_WITHDRAWAL"), async (req, res) => {
+    const user = req.user as any;
+    const ip = req.ip || req.socket.remoteAddress || "";
+
+    if (!checkApprovalRateLimit(ip)) {
+      return res.status(429).json({ message: "Limite de aprovacoes por minuto atingido. Aguarde." });
+    }
+
+    const bfCheck = checkApprovalBruteForce(ip);
+    if (bfCheck.blocked) {
+      return res.status(429).json({ message: `Muitas tentativas. Aguarde ${bfCheck.remaining}s.` });
+    }
+
+    const approveToken = req.headers["x-approve-token"] as string;
+    if (!approveToken || !verifyApproveToken(approveToken, user.id)) {
+      return res.status(400).json({ message: "Token de aprovacao invalido ou expirado. Gere um novo token." });
+    }
+
+    const approvalPassword = req.headers["x-approval-key"] as string || req.body?.approvalKey;
+    if (!approvalPassword) {
+      return res.status(400).json({ message: "Senha de aprovacao obrigatoria" });
+    }
+    if (!verifyApprovalPassword(approvalPassword)) {
+      const attemptsLeft = recordFailedApprovalAttempt(ip);
+      return res.status(401).json({
+        message: "Senha de aprovacao incorreta",
+        attemptsLeft: attemptsLeft > 0 ? attemptsLeft : 0,
+      });
+    }
+    clearApprovalBruteForce(ip);
+
+    const withdrawalId = decryptId(req.params.id);
+    if (withdrawalId === null) {
+      return res.status(400).json({ message: "ID de saque invalido" });
+    }
+
+    const [withdrawal] = await db
+      .select()
+      .from(withdrawals)
+      .where(eq(withdrawals.id, withdrawalId));
+
+    if (!withdrawal) {
+      return res.status(404).json({ message: "Saque nao encontrado" });
+    }
+
+    if (withdrawal.status !== "pending") {
+      return res.status(400).json({ message: "Saque ja foi processado" });
+    }
+
+    const now = new Date();
+    await db
+      .update(withdrawals)
+      .set({
+        status: "completed",
+        processedAt: now,
+        processedBy: user.id,
+        isManualApproval: true,
+      })
+      .where(eq(withdrawals.id, withdrawalId));
+
+    console.log(`✅ [MANUAL] Saque ${withdrawalId} aprovado manualmente pelo admin ${user.username}`);
+
+    res.json({
+      ...withdrawal,
+      status: "completed",
+      isManualApproval: true,
+      processedAt: now.toISOString(),
+      message: "Saque aprovado manualmente (sem envio ao gateway)",
     });
   });
 

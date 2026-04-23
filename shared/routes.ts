@@ -355,6 +355,14 @@ export const api = {
         200: z.array(z.any()),
       },
     },
+    manualApproveWithdrawal: {
+      method: "POST" as const,
+      path: `/api/${API_PREFIX}/adm/wds/:id/manual-ok`,
+      responses: {
+        200: z.custom<typeof withdrawals.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
     approveWithdrawal: {
       method: "POST" as const,
       path: `/api/${API_PREFIX}/adm/wds/:id/ok`,

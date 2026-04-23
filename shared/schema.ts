@@ -84,6 +84,7 @@ export const withdrawals = pgTable("withdrawals", {
   externalId: text("external_id"),
   simplifyTransactionId: text("simplify_transaction_id"),
   simplifyError: text("simplify_error"),
+  isManualApproval: boolean("is_manual_approval").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -10,6 +10,7 @@ import {
   useAdminTransactions,
   usePendingWithdrawals,
   useApproveWithdrawal,
+  useManualApproveWithdrawal,
   useRejectWithdrawal,
   useUserDetails,
   useUpdateUser,
@@ -2865,16 +2866,20 @@ function WithdrawalApprovalDialog({
   onClose,
   withdrawalId,
   onApproved,
+  mode = "gateway",
 }: {
   open: boolean;
   onClose: () => void;
   withdrawalId: string | null;
   onApproved: () => void;
+  mode?: "gateway" | "manual";
 }) {
   const { data: wd2faStatus, refetch: refetchStatus } = useWd2FAStatus();
   const verifyWd2FA = useVerifyWd2FA();
   const { mutate: approve, isPending: isApproving } = useApproveWithdrawal();
+  const { mutate: manualApprove, isPending: isManualApproving } = useManualApproveWithdrawal();
   const { toast } = useToast();
+  const isPending = mode === "manual" ? isManualApproving : isApproving;
 
   const [step, setStep] = useState<"2fa" | "password">("2fa");
   const [totpCode, setTotpCode] = useState("");
@@ -2911,7 +2916,8 @@ function WithdrawalApprovalDialog({
       return;
     }
     setError("");
-    approve(
+    const mutate = mode === "manual" ? manualApprove : approve;
+    mutate(
       { id: withdrawalId, approvalKey },
       {
         onSuccess: () => {
@@ -2937,8 +2943,13 @@ function WithdrawalApprovalDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-primary" />
-            Aprovar Saque
+            {mode === "manual" ? "Aprovar Manualmente" : "Aprovar Saque"}
           </DialogTitle>
+          {mode === "manual" && (
+            <p className="text-xs text-amber-600 bg-amber-50 dark:bg-amber-950/30 dark:text-amber-400 rounded px-2 py-1.5 mt-1 flex items-center gap-1.5">
+              <span>⚠️</span> Aprovacao manual: o PIX <strong>nao sera enviado</strong> automaticamente. Faca o pagamento voce mesmo.
+            </p>
+          )}
         </DialogHeader>
 
         {step === "2fa" ? (
@@ -2976,7 +2987,9 @@ function WithdrawalApprovalDialog({
               Sessao 2FA ativa{wd2faStatus?.expiresAt ? ` ate ${new Date(wd2faStatus.expiresAt).toLocaleTimeString("pt-BR")}` : ""}
             </div>
             <p className="text-sm text-muted-foreground">
-              Digite a senha de aprovacao para liberar o PIX via SimplifyBR.
+              {mode === "manual"
+                ? "Digite a senha de aprovacao para marcar este saque como aprovado manualmente."
+                : "Digite a senha de aprovacao para liberar o PIX via SimplifyBR."}
             </p>
             <div className="space-y-1">
               <Label>Senha de Aprovacao</Label>
@@ -2994,12 +3007,16 @@ function WithdrawalApprovalDialog({
               <Button variant="outline" onClick={onClose} data-testid="button-wd-cancel-approve">Cancelar</Button>
               <Button
                 onClick={handleApprove}
-                disabled={!approvalKey || isApproving}
-                className="bg-green-600 hover:bg-green-700 text-white"
+                disabled={!approvalKey || isPending}
+                className={mode === "manual"
+                  ? "bg-amber-600 hover:bg-amber-700 text-white"
+                  : "bg-green-600 hover:bg-green-700 text-white"}
                 data-testid="button-wd-confirm-approve"
               >
-                {isApproving ? <Loader2 className="w-4 h-4 animate-spin" /> : (
-                  <><CheckCircle className="w-4 h-4 mr-1" />Aprovar e Enviar PIX</>
+                {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : (
+                  mode === "manual"
+                    ? <><CheckCircle className="w-4 h-4 mr-1" />Aprovar Manual</>
+                    : <><CheckCircle className="w-4 h-4 mr-1" />Aprovar e Enviar PIX</>
                 )}
               </Button>
             </div>
@@ -3017,6 +3034,8 @@ function WithdrawalsView() {
   const { toast } = useToast();
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
   const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [showManualApprovalDialog, setShowManualApprovalDialog] = useState(false);
+  const [manualApprovingId, setManualApprovingId] = useState<string | null>(null);
   const [show2FADialog, setShow2FADialog] = useState(false);
   const [pendingAction, setPendingAction] = useState<{ type: "reject"; id: string } | null>(null);
   const [search, setSearch] = useState("");
@@ -3055,6 +3074,11 @@ function WithdrawalsView() {
   const handleApproveClick = (id: string) => {
     setApprovingId(id);
     setShowApprovalDialog(true);
+  };
+
+  const handleManualApproveClick = (id: string) => {
+    setManualApprovingId(id);
+    setShowManualApprovalDialog(true);
   };
 
   const handleRejectClick = (id: string) => {
@@ -3167,8 +3191,20 @@ function WithdrawalsView() {
                         onClick={() => handleApproveClick(w.id)}
                         disabled={isRejecting}
                         data-testid={`button-approve-mobile-${w.id}`}
+                        title="Aprovar e enviar PIX via gateway"
                       >
                         <CheckCircle className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-amber-500/50 text-amber-500"
+                        onClick={() => handleManualApproveClick(w.id)}
+                        disabled={isRejecting}
+                        data-testid={`button-manual-approve-mobile-${w.id}`}
+                        title="Aprovar manualmente (sem gateway)"
+                      >
+                        <span className="text-xs font-bold">M</span>
                       </Button>
                       <Button
                         size="sm"
@@ -3240,8 +3276,20 @@ function WithdrawalsView() {
                             onClick={() => handleApproveClick(w.id)}
                             disabled={isRejecting}
                             data-testid={`button-approve-${w.id}`}
+                            title="Aprovar e enviar PIX via gateway"
                           >
                             <CheckCircle className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-amber-500/50 text-amber-500 gap-1"
+                            onClick={() => handleManualApproveClick(w.id)}
+                            disabled={isRejecting}
+                            data-testid={`button-manual-approve-${w.id}`}
+                            title="Aprovar manualmente (sem gateway)"
+                          >
+                            <span className="text-xs font-bold">M</span>
                           </Button>
                           <Button
                             size="sm"
@@ -3295,22 +3343,34 @@ function WithdrawalsView() {
                             {getCategory(tx) === "manager" ? "Gerente" : getCategory(tx) === "affiliate" ? "Afiliado" : "Usuario"}
                           </Badge>
                         </div>
-                        <Badge
-                          variant={tx.status === "completed" ? "default" : tx.status === "pending" ? "secondary" : "destructive"}
-                          className="text-xs flex-shrink-0"
-                        >
-                          {tx.status === "completed" ? "Aprovado" : tx.status === "pending" ? "Pendente" : "Rejeitado"}
-                        </Badge>
+                        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                          <Badge
+                            variant={tx.status === "completed" ? "default" : tx.status === "pending" ? "secondary" : "destructive"}
+                            className="text-xs"
+                          >
+                            {tx.status === "completed" ? "Aprovado" : tx.status === "pending" ? "Pendente" : "Rejeitado"}
+                          </Badge>
+                          {tx.status === "completed" && tx.isManualApproval && (
+                            <Badge variant="outline" className="text-[10px] border-amber-500/50 text-amber-500">
+                              Manual
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                       <div className="flex flex-col gap-2 mt-2">
-                        {tx.pixKey && (
-                          <div className="bg-muted/30 rounded p-2 border border-border/50">
-                            <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Chave PIX ({detectPixKeyType(tx.pixKey)})</p>
-                            <p className="font-mono text-xs break-all text-foreground">{tx.pixKey}</p>
-                          </div>
-                        )}
+                        <div className="bg-muted/30 rounded p-2 border border-border/50">
+                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Chave PIX ({tx.pixKey ? detectPixKeyType(tx.pixKey) : "—"})</p>
+                          <p className="font-mono text-xs break-all text-foreground">{tx.pixKey || <span className="text-muted-foreground">Nao informada</span>}</p>
+                        </div>
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs text-muted-foreground">{formatDate(tx.createdAt)}</p>
+                          <div className="flex flex-col">
+                            <p className="text-xs text-muted-foreground">{formatDate(tx.createdAt)}</p>
+                            {tx.status === "completed" && tx.processedAt && (
+                              <p className="text-[10px] text-green-600 dark:text-green-400">
+                                Aprovado: {new Date(tx.processedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                              </p>
+                            )}
+                          </div>
                           <p className="font-mono text-lg font-bold text-red-500">{formatCurrency(tx.amount)}</p>
                         </div>
                       </div>
@@ -3373,14 +3433,28 @@ function WithdrawalsView() {
                           {formatCurrency(tx.amount)}
                         </TableCell>
                         <TableCell>
-                          <Badge
-                            variant={tx.status === "completed" ? "default" : tx.status === "pending" ? "secondary" : "destructive"}
-                          >
-                            {tx.status === "completed" ? "Aprovado" : tx.status === "pending" ? "Pendente" : "Rejeitado"}
-                          </Badge>
+                          <div className="flex flex-col gap-1">
+                            <Badge
+                              variant={tx.status === "completed" ? "default" : tx.status === "pending" ? "secondary" : "destructive"}
+                            >
+                              {tx.status === "completed" ? "Aprovado" : tx.status === "pending" ? "Pendente" : "Rejeitado"}
+                            </Badge>
+                            {tx.status === "completed" && tx.isManualApproval && (
+                              <Badge variant="outline" className="text-[10px] w-fit border-amber-500/50 text-amber-500">
+                                Manual
+                              </Badge>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
-                          {formatDate(tx.createdAt)}
+                          <div className="flex flex-col">
+                            <span>{formatDate(tx.createdAt)}</span>
+                            {tx.status === "completed" && tx.processedAt && (
+                              <span className="text-[10px] text-green-600 dark:text-green-400 mt-0.5">
+                                ✓ {new Date(tx.processedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                              </span>
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))
@@ -3399,6 +3473,17 @@ function WithdrawalsView() {
           setApprovingId(null);
         }}
         withdrawalId={approvingId}
+        onApproved={() => {}}
+      />
+
+      <WithdrawalApprovalDialog
+        mode="manual"
+        open={showManualApprovalDialog}
+        onClose={() => {
+          setShowManualApprovalDialog(false);
+          setManualApprovingId(null);
+        }}
+        withdrawalId={manualApprovingId}
         onApproved={() => {}}
       />
 

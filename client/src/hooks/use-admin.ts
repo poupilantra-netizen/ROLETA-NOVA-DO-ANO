@@ -220,6 +220,42 @@ export function useApproveWithdrawal() {
   });
 }
 
+export function useManualApproveWithdrawal() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ id, approvalKey }: { id: string; approvalKey: string }) => {
+      const approveToken = await getApproveToken();
+      const url = buildUrl(api.admin.manualApproveWithdrawal.path, { id });
+      const headers: Record<string, string> = {
+        "x-approve-token": approveToken,
+        "x-approval-key": approvalKey,
+      };
+
+      const res = await fetch(url, {
+        method: api.admin.manualApproveWithdrawal.method,
+        headers,
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const error = await res.json().catch(() => ({}));
+        if (error.requiresWd2FA) {
+          throw { requiresWd2FA: true, message: error.message };
+        }
+        throw new Error(error.message || "Falha ao aprovar saque manualmente");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.admin.pendingWithdrawals.path] });
+      queryClient.invalidateQueries({ queryKey: [api.admin.stats.path] });
+      queryClient.invalidateQueries({ queryKey: [api.admin.transactions.path] });
+      toast({ title: "Aprovado manualmente", description: "Saque marcado como aprovado. Faça o pagamento PIX manualmente." });
+    },
+  });
+}
+
 export function useRejectWithdrawal() {
   const queryClient = useQueryClient();
   const { toast } = useToast();

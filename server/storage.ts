@@ -88,7 +88,7 @@ export class DatabaseStorage implements IStorage {
   constructor() {
     this.sessionStore = new PostgresSessionStore({
       pool,
-      createTableIfMissing: false,
+      createTableIfMissing: true,
       errorLog: (error: Error) => {
         console.error('Session store error (may auto-recover):', error.message);
       },
