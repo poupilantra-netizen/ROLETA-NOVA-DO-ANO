@@ -77,6 +77,7 @@ import {
   RotateCcw,
   Search,
   Trophy,
+  AlertTriangle,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -3167,7 +3168,7 @@ function WithdrawalsView() {
             {/* Mobile: Cards Layout for Pending */}
             <div className="md:hidden space-y-3">
               {filteredPendingWithdrawals.map((w: any) => (
-                <Card key={w.id} className="border-border/50 bg-background/50 p-3" data-testid={`card-pending-withdrawal-${w.id}`}>
+                <Card key={w.id} className={`p-3 ${w.simplifyError ? "border-orange-500/60 bg-orange-500/5" : "border-border/50 bg-background/50"}`} data-testid={`card-pending-withdrawal-${w.id}`}>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="min-w-0">
                       <p className="font-semibold truncate" data-testid={`text-username-pending-${w.id}`}>{w.username}</p>
@@ -3186,6 +3187,16 @@ function WithdrawalsView() {
                     <div className="bg-muted/50 rounded p-2 mb-2">
                       <p className="text-xs text-muted-foreground">Chave PIX ({detectPixKeyType(w.pixKey)}):</p>
                       <p className="font-mono text-sm break-all">{w.pixKey}</p>
+                    </div>
+                  )}
+                  {w.simplifyError && (
+                    <div className="rounded border border-orange-500/40 bg-orange-500/10 p-2 mb-2 flex gap-2" data-testid={`alert-gateway-error-${w.id}`}>
+                      <AlertTriangle className="w-4 h-4 text-orange-500 flex-shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-orange-500">Falha no gateway (SimplifyBR)</p>
+                        <p className="text-xs text-orange-400 break-all mt-0.5">{w.simplifyError}</p>
+                        <p className="text-[11px] text-muted-foreground mt-1">Use aprovacao manual <span className="font-bold text-amber-500">M</span> para concluir sem gateway.</p>
+                      </div>
                     </div>
                   )}
                   <div className="flex items-center justify-between gap-2 mt-3">
@@ -3244,10 +3255,16 @@ function WithdrawalsView() {
                 </TableHeader>
                 <TableBody>
                   {filteredPendingWithdrawals.map((w: any) => (
-                    <TableRow key={w.id} className="border-border/50" data-testid={`row-pending-withdrawal-${w.id}`}>
+                    <React.Fragment key={w.id}>
+                    <TableRow className={`border-border/50 ${w.simplifyError ? "bg-orange-500/5" : ""}`} data-testid={`row-pending-withdrawal-${w.id}`}>
                       <TableCell className="font-medium">
                         <div className="flex flex-col">
-                          <span>{w.username}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span>{w.username}</span>
+                            {w.simplifyError && (
+                              <AlertTriangle className="w-3.5 h-3.5 text-orange-500 flex-shrink-0" title="Falha no gateway" />
+                            )}
+                          </div>
                           {w.managerName && w.type !== "manager_withdrawal" && (
                             <span className="text-[11px] text-amber-500 font-normal" data-testid={`text-manager-pending-row-${w.id}`}>
                               Gerente: {w.managerName}
@@ -3311,6 +3328,21 @@ function WithdrawalsView() {
                         </div>
                       </TableCell>
                     </TableRow>
+                    {w.simplifyError && (
+                      <TableRow className="border-border/50 bg-orange-500/5" data-testid={`row-gateway-error-${w.id}`}>
+                        <TableCell colSpan={6} className="py-1.5 px-3">
+                          <div className="flex items-start gap-2 text-xs text-orange-400">
+                            <AlertTriangle className="w-3.5 h-3.5 text-orange-500 flex-shrink-0 mt-0.5" />
+                            <span>
+                              <span className="font-semibold text-orange-500">Falha SimplifyBR:</span>{" "}
+                              {w.simplifyError}{" "}
+                              <span className="text-muted-foreground">— Use o botao <span className="font-bold text-amber-500">M</span> para aprovar sem gateway.</span>
+                            </span>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    </React.Fragment>
                   ))}
                 </TableBody>
               </Table>
