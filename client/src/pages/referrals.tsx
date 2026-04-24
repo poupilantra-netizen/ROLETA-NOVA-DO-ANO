@@ -25,6 +25,7 @@ export default function ReferralsPage() {
 
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [pixKey, setPixKey] = useState("");
+  const [pixKeyType, setPixKeyType] = useState<"cpf" | "telefone" | "email" | "aleatoria" | "">("");
   const [withdrawPassword, setWithdrawPassword] = useState("");
 
   const referralLink = stats ? `${window.location.origin}/auth?ref=${stats.referralCode}` : "";
@@ -39,6 +40,10 @@ export default function ReferralsPage() {
     const amount = Math.round(parseFloat(withdrawAmount) * 100);
     if (amount <= 0) {
       toast({ variant: "destructive", title: "Erro", description: "Valor invalido" });
+      return;
+    }
+    if (!pixKeyType) {
+      toast({ variant: "destructive", title: "Erro", description: "Selecione o tipo da chave PIX" });
       return;
     }
     if (!pixKey.trim()) {
@@ -66,9 +71,10 @@ export default function ReferralsPage() {
       return;
     }
 
-    affiliateWithdraw.mutate({ amount: Math.round(parseFloat(withdrawAmount) * 100), pixKey, password: withdrawPassword });
+    affiliateWithdraw.mutate({ amount: Math.round(parseFloat(withdrawAmount) * 100), pixKey, pixKeyType: pixKeyType as any, password: withdrawPassword });
     setWithdrawAmount("");
     setPixKey("");
+    setPixKeyType("");
     setWithdrawPassword("");
   };
 
@@ -132,11 +138,40 @@ export default function ReferralsPage() {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs sm:text-sm">Chave PIX</Label>
+                  <Label className="text-xs sm:text-sm">Tipo da Chave PIX <span className="text-red-500">*</span></Label>
+                  <div className="grid grid-cols-4 gap-1.5 mt-1.5">
+                    {(["cpf", "telefone", "email", "aleatoria"] as const).map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setPixKeyType(type)}
+                        data-testid={`button-pix-type-${type}`}
+                        className={`py-1.5 rounded-md text-xs font-medium border transition-colors ${
+                          pixKeyType === type
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "border-border/60 text-muted-foreground hover:border-primary/60 hover:text-foreground"
+                        }`}
+                      >
+                        {type === "cpf" ? "CPF" : type === "telefone" ? "Telefone" : type === "email" ? "E-mail" : "Aleatória"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs sm:text-sm">
+                    Chave PIX {pixKeyType ? `(${pixKeyType === "cpf" ? "CPF" : pixKeyType === "telefone" ? "Telefone" : pixKeyType === "email" ? "E-mail" : "Chave Aleatória"})` : ""}
+                  </Label>
                   <Input
-                    placeholder="CPF, email, telefone ou chave aleatoria"
+                    placeholder={
+                      pixKeyType === "cpf" ? "000.000.000-00" :
+                      pixKeyType === "telefone" ? "+55 (11) 99999-9999" :
+                      pixKeyType === "email" ? "seu@email.com" :
+                      pixKeyType === "aleatoria" ? "Chave aleatoria (EVP)" :
+                      "Selecione o tipo acima"
+                    }
                     value={pixKey}
                     onChange={(e) => setPixKey(e.target.value)}
+                    disabled={!pixKeyType}
                     className="text-sm"
                     data-testid="input-affiliate-pix-key"
                   />
@@ -155,7 +190,7 @@ export default function ReferralsPage() {
               </div>
               <Button
                 onClick={handleWithdraw}
-                disabled={affiliateWithdraw.isPending || !withdrawAmount || !pixKey || !withdrawPassword}
+                disabled={affiliateWithdraw.isPending || !withdrawAmount || !pixKeyType || !pixKey || !withdrawPassword}
                 className="w-full"
                 data-testid="button-affiliate-withdraw"
               >

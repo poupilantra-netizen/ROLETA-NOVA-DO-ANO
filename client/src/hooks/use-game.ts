@@ -311,11 +311,13 @@ export function useAffiliateWithdraw() {
     mutationFn: async ({
       amount,
       pixKey,
+      pixKeyType,
       password,
       twoFactorCode,
     }: {
       amount: number;
       pixKey: string;
+      pixKeyType: "cpf" | "telefone" | "email" | "aleatoria";
       password: string;
       twoFactorCode?: string;
     }) => {
@@ -333,7 +335,7 @@ export function useAffiliateWithdraw() {
         method: api.affiliate.withdraw.method,
         headers,
         credentials: 'include',
-        body: JSON.stringify({ amount, pixKey, password, twoFactorCode }),
+        body: JSON.stringify({ amount, pixKey, pixKeyType, password, twoFactorCode }),
       });
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));

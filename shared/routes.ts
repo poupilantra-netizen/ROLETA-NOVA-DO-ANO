@@ -581,6 +581,7 @@ export const api = {
       input: z.object({
         amount: z.number(),
         pixKey: z.string(),
+        pixKeyType: z.enum(["cpf", "telefone", "email", "aleatoria"]),
         password: z.string().min(1, "Senha obrigatória"),
         twoFactorCode: z.string().length(6).optional(),
       }),

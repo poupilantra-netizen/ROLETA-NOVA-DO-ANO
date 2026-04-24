@@ -104,6 +104,7 @@ export default function ManagerPanel() {
   const [newSubMgrCommission, setNewSubMgrCommission] = useState(50);
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawPixKey, setWithdrawPixKey] = useState("");
+  const [withdrawPixKeyType, setWithdrawPixKeyType] = useState<"cpf" | "telefone" | "email" | "aleatoria" | "">("");
   const [withdrawPassword, setWithdrawPassword] = useState("");
   const [withdrawDialog, setWithdrawDialog] = useState(false);
   const [demoDialog, setDemoDialog] = useState(false);
@@ -127,8 +128,8 @@ export default function ManagerPanel() {
   });
 
   const withdrawMutation = useMutation({
-    mutationFn: async ({ amount, pixKey, password }: { amount: number; pixKey: string; password: string }) => {
-      const response = await apiRequest("POST", ROUTES.affiliate.withdraw, { amount, pixKey, password });
+    mutationFn: async ({ amount, pixKey, pixKeyType, password }: { amount: number; pixKey: string; pixKeyType: string; password: string }) => {
+      const response = await apiRequest("POST", ROUTES.affiliate.withdraw, { amount, pixKey, pixKeyType, password });
       return response.json();
     },
     onSuccess: () => {
@@ -139,6 +140,7 @@ export default function ManagerPanel() {
       setWithdrawDialog(false);
       setWithdrawAmount("");
       setWithdrawPixKey("");
+      setWithdrawPixKeyType("");
       setWithdrawPassword("");
       queryClient.invalidateQueries({ queryKey: [ROUTES.manager.stats] });
       refetchWithdrawals();
@@ -1010,12 +1012,41 @@ export default function ManagerPanel() {
             </DialogHeader>
             <div className="py-4 space-y-4">
               <div>
-                <label className="text-sm font-medium">Chave PIX</label>
+                <label className="text-sm font-medium">Tipo da Chave PIX <span className="text-red-500">*</span></label>
+                <div className="grid grid-cols-4 gap-1.5 mt-2">
+                  {(["cpf", "telefone", "email", "aleatoria"] as const).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setWithdrawPixKeyType(type)}
+                      data-testid={`button-pix-type-${type}`}
+                      className={`py-1.5 rounded-md text-xs font-medium border transition-colors ${
+                        withdrawPixKeyType === type
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "border-border/60 text-muted-foreground hover:border-primary/60 hover:text-foreground"
+                      }`}
+                    >
+                      {type === "cpf" ? "CPF" : type === "telefone" ? "Telefone" : type === "email" ? "E-mail" : "Aleatória"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium">
+                  Chave PIX {withdrawPixKeyType ? `(${withdrawPixKeyType === "cpf" ? "CPF" : withdrawPixKeyType === "telefone" ? "Telefone" : withdrawPixKeyType === "email" ? "E-mail" : "Aleatória"})` : ""}
+                </label>
                 <Input
                   type="text"
-                  placeholder="CPF, email, telefone ou chave aleatória"
+                  placeholder={
+                    withdrawPixKeyType === "cpf" ? "000.000.000-00" :
+                    withdrawPixKeyType === "telefone" ? "+55 (11) 99999-9999" :
+                    withdrawPixKeyType === "email" ? "seu@email.com" :
+                    withdrawPixKeyType === "aleatoria" ? "Chave aleatoria (EVP)" :
+                    "Selecione o tipo acima"
+                  }
                   value={withdrawPixKey}
                   onChange={(e) => setWithdrawPixKey(e.target.value)}
+                  disabled={!withdrawPixKeyType}
                   className="mt-2"
                   data-testid="input-withdraw-pix-key"
                 />
@@ -1055,6 +1086,7 @@ export default function ManagerPanel() {
                   setWithdrawDialog(false);
                   setWithdrawAmount("");
                   setWithdrawPixKey("");
+                  setWithdrawPixKeyType("");
                   setWithdrawPassword("");
                 }}
                 className="w-full sm:w-auto"
@@ -1064,11 +1096,12 @@ export default function ManagerPanel() {
               <Button
                 onClick={() => {
                   const amountCents = Math.round(parseFloat(withdrawAmount) * 100);
+                  if (!withdrawPixKeyType) return;
                   if (amountCents >= 3000 && withdrawPixKey && withdrawPassword) {
-                    withdrawMutation.mutate({ amount: amountCents, pixKey: withdrawPixKey, password: withdrawPassword });
+                    withdrawMutation.mutate({ amount: amountCents, pixKey: withdrawPixKey, pixKeyType: withdrawPixKeyType as any, password: withdrawPassword });
                   }
                 }}
-                disabled={withdrawMutation.isPending || !withdrawAmount || parseFloat(withdrawAmount) < 30 || !withdrawPixKey || !withdrawPassword}
+                disabled={withdrawMutation.isPending || !withdrawAmount || parseFloat(withdrawAmount) < 30 || !withdrawPixKeyType || !withdrawPixKey || !withdrawPassword}
                 className="w-full sm:w-auto"
                 data-testid="button-confirm-withdraw"
               >

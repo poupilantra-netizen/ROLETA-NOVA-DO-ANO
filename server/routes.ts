@@ -3162,7 +3162,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
       if (!validatedInput.success) {
         return res.status(400).json({ message: "Dados inválidos" });
       }
-      const { amount, pixKey, password } = validatedInput.data;
+      const { amount, pixKey, pixKeyType, password } = validatedInput.data;
 
       // Buscar dados atualizados do usuário
       const [userData] = await db
@@ -3215,6 +3215,7 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           amount,
           status: "pending",
           pixKey,
+          pixKeyType,
           withdrawalType: wdType,
         })
         .returning();
