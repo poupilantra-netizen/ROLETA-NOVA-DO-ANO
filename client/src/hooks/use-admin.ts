@@ -43,6 +43,19 @@ export function useAdminAffiliates() {
   });
 }
 
+export function useAdminManagers() {
+  return useQuery({
+    queryKey: [ROUTES.admin.managers],
+    queryFn: async () => {
+      const res = await fetch(ROUTES.admin.managers, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch managers");
+      return res.json() as Promise<any[]>;
+    },
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export function useAdminTransactions(search?: string) {
   return useQuery({
     queryKey: [ROUTES.admin.transactions, search || ""],

@@ -7,6 +7,7 @@ import {
   useAdminStats,
   useAdminUsers,
   useAdminAffiliates,
+  useAdminManagers,
   useAdminTransactions,
   usePendingWithdrawals,
   useApproveWithdrawal,
@@ -2161,8 +2162,10 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
 }
 
 function AffiliateBalanceView() {
-  const { data: affiliates, isLoading } = useAdminAffiliates();
+  const { data: affiliates, isLoading: loadingAff } = useAdminAffiliates();
+  const { data: managers, isLoading: loadingMgr } = useAdminManagers();
   const [search, setSearch] = useState("");
+  const [subTab, setSubTab] = useState<"affiliate" | "manager" | "combined">("affiliate");
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem("admin-affiliate-balance-hidden");
@@ -2179,45 +2182,54 @@ function AffiliateBalanceView() {
       localStorage.setItem("admin-affiliate-balance-hidden", JSON.stringify(Array.from(next)));
     } catch {}
   };
-
   const toggleHidden = (id: string) => {
     const next = new Set(hiddenIds);
     if (next.has(id)) next.delete(id);
     else next.add(id);
     persistHidden(next);
   };
-
   const clearHidden = () => persistHidden(new Set());
 
-  // Totais sempre baseados na lista completa de afiliados (independente da busca):
-  // - Visivel: apenas afiliados NÃO ocultos
-  // - Ocultado: apenas afiliados ocultos
-  // - Geral: todos
-  const isHidden = (a: any) => hiddenIds.has(String(a.id));
-  const allAffiliates = affiliates || [];
-  const totalVisible = allAffiliates
-    .filter(a => !isHidden(a))
-    .reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
-  const visibleCount = allAffiliates.filter(a => !isHidden(a)).length;
-  const totalHidden = allAffiliates
-    .filter(isHidden)
-    .reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
-  const totalGlobal = allAffiliates.reduce((sum, a) => sum + (a.balanceAffiliate || 0), 0);
+  const allAffiliates = (affiliates || []) as any[];
+  const allManagers = (managers || []) as any[];
 
-  // Lista exibida respeita: showHidden + busca textual
-  const visibleAffiliates = allAffiliates.filter(a => showHidden || !isHidden(a));
-  const filtered = visibleAffiliates.filter(a => {
-    const term = search.toLowerCase();
+  const isHiddenFn = (id: string) => hiddenIds.has(id);
+
+  // ── Totais globais (independente da busca) ────────────────────────────────
+  const totalAffVisible = allAffiliates.filter(a => !isHiddenFn(String(a.id))).reduce((s, a) => s + (a.balanceAffiliate || 0), 0);
+  const totalAffHidden  = allAffiliates.filter(a => isHiddenFn(String(a.id))).reduce((s, a) => s + (a.balanceAffiliate || 0), 0);
+  const totalAffGlobal  = allAffiliates.reduce((s, a) => s + (a.balanceAffiliate || 0), 0);
+  const totalMgrGlobal  = allManagers.reduce((s, m) => s + (m.balanceAffiliate || 0), 0);
+  const totalCombined   = totalAffGlobal + totalMgrGlobal;
+
+  // ── Listas filtradas por busca ─────────────────────────────────────────────
+  const matchTerm = (obj: any, term: string) => {
     if (!term) return true;
+    const t = term.toLowerCase();
     return (
-      a.username.toLowerCase().includes(term) ||
-      a.phone?.toLowerCase().includes(term) ||
-      a.referralCode?.toLowerCase().includes(term) ||
-      (a.managerName?.toLowerCase().includes(term) ?? false) ||
-      String(a.id).includes(term)
+      obj.username?.toLowerCase().includes(t) ||
+      obj.phone?.toLowerCase().includes(t) ||
+      obj.referralCode?.toLowerCase().includes(t) ||
+      obj.managerName?.toLowerCase().includes(t) ||
+      String(obj.id).includes(t)
     );
-  });
+  };
 
+  const filteredAff = allAffiliates
+    .filter(a => showHidden || !isHiddenFn(String(a.id)))
+    .filter(a => matchTerm(a, search));
+
+  const filteredMgr = allManagers.filter(m => matchTerm(m, search));
+
+  // Combinado: mescla afiliados visíveis + gerentes, ordem por saldo desc
+  const combinedList = [
+    ...allAffiliates.filter(a => showHidden || !isHiddenFn(String(a.id))).map(a => ({ ...a, _role: "affiliate" as const })),
+    ...allManagers.map(m => ({ ...m, _role: "manager" as const })),
+  ]
+    .filter(item => matchTerm(item, search))
+    .sort((a, b) => (b.balanceAffiliate || 0) - (a.balanceAffiliate || 0));
+
+  const isLoading = loadingAff || loadingMgr;
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -2226,119 +2238,170 @@ function AffiliateBalanceView() {
     );
   }
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-lg sm:text-xl font-semibold" data-testid="text-balance-title">
-          Saldo Afiliado
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          Saldo disponivel para saque (ja descontado o que foi sacado)
-        </p>
-      </div>
-
-      {/* Cards de totais */}
+  // ── Cards de totais por aba ───────────────────────────────────────────────
+  const summaryCards = () => {
+    if (subTab === "affiliate") return (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Card className="border-border/50 bg-blue-500/5">
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">Total Visivel</p>
-            <p className="text-2xl font-bold font-mono text-blue-500" data-testid="text-total-visible">
-              {formatCurrency(totalVisible)}
-            </p>
-            <p className="text-[11px] text-muted-foreground mt-1">{visibleCount} afiliados</p>
+            <p className="text-xs text-muted-foreground mb-1">Afiliados Visiveis</p>
+            <p className="text-2xl font-bold font-mono text-blue-500" data-testid="text-total-visible">{formatCurrency(totalAffVisible)}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">{allAffiliates.filter(a => !isHiddenFn(String(a.id))).length} afiliados</p>
           </CardContent>
         </Card>
         <Card className="border-border/50 bg-muted/20">
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">Total Ocultado</p>
-            <p className="text-2xl font-bold font-mono text-muted-foreground" data-testid="text-total-hidden">
-              {formatCurrency(totalHidden)}
-            </p>
+            <p className="text-xs text-muted-foreground mb-1">Afiliados Ocultados</p>
+            <p className="text-2xl font-bold font-mono text-muted-foreground" data-testid="text-total-hidden">{formatCurrency(totalAffHidden)}</p>
             <p className="text-[11px] text-muted-foreground mt-1">{hiddenIds.size} ocultos</p>
           </CardContent>
         </Card>
         <Card className="border-border/50 bg-green-500/5">
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">Total Geral</p>
-            <p className="text-2xl font-bold font-mono text-green-500" data-testid="text-total-global">
-              {formatCurrency(totalGlobal)}
-            </p>
-            <p className="text-[11px] text-muted-foreground mt-1">{affiliates?.length || 0} afiliados no total</p>
+            <p className="text-xs text-muted-foreground mb-1">Total Afiliados</p>
+            <p className="text-2xl font-bold font-mono text-green-500" data-testid="text-total-global">{formatCurrency(totalAffGlobal)}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">{allAffiliates.length} no total</p>
           </CardContent>
         </Card>
       </div>
+    );
+    if (subTab === "manager") return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Card className="border-border/50 bg-amber-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Total Gerentes (Saldo)</p>
+            <p className="text-2xl font-bold font-mono text-amber-500">{formatCurrency(totalMgrGlobal)}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">{allManagers.length} gerentes</p>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50 bg-green-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Ganhos Totais (Historico)</p>
+            <p className="text-2xl font-bold font-mono text-green-500">{formatCurrency(allManagers.reduce((s, m) => s + (m.totalEarnings || 0), 0))}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">soma de todas as comissoes</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Card className="border-border/50 bg-blue-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Saldo Afiliados</p>
+            <p className="text-2xl font-bold font-mono text-blue-500">{formatCurrency(totalAffGlobal)}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">{allAffiliates.length} afiliados</p>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50 bg-amber-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Saldo Gerentes</p>
+            <p className="text-2xl font-bold font-mono text-amber-500">{formatCurrency(totalMgrGlobal)}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">{allManagers.length} gerentes</p>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50 bg-green-500/5">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Total Combinado</p>
+            <p className="text-2xl font-bold font-mono text-green-500" data-testid="text-total-global">{formatCurrency(totalCombined)}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">{allAffiliates.length + allManagers.length} pessoas</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
+
+  // ── Lista a renderizar ────────────────────────────────────────────────────
+  const activeList = subTab === "affiliate" ? filteredAff : subTab === "manager" ? filteredMgr : combinedList;
+  const emptyLabel = subTab === "affiliate" ? "Nenhum afiliado encontrado." : subTab === "manager" ? "Nenhum gerente encontrado." : "Nenhum resultado.";
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-lg sm:text-xl font-semibold" data-testid="text-balance-title">Saldo Afiliado / Gerente</h2>
+        <p className="text-xs text-muted-foreground">Saldo disponivel para saque (ja descontado o que foi sacado)</p>
+      </div>
+
+      {/* Sub-tabs: Afiliados / Gerentes / Combinado */}
+      <div className="flex gap-1 border border-border/50 rounded-lg p-1 w-fit">
+        {(["affiliate", "manager", "combined"] as const).map(tab => (
+          <button
+            key={tab}
+            onClick={() => setSubTab(tab)}
+            data-testid={`tab-balance-${tab}`}
+            className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+              subTab === tab
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {tab === "affiliate" ? `Afiliados (${allAffiliates.length})` : tab === "manager" ? `Gerentes (${allManagers.length})` : "Combinado"}
+          </button>
+        ))}
+      </div>
+
+      {summaryCards()}
 
       {/* Filtros */}
       <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
         <Input
-          placeholder="Buscar por afiliado, telefone, codigo, gerente..."
+          placeholder={subTab === "affiliate" ? "Buscar afiliado, telefone, codigo, gerente..." : subTab === "manager" ? "Buscar gerente, telefone, codigo..." : "Buscar..."}
           className="w-full sm:max-w-md"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           data-testid="input-search-balance"
         />
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowHidden(v => !v)}
-            data-testid="button-toggle-hidden"
-          >
-            {showHidden ? <Eye className="w-4 h-4 mr-1" /> : <Eye className="w-4 h-4 mr-1" />}
-            {showHidden ? "Esconder ocultos" : `Mostrar ocultos (${hiddenIds.size})`}
-          </Button>
-          {hiddenIds.size > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearHidden}
-              data-testid="button-clear-hidden"
-            >
-              Limpar filtro
+        {subTab !== "manager" && (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setShowHidden(v => !v)} data-testid="button-toggle-hidden">
+              <Eye className="w-4 h-4 mr-1" />
+              {showHidden ? "Esconder ocultos" : `Mostrar ocultos (${hiddenIds.size})`}
             </Button>
-          )}
-        </div>
+            {hiddenIds.size > 0 && (
+              <Button variant="ghost" size="sm" onClick={clearHidden} data-testid="button-clear-hidden">Limpar filtro</Button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Mobile: cards */}
       <div className="md:hidden space-y-2">
-        {filtered.length === 0 ? (
+        {activeList.length === 0 ? (
           <Card className="border-border/50 p-4">
-            <p className="text-center text-muted-foreground text-sm">
-              Nenhum afiliado encontrado.
-            </p>
+            <p className="text-center text-muted-foreground text-sm">{emptyLabel}</p>
           </Card>
         ) : (
-          <ScrollArea className="h-[calc(100vh-420px)]">
+          <ScrollArea className="h-[calc(100vh-480px)]">
             <div className="space-y-2 pr-2">
-              {filtered.map((a: any) => {
-                const isHidden = hiddenIds.has(String(a.id));
+              {activeList.map((item: any) => {
+                const isAff = item._role !== "manager";
+                const hidden = isAff && isHiddenFn(String(item.id));
                 return (
-                  <Card
-                    key={a.id}
-                    className={`border-border/50 p-3 ${isHidden ? "opacity-50" : ""}`}
-                    data-testid={`card-balance-${a.id}`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
+                  <Card key={`${item._role ?? "aff"}-${item.id}`} className={`border-border/50 p-3 ${hidden ? "opacity-50" : ""}`} data-testid={`card-balance-${item.id}`}>
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold truncate">{a.username}</p>
-                        {a.managerName && (
-                          <p className="text-[11px] text-amber-500 truncate">
-                            Gerente: {a.managerName}
-                          </p>
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <p className="font-semibold truncate">{item.username}</p>
+                          {subTab === "combined" && (
+                            <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${item._role === "manager" ? "border-amber-500/50 text-amber-500" : "border-blue-500/50 text-blue-400"}`}>
+                              {item._role === "manager" ? "Gerente" : "Afiliado"}
+                            </Badge>
+                          )}
+                        </div>
+                        {item.managerName && isAff && (
+                          <p className="text-[11px] text-amber-500 truncate">Gerente: {item.managerName}</p>
                         )}
-                        <p className="font-mono text-lg font-bold text-blue-500" data-testid={`text-balance-${a.id}`}>
-                          {formatCurrency(a.balanceAffiliate || 0)}
+                        {item._role === "manager" && (
+                          <p className="text-[11px] text-muted-foreground">{item.affiliateCount || 0} afiliados · REF: {item.referralCode || "-"}</p>
+                        )}
+                        <p className={`font-mono text-lg font-bold mt-0.5 ${item._role === "manager" ? "text-amber-500" : "text-blue-500"}`} data-testid={`text-balance-${item.id}`}>
+                          {formatCurrency(item.balanceAffiliate || 0)}
                         </p>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => toggleHidden(String(a.id))}
-                        data-testid={`button-toggle-${a.id}`}
-                      >
-                        {isHidden ? "Mostrar" : "Ocultar"}
-                      </Button>
+                      {isAff && (
+                        <Button variant="ghost" size="sm" onClick={() => toggleHidden(String(item.id))} data-testid={`button-toggle-${item.id}`}>
+                          {hidden ? "Mostrar" : "Ocultar"}
+                        </Button>
+                      )}
                     </div>
                   </Card>
                 );
@@ -2354,53 +2417,54 @@ function AffiliateBalanceView() {
           <Table>
             <TableHeader>
               <TableRow className="border-border/50">
-                <TableHead>Afiliado</TableHead>
-                <TableHead>Gerente</TableHead>
-                <TableHead>Codigo</TableHead>
+                <TableHead>Usuario</TableHead>
+                {subTab === "combined" && <TableHead>Tipo</TableHead>}
+                <TableHead>{subTab === "manager" ? "Afiliados" : "Gerente"}</TableHead>
+                <TableHead>Codigo REF</TableHead>
                 <TableHead className="text-right">Saldo Disponivel</TableHead>
-                <TableHead className="w-[120px] text-right">Acoes</TableHead>
+                {subTab !== "manager" && <TableHead className="w-[110px] text-right">Acoes</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.length === 0 ? (
+              {activeList.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    Nenhum afiliado encontrado.
-                  </TableCell>
+                  <TableCell colSpan={subTab === "combined" ? 6 : 5} className="text-center py-8 text-muted-foreground">{emptyLabel}</TableCell>
                 </TableRow>
               ) : (
-                filtered.map((a: any) => {
-                  const isHidden = hiddenIds.has(String(a.id));
+                activeList.map((item: any) => {
+                  const isAff = item._role !== "manager";
+                  const hidden = isAff && isHiddenFn(String(item.id));
                   return (
-                    <TableRow
-                      key={a.id}
-                      className={`border-border/50 ${isHidden ? "opacity-50" : ""}`}
-                      data-testid={`row-balance-${a.id}`}
-                    >
-                      <TableCell className="font-medium">{a.username}</TableCell>
+                    <TableRow key={`${item._role ?? "aff"}-${item.id}`} className={`border-border/50 ${hidden ? "opacity-50" : ""}`} data-testid={`row-balance-${item.id}`}>
+                      <TableCell className="font-medium">{item.username}</TableCell>
+                      {subTab === "combined" && (
+                        <TableCell>
+                          <Badge variant="outline" className={`text-xs ${item._role === "manager" ? "border-amber-500/50 text-amber-500" : "border-blue-500/50 text-blue-400"}`}>
+                            {item._role === "manager" ? "Gerente" : "Afiliado"}
+                          </Badge>
+                        </TableCell>
+                      )}
                       <TableCell className="text-sm">
-                        {a.managerName ? (
-                          <span className="text-amber-500">{a.managerName}</span>
-                        ) : (
-                          <span className="text-muted-foreground">-</span>
-                        )}
+                        {item._role === "manager"
+                          ? <span className="text-muted-foreground">{item.affiliateCount || 0} afiliados</span>
+                          : item.managerName
+                            ? <span className="text-amber-500">{item.managerName}</span>
+                            : <span className="text-muted-foreground">-</span>
+                        }
                       </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        {a.referralCode || "-"}
+                      <TableCell className="font-mono text-xs text-muted-foreground">{item.referralCode || "-"}</TableCell>
+                      <TableCell className={`text-right font-mono font-semibold ${item._role === "manager" ? "text-amber-500" : "text-blue-500"}`}>
+                        {formatCurrency(item.balanceAffiliate || 0)}
                       </TableCell>
-                      <TableCell className="text-right font-mono font-semibold text-blue-500">
-                        {formatCurrency(a.balanceAffiliate || 0)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => toggleHidden(String(a.id))}
-                          data-testid={`button-toggle-row-${a.id}`}
-                        >
-                          {isHidden ? "Mostrar" : "Ocultar"}
-                        </Button>
-                      </TableCell>
+                      {subTab !== "manager" && (
+                        <TableCell className="text-right">
+                          {isAff && (
+                            <Button variant="outline" size="sm" onClick={() => toggleHidden(String(item.id))} data-testid={`button-toggle-row-${item.id}`}>
+                              {hidden ? "Mostrar" : "Ocultar"}
+                            </Button>
+                          )}
+                        </TableCell>
+                      )}
                     </TableRow>
                   );
                 })
