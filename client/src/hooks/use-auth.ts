@@ -40,16 +40,32 @@ export function useLogin(options?: { onRequires2FA?: () => void }) {
 
   return useMutation({
     mutationFn: async (credentials: Pick<InsertUser, "username" | "password">): Promise<LoginResult> => {
-      const res = await fetch(api.auth.login.path, {
-        method: api.auth.login.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(credentials),
-      });
+      let res: Response;
+      try {
+        res = await fetch(api.auth.login.path, {
+          method: api.auth.login.method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(credentials),
+        });
+      } catch (networkErr: any) {
+        console.error("[Login] Erro de rede:", networkErr);
+        const isOffline = !navigator.onLine;
+        throw new Error(
+          isOffline
+            ? "Sem conexão com a internet. Verifique sua rede e tente novamente."
+            : `Não foi possível conectar ao servidor. (${networkErr?.message ?? "Erro desconhecido"})`
+        );
+      }
 
       if (!res.ok) {
-        if (res.status === 401) throw new Error("Usuário ou senha incorretos");
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || "Erro ao fazer login");
+        let data: any = {};
+        try { data = await res.json(); } catch (_) {}
+        console.error("[Login] Resposta de erro:", res.status, data);
+        if (res.status === 401) throw new Error(data.message || "Usuário ou senha incorretos");
+        if (res.status === 429) throw new Error(data.message || "Muitas tentativas. Aguarde e tente novamente.");
+        if (res.status === 403) throw new Error(data.message || "Acesso negado.");
+        if (res.status >= 500) throw new Error(data.message || `Erro interno do servidor (${res.status}). Tente novamente em instantes.`);
+        throw new Error(data.message || `Erro ao fazer login (${res.status})`);
       }
       return res.json();
     },
@@ -74,11 +90,12 @@ export function useLogin(options?: { onRequires2FA?: () => void }) {
         setLocation("/wallet");
       }
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      console.error("[Login] Falha no login:", error);
       toast({
         variant: "destructive",
         title: "Erro no login",
-        description: error.message,
+        description: error.message || "Ocorreu um erro inesperado. Tente novamente.",
       });
     },
   });
