@@ -138,41 +138,48 @@ export default function ReferralsPage() {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs sm:text-sm">Tipo da Chave PIX <span className="text-red-500">*</span></Label>
-                  <div className="grid grid-cols-4 gap-1.5 mt-1.5">
-                    {(["cpf", "telefone", "email", "aleatoria"] as const).map((type) => (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => setPixKeyType(type)}
-                        data-testid={`button-pix-type-${type}`}
-                        className={`py-1.5 rounded-md text-xs font-medium border transition-colors ${
-                          pixKeyType === type
-                            ? "bg-primary text-primary-foreground border-primary"
-                            : "border-border/60 text-muted-foreground hover:border-primary/60 hover:text-foreground"
-                        }`}
-                      >
-                        {type === "cpf" ? "CPF" : type === "telefone" ? "Telefone" : type === "email" ? "E-mail" : "Aleatória"}
-                      </button>
-                    ))}
+                  <Label className="text-xs sm:text-sm mb-2 block">Tipo da Chave PIX <span className="text-red-500">*</span></Label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {(["cpf", "telefone", "email", "aleatoria"] as const).map((type) => {
+                      const label = type === "cpf" ? "CPF" : type === "telefone" ? "Telefone" : type === "email" ? "E-mail" : "Aleatória";
+                      const selected = pixKeyType === type;
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => { setPixKeyType(type); setPixKey(""); }}
+                          data-testid={`button-pix-type-${type}`}
+                          className={`relative flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-lg text-sm font-semibold border-2 transition-all active:scale-95 select-none ${
+                            selected
+                              ? "bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/30"
+                              : "bg-muted/40 border-border text-foreground hover:border-primary/50 hover:bg-muted/70"
+                          }`}
+                        >
+                          {selected && (
+                            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary-foreground opacity-80" />
+                          )}
+                          {label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
                 <div>
                   <Label className="text-xs sm:text-sm">
-                    Chave PIX {pixKeyType ? `(${pixKeyType === "cpf" ? "CPF" : pixKeyType === "telefone" ? "Telefone" : pixKeyType === "email" ? "E-mail" : "Chave Aleatória"})` : ""}
+                    Chave PIX{pixKeyType ? ` — ${pixKeyType === "cpf" ? "CPF" : pixKeyType === "telefone" ? "Telefone" : pixKeyType === "email" ? "E-mail" : "Chave Aleatória"}` : ""}
                   </Label>
                   <Input
                     placeholder={
                       pixKeyType === "cpf" ? "000.000.000-00" :
                       pixKeyType === "telefone" ? "+55 (11) 99999-9999" :
                       pixKeyType === "email" ? "seu@email.com" :
-                      pixKeyType === "aleatoria" ? "Chave aleatoria (EVP)" :
-                      "Selecione o tipo acima"
+                      pixKeyType === "aleatoria" ? "Chave aleatória (EVP)" :
+                      "⬆ Selecione o tipo da chave acima"
                     }
                     value={pixKey}
                     onChange={(e) => setPixKey(e.target.value)}
                     disabled={!pixKeyType}
-                    className="text-sm"
+                    className="text-sm mt-1"
                     data-testid="input-affiliate-pix-key"
                   />
                 </div>

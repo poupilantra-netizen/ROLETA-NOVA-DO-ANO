@@ -1012,28 +1012,35 @@ export default function ManagerPanel() {
             </DialogHeader>
             <div className="py-4 space-y-4">
               <div>
-                <label className="text-sm font-medium">Tipo da Chave PIX <span className="text-red-500">*</span></label>
-                <div className="grid grid-cols-4 gap-1.5 mt-2">
-                  {(["cpf", "telefone", "email", "aleatoria"] as const).map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => setWithdrawPixKeyType(type)}
-                      data-testid={`button-pix-type-${type}`}
-                      className={`py-1.5 rounded-md text-xs font-medium border transition-colors ${
-                        withdrawPixKeyType === type
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "border-border/60 text-muted-foreground hover:border-primary/60 hover:text-foreground"
-                      }`}
-                    >
-                      {type === "cpf" ? "CPF" : type === "telefone" ? "Telefone" : type === "email" ? "E-mail" : "Aleatória"}
-                    </button>
-                  ))}
+                <label className="text-sm font-medium block mb-2">Tipo da Chave PIX <span className="text-red-500">*</span></label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["cpf", "telefone", "email", "aleatoria"] as const).map((type) => {
+                    const label = type === "cpf" ? "CPF" : type === "telefone" ? "Telefone" : type === "email" ? "E-mail" : "Aleatória";
+                    const selected = withdrawPixKeyType === type;
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => { setWithdrawPixKeyType(type); setWithdrawPixKey(""); }}
+                        data-testid={`button-pix-type-${type}`}
+                        className={`relative flex items-center justify-center py-3 px-4 rounded-lg text-sm font-semibold border-2 transition-all active:scale-95 select-none ${
+                          selected
+                            ? "bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/30"
+                            : "bg-muted/40 border-border text-foreground hover:border-primary/50 hover:bg-muted/70"
+                        }`}
+                      >
+                        {selected && (
+                          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary-foreground opacity-80" />
+                        )}
+                        {label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
               <div>
                 <label className="text-sm font-medium">
-                  Chave PIX {withdrawPixKeyType ? `(${withdrawPixKeyType === "cpf" ? "CPF" : withdrawPixKeyType === "telefone" ? "Telefone" : withdrawPixKeyType === "email" ? "E-mail" : "Aleatória"})` : ""}
+                  Chave PIX{withdrawPixKeyType ? ` — ${withdrawPixKeyType === "cpf" ? "CPF" : withdrawPixKeyType === "telefone" ? "Telefone" : withdrawPixKeyType === "email" ? "E-mail" : "Aleatória"}` : ""}
                 </label>
                 <Input
                   type="text"
@@ -1041,8 +1048,8 @@ export default function ManagerPanel() {
                     withdrawPixKeyType === "cpf" ? "000.000.000-00" :
                     withdrawPixKeyType === "telefone" ? "+55 (11) 99999-9999" :
                     withdrawPixKeyType === "email" ? "seu@email.com" :
-                    withdrawPixKeyType === "aleatoria" ? "Chave aleatoria (EVP)" :
-                    "Selecione o tipo acima"
+                    withdrawPixKeyType === "aleatoria" ? "Chave aleatória (EVP)" :
+                    "⬆ Selecione o tipo da chave acima"
                   }
                   value={withdrawPixKey}
                   onChange={(e) => setWithdrawPixKey(e.target.value)}

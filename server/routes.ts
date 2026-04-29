@@ -3160,7 +3160,14 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     try {
       const validatedInput = api.affiliate.withdraw.input.safeParse(req.body);
       if (!validatedInput.success) {
-        return res.status(400).json({ message: "Dados inválidos" });
+        const firstError = validatedInput.error.errors[0];
+        const field = firstError?.path?.[0];
+        let message = "Dados inválidos";
+        if (field === "pixKeyType") message = "Selecione o tipo da chave PIX (CPF, Telefone, E-mail ou Aleatória)";
+        else if (field === "pixKey") message = "Informe a chave PIX";
+        else if (field === "amount") message = "Valor inválido";
+        else if (field === "password") message = "Senha obrigatória";
+        return res.status(400).json({ message });
       }
       const { amount, pixKey, pixKeyType, password } = validatedInput.data;
 
