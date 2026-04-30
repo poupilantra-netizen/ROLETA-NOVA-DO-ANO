@@ -4123,6 +4123,10 @@ function ManagersView() {
                       <p className="text-xs text-muted-foreground">Afiliados</p>
                       <p className="font-semibold">{manager.affiliateCount || 0}</p>
                     </div>
+                    <div className="bg-blue-500/10 border border-blue-500/20 rounded p-2 col-span-2">
+                      <p className="text-xs text-muted-foreground">Saldo Disponível para Saque</p>
+                      <p className="font-mono font-bold text-blue-400" data-testid={`text-manager-balance-${manager.id}`}>{formatCurrency(manager.balanceAffiliate || 0)}</p>
+                    </div>
                   </div>
 
                   <div className="text-xs text-muted-foreground mb-3 space-y-1">
@@ -4199,13 +4203,14 @@ function ManagersView() {
                   <TableHead>Comissao</TableHead>
                   <TableHead>Afiliados</TableHead>
                   <TableHead>Ganhos</TableHead>
+                  <TableHead>Saldo Disponível</TableHead>
                   <TableHead>Acoes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {managers?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                       Nenhum gerente cadastrado. Clique em "Adicionar Gerente" para promover um usuario.
                     </TableCell>
                   </TableRow>
@@ -4251,6 +4256,9 @@ function ManagersView() {
                       <TableCell>{manager.affiliateCount || 0}</TableCell>
                       <TableCell className="font-mono text-green-500">
                         {formatCurrency(manager.totalEarnings || 0)}
+                      </TableCell>
+                      <TableCell className="font-mono font-semibold text-blue-400" data-testid={`text-manager-balance-desktop-${manager.id}`}>
+                        {formatCurrency(manager.balanceAffiliate || 0)}
                       </TableCell>
                       <TableCell>
                         <Button size="sm" variant="destructive" onClick={() => handleDemote(manager.id)}>
