@@ -1848,9 +1848,9 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-sm mb-3">
-                    <div className="bg-muted/30 rounded p-2">
-                      <p className="text-xs text-muted-foreground">Saldo Afiliado</p>
-                      <p className="font-mono font-semibold text-blue-500">{formatCurrency(affiliate.balanceAffiliate || 0)}</p>
+                    <div className="bg-blue-500/10 border border-blue-500/20 rounded p-2 col-span-2">
+                      <p className="text-xs text-muted-foreground">Saldo Disponível para Saque</p>
+                      <p className="font-mono font-bold text-blue-400" data-testid={`text-affiliate-balance-${affiliate.id}`}>{formatCurrency(affiliate.balanceAffiliate || 0)}</p>
                     </div>
                     <div className="bg-muted/30 rounded p-2">
                       <p className="text-xs text-muted-foreground">Ganhos Totais</p>
@@ -1872,7 +1872,7 @@ function AffiliatesView({ withManager = false }: { withManager?: boolean }) {
                         </p>
                       )}
                     </div>
-                    <div className="bg-muted/30 rounded p-2 col-span-2">
+                    <div className="bg-muted/30 rounded p-2">
                       <p className="text-xs text-muted-foreground">Desde</p>
                       <p className="font-medium text-xs">{new Date(affiliate.createdAt).toLocaleDateString("pt-BR")}</p>
                     </div>
