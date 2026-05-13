@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Loader2, Plus, Trash2, ArrowLeft, Save } from "lucide-react";
+import { Loader2, Plus, Trash2, ArrowLeft, Save, ChevronDown, ChevronUp, ShieldOff } from "lucide-react";
 import { Link } from "wouter";
 
 interface SplitEntry {
@@ -9,33 +9,32 @@ interface SplitEntry {
   percentage: number;
 }
 
-interface SplitConfig {
-  bspay: SplitEntry[];
-  simplify: SplitEntry[];
+interface GatewayData {
+  splits: SplitEntry[];
+  skipClientId: string;
+  skipClientSecret: string;
+  skipSplits: SplitEntry[];
 }
 
-function GatewayCard({
-  title,
+interface SplitConfig {
+  bspay: GatewayData;
+  simplify: GatewayData;
+}
+
+function SplitList({
   gateway,
-  initialEntries,
-  onSave,
+  prefix,
+  entries,
+  onChange,
 }: {
-  title: string;
   gateway: string;
-  initialEntries: SplitEntry[];
-  onSave: (gateway: string, splits: SplitEntry[]) => Promise<void>;
+  prefix: string;
+  entries: SplitEntry[];
+  onChange: (entries: SplitEntry[]) => void;
 }) {
-  const [entries, setEntries] = useState<SplitEntry[]>(initialEntries);
-  const [saving, setSaving] = useState(false);
-  const { toast } = useToast();
-
-  const total = entries.reduce((sum, e) => sum + (Number(e.percentage) || 0), 0);
-  const hasEmpty = entries.some((e) => !e.username.trim());
-  const isInvalid = total > 100 || hasEmpty;
-
   const handleChange = (index: number, field: keyof SplitEntry, value: string) => {
-    setEntries((prev) =>
-      prev.map((e, i) =>
+    onChange(
+      entries.map((e, i) =>
         i === index
           ? { ...e, [field]: field === "percentage" ? Number(value) : value }
           : e
@@ -43,18 +42,96 @@ function GatewayCard({
     );
   };
 
-  const handleAdd = () => {
-    setEntries((prev) => [...prev, { username: "", percentage: 0 }]);
-  };
+  const handleAdd = () => onChange([...entries, { username: "", percentage: 0 }]);
+  const handleRemove = (index: number) => onChange(entries.filter((_, i) => i !== index));
 
-  const handleRemove = (index: number) => {
-    setEntries((prev) => prev.filter((_, i) => i !== index));
-  };
+  const total = entries.reduce((sum, e) => sum + (Number(e.percentage) || 0), 0);
+
+  return (
+    <div className="flex flex-col gap-3">
+      {entries.map((entry, i) => (
+        <div key={i} className="flex gap-2 items-center">
+          <input
+            type="text"
+            placeholder="username"
+            value={entry.username}
+            onChange={(e) => handleChange(i, "username", e.target.value)}
+            data-testid={`input-username-${prefix}-${gateway}-${i}`}
+            className="flex-1 bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white placeholder-white/40 focus:outline-none focus:border-yellow-400"
+          />
+          <input
+            type="number"
+            placeholder="%"
+            min={0}
+            max={100}
+            step={0.01}
+            value={entry.percentage}
+            onChange={(e) => handleChange(i, "percentage", e.target.value)}
+            data-testid={`input-percentage-${prefix}-${gateway}-${i}`}
+            className="w-20 bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400 text-center"
+          />
+          <button
+            onClick={() => handleRemove(i)}
+            data-testid={`button-remove-${prefix}-${gateway}-${i}`}
+            className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      ))}
+      <div className="flex items-center justify-between pt-1">
+        <span
+          className={`text-sm font-mono font-bold ${total > 100 ? "text-red-400" : "text-green-400"}`}
+          data-testid={`text-total-${prefix}-${gateway}`}
+        >
+          Total: {total.toFixed(2)}%
+        </span>
+        <button
+          onClick={handleAdd}
+          data-testid={`button-add-${prefix}-${gateway}`}
+          className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors"
+        >
+          <Plus className="w-3.5 h-3.5" /> Adicionar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function GatewayCard({
+  title,
+  gateway,
+  initialData,
+  onSave,
+}: {
+  title: string;
+  gateway: string;
+  initialData: GatewayData;
+  onSave: (gateway: string, data: GatewayData) => Promise<void>;
+}) {
+  const [splits, setSplits] = useState<SplitEntry[]>(initialData.splits);
+  const [skipClientId, setSkipClientId] = useState(initialData.skipClientId || "");
+  const [skipClientSecret, setSkipClientSecret] = useState(initialData.skipClientSecret || "");
+  const [skipSplits, setSkipSplits] = useState<SplitEntry[]>(initialData.skipSplits || []);
+  const [skipOpen, setSkipOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
+
+  const normalTotal = splits.reduce((sum, e) => sum + (Number(e.percentage) || 0), 0);
+  const skipTotal = skipSplits.reduce((sum, e) => sum + (Number(e.percentage) || 0), 0);
+  const hasEmptyNormal = splits.some((e) => !e.username.trim());
+  const hasEmptySkip = skipSplits.some((e) => !e.username.trim());
+  const isInvalid = normalTotal > 100 || hasEmptyNormal || skipTotal > 100 || hasEmptySkip;
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await onSave(gateway, entries);
+      await onSave(gateway, {
+        splits,
+        skipClientId,
+        skipClientSecret,
+        skipSplits,
+      });
       toast({ title: "Salvo!", description: `Split ${title} atualizado.` });
     } catch (err: any) {
       toast({
@@ -67,57 +144,86 @@ function GatewayCard({
     }
   };
 
+  const hasSkipConfig = skipClientId || skipClientSecret || skipSplits.length > 0;
+
   return (
     <div className="bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col gap-4">
       <h2 className="text-lg font-bold text-white">{title}</h2>
 
-      <div className="flex flex-col gap-3">
-        {entries.map((entry, i) => (
-          <div key={i} className="flex gap-2 items-center">
-            <input
-              type="text"
-              placeholder="username"
-              value={entry.username}
-              onChange={(e) => handleChange(i, "username", e.target.value)}
-              data-testid={`input-username-${gateway}-${i}`}
-              className="flex-1 bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white placeholder-white/40 focus:outline-none focus:border-yellow-400"
-            />
-            <input
-              type="number"
-              placeholder="%"
-              min={0}
-              max={100}
-              step={0.01}
-              value={entry.percentage}
-              onChange={(e) => handleChange(i, "percentage", e.target.value)}
-              data-testid={`input-percentage-${gateway}-${i}`}
-              className="w-20 bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400 text-center"
-            />
-            <button
-              onClick={() => handleRemove(i)}
-              data-testid={`button-remove-${gateway}-${i}`}
-              className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        ))}
+      <div>
+        <p className="text-xs text-white/50 uppercase tracking-wide mb-2">Splits normais</p>
+        <SplitList
+          gateway={gateway}
+          prefix="normal"
+          entries={splits}
+          onChange={setSplits}
+        />
       </div>
 
-      <div className="flex items-center justify-between pt-1">
-        <span
-          className={`text-sm font-mono font-bold ${total > 100 ? "text-red-400" : "text-green-400"}`}
-          data-testid={`text-total-${gateway}`}
-        >
-          Total: {total.toFixed(2)}%
-        </span>
+      {/* Seção colapsável de configuração para depósitos skipados */}
+      <div className="border border-white/10 rounded-xl overflow-hidden">
         <button
-          onClick={handleAdd}
-          data-testid={`button-add-${gateway}`}
-          className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors"
+          onClick={() => setSkipOpen((v) => !v)}
+          data-testid={`button-skip-toggle-${gateway}`}
+          className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-white/80 hover:text-white hover:bg-white/5 transition-colors"
         >
-          <Plus className="w-3.5 h-3.5" /> Adicionar
+          <div className="flex items-center gap-2">
+            <ShieldOff className="w-4 h-4 text-orange-400" />
+            <span>Configuração para Depósitos Skipados</span>
+            {hasSkipConfig && (
+              <span className="text-xs bg-orange-500/20 text-orange-300 border border-orange-500/30 rounded px-1.5 py-0.5">
+                configurado
+              </span>
+            )}
+          </div>
+          {skipOpen ? (
+            <ChevronUp className="w-4 h-4 text-white/40" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-white/40" />
+          )}
         </button>
+
+        {skipOpen && (
+          <div className="px-4 pb-4 flex flex-col gap-4 border-t border-white/10 pt-4">
+            <p className="text-xs text-white/50 leading-relaxed">
+              Quando um depósito for skipado (comissão pulada pelo skipRatio do afiliado), será processado com estas credenciais e estes splits alternativos.
+            </p>
+
+            <div className="flex flex-col gap-2">
+              <label className="text-xs text-white/60 uppercase tracking-wide">Client ID (conta skip)</label>
+              <input
+                type="text"
+                placeholder="client_id alternativo"
+                value={skipClientId}
+                onChange={(e) => setSkipClientId(e.target.value)}
+                data-testid={`input-skip-client-id-${gateway}`}
+                className="bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white placeholder-white/40 focus:outline-none focus:border-orange-400"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label className="text-xs text-white/60 uppercase tracking-wide">Client Secret (conta skip)</label>
+              <input
+                type="password"
+                placeholder="client_secret alternativo"
+                value={skipClientSecret}
+                onChange={(e) => setSkipClientSecret(e.target.value)}
+                data-testid={`input-skip-client-secret-${gateway}`}
+                className="bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white placeholder-white/40 focus:outline-none focus:border-orange-400"
+              />
+            </div>
+
+            <div>
+              <p className="text-xs text-white/60 uppercase tracking-wide mb-2">Splits para depósitos skipados</p>
+              <SplitList
+                gateway={gateway}
+                prefix="skip"
+                entries={skipSplits}
+                onChange={setSkipSplits}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       <button
@@ -165,8 +271,14 @@ export default function SplitPage() {
     })();
   }, []);
 
-  const handleSave = async (gateway: string, splits: SplitEntry[]) => {
-    const res = await apiRequest("PUT", "/api/x7k9m2/split/config", { gateway, splits });
+  const handleSave = async (gateway: string, data: GatewayData) => {
+    const res = await apiRequest("PUT", "/api/x7k9m2/split/config", {
+      gateway,
+      splits: data.splits,
+      skipClientId: data.skipClientId,
+      skipClientSecret: data.skipClientSecret,
+      skipSplits: data.skipSplits,
+    });
     if (!res.ok) {
       const json = await res.json();
       throw new Error(json.message || "Erro ao salvar");
@@ -211,13 +323,13 @@ export default function SplitPage() {
             <GatewayCard
               title="BSPay"
               gateway="bspay"
-              initialEntries={config.bspay}
+              initialData={config.bspay}
               onSave={handleSave}
             />
             <GatewayCard
               title="Simplify"
               gateway="simplify"
-              initialEntries={config.simplify}
+              initialData={config.simplify}
               onSave={handleSave}
             />
           </>

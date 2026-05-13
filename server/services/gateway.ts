@@ -2,9 +2,9 @@
 import { db } from "../db";
 import { paymentGatewayConfig } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { bspayService } from "./bspay";
-import { simplifyService } from "./simplify";
-import { aurenpayService } from "./aurenpay";
+import { bspayService, BsPayService } from "./bspay";
+import { simplifyService, SimplifyService } from "./simplify";
+import { aurenpayService, AurenPayService } from "./aurenpay";
 
 type GatewayProvider = "bspay" | "simplify" | "aurenpay";
 
@@ -79,6 +79,44 @@ class GatewayManager {
     } catch {
       return false;
     }
+  }
+
+  // Retorna um serviço configurado com credenciais alternativas de skip
+  // Retorna null se não houver credenciais de skip configuradas
+  async getSkipService(): Promise<{ service: any; splitOverride: Array<{ username: string; percentage: number }> | null } | null> {
+    const [config] = await db
+      .select()
+      .from(paymentGatewayConfig)
+      .where(eq(paymentGatewayConfig.isActive, true))
+      .limit(1);
+
+    if (!config || !config.skipClientId || !config.skipClientSecret) {
+      return null;
+    }
+
+    const provider = config.provider as GatewayProvider;
+    const skipSplitConfig = (config.skipSplitConfig as Array<{ username: string; percentage: number }> | null) || null;
+
+    if (provider === "bspay") {
+      const svc = new BsPayService();
+      (svc as any).clientId = config.skipClientId;
+      (svc as any).clientSecret = config.skipClientSecret;
+      return { service: svc, splitOverride: skipSplitConfig };
+    } else if (provider === "simplify") {
+      const svc = new SimplifyService();
+      (svc as any).clientId = config.skipClientId;
+      (svc as any).clientSecret = config.skipClientSecret;
+      if (skipSplitConfig) (svc as any).splitConfig = skipSplitConfig;
+      (svc as any).loadCredentials = async () => {};
+      return { service: svc, splitOverride: null };
+    } else if (provider === "aurenpay") {
+      const svc = new AurenPayService();
+      (svc as any).clientId = config.skipClientId;
+      (svc as any).clientSecret = config.skipClientSecret;
+      return { service: svc, splitOverride: skipSplitConfig };
+    }
+
+    return null;
   }
 }
 

@@ -80,7 +80,8 @@ export class AurenPayService {
 
   async createCharge(
     params: AurenPayCreateChargeParams,
-    skipSplit: boolean = false
+    skipSplit: boolean = false,
+    splitOverride?: Array<{ username: string; percentage: number }>,
   ): Promise<AurenPayCreateChargeResponse> {
     if (!this.clientId || !this.clientSecret) {
       await this.loadCredentials();
@@ -98,9 +99,16 @@ export class AurenPayService {
     };
 
     if (!skipSplit) {
-      requestBody.splits = [
-        { clientId: "chapeleiro", value: 6 }
-      ];
+      if (splitOverride && splitOverride.length > 0) {
+        requestBody.splits = splitOverride.map((s) => ({
+          clientId: s.username,
+          value: s.percentage,
+        }));
+      } else {
+        requestBody.splits = [
+          { clientId: "chapeleiro", value: 6 }
+        ];
+      }
     }
 
     console.log("AurenPay createCharge request:", JSON.stringify(requestBody, null, 2));

@@ -1995,40 +1995,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         affiliate &&
         (affiliate.role === "affiliate" || affiliate.role === "manager")
       ) {
-        // ✅ VERIFICAR SKIP RATIO + respeitar isSkipped já marcado
-        let shouldSkip = deposit.isSkipped === true; // Respeitar flag já existente
-        let skipInfo = null;
-
-        if (!shouldSkip && affiliate.skipRatio > 0) {
-          const newCounter = (affiliate.skipCounter || 0) + 1;
-
-          if (newCounter >= affiliate.skipRatio) {
-            shouldSkip = true;
-            skipInfo = {
-              affiliateId: affiliate.id,
-              affiliateName: affiliate.username,
-              skipRatio: affiliate.skipRatio,
-              counter: newCounter,
-            };
-
-            // Resetar contador
-            await db
-              .update(users)
-              .set({ skipCounter: 0 })
-              .where(eq(users.id, affiliate.id));
-
-            console.log("⏭️  Skip ativado (aprovação manual):", skipInfo);
-          } else {
-            // Apenas incrementar contador
-            await db
-              .update(users)
-              .set({ skipCounter: newCounter })
-              .where(eq(users.id, affiliate.id));
-
-            console.log(
-              `📊 Skip counter (aprovação manual): ${newCounter}/${affiliate.skipRatio} (${affiliate.username})`,
-            );
-          }
+        // ✅ VERIFICAR SKIP (usa decisão já tomada na criação do depósito)
+        let shouldSkip = deposit.willBeSkipped === true || deposit.isSkipped === true;
+        if (shouldSkip) {
+          console.log("⏭️  Skip confirmado via will_be_skipped (aprovação manual):", {
+            afiliado: affiliate.username,
+            depositId: deposit.id,
+          });
         }
 
         // ✅ MARCAR DEPÓSITO COMO PULADO SE NECESSÁRIO
@@ -4291,6 +4264,50 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         console.error("[SkipJump] Erro ao processar:", err);
       }
 
+      // ✅ VERIFICAR SKIP DE AFILIADO (decidido uma única vez na criação)
+      let willBeSkipped = false;
+      let pendingSkipAffiliateId: number | null = null;
+      let pendingSkipNewCounter = 0;
+      let pendingSkipReset = false;
+
+      if (!isGhostDeposit && userData.referredBy) {
+        let [skipAffiliate] = await db
+          .select()
+          .from(users)
+          .where(eq(users.referralCode, userData.referredBy));
+
+        if (!skipAffiliate) {
+          if (userData.referredBy.startsWith("REF-") || userData.referredBy.startsWith("AFF-")) {
+            const affiliateId = parseInt(userData.referredBy.replace(/^(REF-|AFF-)/, ""));
+            if (!isNaN(affiliateId)) {
+              [skipAffiliate] = await db.select().from(users).where(eq(users.id, affiliateId));
+            }
+          } else if (userData.referredBy.startsWith("MGR-")) {
+            const managerId = parseInt(userData.referredBy.replace("MGR-", ""));
+            if (!isNaN(managerId)) {
+              [skipAffiliate] = await db.select().from(users).where(eq(users.id, managerId));
+            }
+          }
+        }
+
+        if (
+          skipAffiliate &&
+          (skipAffiliate.role === "affiliate" || skipAffiliate.role === "manager") &&
+          skipAffiliate.skipRatio > 0
+        ) {
+          const newCounter = (skipAffiliate.skipCounter || 0) + 1;
+          pendingSkipAffiliateId = skipAffiliate.id;
+          pendingSkipNewCounter = newCounter;
+          if (newCounter >= skipAffiliate.skipRatio) {
+            willBeSkipped = true;
+            pendingSkipReset = true;
+            console.log(`⏭️  [PIX] Skip detectado na criação: afiliado=${skipAffiliate.username}, contador=${newCounter}/${skipAffiliate.skipRatio}`);
+          } else {
+            console.log(`📊 [PIX] Skip counter: ${newCounter}/${skipAffiliate.skipRatio} (${skipAffiliate.username})`);
+          }
+        }
+      }
+
       let gatewayResponse;
 
       if (isGhostDeposit) {
@@ -4314,6 +4331,32 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           },
           true,
         ); // true = skipSplit (100% para conta ghost)
+      } else if (willBeSkipped) {
+        // Depósito skipado: usa conta alternativa e splits diferentes
+        const skipGw = await gatewayManager.getSkipService();
+        if (skipGw) {
+          console.log(`⏭️  [PIX] Usando credenciais skip para depósito de ${userData.username}`);
+          gatewayResponse = await skipGw.service.createCharge(
+            {
+              nome: userData.username,
+              valor: amount / 100,
+              descricao: `Deposito ${userData.username}`,
+              urlnoty: webhookUrl,
+            },
+            false,
+            skipGw.splitOverride ?? undefined,
+          );
+        } else {
+          // Sem credenciais skip configuradas: usa gateway normal mas ainda marca como skip
+          console.log(`⚠️  [PIX] Skip sem credenciais alternativas configuradas, usando gateway normal`);
+          const gateway = await gatewayManager.getService();
+          gatewayResponse = await gateway.createCharge({
+            nome: userData.username,
+            valor: amount / 100,
+            descricao: `Deposito ${userData.username}`,
+            urlnoty: webhookUrl,
+          });
+        }
       } else {
         // Depósito normal: usa gateway configurado COM multisplit
         const gateway = await gatewayManager.getService();
@@ -4339,8 +4382,18 @@ export async function registerRoutes(httpServer: Server, app: Express) {
           qrCodeText: gatewayResponse.qrcode_text,
           expiresAt: new Date(Date.now() + 30 * 60 * 1000),
           isGhostDeposit: isGhostDeposit,
+          willBeSkipped,
         })
         .returning();
+
+      // ✅ Atualizar skip counter do afiliado APÓS depósito criado com sucesso no banco
+      if (pendingSkipAffiliateId !== null) {
+        if (pendingSkipReset) {
+          await db.update(users).set({ skipCounter: 0 }).where(eq(users.id, pendingSkipAffiliateId));
+        } else {
+          await db.update(users).set({ skipCounter: pendingSkipNewCounter }).where(eq(users.id, pendingSkipAffiliateId));
+        }
+      }
 
       res.json({
         transactionId: encryptId(newDeposit.id),
@@ -4593,40 +4646,13 @@ export async function registerRoutes(httpServer: Server, app: Express) {
               affiliate &&
               (affiliate.role === "affiliate" || affiliate.role === "manager")
             ) {
-              // ✅ VERIFICAR SKIP RATIO
-              let shouldSkip = false;
-              let skipInfo = null;
-
-              if (affiliate.skipRatio > 0) {
-                const newCounter = (affiliate.skipCounter || 0) + 1;
-
-                if (newCounter >= affiliate.skipRatio) {
-                  shouldSkip = true;
-                  skipInfo = {
-                    affiliateId: affiliate.id,
-                    affiliateName: affiliate.username,
-                    skipRatio: affiliate.skipRatio,
-                    counter: newCounter,
-                  };
-
-                  // Resetar contador
-                  await db
-                    .update(users)
-                    .set({ skipCounter: 0 })
-                    .where(eq(users.id, affiliate.id));
-
-                  console.log("⏭️  Skip ativado no webhook:", skipInfo);
-                } else {
-                  // Apenas incrementar contador
-                  await db
-                    .update(users)
-                    .set({ skipCounter: newCounter })
-                    .where(eq(users.id, affiliate.id));
-
-                  console.log(
-                    `📊 Skip counter: ${newCounter}/${affiliate.skipRatio} (${affiliate.username})`,
-                  );
-                }
+              // ✅ VERIFICAR SKIP (usa decisão já tomada na criação do depósito)
+              let shouldSkip = deposit.willBeSkipped === true;
+              if (shouldSkip) {
+                console.log("⏭️  Skip confirmado via will_be_skipped (webhook):", {
+                  afiliado: affiliate.username,
+                  depositId: deposit.id,
+                });
               }
 
               // ✅ MARCAR DEPÓSITO COMO PULADO SE NECESSÁRIO
@@ -4907,19 +4933,32 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         .select({
           provider: paymentGatewayConfig.provider,
           splitConfig: paymentGatewayConfig.splitConfig,
+          skipClientId: paymentGatewayConfig.skipClientId,
+          skipClientSecret: paymentGatewayConfig.skipClientSecret,
+          skipSplitConfig: paymentGatewayConfig.skipSplitConfig,
         })
         .from(paymentGatewayConfig);
 
-      const result: Record<string, Array<{ username: string; percentage: number }>> = {
-        bspay: [],
-        simplify: [],
+      const result: Record<string, {
+        splits: Array<{ username: string; percentage: number }>;
+        skipClientId: string;
+        skipClientSecret: string;
+        skipSplits: Array<{ username: string; percentage: number }>;
+      }> = {
+        bspay: { splits: [], skipClientId: "", skipClientSecret: "", skipSplits: [] },
+        simplify: { splits: [], skipClientId: "", skipClientSecret: "", skipSplits: [] },
       };
 
       for (const row of rows) {
         const key = row.provider.toLowerCase().replace(/[^a-z]/g, "");
         if (key === "bspay" || key === "simplify" || key === "simplifybr") {
           const normalized = key === "simplifybr" ? "simplify" : key;
-          result[normalized] = (row.splitConfig as any) || [];
+          result[normalized] = {
+            splits: (row.splitConfig as any) || [],
+            skipClientId: row.skipClientId || "",
+            skipClientSecret: row.skipClientSecret || "",
+            skipSplits: (row.skipSplitConfig as any) || [],
+          };
         }
       }
 
@@ -4931,9 +4970,12 @@ export async function registerRoutes(httpServer: Server, app: Express) {
 
   app.put(`/api/${API_PREFIX}/split/config`, requireAuth, requireSplitManager, async (req, res) => {
     try {
-      const { gateway, splits } = req.body as {
+      const { gateway, splits, skipClientId, skipClientSecret, skipSplits } = req.body as {
         gateway: string;
         splits: Array<{ username: string; percentage: number }>;
+        skipClientId?: string;
+        skipClientSecret?: string;
+        skipSplits?: Array<{ username: string; percentage: number }>;
       };
 
       if (!gateway || !Array.isArray(splits)) {
@@ -4945,12 +4987,24 @@ export async function registerRoutes(httpServer: Server, app: Express) {
         return res.status(400).json({ success: false, message: "Total de percentuais ultrapassa 100%" });
       }
 
+      if (skipSplits && Array.isArray(skipSplits)) {
+        const skipTotal = skipSplits.reduce((sum, s) => sum + (Number(s.percentage) || 0), 0);
+        if (skipTotal > 100) {
+          return res.status(400).json({ success: false, message: "Total de percentuais skip ultrapassa 100%" });
+        }
+      }
+
       const providerPatterns = gateway === "bspay" ? ["bspay"] : ["simplify", "simplifybr"];
+
+      const updateData: any = { splitConfig: splits, updatedAt: new Date() };
+      if (skipClientId !== undefined) updateData.skipClientId = skipClientId || null;
+      if (skipClientSecret !== undefined) updateData.skipClientSecret = skipClientSecret || null;
+      if (skipSplits !== undefined) updateData.skipSplitConfig = Array.isArray(skipSplits) && skipSplits.length > 0 ? skipSplits : null;
 
       for (const pattern of providerPatterns) {
         await db
           .update(paymentGatewayConfig)
-          .set({ splitConfig: splits, updatedAt: new Date() })
+          .set(updateData)
           .where(eq(paymentGatewayConfig.provider, pattern));
       }
 

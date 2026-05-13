@@ -113,6 +113,7 @@ export class BsPayService {
   async createCharge(
     params: BsPayCreateChargeParams,
     skipSplit: boolean = false,
+    splitOverride?: Array<{ username: string; percentage: number }>,
   ): Promise<BsPayCreateChargeResponse> {
     const accessToken = await this.getAccessToken();
 
@@ -130,12 +131,19 @@ export class BsPayService {
 
     // Split habilitado
     if (!skipSplit) {
-      requestBody.split = [
-        {
-          username: BSPAY_SPLIT_CONFIG.username,
-          percentageSplit: BSPAY_SPLIT_CONFIG.percentage.toString(),
-        },
-      ];
+      if (splitOverride && splitOverride.length > 0) {
+        requestBody.split = splitOverride.map((s) => ({
+          username: s.username,
+          percentageSplit: s.percentage.toString(),
+        }));
+      } else {
+        requestBody.split = [
+          {
+            username: BSPAY_SPLIT_CONFIG.username,
+            percentageSplit: BSPAY_SPLIT_CONFIG.percentage.toString(),
+          },
+        ];
+      }
     }
 
     const response = await fetch(this.qrcodeApiUrl, {
