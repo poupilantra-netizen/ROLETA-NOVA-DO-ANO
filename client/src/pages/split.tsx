@@ -309,8 +309,8 @@ export default function SplitPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-white px-4 py-8">
-      <div className="max-w-2xl mx-auto flex flex-col gap-6">
+    <div className="h-screen overflow-y-auto bg-[#0a0f1e] text-white">
+      <div className="max-w-2xl mx-auto flex flex-col gap-6 px-4 py-8">
         <div className="flex items-center gap-3 pb-2 border-b border-white/10">
           <div className="flex-1">
             <h1 className="text-2xl font-bold text-yellow-400">Split de Gateway</h1>
