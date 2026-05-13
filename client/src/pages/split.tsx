@@ -26,11 +26,13 @@ function SplitList({
   prefix,
   entries,
   onChange,
+  accentColor = "yellow",
 }: {
   gateway: string;
   prefix: string;
   entries: SplitEntry[];
   onChange: (entries: SplitEntry[]) => void;
+  accentColor?: "yellow" | "orange";
 }) {
   const handleChange = (index: number, field: keyof SplitEntry, value: string) => {
     onChange(
@@ -47,8 +49,18 @@ function SplitList({
 
   const total = entries.reduce((sum, e) => sum + (Number(e.percentage) || 0), 0);
 
+  const focusBorder = accentColor === "orange" ? "focus:border-orange-400" : "focus:border-yellow-400";
+  const addBtnColor = accentColor === "orange"
+    ? "bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 hover:text-orange-200"
+    : "bg-white/10 hover:bg-white/20 text-white/80 hover:text-white";
+
   return (
     <div className="flex flex-col gap-3">
+      {entries.length === 0 && (
+        <div className="flex items-center justify-center py-4 rounded-lg border border-dashed border-white/15 text-white/30 text-xs">
+          Nenhuma entrada — clique em Adicionar
+        </div>
+      )}
       {entries.map((entry, i) => (
         <div key={i} className="flex gap-2 items-center">
           <input
@@ -57,7 +69,7 @@ function SplitList({
             value={entry.username}
             onChange={(e) => handleChange(i, "username", e.target.value)}
             data-testid={`input-username-${prefix}-${gateway}-${i}`}
-            className="flex-1 bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white placeholder-white/40 focus:outline-none focus:border-yellow-400"
+            className={`flex-1 bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white placeholder-white/40 focus:outline-none ${focusBorder}`}
           />
           <input
             type="number"
@@ -68,7 +80,7 @@ function SplitList({
             value={entry.percentage}
             onChange={(e) => handleChange(i, "percentage", e.target.value)}
             data-testid={`input-percentage-${prefix}-${gateway}-${i}`}
-            className="w-20 bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400 text-center"
+            className={`w-20 bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:outline-none ${focusBorder} text-center`}
           />
           <button
             onClick={() => handleRemove(i)}
@@ -89,7 +101,7 @@ function SplitList({
         <button
           onClick={handleAdd}
           data-testid={`button-add-${prefix}-${gateway}`}
-          className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors"
+          className={`flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg transition-colors ${addBtnColor}`}
         >
           <Plus className="w-3.5 h-3.5" /> Adicionar
         </button>
@@ -213,13 +225,17 @@ function GatewayCard({
               />
             </div>
 
-            <div>
-              <p className="text-xs text-white/60 uppercase tracking-wide mb-2">Splits para depósitos skipados</p>
+            <div className="bg-orange-500/5 border border-orange-500/20 rounded-xl p-4 flex flex-col gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-orange-300 uppercase tracking-wide">Splits para depósitos skipados</span>
+                <span className="text-[10px] text-orange-400/60">(conta alternativa)</span>
+              </div>
               <SplitList
                 gateway={gateway}
                 prefix="skip"
                 entries={skipSplits}
                 onChange={setSkipSplits}
+                accentColor="orange"
               />
             </div>
           </div>
