@@ -1153,6 +1153,31 @@ export async function registerRoutes(httpServer: Server, app: Express) {
     res.json(updated);
   });
 
+  // Reset 2FA - Remove autenticação de dois fatores de um usuário
+  app.post(`/api/${API_PREFIX}/adm/users/:userId/reset-2fa`, requireAdmin, auditLog("RESET_2FA"), async (req, res) => {
+    const userId = decryptId(req.params.userId);
+    if (!userId) {
+      return res.status(400).json({ message: "ID de usuário inválido" });
+    }
+
+    const target = await db.query.users.findFirst({ where: eq(users.id, userId) });
+    if (!target) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    await db
+      .update(users)
+      .set({
+        twoFactorEnabled: false,
+        twoFactorSecret: null,
+        twoFactorBackupCodes: null,
+      })
+      .where(eq(users.id, userId));
+
+    console.log(`🔐 Admin ${(req.user as any)?.username} resetou o 2FA de ${target.username}`);
+    res.json({ message: "2FA removido com sucesso", username: target.username });
+  });
+
   // Toggle CPA Mode - Modo onde afiliado só ganha comissão no FTD
   app.put(`/api/${API_PREFIX}/adm/users/:userId/cpa`, requireAdmin, async (req, res) => {
     const userId = decryptId(req.params.userId);

@@ -73,6 +73,7 @@ import {
   Download,
   Shield,
   ShieldCheck,
+  ShieldOff,
   Lock,
   Trash2,
   RotateCcw,
@@ -1005,6 +1006,7 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
   const { toast } = useToast();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isResetting2FA, setIsResetting2FA] = useState(false);
 
   const getActionToken = async (action: string, targetId: string): Promise<string> => {
     const csrfRes = await fetch(ROUTES.auth.csrfToken, { credentials: 'include' });
@@ -1054,6 +1056,27 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
     }
   };
 
+  const handleReset2FA = async () => {
+    if (!data?.user) return;
+    setIsResetting2FA(true);
+    try {
+      const encryptedId = data.user.encryptedId || String(userId);
+      await apiRequest("POST", ROUTES.admin.resetUserTwoFactor(encryptedId));
+      toast({
+        title: "2FA removido",
+        description: `O 2FA de ${data.user.username} foi resetado com sucesso.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Erro ao resetar 2FA.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsResetting2FA(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -1086,11 +1109,27 @@ function UserDetailsView({ userId, onBack, onEdit }: { userId: number; onBack: (
           </Button>
           <h2 className="text-xl font-semibold">Detalhes do Usuario</h2>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button onClick={onEdit} data-testid="button-edit-user">
             <Edit className="w-4 h-4 mr-2" />
             Editar Usuario
           </Button>
+          {user.twoFactorEnabled && (
+            <Button
+              variant="outline"
+              onClick={handleReset2FA}
+              disabled={isResetting2FA}
+              data-testid="button-reset-2fa"
+              className="border-orange-500/40 text-orange-400 hover:bg-orange-500/10 hover:text-orange-300"
+            >
+              {isResetting2FA ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <ShieldOff className="w-4 h-4 mr-2" />
+              )}
+              Resetar 2FA
+            </Button>
+          )}
           {!user.isAdmin && (
             <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
               <AlertDialogTrigger asChild>

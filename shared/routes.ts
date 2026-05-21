@@ -116,6 +116,7 @@ export const ROUTES = {
     affiliateCommissions: `/api/${API_PREFIX}/adm/aff-comm`,
     transactions: `/api/${API_PREFIX}/adm/txns`,
     affiliateSkipStats: (affiliateId: number | string) => `/api/${API_PREFIX}/adm/aff/${affiliateId}/skip`,
+    resetUserTwoFactor: (userId: number | string) => `/api/${API_PREFIX}/adm/users/${userId}/reset-2fa`,
   },
   referral: {
     stats: `/api/${API_PREFIX}/ref/info`,
